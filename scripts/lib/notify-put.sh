@@ -40,7 +40,8 @@ notify_put_perms_ok() {
   uid="${ug% *}"
   gid="${ug#* }"
   [ "$uid" = 0 ] || return 1
-  found="$(find "$1" -prune \( -perm -0004 -o -perm -0002 -o -perm -0020 \) -print 2>/dev/null)" || return 1
+  # find runs from / in a subshell: GNU find fails when the caller's cwd is unreadable (e.g. /root under runuser)
+  found="$(cd / && find "$1" -prune \( -perm -0004 -o -perm -0002 -o -perm -0020 \) -print 2>/dev/null)" || return 1
   [ -z "$found" ] || return 1
   if [ "$#" -ge 2 ]; then [ "$gid" = "$2" ] || return 1; fi
   return 0

@@ -189,4 +189,17 @@ for word in http_401 http_404 http_405 http_500 http_503 http_507 curl_6 curl_28
   notify_put_is_item_specific "$word"; t_assert_eq "item-specific: '$word' is not (1)" 1 "$?"
 done
 
+# --- the permission check does not depend on the caller's cwd (GNU find fails when the cwd is unreadable)
+# A fake find that, like GNU find, exits 1 when it starts in a directory it cannot read.
+FAKE_FIND_DIR="$TMP_ROOT/fakefind"; mkdir -p "$FAKE_FIND_DIR"
+REAL_FIND="$(command -v find)"
+printf '#!/bin/bash\nls . >/dev/null 2>&1 || exit 1\nexec "%s" "$@"\n' "$REAL_FIND" > "$FAKE_FIND_DIR/find"
+chmod +x "$FAKE_FIND_DIR/find"
+UNREADABLE_CWD="$TMP_ROOT/unreadable-cwd"; mkdir -p "$UNREADABLE_CWD"
+# the cwd is entered first and made unreadable afterwards, like /root under runuser (inherited, no access)
+perms_from_unreadable_cwd() { ( cd "$UNREADABLE_CWD" && chmod 000 . && PATH="$FAKE_FIND_DIR:$NOTIFY_FAKE_PATH" notify_put_perms_ok "$1" ) 2>/dev/null; }
+fresh; perms_from_unreadable_cwd "$CONF_TOKEN"; t_assert_eq "cwd unreadable: token with right perms is ok" 0 "$?"
+fresh; chmod 644 "$CONF_TOKEN"; perms_from_unreadable_cwd "$CONF_TOKEN"; t_assert_eq "cwd unreadable: token 644 is still not ok" 1 "$?"
+chmod 700 "$UNREADABLE_CWD"
+
 t_summary "notify-put"
