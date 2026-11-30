@@ -394,7 +394,7 @@ scripts/lib/side-effects.sh:434        （FYD_NOTIFY・ANCHOR_NOTIFY・WATCH_NOT
 | topic の既定・試し台の URL の形・topic の群の照合 | `scripts/lib/notify-text.sh` | 消す |
 | `fyd_notify` の `--strict`・`--tags=`・`NTFY_TAGS`・`NOTIFY_STRICT_EXIT`・`NOTIFY_UPTIME_SUFFIX` | `scripts/lib/side-effects.sh`・呼ぶ側 | 消す（5.2 の表） |
 | external-watch の直の `notify.sh`・`NTFY_TOPIC_FILE`・設定の鍵の topic・`WATCH_LIVE` | `scripts/external-watch.sh` | 消す。`side-effects.sh` を読み `fyd_notify` を呼ぶ |
-| web host の topic の生成・`--copy-topic`・`--notify-relay`・直の cron の行・`etc/ntfy-topic` の置き方と照合 | `scripts/install-web-host-external-watch.sh` | 消す。新しい送り手の 6 つのファイル（`notify.sh`・`notify-flush.sh`・`lib/notify-config.sh`・`lib/notify-text.sh`・`lib/notify-put.sh`・`lib/notify-spool.sh`）と溜めの dir を、印の付いた塊の中に置く |
+| web host の topic の生成・`--copy-topic`・`--notify-relay`・直の cron の行・`etc/ntfy-topic` の置き方と照合 | `scripts/install-web-host-external-watch.sh` | 消す。新しい送り手のファイル（`notify-flush.sh`・`lib/side-effects.sh`・`lib/notify-config.sh`・`lib/notify-text.sh`・`lib/notify-put.sh`・`lib/notify-spool.sh`・`lib/notify-send.sh`。`notify.sh` は消す物なので置かない。2026-11-30 監督の裁定で 5.2 に合わせた）と溜めの dir を、印の付いた塊の中に置く |
 | cron の雛形の `NTFY_TOPIC_FILE=` の行 | `install-watch-cron.sh`・`install-anchor-watch-alert-only.sh`・`ops/b6-enable-metal-anomalies-cron.py`・`vps-bootstrap.sh`（topic の生成の段） | 行を消す。`vps-bootstrap.sh` の topic の段は「札と URL を `install-notify-route.sh --install-secrets` で置く」案内に替える |
 | 退避の名の一覧の `ntfy-topic`・alert-only の installer の `notify.sh` の照合 | `scripts/operator-local/backup-host-config.sh`・`scripts/install-anchor-watch-alert-only.sh` 51・66 | 名を消す。照合は `scripts/lib/notify-send.sh` の有無に替える |
 | 札の作り方が読む lib | `scripts/operator-local/make-notify-relay-token.sh` | 札の形を `lib/notify-config.sh` から読むように替える（札を作る仕事は残す） |
@@ -458,7 +458,7 @@ scripts/lib/side-effects.sh:434        （FYD_NOTIFY・ANCHOR_NOTIFY・WATCH_NOT
 | 手 | 扱い | 理由 |
 |---|---|---|
 | `fy-ew-0-check.sh` | そのまま使う（W0） | 読むだけで、送り手の形に依らない |
-| `fy-ew-1-relay.sh` | 作り直す（W1） | `--notify-relay` の旗と `WATCH_NOTIFY` の cron の行が消える |
+| `fy-ew-1-relay.sh` → `fy-ew-1-install.sh` | 作り直す（W1。名を替えた） | `--notify-relay` の旗と `WATCH_NOTIFY` の cron の行が消える |
 | `fy-ew-2-secrets.sh` | 少し直して使う（W2） | 旗の名と退避の形は残る。群の照合だけ替わる |
 | `fy-ew-3-test.sh` | 作り直す（W3） | `NTFY_TOPIC_FILE` を渡し、`notify-relay: fallback` の行を読む形が消える |
 | `fy-ew-9-rollback.sh` | 使わず消す（消す一覧に入れる） | 戻す道は作らない（2026-11-30 経営者の決定。取り消し: 「12/8 の W4 までは手元に残す」→ この行） |
