@@ -217,6 +217,28 @@ cmp -s "$DIR/cron-file" "$DIR/old-copy" \
 	|| bad "backup failure: the cron is left as it was"
 teardown
 
+# ---- case 7b (P2): a backup dir that exists but cannot be written stops the write ---
+# (the mkdir succeeds, only the cp fails — guards the cp step on its own)
+if [ "$(id -u)" -ne 0 ]; then
+	setup
+	printf '# old cron content\n' > "$DIR/cron-file"
+	cp "$DIR/cron-file" "$DIR/old-copy"
+	mkdir "$DIR/backups"
+	chmod 555 "$DIR/backups"
+	OUT="$(run_installer 2>&1)"
+	RC=$?
+	[ "$RC" -ne 0 ] \
+		&& ok "unwritable backup dir: non-zero exit" \
+		|| bad "unwritable backup dir: non-zero exit (actual=$RC, out: $OUT)"
+	cmp -s "$DIR/cron-file" "$DIR/old-copy" \
+		&& ok "unwritable backup dir: the cron is left as it was" \
+		|| bad "unwritable backup dir: the cron is left as it was"
+	chmod 755 "$DIR/backups"
+	teardown
+else
+	echo "SKIP  unwritable backup dir case (suite running as root)"
+fi
+
 # ---- case 8 (P3): identical content writes nothing and takes no backup --------------
 setup
 run_installer >/dev/null 2>&1
