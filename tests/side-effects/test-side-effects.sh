@@ -7,11 +7,13 @@
 #
 # Hermeticity, three layers deep (this suite exists BECAUSE the old
 # opt-out design let tests reach production):
-#   1. Every case points FYD_NOTIFY / FYD_PUSH_TO_WEB_HOST at recording
-#      stubs in a mktemp dir, so even a live-mode case cannot reach
-#      ntfy.sh or the web host.
+#   1. Every case points FYD_PUSH_TO_WEB_HOST at a recording stub in a
+#      mktemp dir, and every live fyd_notify case runs on the fake notify
+#      host of tests/lib/notify-fakes.sh (a fake curl, a temp conf dir and
+#      a temp spool dir), so even a live-mode case cannot reach ops or the
+#      web host.
 #   2. `curl` and `ssh` stubs are prepended to $PATH for the whole suite.
-#      If a resolution bug ever routed a call to the REAL notify.sh /
+#      If a resolution bug ever routed a call to the REAL put /
 #      push-to-web-host.sh, those two would be the first external binaries
 #      touched. Part 8 asserts the tripwire file they write to stayed
 #      empty — i.e. proves no case made a network call, rather than
@@ -48,6 +50,7 @@ set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/notify-fakes.sh"
 LIB="${REPO_ROOT}/scripts/lib/side-effects.sh"
 PUSH_SCRIPT="${REPO_ROOT}/scripts/push-to-web-host.sh"
 
@@ -68,17 +71,13 @@ STUB_LOG="${TMP}/stub.log"
 TRIPWIRE="${TMP}/tripwire.log"
 OUT_FILE="${TMP}/stdout"
 ERR_FILE="${TMP}/stderr"
-NOTIFY_STUB="${TMP}/notify-stub.sh"
 PUSH_STUB="${TMP}/push-stub.sh"
 BIN_DIR="${TMP}/bin"
 mkdir -p "$BIN_DIR"
 : >"$STUB_LOG"
 : >"$TRIPWIRE"
 
-# --- recording stubs: log argv + the two env vars the lib must forward ---
-# The env vars use ${VAR-…}, NOT ${VAR:-…}: "set to the empty string" and
-# "not set at all" are DIFFERENT outcomes here (`--tags=` must be able to
-# clear an exported ambient value), and the colon form collapses them.
+# --- recording stub of the one delegate left (push): log its argv ---
 write_stub() {
 	cat >"$1" <<STUB
 #!/usr/bin/env bash
@@ -86,14 +85,11 @@ write_stub() {
 	printf 'CALL=%s\n' "$2"
 	printf 'ARGC=%s\n' "\$#"
 	for a in "\$@"; do printf 'ARG=%s\n' "\$a"; done
-	printf 'ENV_NTFY_TAGS=%s\n' "\${NTFY_TAGS-<unset>}"
-	printf 'ENV_NOTIFY_STRICT_EXIT=%s\n' "\${NOTIFY_STRICT_EXIT-<unset>}"
 } >>"\${STUB_LOG:?}"
 exit "\${STUB_RC:-0}"
 STUB
 	chmod +x "$1"
 }
-write_stub "$NOTIFY_STUB" notify
 write_stub "$PUSH_STUB" push
 
 # --- network tripwire (see header, layer 2) ---
@@ -108,7 +104,6 @@ done
 
 export PATH="${BIN_DIR}:${PATH}"
 export LIB STUB_LOG
-export FYD_NOTIFY="$NOTIFY_STUB"
 export FYD_PUSH_TO_WEB_HOST="$PUSH_STUB"
 
 SKIP=0
@@ -191,9 +186,16 @@ fi
 # ============================================================
 # Part 2: fyd_notify — dry is the default, and it is LOUD
 # ============================================================
+# The fake notify host (a fake curl first in PATH, a temp conf dir, a temp
+# spool dir) is used by every LIVE case below. A dry case runs with the
+# suite's own PATH (the tripwire curl), so a dry call that reached the
+# network would show in Part 8.
+
+notify_fake_setup "$TMP"
+LIVE_PATH="$NOTIFY_FAKE_PATH"
+spool_items() { notify_fake_spool_count; }
 
 for v in UNSET '' '0' 'yes' 'true'; do
-	: >"$STUB_LOG"
 	RC=0
 	if [ "$v" = UNSET ]; then
 		env -u FY_LIVE bash -c '. "$LIB"; fyd_notify high "T" "body words"' >"$OUT_FILE" 2>"$ERR_FILE" || RC=$?
@@ -201,179 +203,102 @@ for v in UNSET '' '0' 'yes' 'true'; do
 		FY_LIVE="$v" bash -c '. "$LIB"; fyd_notify high "T" "body words"' >"$OUT_FILE" 2>"$ERR_FILE" || RC=$?
 	fi
 	ERR="$(cat "$ERR_FILE")"
-	CALLS="$(stub_calls)"
-	if [ "$RC" -eq 0 ] && [ "$CALLS" -eq 0 ] && printf '%s' "$ERR" | grep -q '^DRY: would notify '; then
-		pass "fyd_notify: FY_LIVE=[$v] → no delegate call, rc 0, stderr 'DRY: would notify'"
+	if [ "$RC" -eq 0 ] && [ "$(spool_items)" -eq 0 ] && printf '%s' "$ERR" | grep -q '^DRY: would notify '; then
+		pass "fyd_notify: FY_LIVE=[$v] → nothing sent or kept, rc 0, stderr 'DRY: would notify'"
 	else
-		fail_case "fyd_notify: FY_LIVE=[$v] → no delegate call, rc 0, stderr 'DRY: would notify'" "rc=$RC calls=$CALLS err=[$ERR]"
+		fail_case "fyd_notify: FY_LIVE=[$v] → nothing sent or kept, rc 0, stderr 'DRY: would notify'" "rc=$RC kept=$(spool_items) err=[$ERR]"
 	fi
 done
 
-# The DRY line must carry enough to debug a cron that went quiet.
-: >"$STUB_LOG"
-env -u FY_LIVE bash -c '. "$LIB"; fyd_notify --strict --tags=tada urgent "Title here" "body"' >"$OUT_FILE" 2>"$ERR_FILE"
+# the DRY line names the priority, the title and the FY_LIVE value
+env -u FY_LIVE bash -c '. "$LIB"; fyd_notify urgent "Title here" "body"' >"$OUT_FILE" 2>"$ERR_FILE"
 ERR="$(cat "$ERR_FILE")"
-if printf '%s' "$ERR" | grep -q 'prio=urgent' \
-	&& printf '%s' "$ERR" | grep -q 'tags=tada' \
-	&& printf '%s' "$ERR" | grep -q 'strict=1' \
-	&& printf '%s' "$ERR" | grep -q 'Title here' \
-	&& printf '%s' "$ERR" | grep -q 'FY_LIVE='; then
-	pass "fyd_notify: DRY line names prio/tags/strict/title and the FY_LIVE value"
+if printf '%s' "$ERR" | grep -q 'prio=urgent' && printf '%s' "$ERR" | grep -q 'title=\[Title here\]' && printf '%s' "$ERR" | grep -q 'FY_LIVE=<unset>'; then
+	pass "fyd_notify: DRY line names prio/title and the FY_LIVE value"
 else
-	fail_case "fyd_notify: DRY line names prio/tags/strict/title and the FY_LIVE value" "err=[$ERR]"
+	fail_case "fyd_notify: DRY line names prio/title and the FY_LIVE value" "err=[$ERR]"
 fi
 
 # ============================================================
-# Part 3: fyd_notify — live delegation (argv + env, verbatim rc)
+# Part 3: fyd_notify — live: one put on the fake host, exit 0 / 2
 # ============================================================
 
-: >"$STUB_LOG"
+notify_fake_reset_rec
 RC=0
-FY_LIVE=1 bash -c '. "$LIB"; fyd_notify high "Renewal" "7 days left"' >"$OUT_FILE" 2>"$ERR_FILE" || RC=$?
-if [ "$RC" -eq 0 ] \
-	&& [ "$(stub_calls)" -eq 1 ] \
-	&& grep -q '^CALL=notify$' "$STUB_LOG" \
-	&& grep -q '^ARGC=3$' "$STUB_LOG" \
-	&& grep -q '^ARG=high$' "$STUB_LOG" \
-	&& grep -q '^ARG=Renewal$' "$STUB_LOG" \
-	&& grep -q '^ARG=7 days left$' "$STUB_LOG"; then
-	pass "fyd_notify: FY_LIVE=1 → delegate called once with (prio, title, message) verbatim"
+PATH="$LIVE_PATH" FY_LIVE=1 bash -c '. "$LIB"; fyd_notify high "Renewal" "7 days left"' >"$OUT_FILE" 2>"$ERR_FILE" || RC=$?
+if [ "$RC" -eq 0 ] && [ "$(notify_fake_put_count)" -eq 1 ] && [ "$(notify_fake_put_field 1 title)" = "【高】Renewal" ] \
+	&& [ "$(notify_fake_put_field 1 body)" = "7 days left" ] && [ "$(spool_items)" -eq 0 ]; then
+	pass "fyd_notify: FY_LIVE=1 → one put (title with the priority word, body as given), nothing kept, rc 0"
 else
-	fail_case "fyd_notify: FY_LIVE=1 → delegate called once with (prio, title, message) verbatim" "rc=$RC log=[$(cat "$STUB_LOG")]"
+	fail_case "fyd_notify: FY_LIVE=1 → one put, nothing kept, rc 0" "rc=$RC puts=$(notify_fake_put_count) kept=$(spool_items)"
 fi
 
-# Multi-word message: notify.sh joins "$@" itself, so each word must arrive
-# as its own argv element (this is the shape existing callers use).
-: >"$STUB_LOG"
-FY_LIVE=1 bash -c '. "$LIB"; fyd_notify default "T" one two three' >"$OUT_FILE" 2>"$ERR_FILE"
-if grep -q '^ARGC=5$' "$STUB_LOG" && grep -q '^ARG=three$' "$STUB_LOG"; then
-	pass "fyd_notify: variadic message words pass through as separate argv elements"
+notify_fake_reset_rec
+RC=0
+NOTIFY_FAKE_CODE=503 PATH="$LIVE_PATH" FY_LIVE=1 bash -c '. "$LIB"; fyd_notify high "Renewal" "7 days left"' >"$OUT_FILE" 2>"$ERR_FILE" || RC=$?
+if [ "$RC" -eq 0 ] && [ "$(spool_items)" -eq 1 ]; then
+	pass "fyd_notify: a 503 → kept in the spool, rc 0"
 else
-	fail_case "fyd_notify: variadic message words pass through as separate argv elements" "log=[$(cat "$STUB_LOG")]"
+	fail_case "fyd_notify: a 503 → kept in the spool, rc 0" "rc=$RC kept=$(spool_items)"
+fi
+rm -f "$FYD_NOTIFY_SPOOL_DIR"/*.json
+
+RC=0
+NOTIFY_FAKE_CODE=503 FYD_NOTIFY_SPOOL_DIR="${TMP}/no-such-spool" PATH="$LIVE_PATH" FY_LIVE=1 bash -c '. "$LIB"; fyd_notify high "Renewal" "7 days left"' >"$OUT_FILE" 2>"$ERR_FILE" || RC=$?
+if [ "$RC" -eq 2 ] && grep -q '^metal-notify: lost no_spool_dir$' "$ERR_FILE"; then
+	pass "fyd_notify: a 503 and no spool dir → rc 2 and 'lost no_spool_dir'"
+else
+	fail_case "fyd_notify: a 503 and no spool dir → rc 2" "rc=$RC err=[$(cat "$ERR_FILE")]"
 fi
 
-# --tags / --strict → env forwarded to the delegate.
-: >"$STUB_LOG"
-FY_LIVE=1 bash -c '. "$LIB"; fyd_notify --tags=tada --strict high "T" "b"' >"$OUT_FILE" 2>"$ERR_FILE"
-if grep -q '^ENV_NTFY_TAGS=tada$' "$STUB_LOG" && grep -q '^ENV_NOTIFY_STRICT_EXIT=1$' "$STUB_LOG" \
-	&& ! grep -q '^ARG=--tags=tada$' "$STUB_LOG" && ! grep -q '^ARG=--strict$' "$STUB_LOG"; then
-	pass "fyd_notify: --tags/--strict become NTFY_TAGS/NOTIFY_STRICT_EXIT, not argv"
+# the two counts of the caller's shell
+RC=0
+OUT="$(NOTIFY_FAKE_CODE=204 PATH="$LIVE_PATH" FY_LIVE=1 bash -c '. "$LIB"; fyd_notify default T b; fyd_notify default T b x; echo "sent=$FYD_NOTIFY_SENT_COUNT lost=$FYD_NOTIFY_LOST_COUNT"' 2>/dev/null)" || RC=$?
+if [ "$OUT" = "sent=1 lost=1" ]; then
+	pass "fyd_notify: FYD_NOTIFY_SENT_COUNT / FYD_NOTIFY_LOST_COUNT count in the caller's shell"
 else
-	fail_case "fyd_notify: --tags/--strict become NTFY_TAGS/NOTIFY_STRICT_EXIT, not argv" "log=[$(cat "$STUB_LOG")]"
+	fail_case "fyd_notify: the two counts" "got [$OUT]"
 fi
 
-# Ambient (non-exported) NTFY_TAGS / NOTIFY_STRICT_EXIT must still reach the
-# delegate — that is how existing callers set them, and back-compat is the
-# whole point. Set them INSIDE the shell (not exported) so only the lib's
-# explicit forwarding can make them visible to the child.
-: >"$STUB_LOG"
-FY_LIVE=1 bash -c '. "$LIB"; NTFY_TAGS=ambient; NOTIFY_STRICT_EXIT=1; fyd_notify high "T" "b"' >"$OUT_FILE" 2>"$ERR_FILE"
-if grep -q '^ENV_NTFY_TAGS=ambient$' "$STUB_LOG" && grep -q '^ENV_NOTIFY_STRICT_EXIT=1$' "$STUB_LOG"; then
-	pass "fyd_notify: ambient (non-exported) NTFY_TAGS/NOTIFY_STRICT_EXIT are forwarded"
+# an unknown priority is delivered as default (alert loss > wrong priority) and noted
+notify_fake_reset_rec
+RC=0
+PATH="$LIVE_PATH" FY_LIVE=1 bash -c '. "$LIB"; fyd_notify screaming "T" "b"' >"$OUT_FILE" 2>"$ERR_FILE" || RC=$?
+ERR="$(cat "$ERR_FILE")"
+if [ "$RC" -eq 0 ] && [ "$(notify_fake_put_field 1 title)" = "【通常】T" ] && printf '%s' "$ERR" | grep -q '^metal-notify: put priority_defaulted$'; then
+	pass "fyd_notify: unknown priority is sent as default and noted (alert loss > wrong priority)"
 else
-	fail_case "fyd_notify: ambient (non-exported) NTFY_TAGS/NOTIFY_STRICT_EXIT are forwarded" "log=[$(cat "$STUB_LOG")]"
+	fail_case "fyd_notify: unknown priority is sent as default and noted" "rc=$RC err=[$ERR]"
 fi
-
-# Explicit flag beats ambient.
-: >"$STUB_LOG"
-FY_LIVE=1 bash -c '. "$LIB"; NTFY_TAGS=ambient; fyd_notify --tags=flagwins high "T" "b"' >"$OUT_FILE" 2>"$ERR_FILE"
-if grep -q '^ENV_NTFY_TAGS=flagwins$' "$STUB_LOG"; then
-	pass "fyd_notify: --tags beats an ambient NTFY_TAGS"
-else
-	fail_case "fyd_notify: --tags beats an ambient NTFY_TAGS" "log=[$(cat "$STUB_LOG")]"
-fi
-
-# "explicit wins" has to include an explicit EMPTY value, and the ambient
-# variable here is EXPORTED — so the child would inherit it on its own
-# unless the lib passes the empty value down deliberately. Without that,
-# `--tags=` silently keeps the old tag.
-: >"$STUB_LOG"
-FY_LIVE=1 NTFY_TAGS=exported bash -c '. "$LIB"; fyd_notify --tags= high "T" "b"' >"$OUT_FILE" 2>"$ERR_FILE"
-if grep -q '^ENV_NTFY_TAGS=$' "$STUB_LOG"; then
-	pass "fyd_notify: --tags= (explicitly empty) clears an EXPORTED ambient NTFY_TAGS"
-else
-	fail_case "fyd_notify: --tags= (explicitly empty) clears an EXPORTED ambient NTFY_TAGS" "log=[$(cat "$STUB_LOG")]"
-fi
-
-# Exit codes are NOT translated: notify.sh's 2/3/4/5 classification is
-# consumed by retryable_notify_rc() in three callers. Renumbering would
-# silently turn a retryable 429 into a permanent failure.
-for rc_want in 1 2 3 4 5; do
-	: >"$STUB_LOG"
-	RC=0
-	FY_LIVE=1 STUB_RC="$rc_want" bash -c '. "$LIB"; fyd_notify high "T" "b"' >"$OUT_FILE" 2>"$ERR_FILE" || RC=$?
-	if [ "$RC" -eq "$rc_want" ]; then
-		pass "fyd_notify: delegate exit $rc_want returned verbatim (no translation)"
-	else
-		fail_case "fyd_notify: delegate exit $rc_want returned verbatim (no translation)" "got rc=$RC"
-	fi
-done
 
 # ============================================================
-# Part 4: fyd_notify — argument validation runs in BOTH modes
+# Part 4: fyd_notify — exactly three arguments, in BOTH modes
 # ============================================================
-# "dry で通ったものが live で落ちる" must be impossible, so validation is
-# not behind the FY_LIVE branch. Each case is asserted twice.
+# "dry で通ったものが live で落ちる" must be impossible, so the argument
+# rule is not behind the FY_LIVE branch. Each case is asserted twice.
 
 check_both_modes() {
 	# check_both_modes <label> <snippet> <expected-rc>
-	local label="$1" snippet="$2" want="$3" rc_dry=0 rc_live=0 calls_dry calls_live
-	: >"$STUB_LOG"
-	env -u FY_LIVE bash -c ". \"\$LIB\"; $snippet" >"$OUT_FILE" 2>"$ERR_FILE" || rc_dry=$?
-	calls_dry="$(stub_calls)"
-	: >"$STUB_LOG"
-	FY_LIVE=1 bash -c ". \"\$LIB\"; $snippet" >"$OUT_FILE" 2>"$ERR_FILE" || rc_live=$?
-	calls_live="$(stub_calls)"
+	local label="$1" snippet="$2" want="$3" rc_dry=0 rc_live=0 puts_dry puts_live
+	notify_fake_reset_rec
+	env -u FY_LIVE PATH="$LIVE_PATH" bash -c ". \"\$LIB\"; $snippet" >"$OUT_FILE" 2>"$ERR_FILE" || rc_dry=$?
+	puts_dry="$(notify_fake_put_count)"
+	notify_fake_reset_rec
+	FY_LIVE=1 PATH="$LIVE_PATH" bash -c ". \"\$LIB\"; $snippet" >"$OUT_FILE" 2>"$ERR_FILE" || rc_live=$?
+	puts_live="$(notify_fake_put_count)"
 	if [ "$rc_dry" -eq "$want" ] && [ "$rc_live" -eq "$want" ] \
-		&& [ "$calls_dry" -eq 0 ] && [ "$calls_live" -eq 0 ]; then
-		pass "$label" "rc=$want in both modes, 0 delegate calls"
+		&& [ "$puts_dry" -eq 0 ] && [ "$puts_live" -eq 0 ]; then
+		pass "$label" "rc=$want in both modes, 0 puts"
 	else
-		fail_case "$label" "dry rc=$rc_dry calls=$calls_dry / live rc=$rc_live calls=$calls_live (want $want)"
+		fail_case "$label" "dry rc=$rc_dry puts=$puts_dry / live rc=$rc_live puts=$puts_live (want $want)"
 	fi
 }
 
-check_both_modes "fyd_notify: unknown option (--tag= typo) rejected" 'fyd_notify --tag=tada high "T" "b"' 64
+check_both_modes "fyd_notify: a flag before the priority (4 arguments) rejected" 'fyd_notify --strict high "T" "b"' 64
 check_both_modes "fyd_notify: no arguments rejected" 'fyd_notify' 64
 check_both_modes "fyd_notify: priority without title rejected" 'fyd_notify high' 64
-check_both_modes "fyd_notify: unreadable delegate rejected" 'FYD_NOTIFY=/nonexistent/notify.sh fyd_notify high "T" "b"' 64
-
-# An unknown priority is WARNED about but passed through: notify.sh coerces
-# it to "default" and still delivers. Refusing here would lose an alert,
-# which is worse than delivering it at the wrong priority.
-: >"$STUB_LOG"
-RC=0
-FY_LIVE=1 bash -c '. "$LIB"; fyd_notify screaming "T" "b"' >"$OUT_FILE" 2>"$ERR_FILE" || RC=$?
-ERR="$(cat "$ERR_FILE")"
-if [ "$RC" -eq 0 ] && [ "$(stub_calls)" -eq 1 ] && printf '%s' "$ERR" | grep -qi 'WARNING'; then
-	pass "fyd_notify: unknown priority warns but still delivers (alert loss > wrong priority)"
-else
-	fail_case "fyd_notify: unknown priority warns but still delivers" "rc=$RC calls=$(stub_calls) err=[$ERR]"
-fi
-
-# An option written AFTER the priority becomes message text — the
-# notification goes out titled "--strict". Same reasoning as above: not
-# refused (that would drop an alert), but never silent.
-: >"$STUB_LOG"
-RC=0
-FY_LIVE=1 bash -c '. "$LIB"; fyd_notify high --strict "Title" "body"' >"$OUT_FILE" 2>"$ERR_FILE" || RC=$?
-ERR="$(cat "$ERR_FILE")"
-if [ "$RC" -eq 0 ] && [ "$(stub_calls)" -eq 1 ] \
-	&& grep -q '^ARG=--strict$' "$STUB_LOG" \
-	&& grep -q '^ENV_NOTIFY_STRICT_EXIT=<unset>$' "$STUB_LOG" \
-	&& printf '%s' "$ERR" | grep -q "WARNING.*'--strict' came AFTER"; then
-	pass "fyd_notify: misplaced --strict is warned about (it became text, not an option)"
-else
-	fail_case "fyd_notify: misplaced --strict is warned about" "rc=$RC err=[$ERR] log=[$(cat "$STUB_LOG")]"
-fi
-
-: >"$STUB_LOG"
-FY_LIVE=1 bash -c '. "$LIB"; fyd_notify high "T" --tags=tada "body"' >"$OUT_FILE" 2>"$ERR_FILE"
-ERR="$(cat "$ERR_FILE")"
-if printf '%s' "$ERR" | grep -q "WARNING.*'--tags=tada' came AFTER" && grep -q '^ENV_NTFY_TAGS=<unset>$' "$STUB_LOG"; then
-	pass "fyd_notify: misplaced --tags= in the message is warned about too"
-else
-	fail_case "fyd_notify: misplaced --tags= in the message is warned about too" "err=[$ERR] log=[$(cat "$STUB_LOG")]"
-fi
+check_both_modes "fyd_notify: priority and title only (2 arguments) rejected" 'fyd_notify high "T"' 64
+check_both_modes "fyd_notify: message words as separate arguments (4 arguments) rejected" 'fyd_notify high "T" one two' 64
 
 # ============================================================
 # Part 5: fyd_push
@@ -722,9 +647,9 @@ fi
 # site" invariant.
 
 # M1: fyd_is_live always says live → the dry cases must leak a delegate call.
-: >"$STUB_LOG"
-env -u FY_LIVE bash -c '. "$LIB"; fyd_is_live() { return 0; }; fyd_notify high "T" "b"' >/dev/null 2>&1
-M1_NOTIFY="$(stub_calls)"
+notify_fake_reset_rec
+env -u FY_LIVE PATH="$LIVE_PATH" bash -c '. "$LIB"; fyd_is_live() { return 0; }; fyd_notify high "T" "b"' >/dev/null 2>&1
+M1_NOTIFY="$(notify_fake_put_count)"
 : >"$STUB_LOG"
 env -u FY_LIVE bash -c '. "$LIB"; fyd_is_live() { return 0; }; fyd_push validator.json' >/dev/null 2>&1
 M1_PUSH="$(stub_calls)"

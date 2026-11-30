@@ -55,21 +55,18 @@
 # Exit codes
 #   64            usage / argument error raised BY THIS LIBRARY (also exposed
 #                 as $FYD_USAGE_RC). 64 is chosen to sit outside every exit
-#                 code the delegated scripts use (notify.sh 0-5,
-#                 push-to-web-host.sh 0-1) and outside this repo's 1-9
+#                 code the delegated script uses (push-to-web-host.sh 0-1)
+#                 and outside this repo's 1-9
 #                 script conventions, so a caller can always tell "I called
 #                 it wrong" apart from "the side effect failed".
 #   0             dry mode, after validation passed.
-#   anything else the delegate's own exit code, VERBATIM. This library never
-#                 renumbers or translates it. notify.sh's 2/3/4/5 encode the
-#                 retry classification that retryable_notify_rc() consumes in
-#                 three callers; remapping them would silently turn a
-#                 retryable 429 into a permanent failure. Translation, if
-#                 ever wanted, belongs in the orchestrator (design doc §6).
+#   anything else the delegate's own exit code, VERBATIM (fyd_push, fyd_live_run).
+#                 This library never renumbers or translates it. fyd_notify
+#                 is not a delegate: it has its own three codes (0, 2, 64;
+#                 see its comment below).
 #
 #   A DRY 0 MEANS "SUPPRESSED SUCCESSFULLY", NOT "DELIVERED SUCCESSFULLY".
-#   The distinction has teeth. check-anomalies.sh's notify_or_keep() treats
-#   rc 0 as permission to move the alert into the "already told the operator"
+#   The distinction has teeth. A caller that treats a notice's rc 0 as permission to move the alert into the "already told the operator"
 #   set. If that state write is not gated by the same FY_LIVE, a cron that
 #   lost its FY_LIVE=1 records "notified" while notifying nobody — and
 #   because the state persists, the alert never fires again even after the
@@ -100,7 +97,7 @@
 #   . "${REPO_ROOT}/scripts/lib/side-effects.sh"
 #
 #   fyd_notify high "Validator renewal" "7 days left"
-#   fyd_notify --strict --tags=tada high "Delegation up" "$body"
+#   fyd_notify default "Delegation up" "$body"
 #   fyd_push validator.json
 #   STATE_DIR="$(fyd_state_dir anomaly)" || exit $?
 #   fyd_live_run "remove the stale sign output" rm -f "$SIGN_OUT"
@@ -191,6 +188,26 @@ fyd__resolve_env() {
 fyd__usage() {
 	echo "side-effects: ERROR: $*" >&2
 	return "$FYD_USAGE_RC"
+}
+
+# The notify libs are read once, here. When they cannot be read, FYD_NOTIFY_LIB_LOADED stays 0 and a live
+# fyd_notify answers rc 2 (lost no_lib) instead of pretending to send.
+FYD_NOTIFY_LIB_LOADED=0
+if [ -r "${FYD_SIDE_EFFECTS_LIB_DIR}/notify-send.sh" ]; then
+	# shellcheck source=scripts/lib/notify-send.sh
+	. "${FYD_SIDE_EFFECTS_LIB_DIR}/notify-send.sh" && FYD_NOTIFY_LIB_LOADED=1
+fi
+: "${FYD_NOTIFY_SENT_COUNT:=0}"
+: "${FYD_NOTIFY_LOST_COUNT:=0}"
+
+# fyd__notify_log_lost <word> — "metal-notify: lost <word>" through the lib's one log writer; when the lib is not
+# loaded (the case this word exists for) a bare line on stderr.
+fyd__notify_log_lost() {
+	if declare -F notify_log_line >/dev/null 2>&1; then
+		notify_log_line lost "$1"
+	else
+		echo "metal-notify: lost $1" >&2
+	fi
 }
 
 # ---------------------------------------------------------------------------
@@ -354,128 +371,49 @@ fyd_live_write() {
 	return "$rc"
 }
 
-# fyd_notify [--strict] [--tags=<tag>] [--] <priority> <title> [message...]
-#   The single entry point for ntfy delivery. Delegates to notify.sh, whose
-#   argv shape (priority, title, message words joined by notify.sh itself)
-#   and env inputs are preserved exactly, so migrating a caller is textual.
-#
-#   Options exist instead of env prefixes because `NTFY_TAGS=x fyd_notify …`
-#   is a bash trap: an assignment prefixed to a FUNCTION call persists in the
-#   caller's shell afterwards, so the tag would leak into the next
-#   notification. An ambient NTFY_TAGS / NOTIFY_STRICT_EXIT is still honoured
-#   (back-compat with existing callers and cron headers); an explicit flag
-#   wins over it, INCLUDING an explicit empty one — `--tags=` forces the
-#   priority-derived default even when an exported NTFY_TAGS is in the
-#   environment, which requires passing the empty value down rather than
-#   letting the child inherit.
-#
-#   OPTIONS MUST PRECEDE <priority>. Everything from the first non-option
-#   argument onward is positional, so `fyd_notify high --strict "T" "b"`
-#   silently sends a notification titled "--strict". This is not refused
-#   (refusing would drop an alert, and this library never does that) but each
-#   option-shaped positional argument produces a WARNING naming the mistake.
-#
-#   Rejected in both modes (rc $FYD_USAGE_RC): an unrecognized --option (a
-#   `--tag=` typo would otherwise be silently taken as the priority), fewer
-#   than two positional arguments, and an unreadable delegate.
-#
-#   NOT rejected: an unknown priority or an empty message. notify.sh coerces
-#   an unknown priority to "default" and still delivers; refusing here would
-#   drop an alert entirely, and a lost alert is worse than a mis-prioritized
-#   one. The caller gets a WARNING line instead.
+# fyd_notify <priority> <title> <body>
+#   The single entry point for every notice (spec docs/superpowers/specs/
+#   2026-11-30-notify-single-route-design.md 5.2, 6.7). Exactly three
+#   arguments, no flags: a priority (urgent|high|default|low|min; any other
+#   word is sent as default and noted in the log), a title, a body. The
+#   caller builds the body into ONE argument before the call.
+#     not 3 arguments → "metal-notify: lost bad_args" in the log, rc 64
+#                        (in both modes, so a dry run cannot accept a call a
+#                        live run would reject)
+#     dry             → "DRY: would notify …", nothing sent, nothing kept, rc 0
+#     live            → notify_send (scripts/lib/notify-send.sh), in THIS
+#                        shell: one put; a notice that did not end in a 204
+#                        waits in the spool and is sent again later. rc 0 =
+#                        a 204 or kept in the spool; rc 2 = it could not even
+#                        be kept (no spool dir, 500 waiting). A caller that
+#                        turns rc 0 into a state transition may do so.
+#     live, lib not readable → "metal-notify: lost no_lib", rc 2
+#   Two plain variables of the CALLER'S shell count what happened, so a caller
+#   reads them once at its end: FYD_NOTIFY_SENT_COUNT (204 or kept) and
+#   FYD_NOTIFY_LOST_COUNT (rc 2 or 64). Call fyd_notify in the shell itself,
+#   never inside $( … ) or a pipe: a subshell loses the counts.
 fyd_notify() {
-	local tags_flag="" strict_flag="" have_tags=0 have_strict=0
-	while [ "$#" -gt 0 ]; do
-		case "$1" in
-			--)
-				shift
-				break
-				;;
-			--strict)
-				strict_flag=1
-				have_strict=1
-				shift
-				;;
-			--tags=*)
-				tags_flag="${1#--tags=}"
-				have_tags=1
-				shift
-				;;
-			--*)
-				fyd__usage "fyd_notify: unknown option: $1"
-				return "$FYD_USAGE_RC"
-				;;
-			*)
-				break
-				;;
-		esac
-	done
-
-	if [ "$#" -lt 2 ]; then
-		fyd__usage "fyd_notify: usage: fyd_notify [--strict] [--tags=<tag>] <priority> <title> [message...]"
+	if [ "$#" -ne 3 ]; then
+		fyd__notify_log_lost bad_args
+		FYD_NOTIFY_LOST_COUNT=$((${FYD_NOTIFY_LOST_COUNT:-0} + 1))
+		fyd__usage "fyd_notify: usage: fyd_notify <priority> <title> <body>  (exactly 3 arguments, no flags; got $#)"
 		return "$FYD_USAGE_RC"
 	fi
-	local prio="$1" title="$2"
-	shift 2
-
-	# An option that arrived too late is now message text. Say so — silent
-	# mis-delivery (a notification titled "--strict") is the failure this
-	# catches.
-	local a
-	for a in "$prio" "$title" "$@"; do
-		case "$a" in
-			--strict | --tags=*)
-				echo "side-effects: WARNING: fyd_notify: '${a}' came AFTER <priority>, so it is being sent as text, not applied as an option — options must precede <priority>." >&2
-				;;
-		esac
-	done
-
-	local notify_bin
-	notify_bin="$(fyd__resolve_env FYD_NOTIFY ANCHOR_NOTIFY WATCH_NOTIFY NOTIFY || true)"
-	[ -n "$notify_bin" ] || notify_bin="${FYD_SCRIPTS_DIR}/notify.sh"
-	if [ ! -r "$notify_bin" ]; then
-		fyd__usage "fyd_notify: delegate not readable: ${notify_bin}"
-		return "$FYD_USAGE_RC"
-	fi
-
-	case "$prio" in
-		urgent | high | default | low | min) ;;
-		*)
-			echo "side-effects: WARNING: fyd_notify: unknown priority '${prio}' — notify.sh will send it as 'default'." >&2
-			;;
-	esac
-
-	local tags strict
-	if [ "$have_tags" -eq 1 ]; then tags="$tags_flag"; else tags="${NTFY_TAGS:-}"; fi
-	if [ "$have_strict" -eq 1 ]; then strict="$strict_flag"; else strict="${NOTIFY_STRICT_EXIT:-}"; fi
-
 	if ! fyd_is_live; then
-		local msg="$*"
-		fyd_dry_note "notify prio=${prio} tags=${tags} strict=${strict} title=[${title}] msg_bytes=${#msg} via ${notify_bin}"
+		fyd_dry_note "notify prio=${1} title=[${2}] msg_bytes=${#3}"
 		return 0
 	fi
-
-	# Pass a variable down whenever the caller said anything about it —
-	# including `--tags=` with an empty value, which must be able to CLEAR an
-	# exported ambient NTFY_TAGS the child would otherwise inherit on its
-	# own. Four explicit branches instead of an env array: bash 3.2 (the
-	# macOS system bash this repo's tests run under) errors on ${#arr[@]} for
-	# an empty array while `set -u` is in effect. An assignment prefixed to
-	# an EXTERNAL command does not leak into this shell, unlike the function
-	# case described above.
-	local pass_tags=0 pass_strict=0
-	if [ "$have_tags" -eq 1 ] || [ -n "$tags" ]; then pass_tags=1; fi
-	if [ "$have_strict" -eq 1 ] || [ -n "$strict" ]; then pass_strict=1; fi
-
+	if [ "$FYD_NOTIFY_LIB_LOADED" -ne 1 ]; then
+		fyd__notify_log_lost no_lib
+		FYD_NOTIFY_LOST_COUNT=$((${FYD_NOTIFY_LOST_COUNT:-0} + 1))
+		return 2
+	fi
 	local rc=0
-	if [ "$pass_tags" -eq 1 ] && [ "$pass_strict" -eq 1 ]; then
-		NTFY_TAGS="$tags" NOTIFY_STRICT_EXIT="$strict" bash "$notify_bin" "$prio" "$title" "$@" || rc=$?
-	elif [ "$pass_tags" -eq 1 ]; then
-		NTFY_TAGS="$tags" bash "$notify_bin" "$prio" "$title" "$@" || rc=$?
-	elif [ "$pass_strict" -eq 1 ]; then
-		NOTIFY_STRICT_EXIT="$strict" bash "$notify_bin" "$prio" "$title" "$@" || rc=$?
+	notify_send "$@" || rc=$?
+	if [ "$rc" -eq 0 ]; then
+		FYD_NOTIFY_SENT_COUNT=$((${FYD_NOTIFY_SENT_COUNT:-0} + 1))
 	else
-		bash "$notify_bin" "$prio" "$title" "$@" || rc=$?
+		FYD_NOTIFY_LOST_COUNT=$((${FYD_NOTIFY_LOST_COUNT:-0} + 1))
 	fi
 	return "$rc"
 }
