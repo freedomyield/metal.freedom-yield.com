@@ -63,12 +63,11 @@ RC=$?
 grep -qE '^SHELL=/bin/bash$' "$DIR/metal-host-drift" && grep -qE '^PATH=' "$DIR/metal-host-drift" \
 	&& ok "fresh install: SHELL/PATH headers present (rule 5)" \
 	|| bad "fresh install: SHELL/PATH headers present"
-grep -q "15 5 \* \* \* cronuser bash ${REPO_ROOT}/scripts/check-host-drift.sh" "$DIR/metal-host-drift" \
-	&& ok "fresh install: schedule line targets check-host-drift.sh via FYD_REPO_PATH" \
-	|| bad "fresh install: schedule line targets check-host-drift.sh"
-grep -q 'logger -t host-drift' "$DIR/metal-host-drift" \
-	&& ok "fresh install: logs via logger (no /var/log redirect)" \
-	|| bad "fresh install: logs via logger"
+# the whole line: markers, the script, the failure notice with its handled codes (1 = host-drift announces its own exit 1), logger tag
+EXPECTED_LINE='15 5 * * * cronuser { echo "=== metal-host-drift start $(date -u +\%FT\%TZ) ==="; bash '"${REPO_ROOT}"'/scripts/check-host-drift.sh; rc=$?; echo "=== metal-host-drift end $(date -u +\%FT\%TZ) rc=$rc ==="; bash '"${REPO_ROOT}"'/scripts/notify-cron-rc.sh metal-host-drift "$rc" 1; } 2>&1 | logger -t host-drift'
+grep -qxF "$EXPECTED_LINE" "$DIR/metal-host-drift" \
+	&& ok "fresh install: the whole schedule line (markers, check-host-drift.sh via FYD_REPO_PATH, notify-cron-rc.sh handled 1, logger -t host-drift)" \
+	|| bad "fresh install: the whole schedule line (file: $(grep -E '^15 5 ' "$DIR/metal-host-drift"))"
 [ -d "$DIR/backups" ] \
 	&& bad "fresh install: no backup dir for a fresh target" \
 	|| ok "fresh install: no backup dir for a fresh target"

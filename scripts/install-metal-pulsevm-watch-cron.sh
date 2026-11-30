@@ -128,7 +128,7 @@ read -r -d '' EXPECTED <<CRON || true
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
-0 2 * * * ${CRON_USER} bash ${REPO_PATH}/scripts/check-pulsevm-upstream.sh 2>&1 | logger -t pulsevm-upstream
+0 2 * * * ${CRON_USER} { echo "=== metal-pulsevm-watch start \$(date -u +\%FT\%TZ) ==="; bash ${REPO_PATH}/scripts/check-pulsevm-upstream.sh; rc=\$?; echo "=== metal-pulsevm-watch end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO_PATH}/scripts/notify-cron-rc.sh metal-pulsevm-watch "\$rc" 3; } 2>&1 | logger -t pulsevm-upstream
 CRON
 
 if [ -f "$CRON_TARGET" ] && [ "$(cat "$CRON_TARGET")" = "$EXPECTED" ]; then

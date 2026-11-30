@@ -133,7 +133,7 @@ read -r -d '' EXPECTED <<CRON || true
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
-35 22 * * * ${CRON_USER} bash ${REPO_PATH}/scripts/reward-tracker.sh 2>&1 | logger -t reward-tracker
+35 22 * * * ${CRON_USER} { echo "=== metal-reward-tracker start \$(date -u +\%FT\%TZ) ==="; bash ${REPO_PATH}/scripts/reward-tracker.sh; rc=\$?; echo "=== metal-reward-tracker end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO_PATH}/scripts/notify-cron-rc.sh metal-reward-tracker "\$rc"; } 2>&1 | logger -t reward-tracker
 CRON
 if [ -f "$CRON_TARGET" ] && [ "$(cat "$CRON_TARGET")" = "$EXPECTED" ]; then
 	echo "ok: ${CRON_TARGET} already up to date (no change)"

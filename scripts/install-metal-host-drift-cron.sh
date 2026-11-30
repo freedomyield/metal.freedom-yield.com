@@ -78,7 +78,7 @@ read -r -d '' EXPECTED <<CRON || true
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
-15 5 * * * ${CRON_USER} bash ${REPO_PATH}/scripts/check-host-drift.sh 2>&1 | logger -t host-drift
+15 5 * * * ${CRON_USER} { echo "=== metal-host-drift start \$(date -u +\%FT\%TZ) ==="; bash ${REPO_PATH}/scripts/check-host-drift.sh; rc=\$?; echo "=== metal-host-drift end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO_PATH}/scripts/notify-cron-rc.sh metal-host-drift "\$rc" 1; } 2>&1 | logger -t host-drift
 CRON
 
 if [ -f "$CRON_TARGET" ] && [ "$(cat "$CRON_TARGET")" = "$EXPECTED" ]; then

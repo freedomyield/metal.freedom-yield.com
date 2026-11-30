@@ -470,10 +470,10 @@ cp "${REPO_ROOT}/scripts/check-cron-file.sh" "$FAKE/scripts/check-cron-file.sh" 
 CRON_OUT="$BASE/metal-identity-pins"
 OUT="$(FYD_CRON_TARGET="$CRON_OUT" FYD_REPO_PATH="$FAKE" FYD_BACKUP_DIR="$BASE/backups" bash "$INSTALLER" 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && ok "c21 installer: exit 0 in harness mode" || bad "c21 installer: exit 0 (actual=$RC, out: $OUT)"
-grep -q '^0 1 \* \* \* cronuser bash .*check-identity-pins.sh --mode=live' "$CRON_OUT" \
-	&& ok "c21 installer: daily 01:00 UTC live-mode line" || bad "c21 installer: cron line (file: $(cat "$CRON_OUT" 2>/dev/null))"
-grep -q 'logger -t identity-pin-drift' "$CRON_OUT" \
-	&& ok "c21 installer: pipes to logger with a project tag" || bad "c21 installer: logger tag"
+# the whole line: daily 01:00 UTC, live mode, markers, the failure notice with its handled codes (2,3,4 = the exits this checker announces itself), logger tag
+EXPECTED_LINE='0 1 * * * cronuser { echo "=== metal-identity-pins start $(date -u +\%FT\%TZ) ==="; bash '"${FAKE}"'/scripts/check-identity-pins.sh --mode=live; rc=$?; echo "=== metal-identity-pins end $(date -u +\%FT\%TZ) rc=$rc ==="; bash '"${FAKE}"'/scripts/notify-cron-rc.sh metal-identity-pins "$rc" 2,3,4; } 2>&1 | logger -t identity-pin-drift'
+grep -qxF "$EXPECTED_LINE" "$CRON_OUT" \
+	&& ok "c21 installer: the whole daily 01:00 UTC live-mode line (markers, notify-cron-rc.sh handled 2,3,4, logger -t identity-pin-drift)" || bad "c21 installer: cron line (file: $(grep -E '^0 1 ' "$CRON_OUT" 2>/dev/null))"
 if [ -x "${REPO_ROOT}/scripts/check-cron-file.sh" ]; then
 	bash "${REPO_ROOT}/scripts/check-cron-file.sh" "$CRON_OUT" >/dev/null 2>&1 \
 		&& ok "c21 installer: output passes check-cron-file.sh" || bad "c21 installer: check-cron-file.sh rejected the output"

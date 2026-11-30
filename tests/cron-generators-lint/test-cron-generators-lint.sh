@@ -60,14 +60,15 @@ $out"
 	fi
 }
 
-# failure_notice_is_wired <label> <cron file name> <path to a candidate cron file>
+# failure_notice_is_wired <label> <cron file name> <path to a candidate cron file> [<handled codes the generator must pass, e.g. 1,2>]
 # (docs/CRON_CONVENTIONS.md 7) every cron line of this generator that carries the end marker `=== <name> end ... rc=$rc ===` must call
-# `notify-cron-rc.sh <cron file name> "$rc"` after it, so a failing job reaches fyd_notify once. At least one marker line must exist (a file
+# `notify-cron-rc.sh <cron file name> "$rc"` after it (followed by exactly the handled codes given as the 4th argument, or by nothing when none is given:
+# the 3rd argument of notify-cron-rc.sh is a per-job fact, so a changed list is a red test), so a failing job reaches fyd_notify once. At least one marker line must exist (a file
 # with no marker line would pass for the wrong reason), and the marker's name must be the cron file name (the job name is the file name).
 failure_notice_is_wired() {
-	local label="$1" job="$2" f="$3" marker_lines wired_lines marker_re wired_re
+	local label="$1" job="$2" f="$3" handled_codes="${4:-}" marker_lines wired_lines marker_re wired_re
 	marker_re="=== ${job} end .*rc=[$]rc ==="
-	wired_re="${marker_re}\"; bash [^ ]*/scripts/notify-cron-rc[.]sh ${job} \"[$]rc\"; [}]"
+	wired_re="${marker_re}\"; bash [^ ]*/scripts/notify-cron-rc[.]sh ${job} \"[$]rc\"${handled_codes:+ ${handled_codes}}; [}]"
 	marker_lines="$(grep -cE "$marker_re" "$f" || true)"
 	wired_lines="$(grep -cE "$wired_re" "$f" || true)"
 	if [ "${marker_lines:-0}" -ge 1 ] && [ "$marker_lines" = "$wired_lines" ]; then
@@ -190,6 +191,7 @@ RC=$?
 	&& ok "generate: install-metal-host-drift-cron.sh writes a candidate file" \
 	|| bad "generate: install-metal-host-drift-cron.sh writes a candidate file (rc=$RC)"
 lint_file_is_clean "install-metal-host-drift-cron.sh" "$HD_OUT"
+failure_notice_is_wired "install-metal-host-drift-cron.sh" metal-host-drift "$HD_OUT" 1
 
 # ---- install-metal-host-advance-cron.sh --------------------------------------
 HA_OUT="$WORK/host-advance-cron-file"
@@ -200,6 +202,7 @@ RC=$?
 	&& ok "generate: install-metal-host-advance-cron.sh writes a candidate file" \
 	|| bad "generate: install-metal-host-advance-cron.sh writes a candidate file (rc=$RC)"
 lint_file_is_clean "install-metal-host-advance-cron.sh" "$HA_OUT"
+failure_notice_is_wired "install-metal-host-advance-cron.sh" metal-host-advance "$HA_OUT" 1
 
 # ---- install-metal-identity-pins-cron.sh -------------------------------------
 IP_OUT="$WORK/identity-pins-cron-file"
@@ -210,6 +213,7 @@ RC=$?
 	&& ok "generate: install-metal-identity-pins-cron.sh writes a candidate file" \
 	|| bad "generate: install-metal-identity-pins-cron.sh writes a candidate file (rc=$RC)"
 lint_file_is_clean "install-metal-identity-pins-cron.sh" "$IP_OUT"
+failure_notice_is_wired "install-metal-identity-pins-cron.sh" metal-identity-pins "$IP_OUT" 2,3,4
 
 # ---- install-metal-pulsevm-watch-cron.sh --------------------------------------
 PV_OUT="$WORK/pulsevm-watch-cron-file"
@@ -220,6 +224,7 @@ RC=$?
 	&& ok "generate: install-metal-pulsevm-watch-cron.sh writes a candidate file" \
 	|| bad "generate: install-metal-pulsevm-watch-cron.sh writes a candidate file (rc=$RC)"
 lint_file_is_clean "install-metal-pulsevm-watch-cron.sh" "$PV_OUT"
+failure_notice_is_wired "install-metal-pulsevm-watch-cron.sh" metal-pulsevm-watch "$PV_OUT" 3
 # Rule 6 is satisfied here DYNAMICALLY, not by an allowlist entry:
 # check-pulsevm-upstream.sh sources scripts/lib/side-effects.sh, so
 # check-cron-file.sh resolves it as side-effecting on its own. Assert both
@@ -242,6 +247,7 @@ RC=$?
 	&& ok "generate: install-reward-tracker-cron.sh writes a candidate file" \
 	|| bad "generate: install-reward-tracker-cron.sh writes a candidate file (rc=$RC)"
 lint_file_is_clean "install-reward-tracker-cron.sh" "$RT_OUT"
+failure_notice_is_wired "install-reward-tracker-cron.sh" metal-reward-tracker "$RT_OUT"
 # Same dynamic-Rule-6 shape as install-metal-pulsevm-watch-cron.sh above:
 # reward-tracker.sh sources scripts/lib/side-effects.sh, so check-cron-file.sh
 # resolves it as side-effecting without an allowlist entry.
@@ -310,6 +316,7 @@ RC=$?
 	&& ok "render: install-metal-anchor-publish-health-cron.sh heredoc renders cleanly" \
 	|| bad "render: install-metal-anchor-publish-health-cron.sh heredoc renders cleanly (rc=$RC, stderr: $(cat "$WORK/ah-render.err" 2>/dev/null))"
 lint_file_is_clean "install-metal-anchor-publish-health-cron.sh" "$AH_OUT"
+failure_notice_is_wired "install-metal-anchor-publish-health-cron.sh" metal-anchor-publish-health "$AH_OUT" 2,3,4,5
 
 # ---- summary ------------------------------------------------------------------
 t_summary cron-generators-lint

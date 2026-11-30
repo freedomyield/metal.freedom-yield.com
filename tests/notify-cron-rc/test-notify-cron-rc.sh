@@ -43,8 +43,10 @@ fresh() { rm -rf "${STATE_DIR:?}/cron-rc"; notify_fake_reset_rec; }
 fresh
 run_live; t_assert_eq "no argument: exit 64" 64 "$RC"
 run_live only-job; t_assert_eq "one argument: exit 64" 64 "$RC"
-run_live job 1 extra; t_assert_eq "three arguments: exit 64" 64 "$RC"
+run_live job 1 1,2 extra; t_assert_eq "four arguments: exit 64" 64 "$RC"
+run_live job 1 1,2 extra more; t_assert_eq "five arguments: exit 64" 64 "$RC"
 t_assert_eq "wrong argument count: no notice" 0 "$(puts)"
+[ ! -e "${STATE_DIR}/cron-rc" ] && t_pass "wrong argument count: no state dir made" || t_fail "wrong argument count: no state dir made"
 for bad_job in "" "A" "-x" "../x" "a/b" "a b" "a.b" "$(printf 'a%.0s' $(seq 1 65))"; do
 	run_live "$bad_job" 1
 	t_assert_eq "job [${bad_job:0:12}] refused: exit 64" 64 "$RC"
@@ -171,6 +173,73 @@ printf 'fail 2026-11-30T01:02:03Z\n' > "${STATE_DIR}/cron-rc/dryjob.state"
 run_dry "" dryjob 0
 t_assert_eq "dry success leaves an existing fail state" "fail 2026-11-30T01:02:03Z" "$(state_of dryjob)"
 t_assert_eq "dry success sends no notice" 0 "$(puts)"
+
+# --- the third argument: the rcs the job's own script already announces   [S1 S2 S3 S4]
+# an rc in the list: nothing sent, state not changed, in every state
+fresh
+run_live handled 1 1,2; t_assert_eq "handled rc 1, no state: exit 0" 0 "$RC"
+t_assert_eq "handled rc 1, no state: no notice" 0 "$(puts)"
+state_exists handled && t_fail "handled rc 1, no state: no state file" "$(state_of handled)" || t_pass "handled rc 1, no state: no state file"
+t_assert_eq "handled rc: nothing on stderr" "" "$(cat "$ERR")"
+run_live handled 2 1,2; t_assert_eq "handled rc 2 (second element): no notice" 0 "$(puts)"
+run_live handled 255 7,255; t_assert_eq "handled rc 255 (last element, upper bound): no notice" 0 "$(puts)"
+run_live handled 1 1; t_assert_eq "a list of one: no notice" 0 "$(puts)"
+# a handled rc while the state is ok: stays ok, not a failure start
+run_live handled 0; t_assert_eq "state ok before" ok "$(state_of handled)"
+run_live handled 1 1,2
+t_assert_eq "handled rc with state ok: no notice" 0 "$(puts)"
+t_assert_eq "handled rc with state ok: state stays ok (not a failure start)" ok "$(state_of handled)"
+# a handled rc while the state is fail: no recovery, state stays the same fail line
+run_live handled 3 1,2
+t_assert_eq "an rc outside the list is a failure: one notice" 1 "$(puts)"
+FAILED_STATE="$(state_of handled)"
+state_of handled | grep -qE "$STATE_RE" && t_pass "rc outside the list: state is fail" || t_fail "rc outside the list: state is fail" "$(state_of handled)"
+run_live handled 1 1,2
+t_assert_eq "handled rc while failing: no notice" 1 "$(puts)"
+t_assert_eq "handled rc while failing: not a recovery, state is the same fail line" "$FAILED_STATE" "$(state_of handled)"
+run_live handled 0 1,2
+t_assert_eq "rc 0 with a list, before fail: the recovery notice" 2 "$(puts)"
+t_assert_eq "rc 0 with a list, before fail: state is ok" ok "$(state_of handled)"
+run_live handled 0 1,2
+t_assert_eq "rc 0 with a list after recovery: no more notice" 2 "$(puts)"
+# rc 3 with the list 1,2 and an empty list in the same shape as no list
+fresh
+run_live handled 3 1,2
+t_assert_eq "list 1,2 and rc 3: counted as a failure" 1 "$(puts)"
+# a handled rc under a lost-notice state does nothing too (no state is written, no notice)
+fresh
+run_live handled 1 1,2
+t_assert_eq "fresh, handled rc 1: nothing" 0 "$(puts)"
+# a list that is not well formed reads as no list: every non-zero rc is counted; one line on stderr; exit 0
+for bad_list in "" "1," ",1" "a" "0" "256" "1 2" "-1" "1,,2" "1,0" "1,256" "01" " 1" "1 " "1;2" "1.5" "1,a" "999" "1000"; do
+	fresh
+	run_live badlist 1 "$bad_list"
+	t_assert_eq "list [${bad_list}]: exit 0" 0 "$RC"
+	t_assert_eq "list [${bad_list}]: rc 1 is counted as a failure (one notice)" 1 "$(puts)"
+	state_of badlist | grep -qE "$STATE_RE" && t_pass "list [${bad_list}]: state is fail" || t_fail "list [${bad_list}]: state is fail" "$(state_of badlist)"
+	t_assert_eq "list [${bad_list}]: one notify-cron-rc line on stderr" 1 "$(grep -c "^notify-cron-rc: the handled codes" "$ERR")"
+done
+# a bad list is all-or-nothing: no part of it is read (1,256 does not still hand 1 over)
+fresh
+run_live badlist 1 1,256
+t_assert_eq "list 1,256: the valid part is not read (rc 1 notifies)" 1 "$(puts)"
+# a bad list and rc 0: the usual success path
+fresh
+run_live badlist 0 "a"; t_assert_eq "bad list and rc 0: exit 0" 0 "$RC"
+t_assert_eq "bad list and rc 0: ok is written" ok "$(state_of badlist)"
+# the list matches whole numbers only: rc 12 is not handled by 1,2 ; rc 1 is not handled by 11
+fresh
+run_live part 12 1,2; t_assert_eq "rc 12 is not in 1,2" 1 "$(puts)"
+fresh
+run_live part 1 11,21; t_assert_eq "rc 1 is not in 11,21" 1 "$(puts)"
+# a text rc that is not a number never matches
+fresh
+run_live part abc 1,2; t_assert_eq "rc abc with a list: counted as a failure" 1 "$(puts)"
+# not live: a handled rc leaves no DRY line and no state either
+fresh
+run_dry "" dryhandled 1 1,2
+t_assert_eq "dry handled rc: no put" 0 "$(puts)"
+[ ! -e "${STATE_DIR}/cron-rc" ] && t_pass "dry handled rc: no state dir" || t_fail "dry handled rc: no state dir"
 
 # --- the call shape: only fyd_notify, no direct sender, no redirection write (gates 15 and the REDIRECTIONS rule)
 grep -qE '(^|[^A-Za-z_])(curl|mail|ntfy)[[:space:]]' "$SCRIPT" && t_fail "no direct sender in the script" || t_pass "no direct sender in the script"

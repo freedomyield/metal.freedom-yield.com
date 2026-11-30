@@ -95,10 +95,17 @@ ESCAPED_BACKTICKS="$(grep -o '\\`' "$HEREDOC_BLOCK" | wc -l | tr -d ' ')"
 	&& ok "source: every backtick in the heredoc is backslash-escaped ($TOTAL_BACKTICKS/$TOTAL_BACKTICKS)" \
 	|| bad "source: every backtick in the heredoc is backslash-escaped (total=$TOTAL_BACKTICKS escaped=$ESCAPED_BACKTICKS)"
 
-# No unintended $(...) command substitution anywhere in the heredoc either.
-grep -qE '\$\([^)]*\)' "$HEREDOC_BLOCK" \
+# No unintended $(...) command substitution anywhere in the heredoc either (a backslash-escaped \$( is the cron line's own literal date call).
+grep -qE '(^|[^\\])\$\([^)]*\)' "$HEREDOC_BLOCK" \
 	&& bad "source: no unintended \$(...) command substitution in the heredoc" \
 	|| ok "source: no unintended \$(...) command substitution in the heredoc"
+
+# The whole schedule line (as written in the heredoc, before interpolation): markers, the script, the failure notice with its handled codes
+# (2,3,4,5 = the exits this checker announces itself), logger tag.
+EXPECTED_LINE='*/15 * * * * ${CRON_USER} { echo "=== metal-anchor-publish-health start \$(date -u +\%FT\%TZ) ==="; bash ${REPO_PATH}/scripts/check-anchor-publish-health.sh; rc=\$?; echo "=== metal-anchor-publish-health end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO_PATH}/scripts/notify-cron-rc.sh metal-anchor-publish-health "\$rc" 2,3,4,5; } 2>&1 | logger -t anchor-publish-health'
+grep -qxF "$EXPECTED_LINE" "$HEREDOC_BLOCK" \
+	&& ok "source: the whole schedule line (markers, notify-cron-rc.sh handled 2,3,4,5, logger -t anchor-publish-health)" \
+	|| bad "source: the whole schedule line (heredoc has: $(grep -E '^\*/15 ' "$HEREDOC_BLOCK"))"
 
 echo "test-install-metal-anchor-publish-health-cron.sh summary: PASS=$PASS  FAIL=$FAIL"
 if [ "$FAIL" -eq 0 ]; then

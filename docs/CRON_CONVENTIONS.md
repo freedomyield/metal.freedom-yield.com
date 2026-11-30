@@ -104,7 +104,34 @@ A cron line that only writes its end marker to a log tells nobody. `/etc/cron.d/
 - The state moves only when `fyd_notify` returned 0. A notice that could not be kept is sent again on the next run.
 - The script always exits 0 (64 for a wrong argument list): it never changes the cron line's own rc. An rc that is not exactly `0` (empty, `abc`, `-1`) counts as a failure.
 - Because the script sends through `fyd_notify` and writes through `fyd_live_write`, the cron file needs `FY_LIVE=1` (rule 6). `scripts/check-cron-file.sh` enforces that on its own; `tests/cron-generators-lint/` checks that every generator's line carries the call.
-- A job whose generator is not in this repo (`cron_installer_in_repo: false` in `deploy/publication.json`) gets the same call added by hand on the host. Lines that pipe to `logger` have no end marker or rc; they keep their own notices inside the script and are not covered by this rule.
+- A job whose generator is not in this repo (`cron_installer_in_repo: false` in `deploy/publication.json`) gets the same call added by hand on the host.
+
+#### The `logger` form, and the third argument
+
+A line that sends its output to syslog carries the same markers and the same call; the `{ ... }` group is piped to `logger` instead of appended to a file (the start / end markers are written the way `scripts/vps-bootstrap.sh` writes them):
+
+```
+15 5 * * * <deploy_user> { echo "=== <name> start $(date -u +\%FT\%TZ) ==="; bash <repo>/scripts/<script>.sh; rc=$?; echo "=== <name> end $(date -u +\%FT\%TZ) rc=$rc ==="; bash <repo>/scripts/notify-cron-rc.sh <name> "$rc" <handled codes>; } 2>&1 | logger -t <tag>
+```
+
+`notify-cron-rc.sh <name> <rc> [<handled codes>]`: the optional third argument is `1`..`255` joined by commas (`1,2`). It lists the rcs on which the job's own script has already called `fyd_notify` on every path, so one failure is not two notices.
+
+- An rc in the list sends nothing and leaves the state alone: it is neither the start of a failure nor a recovery.
+- rc 0 and any other non-zero rc behave as before.
+- A list of any other shape (empty element, not a number, `0`, above 255, a space, a leading zero) is treated as no list at all: every non-zero rc counts (the safe side), one line goes to stderr, the exit stays 0.
+- More than three arguments is exit 64.
+- A number goes into the list only after every `exit N` / `return N` of the script was read and a `fyd_notify` call was found before each one. A path that stays quiet (a once-per-outage counter, a missing library, a plain `exit 2` before the notice) keeps its number out of the list: two notices are better than none.
+
+The six `logger` crons (`tests/cron-generators-lint/` pins each file name and list):
+
+| cron file name | script | handled codes | what the other exits do |
+|---|---|---|---|
+| `metal-host-drift` | `check-host-drift.sh` | `1` | 2 (not a git checkout, no notice on that path) and 3 (library missing) are counted by the cron |
+| `metal-host-advance` | `advance-host-checkout.sh` | `1` | 2 (not a git checkout, no notice on that path) is counted by the cron |
+| `metal-identity-pins` | `check-identity-pins.sh` | `2,3,4` | 1 and 5 (library missing) are counted by the cron |
+| `metal-pulsevm-watch` | `check-pulsevm-upstream.sh` | `3` | 4 and 5 are quiet inside the script until the third failure in a row, so the cron counts them (a first notice on the first day) |
+| `metal-reward-tracker` | `reward-tracker.sh` | none | every non-zero rc is counted |
+| `metal-anchor-publish-health` | `check-anchor-publish-health.sh` | `2,3,4,5` | 1 and 6 (library missing) are counted by the cron |
 
 ## Alternative form: piping to `logger` instead of a log file
 
@@ -113,13 +140,15 @@ of redirecting into a project log file — e.g. the real `metal-host-advance`
 entry:
 
 ```
-45 4 * * * <deploy_user> bash <deploy_path>/scripts/advance-host-checkout.sh 2>&1 | logger -t host-advance
+45 4 * * * <deploy_user> { echo "=== metal-host-advance start $(date -u +\%FT\%TZ) ==="; bash <deploy_path>/scripts/advance-host-checkout.sh; rc=$?; echo "=== metal-host-advance end $(date -u +\%FT\%TZ) rc=$rc ==="; bash <deploy_path>/scripts/notify-cron-rc.sh metal-host-advance "$rc" 1; } 2>&1 | logger -t host-advance
 ```
+
+(Since 2026-11-30 the `logger` lines carry the start / end markers and the failure notice of rule 7, see "The `logger` form, and the third argument" there. The paragraphs below describe the `logger` sink itself.)
 
 This is intentional: `logger -t <tag>` writes each invocation straight into
 syslog with its own timestamp, so there is no project log file to wrap a
-redirect around, and syslog already gives per-invocation boundaries (e.g.
-`journalctl -t host-advance`) without hand-rolled start/end markers.
+redirect around, and syslog already gives per-invocation timestamps (e.g.
+`journalctl -t host-advance`); the start / end markers add the rc of each run.
 
 The line above elides the env header to keep the focus on the piping style —
 it is not the whole installed file. The real `/etc/cron.d/metal-host-advance`
