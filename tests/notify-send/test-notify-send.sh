@@ -222,6 +222,43 @@ notify default 'trigger' 'b'
 t_assert_eq "inline flush: a 503 stops it (1 + 1 puts)" 2 "$(puts)"
 t_assert_eq "inline flush: 3 wait" 3 "$(spooled)"
 
+# ====================================================================== the inline resend leaves out the expired too (property 11; review-1 type A)
+# one entry for sending again: the resend right after a 204 drops the items older than the age limit first, as the cron does
+fresh; queue EXPIRED-IN 'old body' $((FYD_NOTIFY_SPOOL_MAX_AGE_DAYS * 86400 + 1)) http_503
+notify default 'NEW-IN' 'new body'
+t_assert_eq "inline expired: rc 0" 0 "$RC"
+t_assert_eq "inline expired: one put (the new notice only)" 1 "$(puts)"
+t_assert_eq "inline expired: that put is the new notice" "【通常】NEW-IN" "$(notify_fake_put_field 1 title)"
+t_assert_eq "inline expired: gone, not in rejected/ or corrupt/" "0 0 0" "$(spooled) $(notify_spool_count_dir rejected) $(notify_spool_count_dir corrupt)"
+t_assert_eq "inline expired: dropped_count 1" 1 "$(notify_spool_dropped_count)"
+t_assert_eq "inline expired: one 'dropped expired' line on stderr" 1 "$(count_of 'metal-notify: dropped expired' "$ERR")"
+t_assert_eq "inline expired: no 'flushed' line" 0 "$(count_of 'metal-notify: flushed' "$ERR")"
+# an item 60 s younger than the limit is still sent again inline
+fresh; queue YOUNG-IN 'young body' $((FYD_NOTIFY_SPOOL_MAX_AGE_DAYS * 86400 - 60)) http_503
+notify default 'NEW-IN2' 'b'
+t_assert_eq "inline not expired: 2 puts, nothing waits, dropped_count 0" "2 0 0" "$(puts) $(spooled) $(notify_spool_dropped_count)"
+
+# ====================================================================== items moved aside ride on the next notice (spec 7; review-1 type B)
+ASIDE_LINE_1='（送れずに脇へ移した知らせ 1 件。notify-report.sh で見られます）'
+# the review's reproduction: A waits (503) -> B gets a 204, the resent A a 400 (rejected/) -> C carries the line
+fresh; NOTIFY_FAKE_CODE=503; notify default A 'a body'
+NOTIFY_FAKE_CODE=204; notify_fake_queue_codes 204 400; notify default B 'b body'
+t_assert_eq "aside: A is in rejected/, nothing waits" "1 0" "$(notify_spool_count_dir rejected) $(spooled)"
+notify_fake_reset_rec; notify default C 'c body'
+t_assert_eq "aside (rejected/): the next 204 notice carries the line" "c body${NL}$ASIDE_LINE_1" "$(notify_fake_put_field 1 body)"
+notify_fake_reset_rec; notify default C2 'c2 body'
+t_assert_eq "aside: the line stays while the item stays (no reset)" "c2 body${NL}$ASIDE_LINE_1" "$(notify_fake_put_field 1 body)"
+fresh; mkdir "$DIR/corrupt"; : > "$DIR/corrupt/1700000000-aaaaaaaaaaaaaaaa.json"; notify default K 'k body'
+t_assert_eq "aside (corrupt/): the next 204 notice carries the line" "k body${NL}$ASIDE_LINE_1" "$(notify_fake_put_field 1 body)"
+fresh; mkdir "$DIR/corrupt" "$DIR/rejected"; : > "$DIR/corrupt/1700000000-aaaaaaaaaaaaaaaa.json"; : > "$DIR/corrupt/1700000001-aaaaaaaaaaaaaaab.json"
+: > "$DIR/rejected/1700000002-bbbbbbbbbbbbbbbb.json"; printf '2\n' > "$DIR/dropped_count"; queue Q-ASIDE b 100 http_503
+notify default K3 'k3 body'
+t_assert_eq "aside: backlog, dropped, then the aside line with the sum of both dirs (3)" \
+  "1|（溜めが一杯か古すぎて捨てた知らせ 2 件）|（送れずに脇へ移した知らせ 3 件。notify-report.sh で見られます）" \
+  "$(notify_fake_put_field 1 body | sed -n 2p | grep -c '^（送れずに溜まっている知らせ 1 件')|$(notify_fake_put_field 1 body | sed -n 3p)|$(notify_fake_put_field 1 body | sed -n 4p)"
+fresh; mkdir "$DIR/corrupt" "$DIR/rejected"; notify default K0 'k0 body'
+t_assert_eq "aside: empty rejected/ and corrupt/ add nothing" "k0 body" "$(notify_fake_put_field 1 body)"
+
 # ====================================================================== priority that is not one of the five
 for prio in screaming '' HIGH; do
   fresh; notify "$prio" 'T' 'b'

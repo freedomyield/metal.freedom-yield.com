@@ -221,6 +221,12 @@ mutant "t21 late text changed" text \
   '（遅れ: 元は' '（遅れ 元は'
 mutant "t22 default title changed" config \
   "FYD_NOTIFY_TITLE_DEFAULT='Freedom Yield ops'" "FYD_NOTIFY_TITLE_DEFAULT='ops'"
+mutant "t23 the moved-aside line is never added (review-1 type B)" text \
+  'if [ "$aside" -ge 1 ]; then' 'if false; then'
+mutant "t24 the moved-aside line needs 2" text \
+  'if [ "$aside" -ge 1 ]; then' 'if [ "$aside" -ge 2 ]; then'
+mutant "t25 the moved-aside text changed" text \
+  '脇へ移した知らせ' '脇の知らせ'
 
 total=$((KILLED + SURVIVED + NOOP))
 echo "mutants: total=$total killed=$KILLED survived=$SURVIVED noop=$NOOP"

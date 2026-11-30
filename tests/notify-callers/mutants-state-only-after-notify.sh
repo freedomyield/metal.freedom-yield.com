@@ -78,12 +78,12 @@ mutant "check-watch-validators: a notice that could not be kept still counts as 
 mutant "check-watch-validators: the baseline is written whatever NOTIFY_CONFIRMED says" check-watch-validators.sh \
   'if [ "$DRY" = "0" ] && [ "$NOTIFY_CONFIRMED" = "1" ]; then' 'if [ "$DRY" = "0" ]; then'
 mutant "external-watch: the check goes to alerting whatever the notice did" external-watch.sh \
-  'if check_push "$prio" "$title" "$body" && fyd_is_live; then status=alerting; fi' \
-  'check_push "$prio" "$title" "$body"; status=alerting'
+  'if [ "$SAVE_BLOCKED" != "1" ] && fyd_notify "$prio" "$title" "$body" && fyd_is_live; then status=alerting; fi' \
+  '[ "$SAVE_BLOCKED" != "1" ] && fyd_notify "$prio" "$title" "$body"; status=alerting'
 mutant "external-watch: the end ignores FYD_NOTIFY_LOST_COUNT (no exit 6)" external-watch.sh \
   '[ "$FYD_NOTIFY_LOST_COUNT" -gt 0 ] && exit 6' ':'
 mutant "external-watch: fyd_notify runs in a subshell, so its counts are lost (no exit 6)" external-watch.sh \
-  '  fyd_notify "$@"' '  ( fyd_notify "$@" )'
+  '&& fyd_notify "$prio" "$title" "$body" &&' '&& ( fyd_notify "$prio" "$title" "$body" ) &&'
 mutant "notify-anchor-transition: a notice that could not be kept no longer ends 5" notify-anchor-transition.sh \
   'fyd_notify high "$TITLE" "$MSG" || exit 5' 'fyd_notify high "$TITLE" "$MSG" || true'
 

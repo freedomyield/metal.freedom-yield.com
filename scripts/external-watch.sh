@@ -275,7 +275,7 @@ commit_state() {
 
 # state_writable: same first steps as commit_state, without committing. When it
 # fails, this run cannot record anything, so the per-check pushes are held back
-# (see check_push) and the state-save alert is the only push.
+# (SAVE_BLOCKED, tested in apply_check) and the state-save alert is the only push.
 state_writable() {
   local tmp
   tmp="$(mktemp "$STATE_DIR/state.XXXXXX" 2>/dev/null)" || return 1
@@ -510,15 +510,11 @@ alert_text() { # check -> prio|title|label
   esac
 }
 
-# check_push: a per-check alert/recovery push. Held back (returns non-zero, so
-# the status change is not made) when this run cannot save state: the alert
-# would repeat on every run and could not be recorded, so the single
-# state-save push is the only message.
+# SAVE_BLOCKED=1: this run cannot save state. The per-check alert/recovery
+# notices are then held back (each `if` below tests it first, so the status
+# change is not made): the alert would repeat on every run and could not be
+# recorded, so the single state-save notice is the only message.
 SAVE_BLOCKED=0
-check_push() {
-  [ "$SAVE_BLOCKED" = "1" ] && return 1
-  fyd_notify "$@"
-}
 
 apply_check() { # check result [observation-epoch]
   local check="$1" res="$2" obs="${3:-}" status fails first spec prio title label body dur newobs=1
@@ -544,7 +540,7 @@ apply_check() { # check result [observation-epoch]
           p2p_diagnose "$first"
           body="$body"$'\n'"$DIAG_LINE"
         fi
-        if check_push "$prio" "$title" "$body" && fyd_is_live; then status=alerting; fi
+        if [ "$SAVE_BLOCKED" != "1" ] && fyd_notify "$prio" "$title" "$body" && fyd_is_live; then status=alerting; fi
       fi
       st_set "$check" "$status" "$fails" "$first"
       [ -n "$obs" ] && st_mark "$check" "$obs"
@@ -554,7 +550,7 @@ apply_check() { # check result [observation-epoch]
         spec="$(alert_text "$check")"; label="${spec##*|}"
         dur="$(fmt_duration $((NOW - ${first:-$NOW})))"
         body="$(printf 'チェック: %s\n開始: %s (UTC)\n停止期間: %s\nvalidator host の外 (web host) から検知' "$label" "$(iso "${first:-$NOW}")" "$dur")"
-        if check_push default "外部見張り: 復旧 ($check)" "$body" && fyd_is_live; then
+        if [ "$SAVE_BLOCKED" != "1" ] && fyd_notify default "外部見張り: 復旧 ($check)" "$body" && fyd_is_live; then
           st_set "$check" ok 0 null
         fi
       else
@@ -737,7 +733,7 @@ if [ "$SAVE_BLOCKED" = "1" ] || ! commit_state 2>/dev/null; then
   STATE_SAVE_FAILED=1
   echo "[external-watch] state save failed" >&2
   log_note "state save failed" 2>/dev/null
-  # Per-check pushes were held back for this run (check_push), so name the
+  # Per-check pushes were held back for this run (SAVE_BLOCKED), so name the
   # checks failing right now here. Names only: no host, port, path or value.
   FAILING=""
   [ "$FRESH_RES" = FAIL ] && FAILING="fresh"

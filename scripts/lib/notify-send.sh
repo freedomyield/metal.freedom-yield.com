@@ -56,7 +56,7 @@ notify_send() {
   local priority title="$2" body="$3" note word
   priority="$(notify_text_normalize_priority "$1")"
   if [ "$priority" != "$1" ]; then notify_log_line put priority_defaulted; fi
-  note="$(notify_text_backlog_note "$(notify_spool_count)" "$(notify_spool_oldest_epoch)" "$(notify_spool_dropped_count)")"
+  note="$(notify_text_backlog_note "$(notify_spool_count)" "$(notify_spool_oldest_epoch)" "$(notify_spool_dropped_count)" "$(notify_spool_aside_count)")"
   if word="$(notify_send_try_put "$priority" "$title" "$body" '' "$note")"; then
     notify_log_line put "$FYD_NOTIFY_SUCCESS_HTTP_CODE"
     if [ "$(notify_spool_dropped_count)" -ge 1 ]; then notify_spool_reset_dropped; fi

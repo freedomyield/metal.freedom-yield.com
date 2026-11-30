@@ -14,7 +14,8 @@ set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 SCRIPT="${WATCH_SCRIPT_UNDER_TEST:-$REPO/scripts/external-watch.sh}"
-TMP="$(mktemp -d)"
+# the temp dir is named from TMPDIR (macOS mktemp without a template ignores TMPDIR; safe-run gives one)
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/external-watch-test.XXXXXX")"
 LISTENER_PID=""
 # shellcheck disable=SC2329  # invoked via trap
 cleanup() { [ -n "$LISTENER_PID" ] && { kill "$LISTENER_PID"; wait "$LISTENER_PID"; } 2>/dev/null; rm -rf "$TMP"; }
@@ -1080,6 +1081,12 @@ DSIZE="$(size_of "$C/home/log/$(draft_name "$((NOW + 300))")" 2>/dev/null)"
 if [ -n "$DSIZE" ] && [ "$DSIZE" -gt 0 ] && [ "$DSIZE" -le 4000 ]; then ok "oversized report: draft written and capped at the log cap (4000)"
 else bad "oversized report: draft written and capped" "size='$DSIZE'"; fi
 assert_not_contains "  push does not report a failed draft" "下書き: 作成失敗" "$(tr '\001' '\n' < "$C/notify.log")"
+
+# --- the per-check notices call fyd_notify directly with its three arguments (spec 0, 3 goal 4, 5.2; review-1 type C)
+assert_eq "direct call: no wrapper hands \"\$@\" to fyd_notify" "0" "$(grep -c -E 'fyd_notify "\$@"' "$SCRIPT")"
+assert_eq "direct call: no check_push function" "0" "$(grep -c -E '^[[:space:]]*check_push[[:space:]]*\(\)' "$SCRIPT")"
+assert_eq "direct call: the alert and the recovery test SAVE_BLOCKED in their own if" "2" \
+  "$(grep -c -E 'if \[ "\$SAVE_BLOCKED" != "1" \] && fyd_notify ' "$SCRIPT")"
 
 status_suite
 

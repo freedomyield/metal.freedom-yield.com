@@ -174,6 +174,11 @@ notify_spool_count_dir() {
   echo "$count"
 }
 
+# notify_spool_aside_count — how many items were moved aside (rejected/ and corrupt/ together; they stay, so the number stays).
+notify_spool_aside_count() {
+  echo "$(($(notify_spool_count_dir "$NOTIFY_SPOOL_REJECTED_DIR_NAME") + $(notify_spool_count_dir "$NOTIFY_SPOOL_CORRUPT_DIR_NAME")))"
+}
+
 # --- the dropped count (a number in one file; shown to the operator, never used to decide a send)
 
 # notify_spool_dropped_count — the number in dropped_count (0 when missing or not a number).
@@ -374,7 +379,8 @@ notify_spool__flush_locked() {
   done 3< <(notify_spool_list)
 }
 
-# notify_spool_flush <max> <sender function> — sends waiting items oldest first, at most <max> sent; prints how many were sent.
+# notify_spool_flush <max> <sender function> — the one entry for sending again (the resend after a 204 and the cron, spec 5.4):
+# drops the items older than the age limit, then sends waiting items oldest first, at most <max> sent; prints how many were sent.
 # <sender function> is called with the item's path; it prints the failure word as its last line; rc 0 only for a 204.
 # A lock that cannot be taken is not an error: it prints 0 and does nothing (the other flush is at work).
 notify_spool_flush() {
@@ -382,6 +388,7 @@ notify_spool_flush() {
     echo 0
     return 0
   fi
+  notify_spool_drop_expired
   notify_spool__flush_locked "$1" "$2"
   notify_spool_release_lock
   echo "$NOTIFY_SPOOL_FLUSHED"

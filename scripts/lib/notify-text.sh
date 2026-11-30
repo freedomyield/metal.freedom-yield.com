@@ -20,6 +20,7 @@ NOTIFY_TEXT_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # --- sentence shapes (printf formats)
 NOTIFY_TEXT_BACKLOG_FORMAT='（送れずに溜まっている知らせ %s 件・最も古いもの %s JST。続けて送り直します）'
 NOTIFY_TEXT_DROPPED_FORMAT='（溜めが一杯か古すぎて捨てた知らせ %s 件）'
+NOTIFY_TEXT_ASIDE_FORMAT='（送れずに脇へ移した知らせ %s 件。notify-report.sh で見られます）'
 NOTIFY_TEXT_LATE_FORMAT='（遅れ: 元は %s JST'
 NOTIFY_TEXT_LATE_REPEAT_FORMAT='・同じ知らせ %s 回・最後 %s'
 NOTIFY_TEXT_LATE_MAYBE_DUPLICATE='・重複の恐れ'
@@ -97,12 +98,14 @@ notify_text_format_or_unknown() {
   notify_text_format_jst "$1" || printf '%s' "$NOTIFY_TEXT_UNKNOWN_TIME"
 }
 
-# notify_text_backlog_note <count> <oldest epoch> <dropped count> — the note(s) added to the next notice that gets through.
-# Line 1 when count >= 1, line 2 when dropped >= 1 (both: joined by one newline); nothing when both are 0.
+# notify_text_backlog_note <count> <oldest epoch> <dropped count> <aside count> — the note(s) added to the next notice that gets through.
+# The backlog line when count >= 1, the dropped line when dropped >= 1, the aside line (rejected/ + corrupt/) when aside >= 1,
+# in that order, joined by one newline; nothing when all are 0.
 notify_text_backlog_note() {
-  local count="${1:-0}" oldest="${2:-}" dropped="${3:-0}" note=''
+  local count="${1:-0}" oldest="${2:-}" dropped="${3:-0}" aside="${4:-0}" note=''
   [[ "$count" =~ ^[0-9]+$ ]] || count=0
   [[ "$dropped" =~ ^[0-9]+$ ]] || dropped=0
+  [[ "$aside" =~ ^[0-9]+$ ]] || aside=0
   if [ "$count" -ge 1 ]; then
     # shellcheck disable=SC2059  # the format is one of the constants above
     printf -v note "$NOTIFY_TEXT_BACKLOG_FORMAT" "$count" "$(notify_text_format_or_unknown "$oldest")"
@@ -111,6 +114,11 @@ notify_text_backlog_note() {
     [ -z "$note" ] || note="$note"$'\n'
     # shellcheck disable=SC2059
     printf -v note "%s$NOTIFY_TEXT_DROPPED_FORMAT" "$note" "$dropped"
+  fi
+  if [ "$aside" -ge 1 ]; then
+    [ -z "$note" ] || note="$note"$'\n'
+    # shellcheck disable=SC2059
+    printf -v note "%s$NOTIFY_TEXT_ASIDE_FORMAT" "$note" "$aside"
   fi
   printf '%s' "$note"
 }

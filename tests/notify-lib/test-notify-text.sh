@@ -87,6 +87,13 @@ t_assert_eq "backlog: count 1" '（送れずに溜まっている知らせ 1 件
 t_assert_eq "backlog: dropped 1" '（溜めが一杯か古すぎて捨てた知らせ 1 件）' "$(notify_text_backlog_note 0 '' 1)"
 t_assert_eq "backlog: none -> empty" "" "$(notify_text_backlog_note 0 '' 0)"
 t_assert_eq "backlog: odd count -> treated as 0" "" "$(notify_text_backlog_note x '' y)"
+L3='（送れずに脇へ移した知らせ 4 件。notify-report.sh で見られます）'
+t_assert_eq "backlog: aside only" "$L3" "$(notify_text_backlog_note 0 '' 0 4)"
+t_assert_eq "backlog: all three = 3 lines, aside last" "$L1$NL$L2$NL$L3" "$(notify_text_backlog_note 2 0 3 4)"
+t_assert_eq "backlog: count and aside = 2 lines" "$L1$NL$L3" "$(notify_text_backlog_note 2 0 0 4)"
+t_assert_eq "backlog: aside 1" '（送れずに脇へ移した知らせ 1 件。notify-report.sh で見られます）' "$(notify_text_backlog_note 0 '' 0 1)"
+t_assert_eq "backlog: aside 0 -> nothing" "" "$(notify_text_backlog_note 0 '' 0 0)"
+t_assert_eq "backlog: odd aside -> treated as 0" "" "$(notify_text_backlog_note 0 '' 0 z)"
 
 # --- late line (exact; repeat 1/2 x maybe true/false)
 t_assert_eq "late: repeat 1, sure" '（遅れ: 元は 1970-01-01 09:00 JST）' "$(notify_text_late_line 0 1 3600 false)"

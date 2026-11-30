@@ -144,8 +144,8 @@ mutant "n29 notify-flush.sh flushes in a dry run (property 13)" notify-flush.sh 
   'if ! fyd_is_live; then' 'if false; then'
 mutant "n30 notify-flush.sh takes arguments" notify-flush.sh \
   'if [ "$#" -ne 0 ]; then' 'if false; then'
-mutant "n31 notify-flush.sh does not drop the expired (property 11)" notify-flush.sh \
-  "notify_spool_drop_expired${NL}" ''
+mutant "n31 the one entry for sending again does not drop the expired (property 11; review-1 type A)" "$SPOOL" \
+  "  notify_spool_drop_expired${NL}  notify_spool__flush_locked" '  notify_spool__flush_locked'
 mutant "n32 notify-flush.sh sends more than the cron limit" notify-flush.sh \
   'notify_spool_flush "$FYD_NOTIFY_CRON_FLUSH_MAX"' 'notify_spool_flush 500'
 mutant "n33 notify-report.sh writes into the spool" notify-report.sh \
@@ -174,6 +174,12 @@ mutant "n43 an item is sent while the lock is not held (no lock for the cron run
   '|| ! notify_spool_take_lock; then' '|| false; then'
 mutant "n44 the dropped count is reset by a failed notice too" "$SEND" \
   "    return 0${NL}  fi${NL}  notify_send_keep" "    return 0${NL}  fi${NL}  notify_spool_reset_dropped${NL}  notify_send_keep"
+mutant "n46 the moved-aside count is not on the next notice (review-1 type B)" "$SEND" \
+  '"$(notify_spool_aside_count)"' '0'
+mutant "n47 corrupt/ is not in the moved-aside count (review-1 type B)" "$SPOOL" \
+  ' + $(notify_spool_count_dir "$NOTIFY_SPOOL_CORRUPT_DIR_NAME")' ''
+mutant "n48 rejected/ is not in the moved-aside count (review-1 type B)" "$SPOOL" \
+  '$(notify_spool_count_dir "$NOTIFY_SPOOL_REJECTED_DIR_NAME") + ' ''
 
 echo "mutants: total=$MUTANT_INDEX killed=$KILLED survived=$SURVIVED noop=$NOOP"
 [ "$SURVIVED" -eq 0 ] && [ "$NOOP" -eq 0 ]
