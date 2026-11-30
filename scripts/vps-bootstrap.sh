@@ -129,8 +129,10 @@ step_server_status_cron() {
 # Refresh server-status.json (read by check-anomalies / daily-status) every 1 minute.
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
+# FY_LIVE=1 required: notify-cron-rc.sh (docs/CRON_CONVENTIONS.md 7) sends the failure notice through scripts/lib/side-effects.sh. See check-cron-file.sh Rule 6.
+FY_LIVE=1
 METALGO_CONTAINER=${metalgo_container:-metalgo-mainnet}
-* * * * * $DEPLOY_USER { echo "=== metal-server-status start \$(date -u +\%FT\%TZ) ==="; bash $DEPLOY_DIR/scripts/server-status.sh; rc=\$?; echo "=== metal-server-status end \$(date -u +\%FT\%TZ) rc=\$rc ==="; } >> /var/log/server-status.log 2>&1
+* * * * * $DEPLOY_USER { echo "=== metal-server-status start \$(date -u +\%FT\%TZ) ==="; bash $DEPLOY_DIR/scripts/server-status.sh; rc=\$?; echo "=== metal-server-status end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash $DEPLOY_DIR/scripts/notify-cron-rc.sh metal-server-status "\$rc"; } >> /var/log/server-status.log 2>&1
 EOF
   chmod 644 /etc/cron.d/metal-server-status
   touch /var/log/server-status.log
@@ -163,9 +165,11 @@ step_node_info_cron() {
   # UNCHANGED; only the audit-visibility wrapper was added.
   cat > /etc/cron.d/metal-node-info <<EOF
 # Refresh public/api/validator.json every 5 minutes.
+# FY_LIVE=1 required: notify-cron-rc.sh (docs/CRON_CONVENTIONS.md 7) sends the failure notice through scripts/lib/side-effects.sh. See check-cron-file.sh Rule 6.
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
-*/5 * * * * $DEPLOY_USER { echo "=== metal-node-info start \$(date -u +\%FT\%TZ) ==="; cd $DEPLOY_DIR && bash scripts/node-info.sh; rc=\$?; echo "=== metal-node-info end \$(date -u +\%FT\%TZ) rc=\$rc ==="; } >> /var/log/node-info.log 2>&1
+FY_LIVE=1
+*/5 * * * * $DEPLOY_USER { echo "=== metal-node-info start \$(date -u +\%FT\%TZ) ==="; cd $DEPLOY_DIR && bash scripts/node-info.sh; rc=\$?; echo "=== metal-node-info end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash $DEPLOY_DIR/scripts/notify-cron-rc.sh metal-node-info "\$rc"; } >> /var/log/node-info.log 2>&1
 EOF
   chmod 644 /etc/cron.d/metal-node-info
   touch /var/log/node-info.log
@@ -200,7 +204,7 @@ step_daily_status_cron() {
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
-0 0 * * * $DEPLOY_USER { echo "=== metal-daily-status start \$(date -u +\%FT\%TZ) ==="; bash $DEPLOY_DIR/scripts/daily-status.sh; rc=\$?; echo "=== metal-daily-status end \$(date -u +\%FT\%TZ) rc=\$rc ==="; } >> /var/log/daily-status.log 2>&1
+0 0 * * * $DEPLOY_USER { echo "=== metal-daily-status start \$(date -u +\%FT\%TZ) ==="; bash $DEPLOY_DIR/scripts/daily-status.sh; rc=\$?; echo "=== metal-daily-status end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash $DEPLOY_DIR/scripts/notify-cron-rc.sh metal-daily-status "\$rc"; } >> /var/log/daily-status.log 2>&1
 EOF
   chmod 644 /etc/cron.d/metal-daily-status
   touch /var/log/daily-status.log
@@ -252,7 +256,7 @@ SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
 ANOMALY_STATE_DIR=/var/lib/freedom-yield
-*/5 * * * * $DEPLOY_USER { echo "=== metal-anomalies start \$(date -u +\%FT\%TZ) ==="; bash $DEPLOY_DIR/scripts/check-anomalies.sh; rc=\$?; echo "=== metal-anomalies end \$(date -u +\%FT\%TZ) rc=\$rc ==="; } >> /var/log/anomalies.log 2>&1
+*/5 * * * * $DEPLOY_USER { echo "=== metal-anomalies start \$(date -u +\%FT\%TZ) ==="; bash $DEPLOY_DIR/scripts/check-anomalies.sh; rc=\$?; echo "=== metal-anomalies end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash $DEPLOY_DIR/scripts/notify-cron-rc.sh metal-anomalies "\$rc"; } >> /var/log/anomalies.log 2>&1
 EOF
   chmod 644 /etc/cron.d/metal-anomalies
   touch /var/log/anomalies.log

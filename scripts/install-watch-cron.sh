@@ -105,7 +105,7 @@ CONTENT="$(cat <<EOF
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
-0 0,4,8,12 * * * ${CRON_USER} { echo "=== metal-watch-validators start \$(date -u +\%FT\%TZ) ==="; cd ${REPO_DIR} && bash scripts/check-watch-validators.sh; rc=\$?; echo "=== metal-watch-validators end \$(date -u +\%FT\%TZ) rc=\$rc ==="; } >> ${REPO_DIR}/logs/check-watch.log 2>&1
+0 0,4,8,12 * * * ${CRON_USER} { echo "=== metal-watch-validators start \$(date -u +\%FT\%TZ) ==="; cd ${REPO_DIR} && bash scripts/check-watch-validators.sh; rc=\$?; echo "=== metal-watch-validators end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO_DIR}/scripts/notify-cron-rc.sh metal-watch-validators "\$rc"; } >> ${REPO_DIR}/logs/check-watch.log 2>&1
 EOF
 )"
 

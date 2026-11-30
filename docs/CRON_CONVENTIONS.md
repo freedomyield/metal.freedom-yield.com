@@ -83,7 +83,28 @@ A cron whose invoked command never notifies, never pushes, and never touches `/v
 
 `/etc/cron.d/metal-reward-tracker` (2026-09-07, written by `scripts/install-reward-tracker-cron.sh`) is in Rule 6's scope through the second, dynamic layer, not the allowlist: `reward-tracker.sh` sources `scripts/lib/side-effects.sh` and routes its ledger append, state write, digest-file write AND its one-per-matured-cycle notice through it, so without `FY_LIVE=1` every one of those is a dry no-op and a matured cycle's reward would never be recorded. The installer runs the linter as its pre-flight (exit 4 on failure); the generated file passes with Rule 6 reporting `FY_LIVE=1 present (required by: reward-tracker.sh)` (measured 2026-09-07, `Result: 0 violation(s)`).
 
-**This is a per-file judgment, not a per-script one — distinguish the TEMPLATE from what is actually DEPLOYED.** `scripts/vps-bootstrap.sh`'s `step_node_info_cron` / `step_server_status_cron` templates, as currently written, only run `node-info.sh` / `server-status.sh` and overwrite a `public/api/*.json` file directly — no notify, no push, no state dir — so a cron generated fresh from either template does not need `FY_LIVE=1`. But the 2026-07-07 host audit (`docs/audits/constitution-2026-07-07-host-state-audit.md:36`) found the **live, deployed** `metal-node-info` cron additionally chains a `push-to-web-host.sh` publish leg that the template does not generate (one of 9 "publish 系" crons on that host). That deployed file DOES need `FY_LIVE=1` — Rule 6 already detects this correctly, because it reads the actual command line in front of it (`push-to-web-host.sh` is on Rule 6's allowlist) rather than trusting a script-name-based rule of thumb. `metal-server-status` is not on that publish list and remains genuinely out of scope in both the template and (per the same audit) the deployed file. Do not use "`node-info` is out of scope" as a general statement when reasoning about a specific host's cron — always check what that file's command line actually invokes.
+**This is a per-file judgment, not a per-script one — distinguish the TEMPLATE from what is actually DEPLOYED.** `scripts/vps-bootstrap.sh`'s `step_node_info_cron` / `step_server_status_cron` templates, as currently written, only run `node-info.sh` / `server-status.sh` and overwrite a `public/api/*.json` file directly — no notify, no push, no state dir — so, before rule 7, a cron generated fresh from either template did not need `FY_LIVE=1`. Since rule 7 both templates call `notify-cron-rc.sh` (a side-effecting script) after their end marker and therefore carry `FY_LIVE=1`. But the 2026-07-07 host audit (`docs/audits/constitution-2026-07-07-host-state-audit.md:36`) found the **live, deployed** `metal-node-info` cron additionally chains a `push-to-web-host.sh` publish leg that the template does not generate (one of 9 "publish 系" crons on that host). That deployed file DOES need `FY_LIVE=1` — Rule 6 already detects this correctly, because it reads the actual command line in front of it (`push-to-web-host.sh` is on Rule 6's allowlist) rather than trusting a script-name-based rule of thumb. `metal-server-status` is not on that publish list and remains genuinely out of scope in both the template and (per the same audit) the deployed file. Do not use "`node-info` is out of scope" as a general statement when reasoning about a specific host's cron — always check what that file's command line actually invokes.
+
+### 7. Tell the operator once when a job fails, and once when it recovers
+
+A cron line that only writes its end marker to a log tells nobody. `/etc/cron.d/metal-renewal-ics` failed with rc=1 every morning for 24 days (2026-11-07 to 2026-11-30) and no notice was sent. So right after the end marker, call `scripts/notify-cron-rc.sh <cron file name> "$rc"`:
+
+```
+30 1 * * * <deploy_user> { \
+    echo "=== <name> start $(date -u +\%FT\%TZ) ==="; \
+    cd <repo> && bash scripts/<step>.sh; \
+    rc=$?; \
+    echo "=== <name> end $(date -u +\%FT\%TZ) rc=$rc ==="; \
+    bash <repo>/scripts/notify-cron-rc.sh <name> "$rc"; \
+} >> <deploy_home>/.../logs/<name>.log 2>&1
+```
+
+- `<name>` is the cron file name under `/etc/cron.d/` (it must match `^[a-z0-9][a-z0-9-]{0,63}$`). One state line per job lives in `$(fyd_state_dir)/cron-rc/<name>.state`: `ok`, or `fail <UTC time of the first failure>`.
+- The first failure sends one high-priority notice through `fyd_notify`. Failures that follow send nothing. The first success after a failure sends one "recovered" notice.
+- The state moves only when `fyd_notify` returned 0. A notice that could not be kept is sent again on the next run.
+- The script always exits 0 (64 for a wrong argument list): it never changes the cron line's own rc. An rc that is not exactly `0` (empty, `abc`, `-1`) counts as a failure.
+- Because the script sends through `fyd_notify` and writes through `fyd_live_write`, the cron file needs `FY_LIVE=1` (rule 6). `scripts/check-cron-file.sh` enforces that on its own; `tests/cron-generators-lint/` checks that every generator's line carries the call.
+- A job whose generator is not in this repo (`cron_installer_in_repo: false` in `deploy/publication.json`) gets the same call added by hand on the host. Lines that pipe to `logger` have no end marker or rc; they keep their own notices inside the script and are not covered by this rule.
 
 ## Alternative form: piping to `logger` instead of a log file
 

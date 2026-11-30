@@ -60,6 +60,23 @@ $out"
 	fi
 }
 
+# failure_notice_is_wired <label> <cron file name> <path to a candidate cron file>
+# (docs/CRON_CONVENTIONS.md 7) every cron line of this generator that carries the end marker `=== <name> end ... rc=$rc ===` must call
+# `notify-cron-rc.sh <cron file name> "$rc"` after it, so a failing job reaches fyd_notify once. At least one marker line must exist (a file
+# with no marker line would pass for the wrong reason), and the marker's name must be the cron file name (the job name is the file name).
+failure_notice_is_wired() {
+	local label="$1" job="$2" f="$3" marker_lines wired_lines marker_re wired_re
+	marker_re="=== ${job} end .*rc=[$]rc ==="
+	wired_re="${marker_re}\"; bash [^ ]*/scripts/notify-cron-rc[.]sh ${job} \"[$]rc\"; [}]"
+	marker_lines="$(grep -cE "$marker_re" "$f" || true)"
+	wired_lines="$(grep -cE "$wired_re" "$f" || true)"
+	if [ "${marker_lines:-0}" -ge 1 ] && [ "$marker_lines" = "$wired_lines" ]; then
+		ok "failure notice: ${label} calls notify-cron-rc.sh ${job} \"\$rc\" after its end marker (${wired_lines} line(s))"
+	else
+		bad "failure notice: ${label} calls notify-cron-rc.sh ${job} \"\$rc\" after its end marker (marker lines=${marker_lines:-0}, wired=${wired_lines:-0})"
+	fi
+}
+
 # =============================================================================
 # Group A: scripts/vps-bootstrap.sh's 4 embedded generators. No FYD_*
 # override exists (curl-piped bootstrap script, always writes real
@@ -107,6 +124,7 @@ for name in metal-server-status metal-node-info metal-daily-status metal-anomali
 		|| bad "render: ${name} heredoc renders cleanly (rc=$RC, stderr: $(cat "$WORK/${name}.err" 2>/dev/null))"
 
 	lint_file_is_clean "vps-bootstrap.sh:${name}" "$OUT"
+	failure_notice_is_wired "vps-bootstrap.sh:${name}" "$name" "$OUT"
 done
 
 # ---- mutation check: the pre-fix shape (real production defect, quoted
@@ -143,6 +161,7 @@ RC=$?
 	&& ok "generate: install-watch-cron.sh writes a candidate file" \
 	|| bad "generate: install-watch-cron.sh writes a candidate file (rc=$RC)"
 lint_file_is_clean "install-watch-cron.sh" "$WATCH_OUT"
+failure_notice_is_wired "install-watch-cron.sh" metal-watch-validators "$WATCH_OUT"
 
 # ---- install-anchor-watch-alert-only.sh -------------------------------------
 AW_FAKE_REPO="$WORK/anchor-watch-fake-repo"
@@ -158,6 +177,7 @@ RC=$?
 	&& ok "generate: install-anchor-watch-alert-only.sh writes a candidate file" \
 	|| bad "generate: install-anchor-watch-alert-only.sh writes a candidate file (rc=$RC)"
 lint_file_is_clean "install-anchor-watch-alert-only.sh" "$AW_OUT"
+failure_notice_is_wired "install-anchor-watch-alert-only.sh" metal-anchor-watch "$AW_OUT"
 
 # ---- install-metal-host-drift-cron.sh (REPO_PATH is read-only-checked
 # against this checkout's real scripts/check-host-drift.sh; nothing is

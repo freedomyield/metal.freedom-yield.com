@@ -87,7 +87,7 @@ SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
 ANCHOR_DRIVER=${DRIVER}
-*/5 * * * * ${CRON_USER} { echo "=== metal-anchor-watch start \$(date -u +\%FT\%TZ) ==="; cd ${REPO} && bash scripts/watch-anchor-events.sh; rc=\$?; echo "=== metal-anchor-watch end \$(date -u +\%FT\%TZ) rc=\$rc ==="; } >> ${REPO}/logs/anchor-watch.log 2>&1
+*/5 * * * * ${CRON_USER} { echo "=== metal-anchor-watch start \$(date -u +\%FT\%TZ) ==="; cd ${REPO} && bash scripts/watch-anchor-events.sh; rc=\$?; echo "=== metal-anchor-watch end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO}/scripts/notify-cron-rc.sh metal-anchor-watch "\$rc"; } >> ${REPO}/logs/anchor-watch.log 2>&1
 EOF
 
 CHECKER="${FYD_CRON_CHECKER:-$(cd "$(dirname "$0")" && pwd)/check-cron-file.sh}"
