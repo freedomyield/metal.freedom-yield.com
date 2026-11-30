@@ -4,7 +4,22 @@
 # validator host.
 #
 # Runs as root; writes to /etc/cron.d/metal-anchor-publish-health.
-# Idempotent: if the file already contains the same content, no change.
+# Idempotent: identical content -> no change, no backup. A differing existing
+# file is backed up OUTSIDE cron.d — under ${FYD_BACKUP_DIR:-/var/backups/metal-cron}
+# as <name>.bak-<UTC ts> — before it is overwritten (a *.bak sidecar left in
+# /etc/cron.d is clutter at best and a stray executable cron at worst). If the
+# backup cannot be taken the cron is NOT written.
+#
+# Env overrides (test-time):
+#   FYD_ANCHOR_PUBLISH_HEALTH_CRON  target cron path (default
+#                          /etc/cron.d/metal-anchor-publish-health). When
+#                          overridden, the root requirement, root ownership and
+#                          the cron.d touch are waived (test harness mode).
+#   FYD_BACKUP_DIR         where a differing prior cron is backed up, OUTSIDE
+#                          cron.d (default /var/backups/metal-cron).
+#   FYD_REPO_PATH          repo checkout holding check-anchor-publish-health.sh
+#                          (default: the checkout this script is in).
+#   FYD_CRON_USER          cron account (default: the owner of the checkout).
 #
 # 2026-08-06: env header now carries FY_LIVE=1. scripts/lib/side-effects.sh
 # (the C3 rollout) gates the production side effects that route THROUGH it —
@@ -17,13 +32,16 @@
 
 set -euo pipefail
 
-CRON_TARGET=/etc/cron.d/metal-anchor-publish-health
+LIVE_CRON=/etc/cron.d/metal-anchor-publish-health
+CRON_TARGET="${FYD_ANCHOR_PUBLISH_HEALTH_CRON:-$LIVE_CRON}"
+# Backups live OUTSIDE cron.d so a *.bak sidecar never sits in /etc/cron.d.
+BACKUP_DIR="${FYD_BACKUP_DIR:-/var/backups/metal-cron}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=SCRIPTDIR/lib/host-account.sh
 . "${SCRIPT_DIR}/lib/host-account.sh"
 REPO_PATH="${FYD_REPO_PATH:-$(dirname "$SCRIPT_DIR")}"
 
-if [ "$(id -u)" -ne 0 ]; then
+if [ "$CRON_TARGET" = "$LIVE_CRON" ] && [ "$(id -u)" -ne 0 ]; then
 	echo "ERROR: this installer must run as root (needs to write /etc/cron.d/)" >&2
 	echo "       usage: sudo bash scripts/install-metal-anchor-publish-health-cron.sh" >&2
 	exit 2
@@ -66,24 +84,34 @@ FY_LIVE=1
 */15 * * * * ${CRON_USER} { echo "=== metal-anchor-publish-health start \$(date -u +\%FT\%TZ) ==="; bash ${REPO_PATH}/scripts/check-anchor-publish-health.sh; rc=\$?; echo "=== metal-anchor-publish-health end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO_PATH}/scripts/notify-cron-rc.sh metal-anchor-publish-health "\$rc" 2,4,5; } 2>&1 | logger -t anchor-publish-health
 CRON
 
-if [ -f "$CRON_TARGET" ] && diff -q "$CRON_TARGET" <(printf '%s\n' "$EXPECTED") >/dev/null 2>&1; then
+# Name the template: a bare mktemp on macOS ignores TMPDIR (and so cannot run in a sandbox).
+TMP="$(mktemp "${TMPDIR:-/tmp}/anchor-publish-health-cron.XXXXXX")"
+trap 'rm -f "$TMP"' EXIT
+printf '%s\n' "$EXPECTED" > "$TMP"
+
+if [ -f "$CRON_TARGET" ] && cmp -s "$TMP" "$CRON_TARGET"; then
 	echo "OK: ${CRON_TARGET} already up to date — no changes"
 	exit 0
 fi
 
 if [ -f "$CRON_TARGET" ]; then
-	BAK="${CRON_TARGET}.bak-$(date +%Y%m%d-%H%M%S)"
-	cp -p "$CRON_TARGET" "$BAK"
-	echo "backup: $BAK"
+	# set -e: a backup that cannot be taken stops here, before the cron is written.
+	STAMP="$(date -u +%Y%m%d-%H%M%S)"
+	mkdir -p "$BACKUP_DIR"
+	BACKUP_FILE="${BACKUP_DIR}/$(basename "$CRON_TARGET").bak-${STAMP}"
+	cp -p "$CRON_TARGET" "$BACKUP_FILE"
+	echo "backed up prior cron to ${BACKUP_FILE}"
 fi
 
-printf '%s\n' "$EXPECTED" > "$CRON_TARGET"
-chmod 644 "$CRON_TARGET"
-chown root:root "$CRON_TARGET"
-
-# Trigger cron reload (Ubuntu cron re-reads /etc/cron.d on next minute anyway,
-# but touch the parent dir so any watching mtime is bumped).
-touch /etc/cron.d/
+if [ "$CRON_TARGET" = "$LIVE_CRON" ]; then
+	install -o root -g root -m 644 "$TMP" "$CRON_TARGET"
+	# Trigger cron reload (Ubuntu cron re-reads /etc/cron.d on next minute anyway,
+	# but touch the parent dir so any watching mtime is bumped).
+	touch /etc/cron.d/
+else
+	# test harness mode: no root ownership enforcement, no touch of the real /etc
+	install -m 644 "$TMP" "$CRON_TARGET"
+fi
 
 echo "OK: wrote ${CRON_TARGET}"
 echo "next fire: within 15 minutes"

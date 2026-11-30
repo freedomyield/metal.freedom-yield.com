@@ -36,9 +36,9 @@ FAIL=0
 ok()  { PASS=$((PASS + 1)); echo "PASS  $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "FAIL  $1"; }
 
-BASE="$(mktemp -d -t install-anchor-publish-health-cron-test.XXXXXX)"
-teardown() { rm -rf "$BASE"; }
-trap teardown EXIT
+# Name the template: a bare `mktemp -t` on macOS ignores TMPDIR (and so cannot run in a sandbox).
+BASE="$(mktemp -d "${TMPDIR:-/tmp}/install-anchor-publish-health-cron-test.XXXXXX")"
+trap 'rm -rf "$BASE"' EXIT
 
 # Extract the `read -r -d '' EXPECTED <<CRON ... CRON` heredoc verbatim —
 # line-number independent (matches the opening `<<CRON` line through the
@@ -106,6 +106,89 @@ EXPECTED_LINE='*/15 * * * * ${CRON_USER} { echo "=== metal-anchor-publish-health
 grep -qxF "$EXPECTED_LINE" "$HEREDOC_BLOCK" \
 	&& ok "source: the whole schedule line (markers, notify-cron-rc.sh handled 2,4,5, logger -t anchor-publish-health)" \
 	|| bad "source: the whole schedule line (heredoc has: $(grep -E '^\*/15 ' "$HEREDOC_BLOCK"))"
+
+# ---------------------------------------------------------------------------
+# Running the installer itself (no root, no /etc/cron.d, no /var/backups):
+# the cron target and the backup dir are pointed into BASE by env, the repo is
+# a fake tree holding an executable (empty) check-anchor-publish-health.sh.
+# ---------------------------------------------------------------------------
+RUN_BASE="$BASE/run"
+mkdir -p "$RUN_BASE"
+FAKE_REPO="$RUN_BASE/repo"
+mkdir -p "$FAKE_REPO/scripts"
+: > "$FAKE_REPO/scripts/check-anchor-publish-health.sh"
+chmod +x "$FAKE_REPO/scripts/check-anchor-publish-health.sh"
+CRON_DIR="$RUN_BASE/cron"
+CRON_FILE="$CRON_DIR/metal-anchor-publish-health"
+BACKUPS="$RUN_BASE/backups"
+OLD_CONTENT='# an older cron body that differs from the current one'
+
+reset_run() { rm -rf "$CRON_DIR" "$BACKUPS"; mkdir -p "$CRON_DIR"; }
+run_installer() { # run_installer -> rc ; output in $RUN_BASE/out
+	FYD_ANCHOR_PUBLISH_HEALTH_CRON="$CRON_FILE" FYD_BACKUP_DIR="$BACKUPS" \
+		FYD_REPO_PATH="$FAKE_REPO" FYD_CRON_USER=cronuser \
+		bash "$INSTALLER" > "$RUN_BASE/out" 2>&1
+}
+backup_count() { find "$BACKUPS" -maxdepth 1 -name 'metal-anchor-publish-health.bak-*' 2>/dev/null | wc -l | tr -d ' '; }
+
+# P4: a fresh install writes the cron and takes no backup.
+reset_run
+run_installer; RC=$?
+{ [ "$RC" -eq 0 ] && grep -qF "${FAKE_REPO}/scripts/check-anchor-publish-health.sh" "$CRON_FILE" && [ ! -e "$BACKUPS" ]; } \
+	&& ok "install P4: no prior cron -> written, exit 0, no backup dir created" \
+	|| bad "install P4: no prior cron -> written, exit 0, no backup dir created (rc=$RC: $(cat "$RUN_BASE/out"))"
+
+# P3: the same content again writes nothing and takes no backup.
+cp -p "$CRON_FILE" "$RUN_BASE/fresh-copy"
+touch -t 200001010000 "$CRON_FILE"
+run_installer; RC=$?
+{ [ "$RC" -eq 0 ] && grep -q 'already up to date' "$RUN_BASE/out" && [ ! -e "$BACKUPS" ] \
+	&& [ -z "$(find "$CRON_FILE" -newermt 2001-01-01)" ] && cmp -s "$CRON_FILE" "$RUN_BASE/fresh-copy"; } \
+	&& ok "install P3: same content -> exit 0, 'already up to date', no backup, file untouched" \
+	|| bad "install P3: same content -> exit 0, 'already up to date', no backup, file untouched (rc=$RC: $(cat "$RUN_BASE/out"))"
+
+# P1: a differing cron is backed up OUTSIDE the cron dir, byte for byte, exactly once.
+reset_run
+printf '%s\n' "$OLD_CONTENT" > "$CRON_FILE"
+cp -p "$CRON_FILE" "$RUN_BASE/old-copy"
+run_installer; RC=$?
+BAK_FILE="$(find "$BACKUPS" -maxdepth 1 -name 'metal-anchor-publish-health.bak-*' 2>/dev/null | head -1)"
+{ [ "$RC" -eq 0 ] && [ "$(backup_count)" = 1 ] && [ -n "$BAK_FILE" ] && cmp -s "$BAK_FILE" "$RUN_BASE/old-copy" \
+	&& [ "$(find "$CRON_DIR" -name '*bak*' | wc -l | tr -d ' ')" = 0 ] \
+	&& grep -qF "${FAKE_REPO}/scripts/check-anchor-publish-health.sh" "$CRON_FILE" \
+	&& grep -q "backed up prior cron to ${BACKUPS}/metal-anchor-publish-health.bak-" "$RUN_BASE/out"; } \
+	&& ok "install P1: differing cron -> one byte-identical backup in the backup dir, none in the cron dir, new content written" \
+	|| bad "install P1: differing cron -> one byte-identical backup in the backup dir, none in the cron dir, new content written (rc=$RC: $(cat "$RUN_BASE/out"))"
+
+# P2: a backup that cannot be taken stops the write (backup dir is a plain file).
+reset_run
+printf '%s\n' "$OLD_CONTENT" > "$CRON_FILE"
+cp -p "$CRON_FILE" "$RUN_BASE/old-copy"
+: > "$BACKUPS"
+run_installer; RC=$?
+{ [ "$RC" -ne 0 ] && cmp -s "$CRON_FILE" "$RUN_BASE/old-copy"; } \
+	&& ok "install P2: backup dir unwritable -> exit non-zero and the cron is left as it was" \
+	|| bad "install P2: backup dir unwritable -> exit non-zero and the cron is left as it was (rc=$RC)"
+rm -f "$BACKUPS"
+
+# P5: root is demanded only when the target is the live /etc/cron.d path.
+# (A non-root run that falls back to the live path must stop at exit 2 before
+# anything is written; skipped when this suite itself runs as root.)
+if [ "$(id -u)" -ne 0 ]; then
+	reset_run
+	env -u FYD_ANCHOR_PUBLISH_HEALTH_CRON FYD_BACKUP_DIR="$BACKUPS" FYD_REPO_PATH="$FAKE_REPO" FYD_CRON_USER=cronuser \
+		bash "$INSTALLER" > "$RUN_BASE/out" 2>&1; RC=$?
+	{ [ "$RC" -eq 2 ] && [ ! -e "$BACKUPS" ]; } \
+		&& ok "install P5: live target (env unset) as non-root -> exit 2, nothing written" \
+		|| bad "install P5: live target (env unset) as non-root -> exit 2, nothing written (rc=$RC)"
+	FYD_ANCHOR_PUBLISH_HEALTH_CRON="" FYD_BACKUP_DIR="$BACKUPS" FYD_REPO_PATH="$FAKE_REPO" FYD_CRON_USER=cronuser \
+		bash "$INSTALLER" > "$RUN_BASE/out" 2>&1; RC=$?
+	{ [ "$RC" -eq 2 ] && [ ! -e "$BACKUPS" ]; } \
+		&& ok "install P5: empty target env falls back to the live path -> exit 2 (root required)" \
+		|| bad "install P5: empty target env falls back to the live path -> exit 2 (root required) (rc=$RC)"
+else
+	ok "install P5: skipped (suite runs as root)"
+fi
 
 echo "test-install-metal-anchor-publish-health-cron.sh summary: PASS=$PASS  FAIL=$FAIL"
 if [ "$FAIL" -eq 0 ]; then
