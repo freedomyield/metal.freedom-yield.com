@@ -202,7 +202,7 @@ RC=$?
 	&& ok "generate: install-metal-host-advance-cron.sh writes a candidate file" \
 	|| bad "generate: install-metal-host-advance-cron.sh writes a candidate file (rc=$RC)"
 lint_file_is_clean "install-metal-host-advance-cron.sh" "$HA_OUT"
-failure_notice_is_wired "install-metal-host-advance-cron.sh" metal-host-advance "$HA_OUT" 1
+failure_notice_is_wired "install-metal-host-advance-cron.sh" metal-host-advance "$HA_OUT"
 
 # ---- install-metal-identity-pins-cron.sh -------------------------------------
 IP_OUT="$WORK/identity-pins-cron-file"
@@ -213,7 +213,7 @@ RC=$?
 	&& ok "generate: install-metal-identity-pins-cron.sh writes a candidate file" \
 	|| bad "generate: install-metal-identity-pins-cron.sh writes a candidate file (rc=$RC)"
 lint_file_is_clean "install-metal-identity-pins-cron.sh" "$IP_OUT"
-failure_notice_is_wired "install-metal-identity-pins-cron.sh" metal-identity-pins "$IP_OUT" 2,3,4
+failure_notice_is_wired "install-metal-identity-pins-cron.sh" metal-identity-pins "$IP_OUT" 2,4
 
 # ---- install-metal-pulsevm-watch-cron.sh --------------------------------------
 PV_OUT="$WORK/pulsevm-watch-cron-file"
@@ -316,7 +316,7 @@ RC=$?
 	&& ok "render: install-metal-anchor-publish-health-cron.sh heredoc renders cleanly" \
 	|| bad "render: install-metal-anchor-publish-health-cron.sh heredoc renders cleanly (rc=$RC, stderr: $(cat "$WORK/ah-render.err" 2>/dev/null))"
 lint_file_is_clean "install-metal-anchor-publish-health-cron.sh" "$AH_OUT"
-failure_notice_is_wired "install-metal-anchor-publish-health-cron.sh" metal-anchor-publish-health "$AH_OUT" 2,3,4,5
+failure_notice_is_wired "install-metal-anchor-publish-health-cron.sh" metal-anchor-publish-health "$AH_OUT" 2,4,5
 
 # ---- summary ------------------------------------------------------------------
 t_summary cron-generators-lint

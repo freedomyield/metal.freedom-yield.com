@@ -63,7 +63,7 @@ read -r -d '' EXPECTED <<CRON || true
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
-*/15 * * * * ${CRON_USER} { echo "=== metal-anchor-publish-health start \$(date -u +\%FT\%TZ) ==="; bash ${REPO_PATH}/scripts/check-anchor-publish-health.sh; rc=\$?; echo "=== metal-anchor-publish-health end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO_PATH}/scripts/notify-cron-rc.sh metal-anchor-publish-health "\$rc" 2,3,4,5; } 2>&1 | logger -t anchor-publish-health
+*/15 * * * * ${CRON_USER} { echo "=== metal-anchor-publish-health start \$(date -u +\%FT\%TZ) ==="; bash ${REPO_PATH}/scripts/check-anchor-publish-health.sh; rc=\$?; echo "=== metal-anchor-publish-health end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO_PATH}/scripts/notify-cron-rc.sh metal-anchor-publish-health "\$rc" 2,4,5; } 2>&1 | logger -t anchor-publish-health
 CRON
 
 if [ -f "$CRON_TARGET" ] && diff -q "$CRON_TARGET" <(printf '%s\n' "$EXPECTED") >/dev/null 2>&1; then

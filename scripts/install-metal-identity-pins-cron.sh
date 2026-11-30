@@ -102,7 +102,7 @@ read -r -d '' EXPECTED <<CRON || true
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
-0 1 * * * ${CRON_USER} { echo "=== metal-identity-pins start \$(date -u +\%FT\%TZ) ==="; bash ${REPO_PATH}/scripts/check-identity-pins.sh --mode=live; rc=\$?; echo "=== metal-identity-pins end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO_PATH}/scripts/notify-cron-rc.sh metal-identity-pins "\$rc" 2,3,4; } 2>&1 | logger -t identity-pin-drift
+0 1 * * * ${CRON_USER} { echo "=== metal-identity-pins start \$(date -u +\%FT\%TZ) ==="; bash ${REPO_PATH}/scripts/check-identity-pins.sh --mode=live; rc=\$?; echo "=== metal-identity-pins end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO_PATH}/scripts/notify-cron-rc.sh metal-identity-pins "\$rc" 2,4; } 2>&1 | logger -t identity-pin-drift
 CRON
 
 if [ -f "$CRON_TARGET" ] && [ "$(cat "$CRON_TARGET")" = "$EXPECTED" ]; then

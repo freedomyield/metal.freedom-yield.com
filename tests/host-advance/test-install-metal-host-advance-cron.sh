@@ -65,9 +65,9 @@ grep -qE '^SHELL=/bin/bash$' "$DIR/metal-host-advance" && grep -qE '^PATH=' "$DI
 	&& ok "fresh install: SHELL/PATH headers present (rule 5)" \
 	|| bad "fresh install: SHELL/PATH headers present"
 # the whole line: user cronuser, markers, the script, the failure notice with its handled codes (1 = host-advance announces its own exit 1), logger tag
-EXPECTED_LINE='45 4 * * * cronuser { echo "=== metal-host-advance start $(date -u +\%FT\%TZ) ==="; bash '"${REPO_ROOT}"'/scripts/advance-host-checkout.sh; rc=$?; echo "=== metal-host-advance end $(date -u +\%FT\%TZ) rc=$rc ==="; bash '"${REPO_ROOT}"'/scripts/notify-cron-rc.sh metal-host-advance "$rc" 1; } 2>&1 | logger -t host-advance'
+EXPECTED_LINE='45 4 * * * cronuser { echo "=== metal-host-advance start $(date -u +\%FT\%TZ) ==="; bash '"${REPO_ROOT}"'/scripts/advance-host-checkout.sh; rc=$?; echo "=== metal-host-advance end $(date -u +\%FT\%TZ) rc=$rc ==="; bash '"${REPO_ROOT}"'/scripts/notify-cron-rc.sh metal-host-advance "$rc"; } 2>&1 | logger -t host-advance'
 grep -qxF "$EXPECTED_LINE" "$DIR/metal-host-advance" \
-	&& ok "fresh install: the whole schedule line (runs as cronuser, markers, advance-host-checkout.sh via FYD_REPO_PATH, notify-cron-rc.sh handled 1, logger -t host-advance)" \
+	&& ok "fresh install: the whole schedule line (runs as cronuser, markers, advance-host-checkout.sh via FYD_REPO_PATH, notify-cron-rc.sh no handled codes, logger -t host-advance)" \
 	|| bad "fresh install: the whole schedule line (file: $(grep -E '^45 4 ' "$DIR/metal-host-advance"))"
 # Ordering rationale: the 04:45 UTC advance run must precede the 05:15 UTC
 # check-host-drift.sh tripwire (scripts/install-metal-host-drift-cron.sh) so

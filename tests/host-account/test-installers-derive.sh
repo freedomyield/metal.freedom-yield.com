@@ -112,7 +112,7 @@ check_cron reward-tracker install-reward-tracker-cron.sh       metal-reward-trac
 fresh
 run install-metal-anchor-publish-health-cron.sh; rc=$?
 [ "$rc" -eq 0 ] && ok "publish-health: runs from the copy (rc=0)" || bad "publish-health: runs from the copy (rc=$rc: $(head -3 "$BASE/out" | tr '\n' ' '))"
-grep -qE "^\*/15 \* \* \* \* ${ACCT} bash ${TREE}/scripts/check-anchor-publish-health.sh" "$BASE/etc/cron.d/metal-anchor-publish-health" 2>/dev/null \
+grep -qE "^\*/15 \* \* \* \* ${ACCT} [{] echo .*; bash ${TREE}/scripts/check-anchor-publish-health[.]sh; rc=" "$BASE/etc/cron.d/metal-anchor-publish-health" 2>/dev/null \
 	&& ok "publish-health: cron line = copy's root + the checkout owner" \
 	|| bad "publish-health: cron line = copy's root + the checkout owner"
 for o in root UNKNOWN ""; do

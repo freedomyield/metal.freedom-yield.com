@@ -66,7 +66,7 @@ RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "installer: runs from a copied tree with no FYD_REPO_PATH (rc=0)" \
 	|| bad "installer: runs from a copied tree with no FYD_REPO_PATH (rc=$RC: $(cat "$BASE/inst.out"))"
-grep -qF " ${ME} bash ${TREE}/scripts/check-host-drift.sh " "$BASE/cron-out" \
+grep -qE " ${ME} [{] echo .*; bash ${TREE}/scripts/check-host-drift[.]sh; rc=" "$BASE/cron-out" \
 	&& ok "installer: cron line carries the checkout's own path and its owner" \
 	|| bad "installer: cron line carries the checkout's own path and its owner"
 

@@ -120,6 +120,7 @@ A line that sends its output to syslog carries the same markers and the same cal
 - rc 0 and any other non-zero rc behave as before.
 - A list of any other shape (empty element, not a number, `0`, above 255, a space, a leading zero) is treated as no list at all: every non-zero rc counts (the safe side), one line goes to stderr, the exit stays 0.
 - More than three arguments is exit 64.
+- An rc that can come from an implicit abort (`set -e` / `set -u`, ordinarily 1) and an rc that a script returns on a run where it suppresses a repeat notice never go into the list: a quiet path would leave both the script and the cron silent.
 - A number goes into the list only after every `exit N` / `return N` of the script was read and a `fyd_notify` call was found before each one. A path that stays quiet (a once-per-outage counter, a missing library, a plain `exit 2` before the notice) keeps its number out of the list: two notices are better than none.
 
 The six `logger` crons (`tests/cron-generators-lint/` pins each file name and list):
@@ -127,11 +128,11 @@ The six `logger` crons (`tests/cron-generators-lint/` pins each file name and li
 | cron file name | script | handled codes | what the other exits do |
 |---|---|---|---|
 | `metal-host-drift` | `check-host-drift.sh` | `1` | 2 (not a git checkout, no notice on that path) and 3 (library missing) are counted by the cron |
-| `metal-host-advance` | `advance-host-checkout.sh` | `1` | 2 (not a git checkout, no notice on that path) is counted by the cron |
-| `metal-identity-pins` | `check-identity-pins.sh` | `2,3,4` | 1 and 5 (library missing) are counted by the cron |
+| `metal-host-advance` | `advance-host-checkout.sh` | none | every non-zero rc is counted. 1 stays out because an implicit abort under `set -e` (a failed `exec 9>` on the lock file) ends the script with rc 1 and no notice. 2 (not a git checkout) has no notice either |
+| `metal-identity-pins` | `check-identity-pins.sh` | `2,4` | 1 and 5 (library missing) are counted by the cron. 3 stays out because the run that is suppressed as a repeat ends with rc 3 without calling `fyd_notify` (a repeat is not announced) |
 | `metal-pulsevm-watch` | `check-pulsevm-upstream.sh` | `3` | 4 and 5 are quiet inside the script until the third failure in a row, so the cron counts them (a first notice on the first day) |
 | `metal-reward-tracker` | `reward-tracker.sh` | none | every non-zero rc is counted |
-| `metal-anchor-publish-health` | `check-anchor-publish-health.sh` | `2,3,4,5` | 1 and 6 (library missing) are counted by the cron |
+| `metal-anchor-publish-health` | `check-anchor-publish-health.sh` | `2,4,5` | 1 and 6 (library missing) are counted by the cron. 3 stays out because the run that is suppressed as a repeat ends with rc 3 without calling `fyd_notify` (a repeat is not announced) |
 
 ## Alternative form: piping to `logger` instead of a log file
 
@@ -140,7 +141,7 @@ of redirecting into a project log file — e.g. the real `metal-host-advance`
 entry:
 
 ```
-45 4 * * * <deploy_user> { echo "=== metal-host-advance start $(date -u +\%FT\%TZ) ==="; bash <deploy_path>/scripts/advance-host-checkout.sh; rc=$?; echo "=== metal-host-advance end $(date -u +\%FT\%TZ) rc=$rc ==="; bash <deploy_path>/scripts/notify-cron-rc.sh metal-host-advance "$rc" 1; } 2>&1 | logger -t host-advance
+45 4 * * * <deploy_user> { echo "=== metal-host-advance start $(date -u +\%FT\%TZ) ==="; bash <deploy_path>/scripts/advance-host-checkout.sh; rc=$?; echo "=== metal-host-advance end $(date -u +\%FT\%TZ) rc=$rc ==="; bash <deploy_path>/scripts/notify-cron-rc.sh metal-host-advance "$rc"; } 2>&1 | logger -t host-advance
 ```
 
 (Since 2026-11-30 the `logger` lines carry the start / end markers and the failure notice of rule 7, see "The `logger` form, and the third argument" there. The paragraphs below describe the `logger` sink itself.)
