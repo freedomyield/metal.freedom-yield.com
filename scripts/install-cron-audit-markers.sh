@@ -22,6 +22,20 @@
 # is_cron_executed_filename() sidecar guard (reused from
 # scripts/lib/cron-filename-guard.sh, not re-implemented here).
 #
+# Failure notice (2026-11-30): every command line that carries the markers
+# also carries, right after the end marker and before the closing brace, one
+# call `bash <repo>/scripts/notify-cron-rc.sh <cron file basename> "$rc";`
+# (scripts/notify-cron-rc.sh sends one notice when a job starts failing and
+# one when it recovers). Lines this script rewrites get it from fix_line();
+# lines that already have start/end markers + rc=$? but no call get it added
+# in place; a line that already has the call is left byte-identical, so a
+# second run changes nothing. <repo> is the checkout this script lives in. A
+# file whose basename does not match the job-name shape, a line whose call
+# names another job, and a line whose shape is not unique (two `>>`, two end
+# markers, no closing brace, no `rc=$rc`) are left untouched and counted as
+# "needs operator review". --dry-run writes nothing and prints, per file, the
+# `diff -u` of what an apply would change.
+#
 # Behavior:
 #   - Scope: /etc/cron.d/metal-* and /etc/cron.d/freedom-yield-* only —
 #     this project's two live cron.d prefixes (mirrors
@@ -86,7 +100,7 @@ DRY_RUN=0
 for arg in "$@"; do
 	case "$arg" in
 		--dry-run) DRY_RUN=1 ;;
-		-h|--help) sed -n '2,60p' "$0" | sed 's/^# \?//'; exit 0 ;;
+		-h|--help) sed -n '2,72p' "$0" | sed 's/^# \?//'; exit 0 ;;
 		*) echo "ERROR: unknown arg: $arg" >&2; exit 1 ;;
 	esac
 done
@@ -101,6 +115,13 @@ if [ "$CRON_DIR" = "/etc/cron.d" ] && [ "$(id -u)" -ne 0 ]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# --- definition table
+readonly FAILURE_NOTICE_SCRIPT_REL='scripts/notify-cron-rc.sh'
+readonly CRON_JOB_NAME_RE='^[a-z0-9][a-z0-9-]{0,63}$'
+# shellcheck disable=SC2016
+readonly END_MARKER_TAIL='rc=$rc ==="; '
 # shellcheck source=SCRIPTDIR/lib/cron-filename-guard.sh
 . "${SCRIPT_DIR}/lib/cron-filename-guard.sh"
 
@@ -169,6 +190,45 @@ line_is_simple_fixable() {
 	return 0
 }
 
+# failure_notice_call <job> — the call text that follows the end marker.
+failure_notice_call() {
+	# shellcheck disable=SC2016
+	printf 'bash %s/%s %s "$rc";' "$REPO_DIR" "$FAILURE_NOTICE_SCRIPT_REL" "$1"
+}
+
+# count_occurrences <text> <needle> — how many times needle appears in text.
+count_occurrences() {
+	local rest="${1//"$2"}"
+	echo $(( (${#1} - ${#rest}) / ${#2} ))
+}
+
+# has_failure_notice <line> <job> — true iff the line carries exactly one
+# call to the notice script, it is for <job>, and it sits right after the end
+# marker and before the closing brace.
+has_failure_notice() {
+	local line="$1" needle
+	needle="${END_MARKER_TAIL}$(failure_notice_call "$2") }"
+	[ "$(count_occurrences "$line" "$FAILURE_NOTICE_SCRIPT_REL")" -eq 1 ] || return 1
+	[[ "$line" == *"$needle"* ]]
+}
+
+# add_failure_notice <line> <job> — prints the line with the call inserted
+# after the end marker. Returns 1 (prints nothing) unless the shape is unique:
+# one `>>`, one `{`, one `}`, one `rc=$rc`, one end marker tail followed by `}`.
+add_failure_notice() {
+	local line="$1" job="$2" needle prefix suffix
+	needle="${END_MARKER_TAIL}}"
+	[ "$(count_occurrences "$line" '>>')" -eq 1 ] || return 1
+	[ "$(count_occurrences "$line" '{')" -eq 1 ] || return 1
+	[ "$(count_occurrences "$line" '}')" -eq 1 ] || return 1
+	# shellcheck disable=SC2016
+	[ "$(count_occurrences "$line" 'rc=$rc')" -eq 1 ] || return 1
+	[ "$(count_occurrences "$line" "$needle")" -eq 1 ] || return 1
+	prefix="${line%%"$needle"*}"
+	suffix="${line#*"$needle"}"
+	printf '%s%s%s }%s' "$prefix" "$END_MARKER_TAIL" "$(failure_notice_call "$job")" "$suffix"
+}
+
 # fix_line <line> <label> — rewrites a simple-fixable line: brace-wraps the
 # original command (chain) verbatim, prefixes it with a start marker,
 # suffixes it with rc=$? capture + an end marker, and re-attaches the
@@ -186,14 +246,59 @@ fix_line() {
 	# (this cron line's markers are meant to run at cron-firing time, not
 	# now) — not a missed-expansion bug.
 	# shellcheck disable=SC2016
-	printf '%s { echo "=== %s start $(date -u +\%%FT\%%TZ) ==="; %s; rc=$?; echo "=== %s end $(date -u +\%%FT\%%TZ) rc=$rc ==="; } >> %s' \
-		"$prefix" "$label" "$chain" "$label" "$redirect"
+	printf '%s { echo "=== %s start $(date -u +\%%FT\%%TZ) ==="; %s; rc=$?; echo "=== %s end $(date -u +\%%FT\%%TZ) rc=$rc ==="; %s } >> %s' \
+		"$prefix" "$label" "$chain" "$label" "$(failure_notice_call "$label")" "$redirect"
 }
 
 CHANGED=0
 SKIPPED=0
 WARNED=0
 SKIPPED_NOT_CRON=0
+
+# Verdicts of rewrite_line (its return code; the line to keep goes to stdout).
+readonly LINE_KEEP=0 LINE_REVIEW=1 LINE_CHANGED=10
+
+# rewrite_line <line> <job> — decides one cron line.
+rewrite_line() {
+	local line="$1" job="$2" out
+	if is_comment_or_blank "$line" || is_env_assignment "$line"; then
+		printf '%s' "$line"; return "$LINE_KEEP"
+	fi
+	if [[ "$line" == *"$FAILURE_NOTICE_SCRIPT_REL"* ]]; then
+		printf '%s' "$line"
+		line_is_compliant "$line" && has_failure_notice "$line" "$job" && return "$LINE_KEEP"
+		return "$LINE_REVIEW"
+	fi
+	if line_is_compliant "$line"; then
+		case "$line" in
+			*'>>'*) ;;
+			*) printf '%s' "$line"; return "$LINE_KEEP" ;;
+		esac
+		if out="$(add_failure_notice "$line" "$job")"; then
+			printf '%s' "$out"; return "$LINE_CHANGED"
+		fi
+	elif line_is_simple_fixable "$line"; then
+		fix_line "$line" "$job"; return "$LINE_CHANGED"
+	fi
+	printf '%s' "$line"
+	return "$LINE_REVIEW"
+}
+
+# verify_rewritten_file <file> <job> — every command line is compliant, and
+# every `>>` line carries exactly the one expected notice call (deliberately
+# NOT a full check-cron-file.sh run — Rules 5/6 are not this script's job).
+verify_rewritten_file() {
+	local vline
+	while IFS= read -r vline || [ -n "$vline" ]; do
+		if is_comment_or_blank "$vline" || is_env_assignment "$vline"; then
+			continue
+		fi
+		line_is_compliant "$vline" || return 1
+		case "$vline" in
+			*'>>'*) has_failure_notice "$vline" "$2" || return 1 ;;
+		esac
+	done < "$1"
+}
 
 process_file() {
 	local f="$1" bn
@@ -204,28 +309,24 @@ process_file() {
 		echo "skipped (not a cron-executed filename): $bn"
 		return
 	fi
+	if ! [[ "$bn" =~ $CRON_JOB_NAME_RE ]]; then
+		WARNED=$((WARNED + 1))
+		echo "warn:    ${bn} is not a valid job name for the failure notice — left untouched; operator review required"
+		return
+	fi
 
-	local any_review=0 any_fix=0
+	local any_review=0 any_fix=0 verdict new_line
 	local -a OUT_LINES=()
 	local -a REVIEW_LINES=()
 
 	while IFS= read -r line || [ -n "$line" ]; do
-		if is_comment_or_blank "$line" || is_env_assignment "$line"; then
-			OUT_LINES+=("$line")
-			continue
-		fi
-		if line_is_compliant "$line"; then
-			OUT_LINES+=("$line")
-			continue
-		fi
-		if line_is_simple_fixable "$line"; then
-			OUT_LINES+=("$(fix_line "$line" "$bn")")
-			any_fix=1
-			continue
-		fi
-		OUT_LINES+=("$line")
-		any_review=1
-		REVIEW_LINES+=("$line")
+		verdict=0
+		new_line="$(rewrite_line "$line" "$bn")" || verdict=$?
+		OUT_LINES+=("$new_line")
+		case "$verdict" in
+			"$LINE_CHANGED") any_fix=1 ;;
+			"$LINE_REVIEW") any_review=1; REVIEW_LINES+=("$line") ;;
+		esac
 	done < "$f"
 
 	if [ "$any_review" -eq 1 ]; then
@@ -244,8 +345,14 @@ process_file() {
 		return
 	fi
 
+	local tmp
+	tmp="$(mktemp)"
+	printf '%s\n' "${OUT_LINES[@]}" > "$tmp"
+
 	if [ "$DRY_RUN" -eq 1 ]; then
 		echo "would fix: ${bn}"
+		diff -u --label "a/${bn}" --label "b/${bn}" "$f" "$tmp" || true
+		rm -f "$tmp"
 		CHANGED=$((CHANGED + 1))
 		return
 	fi
@@ -253,24 +360,7 @@ process_file() {
 	mkdir -p "$BACKUP_DIR"
 	cp -p "$f" "$BACKUP_DIR/${bn}"
 
-	local tmp
-	tmp="$(mktemp)"
-	printf '%s\n' "${OUT_LINES[@]}" > "$tmp"
-
-	# Post-edit self-verification: every non-header line must now be
-	# compliant per this script's own check (deliberately NOT a full
-	# check-cron-file.sh run — this script never claims to close Rules
-	# 5/6, so a file still missing SHELL=/FY_LIVE= at this point must not
-	# be reported as a failure here).
-	local verify_ok=1 vline
-	while IFS= read -r vline || [ -n "$vline" ]; do
-		if is_comment_or_blank "$vline" || is_env_assignment "$vline"; then
-			continue
-		fi
-		line_is_compliant "$vline" || verify_ok=0
-	done < "$tmp"
-
-	if [ "$verify_ok" -ne 1 ]; then
+	if ! verify_rewritten_file "$tmp" "$bn"; then
 		echo "ERROR: post-edit self-verification failed for $f — restoring backup" >&2
 		rm -f "$tmp"
 		cp -p "$BACKUP_DIR/${bn}" "$f"

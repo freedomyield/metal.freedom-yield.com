@@ -49,6 +49,7 @@ EOF
 	cat > "$DIR/metal-server-status" <<'EOF'
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
+FY_LIVE=1
 * * * * * cronuser bash /home/cronuser/metal.freedom-yield.com/scripts/server-status.sh >> /var/log/server-status.log 2>&1
 EOF
 
@@ -58,6 +59,12 @@ SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 0 5 * * * cronuser { echo "=== metal-compliant start $(date -u +\%FT\%TZ) ==="; bash scripts/x.sh; rc=$?; echo "=== metal-compliant end $(date -u +\%FT\%TZ) rc=$rc ==="; } >> /home/cronuser/metal.freedom-yield.com/logs/x.log 2>&1
 EOF
+
+	# since 2026-11-30 "compliant" also means the failure-notice call sits
+	# right after the end marker (docs/CRON_CONVENTIONS.md 7).
+	NOTICE_CALL="bash ${REPO_ROOT}/scripts/notify-cron-rc.sh metal-compliant \"\$rc\";"
+	sed -i.sedbak "s|rc=\$rc ===\"; }|rc=\$rc ===\"; ${NOTICE_CALL} }|" "$DIR/metal-compliant"
+	rm -f "$DIR/metal-compliant.sedbak"
 
 	# no >> at all (logger pipe) — Rules 2/3 do not apply; must stay
 	# untouched (this script's job is >> lines only).
