@@ -31,8 +31,8 @@ bad() { t_fail "$1"; }
 DIR=""
 BK=""
 setup() {
-	DIR="$(mktemp -d -t cron-markers-test.XXXXXX)"
-	BK="$(mktemp -d -t cron-markers-bk.XXXXXX)"
+	DIR="$(mktemp -d "${TMPDIR:-/tmp}/cron-markers-test.XXXXXX")"
+	BK="$(mktemp -d "${TMPDIR:-/tmp}/cron-markers-bk.XXXXXX")"
 
 	# real production defect shape, quoted verbatim in the H2 brief: a
 	# 3-command && chain whose >> redirect only ever covered the last
@@ -57,6 +57,7 @@ EOF
 	cat > "$DIR/metal-compliant" <<'EOF'
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
+FY_LIVE=1
 0 5 * * * cronuser { echo "=== metal-compliant start $(date -u +\%FT\%TZ) ==="; bash scripts/x.sh; rc=$?; echo "=== metal-compliant end $(date -u +\%FT\%TZ) rc=$rc ==="; } >> /home/cronuser/metal.freedom-yield.com/logs/x.log 2>&1
 EOF
 
@@ -66,8 +67,9 @@ EOF
 	sed -i.sedbak "s|rc=\$rc ===\"; }|rc=\$rc ===\"; ${NOTICE_CALL} }|" "$DIR/metal-compliant"
 	rm -f "$DIR/metal-compliant.sedbak"
 
-	# no >> at all (logger pipe) — Rules 2/3 do not apply; must stay
-	# untouched (this script's job is >> lines only).
+	# no >> at all (logger pipe) and no failure-notice call — the installer
+	# cannot add a call to the logger form, so the file stays untouched and is
+	# reported for operator review (2026-11-30; it used to count as compliant).
 	cat > "$DIR/metal-host-drift" <<'EOF'
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
@@ -210,16 +212,16 @@ teardown
 setup
 run_installer >/dev/null 2>&1
 if [ -x "$CHECKER" ]; then
-	bash "$CHECKER" "$DIR/metal-node-info" >/tmp/audit-markers-lint-ni.txt 2>&1
+	bash "$CHECKER" "$DIR/metal-node-info" >$BK/lint-ni.txt 2>&1
 	RC=$?
 	[ "$RC" -eq 0 ] \
 		&& ok "lint: fixed chain file passes check-cron-file.sh in full" \
-		|| bad "lint: fixed chain file passes check-cron-file.sh in full (rc=$RC, out: $(cat /tmp/audit-markers-lint-ni.txt))"
-	bash "$CHECKER" "$DIR/metal-server-status" >/tmp/audit-markers-lint-ss.txt 2>&1
+		|| bad "lint: fixed chain file passes check-cron-file.sh in full (rc=$RC, out: $(cat $BK/lint-ni.txt))"
+	bash "$CHECKER" "$DIR/metal-server-status" >$BK/lint-ss.txt 2>&1
 	RC=$?
 	[ "$RC" -eq 0 ] \
 		&& ok "lint: fixed single-command file passes check-cron-file.sh in full" \
-		|| bad "lint: fixed single-command file passes check-cron-file.sh in full (rc=$RC, out: $(cat /tmp/audit-markers-lint-ss.txt))"
+		|| bad "lint: fixed single-command file passes check-cron-file.sh in full (rc=$RC, out: $(cat $BK/lint-ss.txt))"
 else
 	echo "SKIP  lint cases (check-cron-file.sh not executable)"
 fi
@@ -237,13 +239,17 @@ run_installer >/dev/null 2>&1
 	|| ok "compliant file: no backup entry"
 teardown
 
-# ---- case 7: no->> (logger) file is out of Rule 2/3's scope, untouched -----
+# ---- case 7: a logger file without the call is untouched and reported for review
+#              (expectation changed 2026-11-30: it was counted as compliant) ---
 setup
 HBEFORE="$(cat "$DIR/metal-host-drift")"
-run_installer >/dev/null 2>&1
+OUT="$(run_installer 2>&1)"
 [ "$(cat "$DIR/metal-host-drift")" = "$HBEFORE" ] \
-	&& ok "logger-pipe file: byte-identical (no >> to fix)" \
-	|| bad "logger-pipe file: byte-identical (no >> to fix)"
+	&& ok "logger-pipe file: byte-identical (the installer cannot add a call to the logger form)" \
+	|| bad "logger-pipe file: byte-identical (the installer cannot add a call to the logger form)"
+echo "$OUT" | grep -q 'warn:    metal-host-drift ' \
+	&& ok "logger-pipe file without a call: reported for operator review" \
+	|| bad "logger-pipe file without a call: reported for operator review (out: $OUT)"
 [ -e "$BK/metal-host-drift" ] \
 	&& bad "logger-pipe file: no backup entry" \
 	|| ok "logger-pipe file: no backup entry"
@@ -262,9 +268,9 @@ echo "$OUT" | grep -q 'warn:.*metal-partial.*operator review required' \
 echo "$OUT" | grep -qF 'echo "start"; bash scripts/y.sh >> /var/log/y.log 2>&1' \
 	&& ok "ambiguous line: the offending line itself is echoed for review" \
 	|| bad "ambiguous line: the offending line itself is echoed for review"
-echo "$OUT" | grep -q 'needs operator review 2' \
-	&& ok "ambiguous line: summary counts 2 for operator review (metal-partial + metal-pipe-chain)" \
-	|| bad "ambiguous line: summary counts 2 for operator review (out: $OUT)"
+echo "$OUT" | grep -q 'needs operator review 4' \
+	&& ok "ambiguous line: summary counts 4 for operator review (metal-partial + metal-pipe-chain + the two logger files without a call)" \
+	|| bad "ambiguous line: summary counts 4 for operator review (out: $OUT)"
 [ -e "$BK/metal-partial" ] \
 	&& bad "ambiguous line: no backup entry (file untouched)" \
 	|| ok "ambiguous line: no backup entry (file untouched)"
@@ -292,16 +298,17 @@ echo "$OUT" | grep -qF 'cd /home/cronuser/metal.freedom-yield.com && bash script
 	|| ok "pipe-chain: no backup entry (file untouched)"
 teardown
 
-# ---- case 9: freedom-yield-* prefix is in scope, and its real (bash -c |
-#              logger) shape is recognised as already compliant ------------
+# ---- case 9: freedom-yield-* prefix is in scope; its (bash -c | logger) file has
+#              no failure-notice call, so it is reported for review, untouched
+#              (expectation changed 2026-11-30: it was "already compliant") ----
 setup
 FYBEFORE="$(cat "$DIR/freedom-yield-peer-geo")"
 OUT="$(run_installer 2>&1)"
 [ "$(cat "$DIR/freedom-yield-peer-geo")" = "$FYBEFORE" ] \
-	&& ok "freedom-yield-*: byte-identical (bash -c | logger shape needs no fix)" \
-	|| bad "freedom-yield-*: byte-identical (bash -c | logger shape needs no fix) (content: $(cat "$DIR/freedom-yield-peer-geo"))"
-echo "$OUT" | grep -qF 'ok:      freedom-yield-peer-geo (no fix needed)' \
-	&& ok "freedom-yield-*: prefix is in scope (installer actually examined it, found it compliant)" \
+	&& ok "freedom-yield-*: byte-identical (the installer cannot add a call to the logger form)" \
+	|| bad "freedom-yield-*: byte-identical (the installer cannot add a call to the logger form) (content: $(cat "$DIR/freedom-yield-peer-geo"))"
+echo "$OUT" | grep -q 'warn:    freedom-yield-peer-geo ' \
+	&& ok "freedom-yield-*: prefix is in scope (installer actually examined it, reported it for review)" \
 	|| bad "freedom-yield-*: prefix is in scope (out: $OUT)"
 [ -e "$BK/freedom-yield-peer-geo" ] \
 	&& bad "freedom-yield-*: no backup entry (file untouched)" \
@@ -370,9 +377,9 @@ OUT2="$(run_installer 2>&1)"
 [ "$(cat "$DIR/metal-server-status")" = "$SNAP_SS" ] \
 	&& ok "idempotent: single-command file identical after second run" \
 	|| bad "idempotent: single-command file identical after second run"
-echo "$OUT2" | grep -q 'summary: fixed 0, already compliant 5, needs operator review 2, skipped (not cron-executed) 3' \
-	&& ok "idempotent: second run reports fixed 0 / compliant 5 / review 2 / skipped 3" \
-	|| bad "idempotent: second run reports fixed 0 / compliant 5 / review 2 / skipped 3 (out: $OUT2)"
+echo "$OUT2" | grep -q 'summary: fixed 0, already compliant 3, needs operator review 4, skipped (not cron-executed) 3' \
+	&& ok "idempotent: second run reports fixed 0 / compliant 3 / review 4 / skipped 3" \
+	|| bad "idempotent: second run reports fixed 0 / compliant 3 / review 4 / skipped 3 (out: $OUT2)"
 teardown
 
 # ---- case 14: unknown arg -> exit 1 ------------------------------------------

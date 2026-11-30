@@ -26,18 +26,26 @@
 # also carries, right after the end marker and before the closing brace, one
 # call `bash <repo>/scripts/notify-cron-rc.sh <cron file basename> "$rc";`
 # (scripts/notify-cron-rc.sh sends one notice when a job starts failing and
-# one when it recovers). Lines this script rewrites get it from fix_line();
-# lines that already have start/end markers + rc=$? but no call get it added
-# in place; a line that already has the call is left byte-identical, so a
-# second run changes nothing. <repo> is the checkout this script lives in. A
-# file whose basename does not match the job-name shape, a line whose call
-# names another job, and a line whose shape is not unique (two `>>`, two end
-# markers, no closing brace, no `rc=$rc`) are left untouched and counted as
-# "needs operator review". A file without a `FY_LIVE=1` line is also left
-# untouched (with --dry-run too): the call would run DRY and stay silent, and
-# adding that header is install-cron-env-headers.sh's job, so run that first.
-# --dry-run writes nothing and prints, per file, the
-# `diff -u` of what an apply would change.
+# one when it recovers), optionally with a handled-codes list after "$rc"
+# (`"$rc" 2,4,5;`, the shape NOTIFY_CRON_RC_HANDLED_RE says). <repo> is the
+# checkout this script lives in. Verdict per command line (the safe side is
+# the default: a line is "already compliant" only when ALL of these hold):
+#   - KEEP: line_is_compliant, start/end markers + rc=$?, exactly one call
+#     for this job right after the end marker, a well-formed list or none
+#     (the `>>` form and the logger form alike)
+#   - no call, `>>` form: fixed in place (markers and call added, or only the
+#     call added to a marked line)
+#   - no call, any other form (logger, no output target): REVIEW — the fixes
+#     only know the `>>` form
+#   - a call that fails any KEEP condition (another job, two calls, wrong
+#     place, bad list, no markers): REVIEW
+# A file counts as "already compliant" only when every command line is KEEP
+# and it has a `FY_LIVE=1` line; without it the call would run DRY and stay
+# silent, so the file is left untouched (with --dry-run too) and counted as
+# "needs operator review" (adding that header is install-cron-env-headers.sh's
+# job, so run that first). A file whose basename does not match the job-name
+# shape is also left untouched and counted as review. --dry-run writes
+# nothing and prints, per file, the `diff -u` of what an apply would change.
 #
 # Behavior:
 #   - Scope: /etc/cron.d/metal-* and /etc/cron.d/freedom-yield-* only —
@@ -127,6 +135,9 @@ readonly CRON_JOB_NAME_RE='^[a-z0-9][a-z0-9-]{0,63}$'
 readonly END_MARKER_TAIL='rc=$rc ==="; '
 # Same pattern as check-cron-file.sh Rule 6: a bare FY_LIVE=1 line.
 readonly LIVE_HEADER_RE='^FY_LIVE=1$'
+# A copy of NOTIFY_CRON_RC_HANDLED_RE in scripts/notify-cron-rc.sh (the one source): the shape of the optional handled-codes list after "$rc".
+# tests/install-cron-audit-markers/test-failure-notice.sh (P10) fails when the two differ.
+readonly NOTIFY_CRON_RC_HANDLED_RE='^[1-9][0-9]{0,2}(,[1-9][0-9]{0,2})*$'
 # shellcheck source=SCRIPTDIR/lib/cron-filename-guard.sh
 . "${SCRIPT_DIR}/lib/cron-filename-guard.sh"
 
@@ -139,6 +150,15 @@ readonly LIVE_HEADER_RE='^FY_LIVE=1$'
 
 is_comment_or_blank() { [[ "$1" =~ ^[[:space:]]*(#|$) ]]; }
 is_env_assignment()   { [[ "$1" =~ ^[A-Z_]+= ]]; }
+
+# has_start_end_markers <line> — true iff the line carries a start echo, an end echo and rc=$? (the same three tests line_is_compliant
+# makes for a `>>` line; the logger form has no `>>`, so it needs them asked here).
+has_start_end_markers() {
+	printf '%s' "$1" | grep -qE 'echo[^|]*start' || return 1
+	printf '%s' "$1" | grep -qE 'echo[^|]*end' || return 1
+	# shellcheck disable=SC2016
+	printf '%s' "$1" | grep -qE 'rc=\$\?' || return 1
+}
 
 # line_is_compliant <line> — true (rc 0) iff this line needs no fix: either
 # it has no `>>` at all (Rule 3's marker requirement does not apply), or it
@@ -173,9 +193,7 @@ line_is_compliant() {
 		*'>>'*) : ;;
 		*) return 0 ;;
 	esac
-	printf '%s' "$line" | grep -qE 'echo[^|]*start' || return 1
-	printf '%s' "$line" | grep -qE 'echo[^|]*end' || return 1
-	printf '%s' "$line" | grep -qE 'rc=\$\?' || return 1
+	has_start_end_markers "$line" || return 1
 	return 0
 }
 
@@ -207,14 +225,18 @@ count_occurrences() {
 	echo $(( (${#1} - ${#rest}) / ${#2} ))
 }
 
-# has_failure_notice <line> <job> — true iff the line carries exactly one
-# call to the notice script, it is for <job>, and it sits right after the end
-# marker and before the closing brace.
+# has_failure_notice <line> <job> — true iff the line carries exactly one call to the notice script, it is for <job>, and it sits right
+# after the end marker: `<end marker tail>bash <repo>/scripts/notify-cron-rc.sh <job> "$rc"` followed by `; }`, or by one space, a
+# handled-codes list in the shape of NOTIFY_CRON_RC_HANDLED_RE, and `; }`. Anything else is false.
 has_failure_notice() {
-	local line="$1" needle
-	needle="${END_MARKER_TAIL}$(failure_notice_call "$2") }"
+	local line="$1" head after
+	head="${END_MARKER_TAIL}bash ${REPO_DIR}/${FAILURE_NOTICE_SCRIPT_REL} $2 \"\$rc\""
 	[ "$(count_occurrences "$line" "$FAILURE_NOTICE_SCRIPT_REL")" -eq 1 ] || return 1
-	[[ "$line" == *"$needle"* ]]
+	[[ "$line" == *"$head"* ]] || return 1
+	after="${line#*"$head"}"
+	[[ "$after" == '; }'* ]] && return 0
+	[[ "$after" =~ ^\ ([^\;]*)\;\ \} ]] || return 1
+	[[ "${BASH_REMATCH[1]}" =~ $NOTIFY_CRON_RC_HANDLED_RE ]]
 }
 
 # add_failure_notice <line> <job> — prints the line with the call inserted
@@ -263,7 +285,10 @@ SKIPPED_NOT_CRON=0
 # Verdicts of rewrite_line (its return code; the line to keep goes to stdout).
 readonly LINE_KEEP=0 LINE_REVIEW=1 LINE_CHANGED=10
 
-# rewrite_line <line> <job> — decides one cron line.
+# rewrite_line <line> <job> — decides one cron line. KEEP only when every condition holds: line_is_compliant, the start/end markers
+# + rc=$?, and exactly one call for this job right after the end marker (has_failure_notice). A line with no call is fixed only in the
+# `>>` form (fix_line / add_failure_notice); a line with no call and no `>>` (logger form, no output target) is REVIEW, because the
+# fixes only know the `>>` form. Every other line is REVIEW (the safe side: org.md 5.3).
 rewrite_line() {
 	local line="$1" job="$2" out
 	if is_comment_or_blank "$line" || is_env_assignment "$line"; then
@@ -271,17 +296,13 @@ rewrite_line() {
 	fi
 	if [[ "$line" == *"$FAILURE_NOTICE_SCRIPT_REL"* ]]; then
 		printf '%s' "$line"
-		line_is_compliant "$line" && has_failure_notice "$line" "$job" && return "$LINE_KEEP"
+		line_is_compliant "$line" && has_start_end_markers "$line" && has_failure_notice "$line" "$job" && return "$LINE_KEEP"
 		return "$LINE_REVIEW"
 	fi
 	if line_is_compliant "$line"; then
 		case "$line" in
-			*'>>'*) ;;
-			*) printf '%s' "$line"; return "$LINE_KEEP" ;;
+			*'>>'*) if out="$(add_failure_notice "$line" "$job")"; then printf '%s' "$out"; return "$LINE_CHANGED"; fi ;;
 		esac
-		if out="$(add_failure_notice "$line" "$job")"; then
-			printf '%s' "$out"; return "$LINE_CHANGED"
-		fi
 	elif line_is_simple_fixable "$line"; then
 		fix_line "$line" "$job"; return "$LINE_CHANGED"
 	fi
@@ -294,20 +315,15 @@ rewrite_line() {
 # and stays silent, so this installer never adds a call to such a file.
 has_live_header() { grep -qE "$LIVE_HEADER_RE" "$1"; }
 
-# verify_rewritten_file <file> <job> — the file has FY_LIVE=1, every command line is compliant, and
-# every `>>` line carries exactly the one expected notice call (deliberately
-# NOT a full check-cron-file.sh run — Rules 5/6 are not this script's job).
+# verify_rewritten_file <file> <job> — the file has FY_LIVE=1 and every command line is KEEP by rewrite_line's own decision (deliberately NOT
+# a full check-cron-file.sh run — Rules 5/6 are not this script's job).
 verify_rewritten_file() {
-	local vline
+	local vline verdict
 	has_live_header "$1" || return 1
 	while IFS= read -r vline || [ -n "$vline" ]; do
-		if is_comment_or_blank "$vline" || is_env_assignment "$vline"; then
-			continue
-		fi
-		line_is_compliant "$vline" || return 1
-		case "$vline" in
-			*'>>'*) has_failure_notice "$vline" "$2" || return 1 ;;
-		esac
+		verdict=0
+		rewrite_line "$vline" "$2" >/dev/null || verdict=$?
+		[ "$verdict" -eq "$LINE_KEEP" ] || return 1
 	done < "$1"
 }
 
@@ -342,7 +358,7 @@ process_file() {
 
 	if [ "$any_review" -eq 1 ]; then
 		WARNED=$((WARNED + 1))
-		echo "warn:    ${bn} has a command line this installer cannot safely auto-fix (partial/custom marker shape) — left untouched; operator review required"
+		echo "warn:    ${bn} has a command line this installer cannot safely auto-fix (partial/custom marker shape, or no failure-notice call it can add) — left untouched; operator review required"
 		local rl
 		for rl in "${REVIEW_LINES[@]}"; do
 			echo "         ${rl}"
@@ -350,7 +366,7 @@ process_file() {
 		return
 	fi
 
-	if [ "$any_fix" -eq 1 ] && ! has_live_header "$f"; then
+	if ! has_live_header "$f"; then
 		WARNED=$((WARNED + 1))
 		echo "warn:    ${bn} has no FY_LIVE=1 line, so the failure notice would stay silent — left untouched; run install-cron-env-headers.sh first, then this installer (operator review required)"
 		return
