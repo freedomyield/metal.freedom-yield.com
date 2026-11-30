@@ -1,7 +1,7 @@
 # 設計書: Metal の知らせを Infra の notify だけに通す（直の ntfy を全部なくす）
 
 - 日付: 2026-11-30（設計室の監督。コードは書かない・書かせない）
-- 状態: 設計（経営者の承認の前）。実装・host の変更・送信は一切していない
+- 状態: 設計（経営者の承認の前）。実装・host の変更・送信は一切していない。2026-11-30 に経営者が 3 つの問いに答えた版（問い 1 = (c) 受け入れる・問い 2 = 今して（凍結より優先）・問い 3 = 溜めの本文を受け入れる）
 - 監査の段: **段 2**（状態をファイルに残す動的な部品。溜めのファイル）。鍵・刻印・broadcast には触れない。部品ごとの段は 12 章
 - 正本のつなぎ目: 00_INFRA_TOOLS の `notify/USAGE.md`・`notify/README.md`・`notify/ops/DEPLOY.md`（develop `6eb2683` の版）。put の形・番号の意味はそちらが正本で、この設計書は呼ぶ側
 - 公開の repo なので次を書かない: topic・札・ops の名と URL・host の名と IP・host のアカウント名と群の名。この文書では `<ops>`・`<validator host>`・`<web host>`・`<送り手の群>`（validator host で cron と CI の ssh が共に使う群）・`<見張りの持ち主>`（web host の見張りのアカウント）の記号で書く
@@ -96,6 +96,9 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 3. 却下: 案 2（直の道を残して印を付けるだけ）
 4. notify の説明書の誤り（503 → 直の ntfy）は `6eb2683` で直った（503 = 送り手は溜めて put し直す）
 5. 憲法 6 章 #21 の例外「VPS から出る知らせは、Mac の Signal が安定するまで今のまま」は、Metal については上の 1〜3 で経営者が置き換えた（2026-11-30）
+6. 札が壊れた時（401・札の欠けなど、その host から 1 通も通らない型）の見せ方は **(c) 受け入れる**（2026-11-30）。notify の側の見張りも、状態の頁への表示も足さない。毎日の状態の知らせが来ないことで経営者が気づき、`notify-report.sh` で確かめる
+7. 時期は **今して**（2026-11-30）。12/8 以降に回さず、main への合流と host への反映を今から進める。11/23 からの凍結より、この経営者の決定が優先する。host の手は 1 手ずつ経営者の承認（W7）のまま。12/7（月）13:00:21 JST の転換より前に、転換の日に使う知らせの道（`notify.sh` の下流）が新しい道で動くことを確かめる（9 章）
+8. 溜めのファイルに本文（残高などの数）が一時的に残ることを **受け入れる**（2026-11-30）。溜めは host の中の非公開の dir に置き、送れたら消し、記録（journal・cron.err）には本文を写さない
 
 ## 3. 目標・非目標・反目標
 
@@ -106,7 +109,7 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
   4. 呼ぶ側（約 15 の script）の呼び方は変えない（`notify.sh <priority> <title> <message...>` と `fyd_notify`）
 - 非目標
   - 振り分け・ops の箱・Mac の取り・ntfy の topic そのもの（notify の持ち物）
-  - ops の側で「送り手から put が来ない」を見張る仕組み（Infra の仕事。経営者への問い 1）
+  - ops の側で「送り手から put が来ない」を見張る仕組み・状態の頁への溜まりの表示（経営者の決定 6 で足さない）
   - `retryable_notify_rc` の 3 つの写しを 1 つにすること（シンプルにするリファクタの C-notify。12/7 の後の別の束）
   - 12/7 の転換の手順の変更
 - 反目標（動いても失敗とみなす）
@@ -121,14 +124,14 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | 制約 | 中身 | この設計への効き |
 |---|---|---|
 | W6（OPERATING_MODEL・憲法 §5 v0.8） | main への push で CI が validator host の checkout を進める。script の変更は **cron の次の tick で効く** | main への合流 = validator host の差し替え。合流の前後の host の手の順が要る（9 章） |
-| 凍結（`docs/CYCLE_GATE.md`「Script freeze around a rehearsed transition」） | 転換の手順の script と `scripts/lib/side-effects.sh` などは 12/7 まで変えない。転換の日に手で打つ script（`append-anchor-history.sh` など）は `fyd_notify` → `notify.sh` を通る | `notify.sh`・`side-effects.sh` を変える物は全て 12/7 の後に合流（9.1） |
+| 凍結（`docs/CYCLE_GATE.md`「Script freeze around a rehearsed transition」） | 転換の手順の script と `scripts/lib/side-effects.sh` などは 12/7 まで変えない。転換の日に手で打つ script（`append-anchor-history.sh` など）は `fyd_notify` → `notify.sh` を通る | 経営者の決定 7 で凍結より「今して」が優先する。ただし凍結の決まりの中身（稽古した物と当日に走る物を同じにする）は守る: 合流の後、転換の前に、新しい道で稽古と空打ちをやり直す（9.3） |
 | `fyd_notify`（`side-effects.sh` 357〜） | 委ね先を `FYD_NOTIFY`・`ANCHOR_NOTIFY`・`WATCH_NOTIFY`・`NOTIFY` の順で決め、無ければ `<scripts>/notify.sh`。終了の番号をそのまま返す | 新しい送り手を **`notify.sh` の名のまま** にすれば、呼ぶ側も `side-effects.sh` の委ね先の決め方も変えずに済む |
 | 呼ぶ側の再試行 | check-anomalies・check-watch-validators・notify-anchor-transition・external-watch は、番号 2・4・5 なら 5 秒後に 1 回やり直し、それでも非 0 なら状態を進めない（次の tick で再び検知） | 新しい番号は 0（put 204 か溜めた）と 2（溜められなかった）だけ。2 は今と同じ「やり直す・状態を進めない」に落ちる |
 | 憲法 §5 | 単方向。host の変更は 1 つずつ承認 → AI が実行 → AI が確かめる。web host は `caddy-static` とこのプロジェクトの物だけ | 9 章の host の手は全て 1 手ずつ。web host の見張りの dir はこのプロジェクトの物 |
-| 憲法 §3.3 | 壊す操作は、その操作ごとに承認 | topic のファイルを消す手は単独の 1 手（9.2・9.3） |
+| 憲法 §3.3 | 壊す操作は、その操作ごとに承認 | topic のファイルを消す手は単独の 1 手（9.2・9.4） |
 | 憲法 §4.1 S5・S9 | topic・札は秘密。秘密の置き場のパスの型も S9 | 新しいパスの文字は足さない。validator host の札の dir `/etc/freedom-yield/notify-relay` は、既に repo にある 2 つの部品（`/etc/freedom-yield`・`notify-relay`）を繋いだだけで、新しい事実を出さない。web host の `etc/notify-relay` は installer の頭に既にある |
 | 憲法 §6・§7（概念の変更を全ての面へ） | 公開の頁に「ntfy → operator phone」がある（continuity の英・日） | 公開の頁の語を「警報の道 → 運営者の電話」に直す（段 1。6.4） |
-| Metal の memory「残高の数を log・repo に残さない」 | 残高の知らせ（wallet の push）は数を本文に持つ | 溜めのファイルには本文が要る。記録には本文を写さず、送れたら溜めのファイルを消す（経営者への問い 3） |
+| Metal の memory「残高の数を log・repo に残さない」 | 残高の知らせ（wallet の push）は数を本文に持つ | 溜めのファイルには本文が要る。経営者が受け入れた（決定 8）。記録には本文を写さず、送れたら溜めのファイルを消す |
 | ops の put の形（USAGE 3） | 本文は鍵がちょうど 3 つ（`project`・`title`・`body`）。204 以外は置かれていないか、置かれたか分からない。重複を消す鍵は無い | 重複は Metal の側で減らす（5.3）。曖昧な失敗の送り直しには「重複の恐れ」を付ける |
 
 ## 5. 部品の作り
@@ -286,18 +289,18 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | 型 | 語 | 置かれたか | 溜める | 送り直しで止まるか | 経営者の目に入る所 |
 |---|---|---|---|---|---|
 | 204 | ― | 置かれた | ― | ― | 届く |
-| 400（形の外） | `http_400` | 置かれない | 溜める | その 1 件だけ `rejected/` へ移して次へ進む（同じ物は何度でも 400。先頭で詰まらせない） | 送り手の誤り（Metal の不具合）。次に通った知らせの添え書き・`notify-report.sh`・問い 1 |
-| 401（札が無い・違う） | `http_401` | 置かれない | 溜める | 止まる | 札の誤り。この host の知らせは 1 通も通らないので、添え書きも届かない → 問い 1 |
+| 400（形の外） | `http_400` | 置かれない | 溜める | その 1 件だけ `rejected/` へ移して次へ進む（同じ物は何度でも 400。先頭で詰まらせない） | 送り手の誤り（Metal の不具合）。次に通った知らせの添え書き・`notify-report.sh`・決定 6（毎日の知らせが来ないことで気づく） |
+| 401（札が無い・違う） | `http_401` | 置かれない | 溜める | 止まる | 札の誤り。この host の知らせは 1 通も通らないので、添え書きも届かない → 決定 6（毎日の知らせが来ないことで気づく） |
 | 404（道の名が違う） | `http_404` | 置かれない | 溜める | 止まる | URL の誤り。同上 |
 | 405（方法が違う） | `http_405` | 置かれない | 溜める | 止まる（全ての物で同じく 405 になる型） | Metal の不具合。同上 |
-| 413（大きすぎる） | `http_413` | 置かれない | 溜める | その 1 件だけ `rejected/` へ移して次へ進む | 送る前に Metal の側で切り詰めるので、出るのは ops の上限が変わった時だけ（6.2 の上限を直す）。添え書き・問い 1 |
+| 413（大きすぎる） | `http_413` | 置かれない | 溜める | その 1 件だけ `rejected/` へ移して次へ進む | 送る前に Metal の側で切り詰めるので、出るのは ops の上限が変わった時だけ（6.2 の上限を直す）。添え書き・決定 6（毎日の知らせが来ないことで気づく） |
 | 503（今は受けられない） | `http_503` | 置かれない | 溜める | 止まる（後で再び試す） | ops が戻れば自動で届く。添え書きで「◯件遅れ」 |
 | 507（箱に置けない） | `http_507` | 置かれない | 溜める | 止まる（後で再び試す） | 同上 |
 | その他の 3 桁（200・500・502・504 など） | `http_<3 桁>` | 曖昧 | 溜める（`maybe_delivered`） | 止まる | 「重複の恐れ」付きで届く |
 | curl: 名を引けない・繋がらない・TLS の失敗（6・7・35・60 など） | `curl_<番号>` | 置かれない | 溜める | 止まる | ops が戻れば届く |
 | curl: 締め切り・空の応答・受けの途中の切断（28・52・56） | `curl_<番号>` | 曖昧 | 溜める（`maybe_delivered`） | 止まる | 「重複の恐れ」付きで届く |
 | curl の番号が上の他・curl が無い | `curl_<番号>`・`no_curl` | 曖昧／置かれない | 溜める（番号が分からない物は `maybe_delivered`） | 止まる | 添え書き |
-| 札・URL のファイルが無い・空 | `no_token`・`no_url` | 置かれない | 溜める（put を試さない） | 止まる | 401 と同じく、この host から 1 通も通らない → 問い 1 |
+| 札・URL のファイルが無い・空 | `no_token`・`no_url` | 置かれない | 溜める（put を試さない） | 止まる | 401 と同じく、この host から 1 通も通らない → 決定 6（毎日の知らせが来ないことで気づく） |
 | 札・URL の形・権限が違う | `bad_token`・`bad_url`・`bad_conf_perms` | 置かれない | 溜める（put を試さない） | 止まる | 同上 |
 | jq が無い・文が組めない | `no_jq`・`bad_text` | 置かれない | 溜める（溜めの JSON は jq で書くので、jq が無ければ溜められない → 下の「溜めの dir が無い」と同じ扱い） | 止まる | 同上 |
 | 長すぎる（送る前の照合） | ― | ― | 溜めない。本文の後ろを切り、`…（長すぎるため切りました・元は N 字）` を付けて送る。切っても上限を超える時だけ `too_long` で溜める | ― | 届く（切った印付き） |
@@ -307,7 +310,7 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | 送り直しの鍵が取れない | ― | ― | ― | 何もせず 0 | ― |
 | live でない（`FY_LIVE` が 1 でない） | ― | ― | 送らない・溜めない | ― | `DRY: would …` の 1 行・終了 0（今の `fyd_notify` の決まりのまま） |
 
-- 溜めても直らない型（400・401・404・405・413 と札・URL の欠け）の見せ方: 401・404・札の欠けは、その host から 1 通も通らないので、Metal の中だけでは経営者に届けられない（直の道を残さない決定の帰結）。Metal の側でできるのは (1) 次に通った知らせへの添え書き（400・413 のように一部だけ落ちる型には効く）(2) `notify-report.sh` (3) 毎日の状態の知らせ（`daily-status.sh`）が届かないことで経営者が気づく、の 3 つ。確実に見せるには notify の側の「送り手から 26 時間 put が無い」の見張りが要る（経営者への問い 1）
+- 溜めても直らない型（400・401・404・405・413 と札・URL の欠け）の見せ方: 401・404・札の欠けは、その host から 1 通も通らないので、Metal の中だけでは経営者に届けられない（直の道を残さない決定の帰結）。Metal の側でできるのは (1) 次に通った知らせへの添え書き（400・413 のように一部だけ落ちる型には効く）(2) `notify-report.sh` (3) 毎日の状態の知らせ（`daily-status.sh`）が届かないことで経営者が気づく、の 3 つ。経営者はこの 3 つで受け入れると決めた（決定 6。notify の側の見張り・状態の頁への表示は足さない）
 
 - 送り直しで止まる型と進む型（builder check の後の設計者の判断）: その 1 件の中身に依る型（400・413・壊れたファイル）は、その 1 件を `rejected/`・`corrupt/` へ移して次へ進む（消さない。`notify-report.sh` と添え書きの数に入れる）。送り手の全てに効く型（401・404・405・札・URL の欠け・503・507・curl・想定外の番号）は、そこで止まる
 
@@ -330,29 +333,21 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | CI の注釈「on-host ntfy」 | `.github/workflows/deploy.yml` 258 | 語だけ直す。270 の `FYD_NOTIFY='$DEPLOY_PATH/scripts/notify.sh'` は残す（`bash -s` で流すので lib の場所から既定が決まらないため。中身が新しい送り手になる） |
 | host の `ntfy-topic` | validator host `/etc/freedom-yield/ntfy-topic` | 9.2 の手 5（壊す操作。単独の承認） |
 | host の cron の古い行 | validator host の `metal-*`・`freedom-yield-*` の cron の `FYD_NOTIFY=…notify-relay-put.sh`・`NTFY_TOPIC_FILE=…` | 手 1（旧 installer）と手 4（新 installer） |
-| web host の見張りの専用 topic と委ね先 | `<web host>` の `$WATCH_HOME/etc/ntfy-topic`・cron の `WATCH_NOTIFY=` | 9.3 の手 W2〜W4 |
+| web host の見張りの専用 topic と委ね先 | `<web host>` の `$WATCH_HOME/etc/ntfy-topic`・cron の `WATCH_NOTIFY=` | 9.4 の手 W1〜W4 |
 | 経営者のスマホの ntfy の購読（Metal の 2 つの topic） | 経営者の手 | 全部の手の後に、経営者が購読を外す（AI は topic を読まない・出さない） |
 | 試験 | `tests/notify/`（4 本）・`tests/notify-relay/`（8 本）ほか 42 本の命中 | 消す・作り直す（11 章）。topic を作る fixture は全て消す |
 | 説明 | `docs/MONITORING_NOTIFY_CALLERS.md`・`docs/MONITORING_OPS.md`（§6・§14）・`TOOLKIT.md`・`docs/CRON_CONVENTIONS.md`・`docs/OPERATING_MODEL.md` 42 行・`docs/DISASTER_RECOVERY.md`・`docs/HOST_CHECKOUT_AUTO_ADVANCE.md`・`docs/VALIDATOR_RENEWAL.md`・`docs/CYCLE_GATE.md`（3 か所。12/7 の後）・`README.md`・`README.ja.md` | 直の ntfy の語を「notify（ops の put）」へ。`OPERATING_MODEL.md` 42 行の「validator host keeps its own ntfy topic … separate, dedicated topic」は「各送り手は自分の札だけを持ち、topic を持たない」へ |
 | 公開の頁 | `public/continuity/index.html`・`public/ja/continuity/index.html` の「ntfy → operator phone」 | 「a separate alert pipeline → operator phone」へ（段 1。概念の変更を全ての面へ。憲法 §6） |
 | 残す物（設計者の判断） | 憲法の本文の S5 の行・2026-09-29 の再分類の記録・`publish-guard.sh` の A5（topic の形の検出）・`security-posture`・`commitments` の頁の「ntfy topic を秘密に分ける」の語 | S5 と A5 は「漏らさない」ための守りで、topic が他（notify）に残る限り効く。記録は経緯なので書き換えない。憲法の本文は変えない |
 
-## 9. 反映の順と時期
+## 9. 反映の順と時期（経営者の決定 7「今して」の版）
 
-### 9.1 凍結に当たる部品・当たらない部品
+### 9.1 凍結との関係
 
-| 部品 | 凍結に当たるか | 理由 |
-|---|---|---|
-| `scripts/notify.sh` の作り直し・新しい 4 つの lib・`notify-flush.sh` | **当たる（扱いとして）** | 名は凍結の一覧に無いが、転換の日に手で打つ script（`append-anchor-history.sh` など）が `fyd_notify` → `notify.sh` で呼ぶ下流。main に入れば W6 で validator host に届き、転換の日の知らせの道が稽古と変わる（11/24 の設計の判断と同じ） |
-| `scripts/lib/side-effects.sh` の `--strict`・`--tags` の削除 | **当たる** | 凍結の一覧に名がある |
-| 呼ぶ側の `--strict`・`--tags` の削除・cron の雛形の行 | 当たらないが、`side-effects.sh` と同じ束で入れる（片方だけ入ると `fyd_notify` が知らない旗で 64 を返す） | 束を割ると壊れる |
-| `install-notify-route.sh`・`notify-report.sh` | 当たらない | 誰も自動では呼ばない |
-| web host の見張り（`external-watch.sh`・installer） | 当たらない | 転換の手順に無い。ただし新しい `notify.sh` を置くので、置くのは新しい `notify.sh` が main に入った後（main = 本番の決まり。下の 9.4） |
-| 公開の頁・docs | 当たらない（`CYCLE_GATE.md` を除く） | ただし実際と食い違う説明を先に出さないため、束と一緒に入れる |
-| Infra の試し台の直し | 当たらない（別の repo） | 10 章。先に頼んでよい |
-
-- 既定: **実装と試験は今から branch の worktree で進めてよい（合流しない）。main への合流は 12/8（火）以降**（12/7（月）13:00 JST の転換と `resume-after-cycle-start` の後）。host の手は全て合流の後、1 手ずつ経営者の承認（W7）
-- 凍結の外で先に移せる物: Infra の試し台の直し（10 章）だけ。web host を branch から先に移すことはできる（installer は Mac の作業ツリーから置く）が、main と本番がずれるので勧めない
+- 経営者の決定 7 で、11/23 からの凍結より「今して」が優先する。`notify.sh`・新しい 4 つの lib・`notify-flush.sh`・`side-effects.sh`・呼ぶ側の旗の削除は、12/7 を待たずに合流する
+- ただし凍結が守っていた事実（転換の日に走るのは稽古した物と同じ）は捨てない。`docs/CYCLE_GATE.md` の決まりのとおり、凍結の範囲（`side-effects.sh` を含む）を変えたら影響する手を稽古し直す。だから **合流の後・転換の前に、新しい道で testnet の稽古と、転換の日に知らせを出す手の空打ちをやり直す**（9.3 の手 T1〜T3）。これが間に合わなければ止める（9.5）
+- 束は割らない: `side-effects.sh` の旗の削除と、呼ぶ側の `--strict`・`--tags` の削除は同じ合流で入れる（片方だけだと `fyd_notify` が知らない旗で 64 を返す）
+- topic を消す 2 手（validator host の手 5・web host の W4）だけは **12/7 の転換が終わった後** に回す（設計者の判断）。転換の前に新しい道で問題が出た時、合流を戻せば旧の直の ntfy の道で転換を迎えられるよう、topic を残しておく（9.5 の戻し）
 
 ### 9.2 validator host の手（1 手ずつ。承認 → AI が実行 → AI が確かめる）
 
@@ -363,21 +358,33 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | 2 | 手 1 の直後 | 経営者が push（統合の担当が束を合流）。CI が checkout を進め、次の cron の tick から新しい `notify.sh` | `git -C <checkout> rev-parse HEAD` が合流のコミット |
 | 3 | 手 2 の直後 | 新の `install-notify-route.sh --dry-run --install-spool` → `--install-spool`（溜めの dir を作る）・`--install-flush-cron`（送り直しの cron を置く） | dir の mode・群・cron のファイルの形（`check-cron-file.sh` を通る） |
 | 4 | 手 3 の後 | `install-notify-route.sh --strip-topic-env`（`NTFY_TOPIC_FILE=` の行を消す） | その行を持つ cron が 0 本・他のバイトは同じ |
-| 5 | 手 4 の後（単独の承認。憲法 §3.3） | `install-notify-route.sh --remove-topic-file`（`/etc/freedom-yield/ntfy-topic` を消す） | ファイルが無い |
-| 6 | 手 5 の後 | 試しの 1 通（`FY_LIVE=1 notify.sh default '<題名>' '<本文>'`）・`notify-report.sh` | `notify: put 204`・スマホに届く・溜め 0 件 |
+| 6 | 手 4 の後 | 試しの 1 通（`FY_LIVE=1 notify.sh default '<題名>' '<本文>'`）・`notify-report.sh` | `notify: put 204`・スマホに届く・溜め 0 件 |
+| 7 | 手 6 の後 | 溜めの道の試し（本物の溜めに触れない）: 札の dir を空の一時の dir に、溜めの dir を別の一時の dir に env で向けて `FY_LIVE=1 notify.sh` を 1 回 → `notify-flush.sh` を 1 回（札が無いので put は試さない） | 1 回目が `notify: spooled no_token`・終了 0・一時の溜めに 1 件。flush が止まり 1 件のまま。一時の dir を消す |
+| 5 | **12/8（火）以降**（転換の後。単独の承認。憲法 §3.3） | `install-notify-route.sh --remove-topic-file`（`/etc/freedom-yield/ntfy-topic` を消す） | ファイルが無い |
 
 - 手 1 と手 2 の間は数分、知らせが旧の直の ntfy に出る（設計者の判断。逆の順だと、手 2 から手 1 までの間 `FYD_NOTIFY` が消えたファイルを指し、`fyd_notify` が 64 を返して知らせが落ちる。落ちるより直の ntfy が数分出る方を選んだ）
 - 手 2 と手 3 の間は溜めの dir が無いので、put が 204 で終わらない知らせは「溜められない・終了 2」になる（呼ぶ側の多くは状態を進めず次の tick でやり直す）。手 3 を手 2 の直後に置いて間を短くする
+- 手の番号 5 は前の版と同じ中身のまま、時期だけを転換の後に動かした
 
-### 9.3 web host の手（1 手ずつ。§5 v0.9 のこのプロジェクトの物だけ）
+### 9.3 転換の前の確かめ（新しい道で、転換の日の知らせの道が動くこと）
 
-| 手 | 何を | 確かめ |
-|---|---|---|
-| W0 | 読むだけ（今の `fy-ew-0-check.sh` をそのまま使う） | bash・perl・hardlink の守り・Mac の札と URL のファイルの有無 |
-| W1 | 新の installer の install（`--dry-run` → 本番）。新しい送り手と溜めの dir を置き、cron の塊を「見張り＋送り直し」の 2 行にする | 塊の外の crontab の行が同じ（installer の照合）・bin の mode |
-| W2 | 札と URL を置く（`--relay-secrets`。群の決まりだけ 6.2 に替わる） | dir 750・ファイル 640・持ち主 0・群 = 見張りの dir の群 |
-| W3 | 試しの 1 通（見張りの持ち主として新しい `notify.sh`） | `notify: put 204`・スマホに届く |
-| W4 | `etc/ntfy-topic` を消す（単独の承認） | ファイルが無い・見張りの自己試験が通る |
+| 手 | 何を | 確かめ | 誰が |
+|---|---|---|---|
+| T1 | 機械の門: 合流した main で、転換の手順の script（`docs/cycle-transition-steps.json` の `steps[].scripts` と `CYCLE_GATE.md` の凍結の範囲の名）が呼ぶ `fyd_notify` に `--strict`・`--tags=` が残っていない・`notify.sh` 以外の委ね先を指さない（`git grep`）。全体の試験 | 命中 0・全体の試験が緑 | AI（Mac） |
+| T2 | 空打ち: 転換の日に知らせを出す手（`append-anchor-history.sh` など、T1 の一覧のうち `fyd_notify` を呼ぶ物）を、それぞれが当日に走る機械の上で `FY_LIVE` 無しで 1 回ずつ通し、知らせの所まで届くこと（`DRY: would notify … via <scripts>/notify.sh`）と終了の番号を見る。broadcast・書き込みの手は既にある `--dry-run`・空打ちの入口だけを使い、無い手は T3 に任せる | 全ての手で `DRY: would notify` の 1 行が出て、`unknown option`・終了 64 が 0 件 | AI（validator host は W7 の 1 手。Mac は手元） |
+| T3 | testnet の稽古のやり直し（`scripts/run-testnet-rehearsal.sh`。凍結の決まりの「影響する手の稽古のやり直し」。PRIME DIRECTIVE の testnet の手のとおり、testnet の鍵の解錠は経営者） | 稽古の全ての手が前回（11/27・`99affb9`）と同じ期待どおり。知らせの段は新しい `notify.sh` を通る（Mac の上は 5.5 の 1 のとおり `lost no_spool_dir`・終了 2 になり得る。稽古の判定はその番号で止まらないことも見る） | AI が起動し、経営者が解錠 |
+
+- T1〜T3 は手 7 の後、W3 の後に行う。T3 は経営者の稼働帯の中で、前回の稽古と同じ手順書で行う
+
+### 9.4 web host の手（1 手ずつ。§5 v0.9 のこのプロジェクトの物だけ）
+
+| 手 | いつ | 何を | 確かめ |
+|---|---|---|---|
+| W0 | 合流の後 | 読むだけ（今の `fy-ew-0-check.sh` をそのまま使う） | bash・perl・hardlink の守り・Mac の札と URL のファイルの有無 |
+| W1 | W0 の後 | 新の installer の install（`--dry-run` → 本番）。新しい送り手と溜めの dir を置き、cron の塊を「見張り＋送り直し」の 2 行にする | 塊の外の crontab の行が同じ（installer の照合）・bin の mode |
+| W2 | W1 の後 | 札と URL を置く（`--relay-secrets`。群の決まりだけ 6.2 に替わる） | dir 750・ファイル 640・持ち主 0・群 = 見張りの dir の群 |
+| W3 | W2 の後 | 試しの 1 通（見張りの持ち主として新しい `notify.sh`） | `notify: put 204`・スマホに届く |
+| W4 | **12/8（火）以降**（単独の承認） | `etc/ntfy-topic` を消す | ファイルが無い・見張りの自己試験が通る |
 
 - 11/27 の手 0〜3（`~/.config/metal.freedom-yield.com/scripts/fy-ew-*.sh`）の扱い:
 
@@ -387,15 +394,28 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | `fy-ew-1-relay.sh` | 作り直す（W1） | `--notify-relay` の旗と `WATCH_NOTIFY` の cron の行が消える |
 | `fy-ew-2-secrets.sh` | 少し直して使う（W2） | 旗の名と退避の形は残る。群の照合だけ替わる |
 | `fy-ew-3-test.sh` | 作り直す（W3） | `NTFY_TOPIC_FILE` を渡し、`notify-relay: fallback` の行を読む形が消える |
-| `fy-ew-9-rollback.sh` | 消す | 戻し先の「直の cron の行」が無くなる。crontab の戻しは installer の退避（塊の外の照合・失敗で戻す）が受け持つ |
+| `fy-ew-9-rollback.sh` | 消す（ただし 12/8 の W4 までは、9.5 の戻しのために手元に残す） | 戻し先の「直の cron の行」は旧の installer の物。合流を戻した時だけ要る |
 | 新しく足す | `fy-ew-4-remove-topic.sh`（W4） | topic を消す手は単独の承認 |
-| `fy-ew-lib.sh` | `FYEW_TOPIC_FILE` を消し、溜めの dir を足す | 値の置き場は 1 か所のまま |
+| `fy-ew-lib.sh` | `FYEW_TOPIC_FILE` を W4 で消し、溜めの dir を足す | 値の置き場は 1 か所のまま |
 
-### 9.4 時期の目安（平日だけ。日付と曜日は `date` で確かめた）
+### 9.5 時期と止める条件（平日だけ。日付と曜日は `date` で確かめた）
 
-- 12/1（火）〜12/4（金）: branch で実装・試験・確認役（合流しない）
-- 12/7（月）: 転換。notify の側も Metal の側も変えない
-- 12/8（火）以降: 合流と 9.2 の手（経営者の稼働帯に 1 手ずつ）。続けて 9.3
+| 日 | すること | 締め |
+|---|---|---|
+| 12/1（火）〜12/2（水） | branch の worktree で実装・試験・確認役（束の最後に 1 回） | 12/2（水）17:00 JST に確認役の MERGE |
+| 12/3（木） | 手 0 → 手 1 → 合流（経営者の push）→ 手 3・4・6・7 → W0〜W3 | 12/3（木）17:00 JST に手 7・W3 まで |
+| 12/4（金） | T1 → T2 → T3 | **12/4（金）15:00 JST に T3 まで緑** |
+| 12/5（土）〜12/6（日） | 何も変えない（経営者は不在） | ― |
+| 12/7（月） | 転換。notify の側も Metal の側も変えない | ― |
+| 12/8（火）以降 | 手 5・W4（topic を消す）→ 経営者がスマホの ntfy の購読を外す | ― |
+
+止める条件（どれか 1 つで止め、総監督へ 1 行。総監督が経営者に 1 行で可否を取る）:
+
+1. 12/2（水）17:00 JST に確認役の MERGE が出ていない → 合流しない。この束は 12/8（火）以降の合流に回す（前の版の時期）。転換は今の道（直の ntfy と relay）で迎える
+2. 手 0 の確かめが合わない（cron の数・札の権限）→ 手 1 へ進まない（1 と同じく 12/8 以降へ）
+3. 合流の後、12/4（金）15:00 JST に T1〜T3 のどれかが緑でない・終わっていない → **戻す**: 経営者の 1 行の承認で、合流のコミットを `git revert` して push（旧の `notify.sh`・`notify-relay-put.sh`・`install-notify-relay.sh` が戻る）→ 旧の `install-notify-relay.sh --enable-cron` で `FYD_NOTIFY` の行を戻す（validator host の 1 手）→ web host は `fy-ew-9-rollback.sh`（1 手）→ 旧の道で 1 通届くのを確かめる。topic は 12/8 まで消さないので、この戻しで旧の道がそのまま動く。戻しの後の作り直しは 12/8 以降
+4. 12/3〜12/4 の間に、新しい道で知らせが 1 通でも黙って消えた（溜めに無く、届かず、記録にも `lost` が無い）→ 3 と同じく戻す
+5. 戻しの手そのもの（3 の手）が 12/4（金）17:00 JST までに終わらない見込み → 経営者に 1 行で、転換の前に経営者が見張る形（手で状態の頁を見る）を取るか聞く
 
 ## 10. Infra の試し台（`notify/ops/tests/bench/`）の扱い
 
@@ -429,7 +449,7 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | 14 | installer は塊・cron の外のバイトを変えない | 今の installer の試験の型を移す | 1 行多く消すと落ちる |
 
 - 変異の試しは safe-run の中だけで流す（憲法 6 章 #23）。指示書に包み方を書く
-- 確認役は束の最後に 1 回（段 2）。実物の門は 9.2 の手 6 と 9.3 の W3（本物の put の 1 通）
+- 確認役は束の最後に 1 回（段 2）。実物の門は 9.2 の手 6 と 9.4 の W3・9.3 の T3（testnet の稽古）（本物の put の 1 通）
 
 ## 12. 部品ごとの監査の段
 
@@ -448,7 +468,7 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | ② 上限 | 1 通 = put 1 回（やり直しは呼ぶ側の 1 回まで。今のまま）。送り直しは 204 の直後に最大 5 件・cron（15 分ごと）で最大 50 件・最初の失敗で止める。溜めは 500 件・14 日。本文 2000 字・8192 バイト。締め切り 10 秒 |
 | ③ 許可の一覧 | 行き先は `FYD_NOTIFY_URL_PATTERN`（HTTPS・道は `/notify-relay/put` だけ）に合う URL のファイルの 1 つだけ。方法は POST だけ。本文は鍵 3 つの JSON だけ。他の行き先（ntfy を含む）は repo に無い（11 章の門 1） |
 | ④ 読まれる記録と読み手 | journal の `metal-notify` の行（動きと語だけ。本文・札・URL を入れない）と溜めの dir。読み手は `notify-report.sh` を打つ AI（W7 の確かめ）と経営者。ops の側の箱の記録は notify の持ち物（USAGE 5 の 4） |
-| ⑤ 人の承認の所 | 合流（push）は経営者の 1 行。host の手（9.2・9.3）は 1 手ずつ経営者の承認。topic を消す 2 手は壊す操作として単独の承認。札を作って ops に登録するのは Mac の上で経営者の手（DEPLOY 5）。流れの中に AI は入らない（cron と台本だけ） |
+| ⑤ 人の承認の所 | 合流（push）は経営者の 1 行。host の手（9.2・9.3・9.4）は 1 手ずつ経営者の承認。topic を消す 2 手は壊す操作として単独の承認で、12/7 の転換の後。testnet の稽古の鍵の解錠は経営者。合流を戻す時も経営者の 1 行。札を作って ops に登録するのは Mac の上で経営者の手（DEPLOY 5）。流れの中に AI は入らない（cron と台本だけ） |
 
 ## 14. やり方の検討（Approaches）
 
@@ -471,6 +491,10 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 7. 終了の番号は 0（put 204 か溜めた）と 2（溜められない）だけ。`retryable_notify_rc` は `2` だけにする
 8. タグ（ntfy の絵文字）は消す。put に項目が無いため（11/24 の put でも既に効いていない）
 9. 手 1（旧 installer で `FYD_NOTIFY` を外す）→ 合流 の順。数分だけ直の ntfy が出る
+9a. 時期は経営者の決定 7（今して）。合流は 12/3（木）、転換の前の確かめ（T1〜T3）の締めは 12/4（金）15:00 JST、止める条件は 9.5 の 5 つ（設計者が置いた締めの時刻）
+9b. topic を消す 2 手だけは 12/7 の転換の後に回す。転換の前に戻す道（`git revert` と旧の installer）を残すため
+9c. 札が壊れた時の見せ方は経営者の決定 6（受け入れる）。Metal の側は添え書き・`notify-report.sh` だけで、新しい見張りは作らない
+9d. 溜めに本文を置くのは経営者の決定 8（受け入れる）
 10. 憲法の本文・S5・A5・`security-posture`・`commitments` の語は変えない。`continuity` の「ntfy →」と `OPERATING_MODEL.md` 42 行は直す
 11. 札の dir と溜めの dir の群は、host の上の checkout（validator host）と見張りの dir（web host）の群から数で読む（群の名を repo に書かない）
 12. 試し台は Metal で使わない（10 章の A）
