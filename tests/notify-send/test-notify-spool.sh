@@ -173,15 +173,27 @@ printf 'abc\n' > "$DIR/dropped_count"; t_assert_eq "dropped: not a number = 0" 0
 printf '007\n' > "$DIR/dropped_count"; t_assert_eq "dropped: 007 is 7 (not octal)" 7 "$(notify_spool_dropped_count)"
 
 # --- file mode follows the dir's shape (setgid = validator host: umask 007)
+# The setgid bit is simulated by redefining the one function that asks for it (a sandbox may drop the bit from a real dir).
 fresh
+notify_spool_is_setgid() { return 0; }
+notify_spool_store default T b http_503
+t_assert_eq "mode: 660 for a setgid dir (umask 007)" 660 "$(mode_of "$(first_item)")"
+notify_spool_bump_dropped 1
+t_assert_eq "mode: the dropped_count file is 660 too" 660 "$(mode_of "$DIR/dropped_count")"
+notify_spool_is_setgid() { return 1; }
+fresh; notify_spool_store default T b http_503
+t_assert_eq "mode: 600 for a dir without setgid (umask 077)" 600 "$(mode_of "$(first_item)")"
+unset -f notify_spool_is_setgid
+# . "$ROOT/..." again to get the real function back
+# shellcheck disable=SC1091
+. "$ROOT/scripts/lib/notify-spool.sh"
 chgrp "$(id -g)" "$DIR" 2>/dev/null
 if chmod 2770 "$DIR" 2>/dev/null && [ -g "$DIR" ]; then
+  fresh; chgrp "$(id -g)" "$DIR" 2>/dev/null; chmod 2770 "$DIR"
   notify_spool_store default T b http_503
-  t_assert_eq "mode: 660 in a setgid dir (umask 007)" 660 "$(mode_of "$(first_item)")"
-  notify_spool_bump_dropped 1
-  t_assert_eq "mode: the dropped_count file is 660 too" 660 "$(mode_of "$DIR/dropped_count")"
+  t_assert_eq "mode: 660 in a real setgid dir" 660 "$(mode_of "$(first_item)")"
 else
-  echo "SKIP  mode: this temp dir cannot take the setgid bit"
+  echo "SKIP  mode: this temp dir cannot take the setgid bit (the simulated cases above ran)"
 fi
 
 # --- the lock of a flush (property 12)

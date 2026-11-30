@@ -24,8 +24,8 @@
 # writes, state dir — produced all four.
 #
 # Finding the right variable was itself the trap. Six spellings existed for
-# "stop this script from notifying" (NOTIFY, FYD_NOTIFY, ANCHOR_NOTIFY,
-# WATCH_NOTIFY, plus hardcoded paths in daily-status.sh and
+# "stop this script from notifying" (four env names for the sender to call,
+# plus hardcoded paths in daily-status.sh and
 # install-anchor-watch-alert-only.sh) and four for the state directory
 # (ANOMALY_STATE_DIR, FY_STATE_DIR, WATCH_STATE_DIR, UPTIME_STATE_DIR) — all
 # four resolving to the same /var/lib/freedom-yield.

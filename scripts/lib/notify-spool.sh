@@ -60,10 +60,15 @@ notify_spool_is_usable() {
   [ -n "$dir" ] && [ -d "$dir" ] && [ ! -L "$dir" ] && [ -w "$dir" ] && [ -x "$dir" ]
 }
 
+# notify_spool_is_setgid — 0 when the spool dir has the setgid bit (the validator host's shape).
+notify_spool_is_setgid() {
+  [ -g "$(notify_spool_dir)" ]
+}
+
 # notify_spool_umask_value — the umask of the spool: the validator host's when the dir has the setgid bit, else the web host's
 # (supervisor ruling: the dir's shape decides, no env).
 notify_spool_umask_value() {
-  if [ -g "$(notify_spool_dir)" ]; then printf '%s' "$FYD_NOTIFY_SPOOL_FILE_UMASK_VALIDATOR_HOST"; else printf '%s' "$FYD_NOTIFY_SPOOL_FILE_UMASK_WEB_HOST"; fi
+  if notify_spool_is_setgid; then printf '%s' "$FYD_NOTIFY_SPOOL_FILE_UMASK_VALIDATOR_HOST"; else printf '%s' "$FYD_NOTIFY_SPOOL_FILE_UMASK_WEB_HOST"; fi
 }
 
 # notify_spool_file_mode — the mode of a new spool file: 0666 minus that umask. mktemp makes 0600 whatever the umask.

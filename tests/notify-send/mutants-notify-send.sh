@@ -151,7 +151,7 @@ mutant "n32 notify-flush.sh sends more than the cron limit" notify-flush.sh \
 mutant "n33 notify-report.sh writes into the spool" notify-report.sh \
   '	echo "溜めの件数: $(notify_spool_count)"' "	: > \"\$(notify_spool_dir)/.report-mark\"${NL}	echo \"溜めの件数: \$(notify_spool_count)\""
 mutant "n34 the setgid dir gets the web host umask (mode)" "$SPOOL" \
-  'if [ -g "$(notify_spool_dir)" ]; then printf' 'if false; then printf'
+  '  if notify_spool_is_setgid; then printf' '  if false; then printf'
 mutant "n45 a moved-aside item's sub dir ignores the spool's umask" "$SPOOL" \
   '(umask "$(notify_spool_umask_value)" && mkdir -p "$target") 2>/dev/null' 'mkdir -p "$target" 2>/dev/null'
 mutant "n35 an unknown priority is not noted" "$SEND" \

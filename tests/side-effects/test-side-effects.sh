@@ -649,7 +649,7 @@ fi
 # M1: fyd_is_live always says live → the dry cases must leak a delegate call.
 notify_fake_reset_rec
 env -u FY_LIVE PATH="$LIVE_PATH" bash -c '. "$LIB"; fyd_is_live() { return 0; }; fyd_notify high "T" "b"' >/dev/null 2>&1
-M1_NOTIFY="$(notify_fake_put_count)"
+M1_PUTS="$(notify_fake_put_count)"
 : >"$STUB_LOG"
 env -u FY_LIVE bash -c '. "$LIB"; fyd_is_live() { return 0; }; fyd_push validator.json' >/dev/null 2>&1
 M1_PUSH="$(stub_calls)"
@@ -662,10 +662,10 @@ printf 'leaked\n' | env -u FY_LIVE bash -c ". \"\$LIB\"; fyd_is_live() { return 
 M1_WRITE=0
 [ -s "$SENTINEL" ] && M1_WRITE=1
 rm -f "$SENTINEL"
-if [ "$M1_NOTIFY" -eq 1 ] && [ "$M1_PUSH" -eq 1 ] && [ "$M1_RUN" -eq 1 ] && [ "$M1_WRITE" -eq 1 ]; then
+if [ "$M1_PUTS" -eq 1 ] && [ "$M1_PUSH" -eq 1 ] && [ "$M1_RUN" -eq 1 ] && [ "$M1_WRITE" -eq 1 ]; then
 	pass "mutation M1: always-live mutant leaks all four side effects (dry assertions are real)"
 else
-	fail_case "mutation M1: always-live mutant leaks all four side effects" "notify=$M1_NOTIFY push=$M1_PUSH run=$M1_RUN write=$M1_WRITE — a side effect bypasses fyd_is_live"
+	fail_case "mutation M1: always-live mutant leaks all four side effects" "notify=$M1_PUTS push=$M1_PUSH run=$M1_RUN write=$M1_WRITE — a side effect bypasses fyd_is_live"
 fi
 
 # M2: fyd_dry_note prints nothing → the 'DRY:' assertions must lose their

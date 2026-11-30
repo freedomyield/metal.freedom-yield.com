@@ -106,14 +106,20 @@ t_assert_eq "corrupt: the broken text is still there (not deleted)" "this is not
 t_assert_eq "corrupt: the log says dropped corrupt (3 times)" 3 "$(grep -c 'metal-notify: dropped corrupt' "$ERR")"
 
 # the sub dirs take the spool's umask (a setgid spool dir = the validator host: 770), so the other writer can use them
-fresh; chgrp "$(id -g)" "$DIR" 2>/dev/null
-if chmod 2770 "$DIR" 2>/dev/null && [ -g "$DIR" ]; then
-  printf 'not json' > "$DIR/$(($(date +%s) - 3000))-aaaaaaaaaaaaaaaa.json"
-  ( umask 022; flush )
-  t_assert_eq "corrupt: the corrupt/ dir is 770 (the spool's umask 007) even when the caller's umask is 022" 770 "$(mode_of "$DIR/corrupt")"
-else
-  echo "SKIP  corrupt/ mode: this temp dir cannot take the setgid bit"
-fi
+# (the setgid bit is simulated: a sandbox may drop it from a real dir)
+fresh
+notify_spool_is_setgid() { return 0; }
+printf 'not json' > "$DIR/$(($(date +%s) - 3000))-aaaaaaaaaaaaaaaa.json"
+( umask 022; notify_spool_flush 5 notify_send_spooled_file > /dev/null 2>&1 )
+t_assert_eq "corrupt: the corrupt/ dir is 770 (the spool's umask 007) even when the caller's umask is 022" 770 "$(mode_of "$DIR/corrupt")"
+fresh
+notify_spool_is_setgid() { return 1; }
+printf 'not json' > "$DIR/$(($(date +%s) - 3000))-aaaaaaaaaaaaaaaa.json"
+( umask 022; notify_spool_flush 5 notify_send_spooled_file > /dev/null 2>&1 )
+t_assert_eq "corrupt: without setgid the corrupt/ dir is 700 (umask 077)" 700 "$(mode_of "$DIR/corrupt")"
+unset -f notify_spool_is_setgid
+# shellcheck disable=SC1091
+. "$ROOT/scripts/lib/notify-spool.sh"
 
 # ====================================================================== what a resent notice looks like (properties 6, 7)
 fresh; queue LATE 3600 http_503
