@@ -21,12 +21,10 @@ INSTALLER="$REPO/scripts/install-web-host-external-watch.sh"
 # shellcheck source=tests/lib/notify-fakes.sh
 . "$REPO/tests/lib/notify-fakes.sh"
 
-skip_or_fail() {
-  if [ -n "${CI:-}" ]; then echo "FAIL: $1 (CI must run this suite)"; exit 1; fi
-  echo "SKIP: $1"; exit 0
-}
-for tool in jq base64 awk od; do command -v "$tool" >/dev/null 2>&1 || skip_or_fail "$tool not available"; done
-if [ "$(id -u)" = 0 ]; then skip_or_fail "must not run as root (the installer refuses a root watch account)"; fi
+# a gate that cannot run fails, in CI or not (safe side: no SKIP that ends 0)
+cannot_run() { echo "FAIL: $1 (the gate cannot run)"; exit 1; }
+for tool in jq base64 awk od; do command -v "$tool" >/dev/null 2>&1 || cannot_run "$tool not available"; done
+if [ "$(id -u)" = 0 ]; then cannot_run "must not run as root (the installer refuses a root watch account)"; fi
 
 TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
 T="$(mktemp -d "$TMP_BASE/web-watch-e2e.XXXXXX")" || { echo "FAIL  no temp dir"; exit 1; }

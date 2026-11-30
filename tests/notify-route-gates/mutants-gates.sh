@@ -38,6 +38,18 @@ replace_text() { MUT_OLD="$2" MUT_NEW="$3" perl -0777 -i -pe 'BEGIN { $o = $ENV{
 new_file() { mkdir -p "$(dirname "$D/$1")"; printf '%s\n' "$2" > "$D/$1"; }  # <file> <text>
 drop_line() { grep -vF -- "$2" "$D/$1" > "$D/$1.new"; mv "$D/$1.new" "$D/$1"; }  # <file> <fixed text of the line to drop>
 
+# a mutant that takes a tool away from the gate: a dir of links to every tool the gates need except the named one, used as the PATH of that run
+MUT_PATH=""
+make_path_without() {  # <tool to leave out>
+  local c bin="$D/.path-without"
+  mkdir -p "$bin"
+  for c in bash env mktemp grep sed cat dirname pwd printf rm shasum seq find tr cut head tail awk od base64 jq git id date cp mv ls mkdir chmod wc sort uniq tee ln touch basename perl diff cmp xargs; do
+    [ "$c" = "$1" ] && continue
+    command -v "$c" > /dev/null 2>&1 && ln -sf "$(command -v "$c")" "$bin/$c"
+  done
+  MUT_PATH="$bin"
+}
+
 MUTANT_INDEX=0; SURVIVED=0; NOOP=0; KILLED=0
 # mutant <name> <gate test> <mutation function name>
 mutant() {
@@ -50,7 +62,8 @@ mutant() {
     echo "FAIL - mutant [$name]: the mutation did not change the copy (net would be empty)"
     NOOP=$((NOOP + 1)); return
   fi
-  if out="$(cd "$D" && env -u GATE_REPO_ROOT bash "$D/$test_rel" 2>&1)"; then
+  local run_path="${MUT_PATH:-$PATH}"; MUT_PATH=""
+  if out="$(cd "$D" && env -u GATE_REPO_ROOT PATH="$run_path" bash "$D/$test_rel" 2>&1)"; then
     echo "FAIL - mutant [$name] SURVIVED (the gate passed)"
     SURVIVED=$((SURVIVED + 1))
   else
@@ -143,6 +156,26 @@ mutant "g15 a pair under the wrong check id does not allow the hit" $G_ONE m_g15
 m_g15_list_empty() { : > "$D/$ALLOW_ONE"; }
 mutant "g15 the allow list is emptied" $G_ONE m_g15_list_empty
 
+# the one call shape: a closed form, so a wrapper that hands everything on, $*, a quoted dash word, a bad priority word, a missing title all fail
+m_g15_wrap_all() { append_line scripts/check-anomalies.sh "send_it() {"; append_line scripts/check-anomalies.sh "  ${FN} \"\$@\""; append_line scripts/check-anomalies.sh "}"; }
+mutant "g15 a wrapper hands everything on: send_it() { fn \"\$@\"; } (3 lines)" $G_ONE m_g15_wrap_all
+m_g15_wrap_star() { append_line scripts/check-anomalies.sh "send_it() { ${FN} \$*; }"; }
+mutant "g15 a wrapper hands everything on with \$*" $G_ONE m_g15_wrap_star
+m_g15_quoted_flag() { append_line scripts/check-anomalies.sh "${FN} \"--strict\" high t"; }
+mutant "g15 a dash word in quotes before the priority" $G_ONE m_g15_quoted_flag
+m_g15_bad_prio() { append_line scripts/check-anomalies.sh "${FN} hig t b"; }
+mutant "g15 a priority that is not one of the five words" $G_ONE m_g15_bad_prio
+m_g15_no_title() { append_line scripts/check-anomalies.sh "${FN} high"; }
+mutant "g15 a call with no title" $G_ONE m_g15_no_title
+m_g15_second_on_line() { append_line scripts/check-anomalies.sh "${FN} high t b; ${FN} \"\$@\""; }
+mutant "g15 a good call and a wrapper call on one line" $G_ONE m_g15_second_on_line
+m_g15_in_bash_c() { append_line scripts/check-anomalies.sh "bash -c '${FN} \"\$@\"' _ high t b"; }
+mutant "g15 a wrapper call inside a bash -c text" $G_ONE m_g15_in_bash_c
+m_g15_wrapper_pair_dropped() { drop_line $ALLOW_ONE 'notify() { '"${FN}"' "$@" 2> "$ERR"; RC=$?; }'; }
+mutant "g15 the pair of the one test wrapper is gone" $G_ONE m_g15_wrapper_pair_dropped
+m_g15_unknown_id() { printf 'evn\ttests/x/never.sh\t%s\n' "nothing here at all" >> "$D/$ALLOW_ONE"; }
+mutant "g15 a pair with an id that no check has (a typo)" $G_ONE m_g15_unknown_id
+
 # ==== hygiene ===========================================================================================================
 m_hy_ai_key() { append_line scripts/lib/notify-put.sh 'k=${ANTHROPIC_API_KEY:-}'; }
 mutant "hygiene an AI API key read in a lib" $G_HYG m_hy_ai_key
@@ -166,6 +199,8 @@ m_hy_patterns() { replace_text tests/notify-route-gates/fixtures/no-ai.patterns.
 mutant "hygiene the pattern list changed (fingerprint)" $G_HYG m_hy_patterns
 m_hy_patterns_gone() { rm -f "$D/tests/notify-route-gates/fixtures/no-ai.patterns.json"; }
 mutant "hygiene the pattern list is missing" $G_HYG m_hy_patterns_gone
+m_hy_nojq() { make_path_without jq; }
+mutant "hygiene jq is not installed (the gate cannot run)" $G_HYG m_hy_nojq
 
 # ==== web host end to end ===============================================================================================
 m_e2e_exit6() { replace_text scripts/external-watch.sh '[ "$FYD_NOTIFY_LOST_COUNT" -gt 0 ] && exit 6' '[ "$FYD_NOTIFY_LOST_COUNT" -gt 0 ] && exit 0'; }
@@ -178,6 +213,8 @@ m_e2e_list() { replace_text scripts/install-web-host-external-watch.sh "ROUTE_FI
 mutant "e2e the installer leaves one lib out of bin/" $G_E2E m_e2e_list
 m_e2e_spool() { replace_text scripts/lib/notify-spool.sh '[ -n "$dir" ] && [ -d "$dir" ] && [ ! -L "$dir" ]' '[ -n "$dir" ] && { [ -d "$dir" ] || mkdir -p "$dir"; } && [ ! -L "$dir" ]'; }
 mutant "e2e a missing spool dir is made on the web host (the lost case is hidden)" $G_E2E m_e2e_spool
+m_e2e_nojq() { make_path_without jq; }
+mutant "e2e jq is not installed (the gate cannot run)" $G_E2E m_e2e_nojq
 
 echo "---"
 echo "mutants: total=$MUTANT_INDEX killed=$KILLED survived=$SURVIVED unchanged=$NOOP"

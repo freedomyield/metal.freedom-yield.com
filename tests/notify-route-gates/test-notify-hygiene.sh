@@ -32,10 +32,8 @@ TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
 TMP_ROOT="$(mktemp -d "$TMP_BASE/notify-hygiene.XXXXXX")" || { echo "FAIL  no temp dir"; exit 1; }
 trap 'rm -rf "${TMP_ROOT:?}"' EXIT
 
-if ! command -v jq >/dev/null 2>&1; then
-  if [ -n "${CI:-}" ]; then echo "FAIL: jq not available (CI must run this suite)"; exit 1; fi
-  echo "SKIP: jq not available"; exit 0
-fi
+# a gate that cannot run fails, in CI or not (safe side: no SKIP that ends 0)
+if ! command -v jq >/dev/null 2>&1; then echo "FAIL: jq not available (the gate cannot run)"; exit 1; fi
 
 escape_ere() { printf '%s' "$1" | sed 's/[][\.*^$+?(){}|/-]/\\&/g'; }
 

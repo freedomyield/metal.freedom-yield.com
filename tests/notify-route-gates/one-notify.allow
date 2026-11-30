@@ -1,6 +1,7 @@
 # one-notify.allow — what the "one notice function, one call shape" gate (test-one-notify-function.sh) lets stand.
 # One pair per line:  <check id><TAB><file path><TAB><a fixed string the hit line must contain>
-# Check ids: def (a definition), call (an old name called), flag (a dash word after the function), cli (a direct sender), env (a delegate env name).
+# Check ids: def (a definition), call (an old name called), flag (a dash word after the function), shape (a call that is not <priority> <title> ...),
+# cli (a direct sender), env (a delegate env name).
 # No whole-file allowance. A pair that matches no hit fails the gate too (an old allowance is not kept).
 # Every pair is a test that PROVES the old shape is gone (a detection regex, a mutant that brings it back, a fixture of an old
 # cron line the installer must strip) or the installer's own list of the old names it removes. A script that really uses the old shape is not allowed here.
@@ -25,3 +26,24 @@ env	tests/side-effects-callers/test-monitoring-side-effects.sh	a raw \$NOTIFY ca
 env	tests/side-effects-callers/test-monitoring-side-effects.sh	bash "$NOTIFY" "$PRIO"
 env	tests/watch-validators/test-install-watch-cron.sh	(NTFY_TOPIC_FILE|FYD_NOTIFY)
 env	tests/watch-validators/test-install-watch-cron.sh	carries no old notify env line
+# shape: the one wrapper of a test: it hands "$@" on so that a test can pass 2 and 4 arguments too (the argument count tests of the library); a test, not a script
+shape	tests/notify-send/test-notify-send.sh	notify() { fyd_notify "$@" 2> "$ERR"; RC=$?; }
+# shape: the gate itself and the tests that PROVE a call shape: they name the function inside a pattern, a label or a bash -c text, to search for it or to call it wrongly on purpose
+shape	tests/notify-route-gates/test-one-notify-function.sh	FN="fyd_notify"
+shape	tests/notify-route-gates/test-one-notify-function.sh	(fyd_notify only; the old four 0)
+shape	tests/side-effects/test-side-effects.sh	fyd_notify screaming "T" "b"
+shape	tests/side-effects/test-side-effects.sh	'fyd_notify --strict high "T" "b"'
+shape	tests/side-effects/test-side-effects.sh	'fyd_notify' 64
+shape	tests/side-effects/test-side-effects.sh	'fyd_notify high' 64
+shape	tests/external-watch/test-external-watch.sh	grep -c -E 'fyd_notify "\$@"'
+shape	tests/external-watch/test-external-watch.sh	&& fyd_notify ' "$SCRIPT")
+# shape: a pattern or a label in a test that checks a script mentions or calls the function (a search text, not a call)
+shape	tests/anomalies/test-candidate-state.sh	(fyd_notify rc 0 = kept or sent)
+shape	tests/anomalies/test-metalgo-advice-body.sh	index($0, "fyd_notify")
+shape	tests/fetch-retry/test-fetch-retry.sh	'\bexit\b|fyd_notify|fyd_push|FY_LIVE'
+shape	tests/install-web-host-external-watch/test-install-web-host-external-watch.sh	fyd_notify ran in its dry form
+shape	tests/pulsevm-upstream/test-pulsevm-upstream.sh	grep -q 'fyd_notify' "$CHECKER"
+shape	tests/pulsevm-upstream/test-pulsevm-upstream.sh	(fyd_notify|add_fire)
+shape	tests/pulsevm-upstream/test-pulsevm-upstream.sh	grep -q 'fyd_notify "\$PRIO"'
+shape	tests/reward-tracker/test-reward-tracker.sh	(fyd_notify never invokes the delegate when dry)
+shape	tests/run-testnet-rehearsal/test-pipeline-not-fy-live-gated.sh	fyd_live_write|fyd_notify|fyd_push
