@@ -197,7 +197,7 @@ printf '#!/bin/bash\nls . >/dev/null 2>&1 || exit 1\nexec "%s" "$@"\n' "$REAL_FI
 chmod +x "$FAKE_FIND_DIR/find"
 UNREADABLE_CWD="$TMP_ROOT/unreadable-cwd"; mkdir -p "$UNREADABLE_CWD"
 # the cwd is entered first and made unreadable afterwards, like /root under runuser (inherited, no access)
-perms_from_unreadable_cwd() { ( cd "$UNREADABLE_CWD" && chmod 000 . && PATH="$FAKE_FIND_DIR:$NOTIFY_FAKE_PATH" notify_put_perms_ok "$1" ) 2>/dev/null; }
+perms_from_unreadable_cwd() { chmod 700 "$UNREADABLE_CWD"; ( cd "$UNREADABLE_CWD" && chmod 000 . && PATH="$FAKE_FIND_DIR:$NOTIFY_FAKE_PATH" notify_put_perms_ok "$1" ) 2>/dev/null; }
 fresh; perms_from_unreadable_cwd "$CONF_TOKEN"; t_assert_eq "cwd unreadable: token with right perms is ok" 0 "$?"
 fresh; chmod 644 "$CONF_TOKEN"; perms_from_unreadable_cwd "$CONF_TOKEN"; t_assert_eq "cwd unreadable: token 644 is still not ok" 1 "$?"
 chmod 700 "$UNREADABLE_CWD"
