@@ -6,7 +6,7 @@ EXPECTED value: the uptime the cycle would have if the only downtime were the
 known outages listed in public/api/known-outages.json. That definition lives
 in public/status/status-calc.js (uptimeView / expectedUptime / overlapMs /
 signed / LIMITS.uptimeSlackPts). This file is a line-for-line port of it so the
-daily status push (scripts/daily-status.sh, via notify.sh's [Uptime] footer)
+daily status push (scripts/daily-status.sh, via fyd_notify's [Uptime] footer)
 shows the SAME numbers the page shows.
 
 The two implementations are pinned to each other by one shared fixture,
@@ -24,11 +24,11 @@ Usage:
   uptime-expected.py <validator.json> <known-outages.json>          → suffix
   uptime-expected.py --json <validator.json> <known-outages.json>   → JSON
 
-Suffix (appended by notify.sh right after "[Uptime] <actual>%"):
+Suffix (daily-status.sh puts it into its own notice body, on the "Uptime" line):
   " (予定 87.40%・差 -0.09)"
   " (予定 87.40%・差 -7.40)\\n⚠ 想定外の低下 (予定より 0.5 pt 超低い)"
   " (予定: 未確認)"
-  ""   — no observed uptime at all (notify.sh prints no footer then anyway)
+  ""   — no observed uptime at all (no footer is printed then anyway)
 
 Read-only: reads two local files, writes stdout only. Exit 0 always for the
 suffix mode (a push must never be lost because the expected value could not

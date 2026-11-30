@@ -6,7 +6,7 @@
 #        read-only P-Chain RPC calls against the LOCAL metalgo node only
 #        (platform.getCurrentValidators / getRewardUTXOs / getCurrentSupply)
 #        and, once a cycle matures, an append to a local JSONL ledger plus
-#        one ntfy push. No broadcast pathway anywhere in this chain.
+#        one notice (fyd_notify, ops put). No broadcast pathway anywhere in this chain.
 # PRIME_DIRECTIVE: TESTNET-FIRST — no broadcast pathway here or downstream.
 #
 # Why 07:35 JST (= 22:35 UTC, the previous day):
@@ -41,7 +41,7 @@
 # FY_LIVE=1 in the env header is mandatory: scripts/lib/side-effects.sh (the
 #   C3 rollout, 2026-08-06) makes every production side effect opt-in, and
 #   reward-tracker.sh routes its rewards-history.jsonl append, its
-#   in-flight state write, its digest-file write, AND its ntfy push through
+#   in-flight state write, its digest-file write, AND its notice (fyd_notify, ops put) through
 #   it. Without the line the daily run still checks and still exits
 #   non-zero on a real error, but every write is suppressed — a matured
 #   cycle's reward would never be recorded. check-cron-file.sh Rule 6
@@ -104,7 +104,7 @@ read -r -d '' EXPECTED <<CRON || true
 # reward + delegation-fee income, split by the chain's own output order
 # where that is certain — see reward-tracker.sh's own header), record it
 # append-only to /var/lib/freedom-yield/rewards-history.jsonl, push one
-# "🎉 cycle reward" ntfy notification on maturity, and regenerate the
+# "🎉 cycle reward" notice (fyd_notify, ops put) on maturity, and regenerate the
 # six-line (three in the fallback) phone-width morning-digest block
 # daily-status.sh's morning slot includes.
 #
@@ -126,7 +126,7 @@ read -r -d '' EXPECTED <<CRON || true
 # (no cycle matured today) sends zero notifications.
 #
 # FY_LIVE=1 is required for the rewards-history append, the in-flight
-# tracking-state write, the digest-file write, AND the ntfy push
+# tracking-state write, the digest-file write, AND the notice (fyd_notify, ops put)
 # (scripts/lib/side-effects.sh, C3 rollout 2026-08-06). Without it a
 # matured cycle's reward would never be recorded. check-cron-file.sh Rule 6
 # enforces the line.
@@ -167,7 +167,7 @@ else
 	rm -f "$TMP"
 fi
 echo "installed: ${CRON_TARGET} (daily 22:35 UTC = 07:35 JST)"
-echo "alerts:    high-priority ntfy push only when a tracked cycle actually matures (zero otherwise)"
+echo "alerts:    high-priority notice (fyd_notify, ops put) only when a tracked cycle actually matures (zero otherwise)"
 echo "ledger:    /var/lib/freedom-yield/rewards-history.jsonl (append-only)"
 echo "digest:    /var/lib/freedom-yield/reward-digest-line.txt (six-line phone-width block, three in the fallback; regenerated every run; consumed by daily-status.sh's morning slot)"
 echo "note:      run AFTER scripts/install-host-log-dir.sh + FY_STATE_DIR must be writable by '<deploy_user>' (default /var/lib/freedom-yield, shared with uptime-history.sh)"

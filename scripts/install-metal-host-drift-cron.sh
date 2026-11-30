@@ -10,11 +10,11 @@
 #
 # 2026-08-06: env header now also carries FY_LIVE=1. scripts/lib/side-effects.sh
 # (the C3 rollout) gates the production side effects that route THROUGH it —
-# a fyd_notify-wrapped ntfy push, a /var/lib/freedom-yield state write — behind
+# a fyd_notify (ops put) notice, a /var/lib/freedom-yield state write — behind
 # FY_LIVE=1; anything else is a loud dry no-op. check-host-drift.sh routes
 # its drift alert through the library's fyd_notify (measured 2026-08-17:
 # 5 side-effects.sh references, 2 fyd_notify call sites), so without the flag
-# on this cron the alert is a DRY line and never reaches ntfy.
+# on this cron the alert is a DRY line and never sends a notice.
 # Enforced by check-cron-file.sh Rule 6.
 #
 # Schedule: 05:15 UTC daily — after the 04:00 feed batch and the deploy
@@ -69,7 +69,7 @@ CRON_USER="$(fyd_cron_user "$REPO_PATH")" || {
 }
 
 read -r -d '' EXPECTED <<CRON || true
-# Daily tripwire: alert (ntfy) if the validator-host checkout diverges from
+# Daily tripwire: alert (fyd_notify, ops put) if the validator-host checkout diverges from
 # origin/main — local commits, code-zone content drift (scripts/docs/tests/
 # deploy; public/ excluded by design), or falling far behind. Read-only:
 # never pulls or resets. Motivation: the 2026-07-06 reconcile found the host

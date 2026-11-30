@@ -138,5 +138,5 @@ else
 	rm -f "$TMP"
 fi
 echo "installed: ${CRON_TARGET} (daily 01:00 UTC = 10:00 JST)"
-echo "alerts:    high-priority ntfy push ONLY on a new git-tracked pin break"
+echo "alerts:    high-priority notice (fyd_notify, ops put) ONLY on a new git-tracked pin break"
 echo "log:       ${REPO_PATH}/logs/identity-pin-drift.log + journalctl -t identity-pin-drift"

@@ -35,7 +35,7 @@
 #
 # FY_LIVE=1 in the env header is mandatory: scripts/lib/side-effects.sh (the
 #   C3 rollout, 2026-08-06) makes every production side effect opt-in, and
-#   this checker routes its ntfy push, its state write, AND its file log
+#   this checker routes its notice (fyd_notify, ops put), its state write, AND its file log
 #   through it. Without the line the daily run still checks and still exits
 #   non-zero, but it writes no state — so it would re-baseline every day and
 #   the diff that IS the detection would never be computed. check-cron-file.sh
@@ -121,7 +121,7 @@ read -r -d '' EXPECTED <<CRON || true
 # silent. Exit codes: 0 no change, 3 trigger fired (pushes high), 4 a source
 # was unreachable, 5 a body could not be parsed, 6 side-effects lib missing.
 #
-# FY_LIVE=1 is required for the ntfy push, the state write, AND the file log
+# FY_LIVE=1 is required for the notice (fyd_notify, ops put), the state write, AND the file log
 # (scripts/lib/side-effects.sh, C3 rollout 2026-08-06). Without it the state
 # is never written, so the day-over-day diff that IS the detection would
 # never be computed. check-cron-file.sh Rule 6 enforces the line.
@@ -168,7 +168,7 @@ else
 	rm -f "$TMP"
 fi
 echo "installed: ${CRON_TARGET} (daily 02:00 UTC = 11:00 JST)"
-echo "alerts:    ntfy push only on a trigger (T1-T8; high or default per the checker's header) or the first-run baseline"
+echo "alerts:    notice (fyd_notify, ops put) only on a trigger (T1-T8; high or default per the checker's header) or the first-run baseline"
 echo "log:       ${REPO_PATH}/logs/pulsevm-upstream.log + journalctl -t pulsevm-upstream"
 echo "state:     ${REPO_PATH}/logs/pulsevm-upstream-state.json (gitignored; the diff basis)"
 echo "note:      logs/ must be <deploy_user>-writable — scripts/install-host-log-dir.sh provisions it"

@@ -8,7 +8,7 @@
 #
 # 2026-08-06: env header now carries FY_LIVE=1. scripts/lib/side-effects.sh
 # (the C3 rollout) gates the production side effects that route THROUGH it —
-# a fyd_notify-wrapped ntfy push, a /var/lib/freedom-yield state write — behind
+# a fyd_notify (ops put) notice, a /var/lib/freedom-yield state write — behind
 # FY_LIVE=1; anything else is a loud dry no-op. check-anchor-publish-health.sh
 # routes its failure alert through the library's fyd_notify and its state
 # writes through fyd_live_* (measured 2026-08-17: 2 fyd_notify call sites,
@@ -45,11 +45,11 @@ read -r -d '' EXPECTED <<CRON || true
 # Every 15 minutes, content-verify that the PUBLIC anchor-source.json is
 # served (HTTP 200) and its dag_root_computed matches the on-chain anchored
 # root recorded in anchor-receipt.json. Alert-only: on any failure (exit
-# 2/3/4/5) the checker itself fires one high-priority ntfy push via
-# notify.sh naming the exit code, so the operator is alerted regardless of
+# 2/3/4/5) the checker itself fires one high-priority notice via
+# fyd_notify (ops put) naming the exit code, so the operator is alerted regardless of
 # cron's own (non-functional — no MTA on this host) mail delivery. The
-# \`2>&1 | logger\` here is a second, independent channel: if notify.sh itself
-# cannot reach ntfy (e.g. the topic file is unreadable), the run's stderr is
+# \`2>&1 | logger\` here is a second, independent channel: if fyd_notify itself
+# cannot keep the notice (e.g. no spool dir), the run's stderr is
 # still captured via journalctl/syslog instead of vanishing into cron's dead
 # mail queue. Non-broadcast, read-only HTTP GETs; see
 # scripts/check-anchor-publish-health.sh for the full comparison logic and
@@ -87,5 +87,5 @@ touch /etc/cron.d/
 
 echo "OK: wrote ${CRON_TARGET}"
 echo "next fire: within 15 minutes"
-echo "alerts:    high-priority ntfy push on any failure (exit 2/3/4/5), via notify.sh"
+echo "alerts:    high-priority notice on any failure (exit 2/3/4/5), via fyd_notify (ops put)"
 echo "log:       ${REPO_PATH}/logs/anchor-publish-health.log (repo-local; when writable) + journalctl -t anchor-publish-health"

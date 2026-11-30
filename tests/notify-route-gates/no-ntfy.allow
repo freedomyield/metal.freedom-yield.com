@@ -1,0 +1,25 @@
+# no-ntfy.allow — what the "no direct ntfy / no topic" gate (test-no-ntfy.sh) lets stand. One pair per line:
+#   <file path><TAB><a fixed string the hit line must contain>
+# No whole-file allowance. A pair that matches no hit fails the gate too (an old allowance is not kept).
+# Every pair below is either the detection/removal of the old names (they are named so they can be found and removed)
+# or a test that proves the old names are gone. A new place that sends to the old service is not allowed here.
+scripts/publish-guard.sh	ntfy-topic literal (redacted)
+tests/publish-guard/test-publish-guard.sh	ntfy topic in URL -> block
+scripts/install-notify-route.sh	remove the FYD_NOTIFY= and NTFY_TOPIC_FILE= lines
+scripts/install-notify-route.sh	ROUTE_OLD_ENV_NAMES='FYD_NOTIFY NTFY_TOPIC_FILE'
+scripts/install-notify-route.sh	ROUTE_OLD_TOPIC_FILE_DEFAULT='/etc/freedom-yield/ntfy-topic'
+tests/install-notify-route/test-install-notify-route.sh	NTFY_TOPIC_FILE=/
+tests/install-notify-route/test-install-notify-route.sh	NTFY_TOPIC_FILE = /sp2
+tests/install-notify-route/test-install-notify-route.sh	(FYD_NOTIFY|NTFY_TOPIC_FILE)
+tests/install-notify-route/test-install-notify-route.sh	ROUTE_OLD_TOPIC_FILE_DEFAULT=.*ntfy-topic
+tests/install-notify-route/test-install-notify-route.sh	grep -c 'ntfy-topic'
+tests/install-notify-route/mutants-install-notify-route.sh	ROUTE_OLD_ENV_NAMES='FYD_NOTIFY NTFY_TOPIC_FILE'
+tests/install-notify-route/mutants-touched-scripts.sh	NTFY_TOPIC_FILE=/etc/freedom-yield/ntfy-topic
+tests/install-notify-route/mutants-touched-scripts.sh	KNOWN_NAMES=(web-host ntfy-topic calendar-token
+tests/backup-host-config/test-backup-host-config.sh	"ntfy-topic" "$OUT$ERR"
+tests/backup-host-config/test-backup-host-config.sh	grep -c 'ntfy-topic'
+tests/ops/test_b6_enable_cron.py	the notify route reads no topic
+tests/ops/test_b6_enable_cron.py	assertNotIn(b'NTFY_TOPIC_FILE'
+tests/watch-validators/test-install-watch-cron.sh	(NTFY_TOPIC_FILE|FYD_NOTIFY)
+tests/watch-validators/test-install-watch-cron.sh	carries no old notify env line
+tests/install-notify-route/test-install-notify-route.sh	NTFY_TOPIC_FILES=/z

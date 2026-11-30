@@ -10,11 +10,11 @@
 #
 # 2026-08-06: env header now also carries FY_LIVE=1. scripts/lib/side-effects.sh
 # (the C3 rollout) gates the production side effects that route THROUGH it —
-# a fyd_notify-wrapped ntfy push, a /var/lib/freedom-yield state write — behind
+# a fyd_notify (ops put) notice, a /var/lib/freedom-yield state write — behind
 # FY_LIVE=1; anything else is a loud dry no-op. advance-host-checkout.sh
 # routes its alerts through the library's fyd_notify (measured 2026-08-17:
 # 5 side-effects.sh references, 2 fyd_notify call sites), so without the flag
-# on this cron every one of them is a DRY line and nothing reaches ntfy.
+# on this cron every one of them is a DRY line and no notice is sent.
 # Enforced by check-cron-file.sh Rule 6.
 #
 # Schedule: 04:45 UTC daily — BEFORE check-host-drift.sh's 05:15 UTC tripwire
