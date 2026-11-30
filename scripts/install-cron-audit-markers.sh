@@ -33,7 +33,10 @@
 # file whose basename does not match the job-name shape, a line whose call
 # names another job, and a line whose shape is not unique (two `>>`, two end
 # markers, no closing brace, no `rc=$rc`) are left untouched and counted as
-# "needs operator review". --dry-run writes nothing and prints, per file, the
+# "needs operator review". A file without a `FY_LIVE=1` line is also left
+# untouched (with --dry-run too): the call would run DRY and stay silent, and
+# adding that header is install-cron-env-headers.sh's job, so run that first.
+# --dry-run writes nothing and prints, per file, the
 # `diff -u` of what an apply would change.
 #
 # Behavior:
@@ -100,7 +103,7 @@ DRY_RUN=0
 for arg in "$@"; do
 	case "$arg" in
 		--dry-run) DRY_RUN=1 ;;
-		-h|--help) sed -n '2,72p' "$0" | sed 's/^# \?//'; exit 0 ;;
+		-h|--help) sed -n '2,75p' "$0" | sed 's/^# \?//'; exit 0 ;;
 		*) echo "ERROR: unknown arg: $arg" >&2; exit 1 ;;
 	esac
 done
@@ -122,6 +125,8 @@ readonly FAILURE_NOTICE_SCRIPT_REL='scripts/notify-cron-rc.sh'
 readonly CRON_JOB_NAME_RE='^[a-z0-9][a-z0-9-]{0,63}$'
 # shellcheck disable=SC2016
 readonly END_MARKER_TAIL='rc=$rc ==="; '
+# Same pattern as check-cron-file.sh Rule 6: a bare FY_LIVE=1 line.
+readonly LIVE_HEADER_RE='^FY_LIVE=1$'
 # shellcheck source=SCRIPTDIR/lib/cron-filename-guard.sh
 . "${SCRIPT_DIR}/lib/cron-filename-guard.sh"
 
@@ -284,11 +289,17 @@ rewrite_line() {
 	return "$LINE_REVIEW"
 }
 
-# verify_rewritten_file <file> <job> — every command line is compliant, and
+# has_live_header <file> — true iff the file carries the FY_LIVE=1 line the
+# notice call needs (check-cron-file.sh Rule 6). Without it the call runs DRY
+# and stays silent, so this installer never adds a call to such a file.
+has_live_header() { grep -qE "$LIVE_HEADER_RE" "$1"; }
+
+# verify_rewritten_file <file> <job> — the file has FY_LIVE=1, every command line is compliant, and
 # every `>>` line carries exactly the one expected notice call (deliberately
 # NOT a full check-cron-file.sh run — Rules 5/6 are not this script's job).
 verify_rewritten_file() {
 	local vline
+	has_live_header "$1" || return 1
 	while IFS= read -r vline || [ -n "$vline" ]; do
 		if is_comment_or_blank "$vline" || is_env_assignment "$vline"; then
 			continue
@@ -336,6 +347,12 @@ process_file() {
 		for rl in "${REVIEW_LINES[@]}"; do
 			echo "         ${rl}"
 		done
+		return
+	fi
+
+	if [ "$any_fix" -eq 1 ] && ! has_live_header "$f"; then
+		WARNED=$((WARNED + 1))
+		echo "warn:    ${bn} has no FY_LIVE=1 line, so the failure notice would stay silent — left untouched; run install-cron-env-headers.sh first, then this installer (operator review required)"
 		return
 	fi
 

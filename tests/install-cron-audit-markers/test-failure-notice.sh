@@ -105,6 +105,36 @@ grep -q 'summary: fixed 0,' <<<"$OUT2" && t_pass "R3 second run: summary says fi
 teardown
 rm -rf "$KEEP0"
 
+# ---- F1: a file with no FY_LIVE=1 line is never given the call (it would run DRY and stay silent) --------
+DIR="$(mktemp -d "${TMPDIR:-/tmp}/cron-notice-live.XXXXXX")"
+BK="$(mktemp -d "${TMPDIR:-/tmp}/cron-notice-livebk.XXXXXX")"
+NOLIVE=$'SHELL=/bin/bash\nPATH=/usr/local/bin:/usr/bin:/bin'
+MARKED='{ echo "=== X start $(date -u +\%FT\%TZ) ==="; bash /x/run.sh; rc=$?; echo "=== X end $(date -u +\%FT\%TZ) rc=$rc ==="; } >> /home/cronuser/metal.freedom-yield.com/logs/x.log 2>&1'
+printf '%s\n0 1 * * * cronuser %s\n' "$NOLIVE" "${MARKED//X/metal-nolive}" > "$DIR/metal-nolive"
+printf '%s\n0 2 * * * cronuser bash /x/run.sh >> /home/cronuser/metal.freedom-yield.com/logs/x.log 2>&1\n' "$NOLIVE" > "$DIR/metal-nolivebare"
+printf '%s\n0 3 * * * cronuser %s\n' "$HEADER" "${MARKED//X/metal-done}" > "$DIR/metal-fix"
+printf '%s\n0 4 * * * cronuser %s\n' "$HEADER" "${MARKED//X/metal-done}" | sed "s|rc=\$rc ===\"; }|rc=\$rc ===\"; ${CALL_PREFIX} metal-done \"\$rc\"; }|" > "$DIR/metal-done"
+mkdir "$DIR/ref"; cp "$DIR/metal-nolive" "$DIR/metal-nolivebare" "$DIR/metal-done" "$DIR/ref/"
+OUT="$(run_installer --dry-run 2>&1)"
+for n in metal-nolive metal-nolivebare; do
+	cmp -s "$DIR/$n" "$DIR/ref/$n" && grep -q "warn:    ${n} " <<<"$OUT" && ! grep -q "^+++ b/${n}\$" <<<"$OUT" \
+		&& t_pass "F1 dry-run $n: no diff, warned" || t_fail "F1 dry-run $n: no diff, warned" "$OUT"
+done
+rm -rf "$DIR/ref"; mkdir "$DIR/ref"; cp "$DIR/metal-nolive" "$DIR/metal-nolivebare" "$DIR/ref/"
+OUT="$(run_installer 2>&1)"; RC=$?
+[ "$RC" -eq 0 ] && t_pass "F1 apply: exit 0" || t_fail "F1 apply: exit 0" "rc=$RC"
+for n in metal-nolive metal-nolivebare; do
+	cmp -s "$DIR/$n" "$DIR/ref/$n" && t_pass "F1 apply $n (no FY_LIVE=1): byte-identical" || t_fail "F1 apply $n (no FY_LIVE=1): byte-identical"
+	grep -q "warn:    ${n} .*FY_LIVE=1" <<<"$OUT" && t_pass "F1 apply $n: warn names the missing FY_LIVE=1" || t_fail "F1 apply $n: warn names the missing FY_LIVE=1" "$OUT"
+done
+grep -q 'needs operator review 2' <<<"$OUT" && grep -q 'fixed 1,' <<<"$OUT" \
+	&& t_pass "F1 summary: review 2, fixed 1 (the file with FY_LIVE=1)" || t_fail "F1 summary: review 2, fixed 1" "$OUT"
+grep -q 'notify-cron-rc.sh metal-fix "\$rc"' "$DIR/metal-fix" && bash "$CHECKER" "$DIR/metal-fix" >/dev/null 2>&1 \
+	&& t_pass "F1 a file with FY_LIVE=1 is still fixed and passes lint" || t_fail "F1 a file with FY_LIVE=1 is still fixed and passes lint"
+grep -q "ok:      metal-done" <<<"$OUT" && ! grep -q "warn:    metal-done" <<<"$OUT" \
+	&& t_pass "F1 metal-done (call present): ok, not warned" || t_fail "F1 metal-done (call present): ok, not warned" "$OUT"
+teardown
+
 t_summary failure-notice
 [ "$FAIL" -eq 0 ] && { echo "RESULT: PASS"; exit 0; }
 echo "RESULT: FAIL"
