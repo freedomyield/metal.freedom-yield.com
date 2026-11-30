@@ -171,6 +171,19 @@ m_g15_second_on_line() { append_line scripts/check-anomalies.sh "${FN} high t b;
 mutant "g15 a good call and a wrapper call on one line" $G_ONE m_g15_second_on_line
 m_g15_in_bash_c() { append_line scripts/check-anomalies.sh "bash -c '${FN} \"\$@\"' _ high t b"; }
 mutant "g15 a wrapper call inside a bash -c text" $G_ONE m_g15_in_bash_c
+# review 6: every word of the call is checked, not only the first two (a whole hand-on in the title or body place, a continued name line)
+m_g15_a10() { append_line scripts/check-anomalies.sh "f() { ${FN} \"\$prio\" \"\$@\"; }"; }
+mutant "g15 A10 a wrapper with a priority variable and \"\$@\"" $G_ONE m_g15_a10
+m_g15_a12() { append_line scripts/check-anomalies.sh "  ${FN}\\"; append_line scripts/check-anomalies.sh "   \"\$@\""; }
+mutant "g15 A12 the name continued on the next line with \"\$@\"" $G_ONE m_g15_a12
+m_g15_a13() { append_line scripts/check-anomalies.sh "${FN} high \"\$@\""; }
+mutant "g15 A13 a priority word and \"\$@\"" $G_ONE m_g15_a13
+m_g15_a14() { append_line scripts/check-anomalies.sh "${FN} \"\$prio\" \"\$@\""; }
+mutant "g15 A14 a priority variable and \"\$@\"" $G_ONE m_g15_a14
+m_g15_a15() { append_line scripts/check-anomalies.sh "${FN} high \$*"; }
+mutant "g15 A15 a priority word and \$*" $G_ONE m_g15_a15
+m_g15_a16() { append_line scripts/check-anomalies.sh "${FN} \"\$p\" \"\$*\""; }
+mutant "g15 A16 a priority variable and \"\$*\"" $G_ONE m_g15_a16
 m_g15_wrapper_pair_dropped() { drop_line $ALLOW_ONE 'notify() { '"${FN}"' "$@" 2> "$ERR"; RC=$?; }'; }
 mutant "g15 the pair of the one test wrapper is gone" $G_ONE m_g15_wrapper_pair_dropped
 m_g15_unknown_id() { printf 'evn\ttests/x/never.sh\t%s\n' "nothing here at all" >> "$D/$ALLOW_ONE"; }

@@ -35,6 +35,10 @@ shape	tests/side-effects/test-side-effects.sh	fyd_notify screaming "T" "b"
 shape	tests/side-effects/test-side-effects.sh	'fyd_notify --strict high "T" "b"'
 shape	tests/side-effects/test-side-effects.sh	'fyd_notify' 64
 shape	tests/side-effects/test-side-effects.sh	'fyd_notify high' 64
+shape	tests/side-effects/test-side-effects.sh	'fyd_notify high "T"' 64
+shape	tests/side-effects/test-side-effects.sh	'fyd_notify high "T" one two' 64
+shape	tests/side-effects/test-side-effects.sh	fyd_notify default T b; fyd_notify default T b x;
+shape	tests/notify-send/test-notify-send.sh	fyd_notify default C b 2>/dev/null; fyd_notify default 2>/dev/null
 shape	tests/external-watch/test-external-watch.sh	grep -c -E 'fyd_notify "\$@"'
 shape	tests/external-watch/test-external-watch.sh	&& fyd_notify ' "$SCRIPT")
 # shape: a pattern or a label in a test that checks a script mentions or calls the function (a search text, not a call)
@@ -47,3 +51,5 @@ shape	tests/pulsevm-upstream/test-pulsevm-upstream.sh	(fyd_notify|add_fire)
 shape	tests/pulsevm-upstream/test-pulsevm-upstream.sh	grep -q 'fyd_notify "\$PRIO"'
 shape	tests/reward-tracker/test-reward-tracker.sh	(fyd_notify never invokes the delegate when dry)
 shape	tests/run-testnet-rehearsal/test-pipeline-not-fy-live-gated.sh	fyd_live_write|fyd_notify|fyd_push
+# shape: die() builds the body from its own message words ("$*" is one body argument; priority and title are fixed); it is not a second way to call
+shape	scripts/check-identity-pins.sh	fyd_notify high "identity-pins: cannot run (exit 2)" "$*"

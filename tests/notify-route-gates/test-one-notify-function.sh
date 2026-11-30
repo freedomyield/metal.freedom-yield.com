@@ -8,8 +8,9 @@
 #   (b2) none of the old four is called at a command position (a word inside a message text is not a call)
 #   (c) no word that starts with a dash (bare or in quotes) follows fyd_notify
 #   (c2) the one call shape: every place the name fyd_notify stands as a call (a comment line is not one) reads
-#        fyd_notify <priority word | "$name"> <title> ... ; anything else is a hit: "$@" and $* handed on whole, a dash word in quotes,
-#        a missing title, a priority that is not one of the five words. The shape is closed (one form passes, all else fails), not a list of bad forms.
+#        fyd_notify <priority word | "$name"> <title> <body>: every argument word is split out (a name line continued with \ is joined),
+#        exactly 3 words, no word in any place hands "$@" / $* on whole, the first word is no dash word; anything else (a text that cannot be
+#        split included) is a hit. The shape is closed (one form passes, all else fails), not a list of bad forms.
 #   (d) no place runs a sender CLI directly (a variable that holds a sender, or a bash call of the old sender script)
 #   (e) no place reads or writes the delegate env names (FYD_, WATCH_, ANCHOR_ + NOTIFY, or the bare name with an equal sign); a name that starts
 #       FYD_NOTIFY_ is a value of the definition table and is not this
@@ -42,12 +43,10 @@ DEF_RE="^[[:space:]]*(function[[:space:]]+(${FN}|${OLD_FUNCS})([[:space:]]|\\(|\
 FLAG_RE="${FN}[[:space:]]+[\"']?-[-A-Za-z0-9]"
 # the one call shape (c2). A mention is the name at a command position: at a line start, or after ; & | ( { a backtick, $( or a quote, with keywords
 # (if then do else ...), wrappers (command eval env ...) and NAME=value prefixes allowed in between; it must be followed by a space, a line end,
-# a quote, ; & | ) < > or a backtick (a word in a message, `fyd_notify:` or `fyd_notify()`, is not a mention). A canonical head is the name, a priority
-# word or "$name", a space and the first character of the title; every canonical head is cut out of the line and a line that still holds a mention is a hit.
+# a quote, ; & | ) < > a backtick or a backslash (a word in a message, `fyd_notify:` or `fyd_notify()`, is not a mention).
 PRIO_WORDS="urgent|high|default|low|min"
 CMD_INTRO="(^|[;&|({\`'\"]|\\$\\()[[:space:]]*((if|then|do|else|elif|while|until|!|command|builtin|eval|exec|time|env|nohup|xargs)[[:space:]]+|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*"
-MENTION_RE="${CMD_INTRO}${FN}([[:space:]\"';&|)<>\`]|\$)"
-CANON_HEAD_RE="(^|[^A-Za-z0-9_])${FN}[[:space:]]+(${PRIO_WORDS}|\"?\\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?\"?)[[:space:]]+[^[:space:]]"
+MENTION_RE="${CMD_INTRO}${FN}([[:space:]\"';&|)<>\`\\]|\$)"
 KNOWN_IDS="def call flag shape cli env"
 CALL_RE="^[[:space:]]*(if[[:space:]]+|![[:space:]]*|[|&;(]+[[:space:]]*)*(${OLD_FUNCS})([[:space:]]|\$)"
 CLI_RE="^[^#]*\"\\\$${N_NOTIFY}\"|^[^#]*bash[^#]*${N_NOTIFY_LOWER}\\.sh"
@@ -97,18 +96,66 @@ check_hits call "the old four called at a command position" "$CALL_RE"
 # (c) flags
 check_hits flag "a word that starts with a dash after ${FN}" "$FLAG_RE"
 # (c2) the one call shape: every mention of the name that a shell can call, minus the canonical heads, minus comment lines; what is left is a hit
+# shape_words: reads "path<TAB>line" pairs, joins a call's backslash-continued lines, splits the words after the name and prints the pairs
+# whose call is outside the one shape: exactly 3 words, no word that hands "$@" or $* on whole, the first word a priority word or "$name"
+# (not a dash word). A text that cannot be split (an open quote, an open $( ) is outside too (safe side).
+SHAPE_AWK='
+function words_after(t, stopq, i, n, c, w, q, d) {
+  n = 0; w = ""; q = ""; d = 0; i = 1
+  while (i <= length(t)) {
+    c = substr(t, i, 1)
+    if (d > 0) { w = w c; if (c == "(") d++; else if (c == ")") d--; i++; continue }
+    if (c == "\\") { w = w substr(t, i, 2); i += 2; continue }
+    if (q != "") { w = w c; if (c == q) q = ""; else if (q == "\"" && substr(t, i, 2) == "$(") { w = w "("; d = 1; i++ } ; i++; continue }
+    if (c == stopq) break
+    if (c == "\"" || c == "'\''") { q = c; w = w c; i++; continue }
+    if (substr(t, i, 2) == "$(") { w = w "$("; d = 1; i += 2; continue }
+    if (c ~ /[[:space:]]/) { if (w != "") { W[++n] = w; w = "" }; i++; continue }
+    if (c ~ /[;|&)<>`]/) { if (w ~ /^[0-9]+$/ && (c == ">" || c == "<")) w = ""; break }
+    w = w c; i++
+  }
+  if (q != "" || d > 0) return -1
+  if (w != "") W[++n] = w
+  return n
+}
+function outside(t, stopq, n, k) {
+  delete W; n = words_after(t, stopq)
+  if (n != 3) return 1
+  for (k = 1; k <= 3; k++) if (W[k] ~ /\$(\{)?[@*]/) return 1
+  if (W[1] ~ /^["'\'']?-/) return 1
+  if (W[1] ~ "^(" prio ")$") return 0
+  if (W[1] ~ /^"?\$\{?[A-Za-z_][A-Za-z0-9_]*\}?"?$/) return 0
+  return 1
+}
+{
+  path = $1; ln = $2; file = root "/" path; t = ""; k = 0
+  while ((getline L < file) > 0) { k++; if (k < ln) continue; if (t == "") t = L; else t = t " " L; if (L !~ /\\$/) break; sub(/\\$/, "", t) }
+  close(file)
+  if (t == "") { print path "\t" ln; next }
+  # every mention on the (joined) line is checked, not only the first
+  bad = 0; seen = 0; pre = ""; r = t
+  while ((p = match(r, "(^|[^A-Za-z0-9_])" fn "([^A-Za-z0-9_]|$)")) > 0) {
+    seen++
+    if (substr(r, p, 1) != substr(fn, 1, 1)) p++
+    pre = pre substr(r, 1, p - 1); rest = substr(r, p + length(fn))
+    # a call inside a quoted text (bash -c '...'): the words end at that quote
+    stopq = ""; sq = pre; dq = pre
+    if (gsub(/'\''/, "", sq) % 2 == 1) stopq = "'\''"; else if (gsub(/"/, "", dq) % 2 == 1) stopq = "\""
+    if (outside(rest, stopq)) bad = 1
+    pre = pre fn; r = rest
+  }
+  if (seen == 0 || bad) print path "\t" ln
+}'
 check_shape() {
-  local id=shape label="a call of ${FN} that is not <priority> <title> ..." all="$T/hits-shape-all" hits="$T/hits-shape" keep
+  local id=shape label="a call of ${FN} that is not <priority> <title> <body>" all="$T/hits-shape-all" hits="$T/hits-shape"
   if ! gate_grep_hits "$REPO_ROOT" "$all" -E "$MENTION_RE" -- "${SCOPE[@]}"; then
     t_fail "($id) $label: the search ran" "git grep failed: $(head -n 2 "$all.err" | tr '\n' ' ')"
     return 0
   fi
-  # the text part of each line (after path:line:), comment lines emptied, canonical heads cut out; a line that still names the function is a hit
-  cut -d: -f3- "$all" | sed -E -e 's/^[[:space:]]*#.*$//' -e "s/${CANON_HEAD_RE}/\\1/g" > "$T/shape-text" || { t_fail "($id) $label: the filter ran"; return 0; }
-  grep -nE "$MENTION_RE" "$T/shape-text" | cut -d: -f1 > "$T/shape-keep" || true
-  keep="$T/shape-keep"
-  awk 'NR == FNR { k[$1] = 1; next } (FNR in k)' "$keep" "$all" > "$hits" || { t_fail "($id) $label: the filter ran"; return 0; }
-  if [ "$(wc -l < "$all" | tr -d ' ')" != "$(wc -l < "$T/shape-text" | tr -d ' ')" ]; then t_fail "($id) $label: the filter kept every line"; return 0; fi
+  # comment lines are not calls; every other mention is split into words and checked
+  grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' "$all" | awk -F: '{ print $1 "\t" $2 }' > "$T/shape-pairs" || true
+  awk -F'\t' -v root="$REPO_ROOT" -v fn="$FN" -v prio="$PRIO_WORDS" "$SHAPE_AWK" "$T/shape-pairs" > "$T/shape-out" || { t_fail "($id) $label: the filter ran"; return 0; }
+  awk -F'\t' 'NR == FNR { k[$1 ":" $2 ":"] = 1; next } { split($0, a, ":"); if ((a[1] ":" a[2] ":") in k) print }' "$T/shape-out" "$all" > "$hits" || { t_fail "($id) $label: the filter ran"; return 0; }
   report_hits "$id" "$label" "$hits"
 }
 check_shape
