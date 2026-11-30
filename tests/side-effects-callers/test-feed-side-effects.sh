@@ -13,18 +13,19 @@
 # PRIME_DIRECTIVE: TESTNET-FIRST — safe (no chain interaction at all).
 #
 # ---------------------------------------------------------------------------
-# WHY THIS SUITE DOES NOT STUB notify.sh OR push-to-web-host.sh
+# WHY THIS SUITE DOES NOT STUB THE NOTIFY ROUTE OR push-to-web-host.sh
 # ---------------------------------------------------------------------------
 # The point of the C3 inversion is that a caller is inert WITHOUT anyone
-# remembering to stub it. A suite that pointed FYD_NOTIFY / FYD_PUSH_TO_WEB_HOST
-# at recording stubs would therefore prove nothing about the property under
+# remembering to stub it. A suite that pointed FYD_PUSH_TO_WEB_HOST at a
+# recording stub (or replaced fyd_notify) would therefore prove nothing about the property under
 # test: it would pass just as happily against the old opt-out code.
 #
-# So every sandbox here contains the REAL scripts/notify.sh and the REAL
-# scripts/push-to-web-host.sh, a readable NTFY_TOPIC_FILE with a topic in it, a
+# So every sandbox here contains the REAL scripts/lib/ (the notify route
+# included) and the REAL scripts/push-to-web-host.sh, a notify conf dir with a
+# throw-away token and the reserved-TLD put URL (tests/lib/notify-fakes.sh), a
 # WEB_HOST and a readable ssh key file — everything those two delegates need in
 # order to actually reach the network — and no delegate override at all. The
-# only thing standing between the script under test and ntfy.sh / the web host
+# only thing standing between the script under test and the notify put / the web host
 # is FY_LIVE. What is intercepted instead is one level lower: `curl` and `ssh`
 # are replaced on PATH by recording tripwires, so "did a real notification or a
 # real push leave the machine?" is answered by evidence (tripwire content)
@@ -53,7 +54,7 @@
 # PATH stand-ins (all test-local; nothing on this machine is modified)
 # ---------------------------------------------------------------------------
 #   curl   records argv, passes file:// URLs through to the real curl,
-#          answers ntfy.sh with HTTP 200, fails everything else like an
+#          answers the notify put with HTTP 204, fails everything else like an
 #          unreachable host.
 #   ssh    records argv, fails.
 #   sleep  returns immediately. push-to-web-host.sh retries 3× with 5s/15s
@@ -121,7 +122,7 @@ fi
 
 cat >"${BIN}/curl" <<CURLEOF
 #!/usr/bin/env bash
-# notify.sh hands curl the ntfy URL in a -K config on a pipe, never in argv
+# The notify route hands curl the put URL in a -K config on a pipe, never in argv
 # (2026-09-29). Fold that url back into argv so routing and the tripwire
 # still see every ntfy call.
 _a=(); _p=""
@@ -138,7 +139,7 @@ for a in "\$@"; do
 done
 for a in "\$@"; do
 	case "\$a" in
-		https://ntfy.sh/*) printf '200'; exit 0 ;;
+		*notify-relay/put*) printf '204'; exit 0 ;;
 	esac
 done
 exit 7
@@ -159,9 +160,14 @@ exit 0
 SLEEPEOF
 chmod +x "${BIN}/sleep"
 
-export PATH="${BIN}:${PATH}"
+# One fake notify host (token + URL files, an empty spool, a stat that vouches for the conf dir's owner) for the whole
+# run. Only its stat stand-in is put on PATH: curl stays this suite's own tripwire above.
+# shellcheck source=tests/lib/notify-fakes.sh
+. "${REPO_ROOT}/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
+export PATH="${BIN}:${NOTIFY_FAKE_STATBIN}:${PATH}"
 
-ntfy_hits() { grep -c 'ntfy\.sh' "$TRIPWIRE" 2>/dev/null | tr -d '[:space:]'; }
+ntfy_hits() { grep -c 'notify-relay/put' "$TRIPWIRE" 2>/dev/null | tr -d '[:space:]'; }
 ssh_hits()  { grep -c '^ssh '   "$TRIPWIRE" 2>/dev/null | tr -d '[:space:]'; }
 reset_tripwire() { : >"$TRIPWIRE"; }
 
@@ -177,7 +183,7 @@ artefact_count() {
 
 # mk_repo <name> <file>...
 #   Builds a self-contained sandbox repo whose scripts/ holds the REAL
-#   side-effects library, the REAL notify.sh and push-to-web-host.sh, and the
+#   side-effects library, the REAL notify route (in lib/) and push-to-web-host.sh, and the
 #   named scripts under test. Sets $S to its path.
 mk_repo() {
 	local name="$1"; shift
@@ -192,16 +198,14 @@ mk_repo() {
 	# addition silently repeats this failure. See the mirrored-growth
 	# regression guard near the end of this file.
 	cp -R "${SCRIPTS}/lib/." "${S}/scripts/lib/"
-	cp "${SCRIPTS}/notify.sh" "${S}/scripts/notify.sh"
 	cp "${SCRIPTS}/push-to-web-host.sh" "${S}/scripts/push-to-web-host.sh"
 	# publish-scan.sh (mirrored above) requires this SIBLING of lib/ at
 	# runtime — see FYD_PUBLISH_SCAN_GUARD in scripts/lib/publish-scan.sh.
-	# Named explicitly, like notify.sh and push-to-web-host.sh above, because
+	# Named explicitly, like push-to-web-host.sh above, because
 	# it is a top-level delegate script, not a scripts/lib/ member.
 	cp "${SCRIPTS}/publish-guard.sh" "${S}/scripts/publish-guard.sh"
 	local f
 	for f in "$@"; do cp "${SCRIPTS}/${f}" "${S}/scripts/${f}"; done
-	printf 'sandbox-topic-not-a-real-topic\n' >"${S}/topic"
 	# Everything push-to-web-host.sh needs to reach ssh for real. The value
 	# is an RFC 2606 reserved test name, never a real host.
 	printf 'sandbox-key-not-a-real-key\n' >"${S}/web_push_key"
@@ -232,7 +236,6 @@ run_peers() {   # <env assignments...>
 		METALGO_API="file://${S}/rpc" \
 		EXPLORER_API="file://${S}/explorer.json" \
 		UPTIME_STATE_DIR="${S}/state" \
-		NTFY_TOPIC_FILE="${S}/topic" \
 		WEB_HOST="sandbox@host.invalid" \
 		WEB_PUSH_KEY="${S}/web_push_key" \
 		bash "${S}/scripts/peer-validators.sh"
@@ -373,7 +376,6 @@ run_pins_live() {
 		FYD_FETCH_ATTEMPTS=1 FYD_RETRY_SLEEP=0 \
 		IDENTITY_PIN_LOG="${S}/logs/pins.log" \
 		IDENTITY_PIN_ALERT_STATE="${S}/logs/pin-alert-state.json" \
-		NTFY_TOPIC_FILE="${S}/topic" \
 		bash "${S}/scripts/check-identity-pins.sh" --mode=live
 }
 
@@ -395,8 +397,8 @@ grep -q 'DRY: would record the identity-pin alert-dedup signature' "${TMP}/1c.er
 	&& ok "1c check-identity-pins: no dedup state file written (a dry alert must not claim 'already told them')" \
 	|| bad "1c check-identity-pins: no dedup state file written"
 [ "$(ntfy_hits)" = "0" ] \
-	&& ok "1c check-identity-pins: nothing reached ntfy.sh" \
-	|| bad "1c check-identity-pins: nothing reached ntfy.sh" "$(grep 'ntfy\.sh' "$TRIPWIRE" | head -2)"
+	&& ok "1c check-identity-pins: nothing reached the notify put" \
+	|| bad "1c check-identity-pins: nothing reached the notify put" "$(grep 'notify-relay/put' "$TRIPWIRE" | head -2)"
 
 # ---- 1d advance-host-checkout.sh ------------------------------------------
 export GIT_AUTHOR_NAME="FYD Hermetic Test Suite"
@@ -439,7 +441,7 @@ setup_advance() {
 	rm -rf "$scratch2"
 }
 run_advance() {
-	env "$@" FYD_REPO_DIR="${S}/clone" NTFY_TOPIC_FILE="${S}/topic" \
+	env "$@" FYD_REPO_DIR="${S}/clone" \
 		bash "${S}/scripts/advance-host-checkout.sh"
 }
 
@@ -459,8 +461,8 @@ grep -q 'DRY: would notify prio=default .*self-healed' "${TMP}/1d.err" \
 	&& ok "1d advance-host-checkout: the self-heal alert is announced as suppressed" \
 	|| bad "1d advance-host-checkout: the self-heal alert is announced as suppressed" "$(grep DRY: "${TMP}/1d.err" | head -3)"
 [ "$(ntfy_hits)" = "0" ] \
-	&& ok "1d advance-host-checkout: nothing reached ntfy.sh" \
-	|| bad "1d advance-host-checkout: nothing reached ntfy.sh" "$(grep 'ntfy\.sh' "$TRIPWIRE" | head -2)"
+	&& ok "1d advance-host-checkout: nothing reached the notify put" \
+	|| bad "1d advance-host-checkout: nothing reached the notify put" "$(grep 'notify-relay/put' "$TRIPWIRE" | head -2)"
 
 echo
 echo "== Part 2/6: FY_LIVE=1 differential (proves Part 1 is not vacuous) =="
@@ -526,8 +528,8 @@ RC=$?
 	&& ok "2c check-identity-pins: FY_LIVE=1 exits 3 on the same break (verdict is mode-independent)" \
 	|| bad "2c check-identity-pins: FY_LIVE=1 exits 3 on the same break" "rc=$RC"
 [ "$(ntfy_hits)" != "0" ] \
-	&& ok "2c check-identity-pins: FY_LIVE=1 does reach ntfy.sh" \
-	|| bad "2c check-identity-pins: FY_LIVE=1 does reach ntfy.sh" "$(tail -3 "${TMP}/2c.err")"
+	&& ok "2c check-identity-pins: FY_LIVE=1 does reach the notify put" \
+	|| bad "2c check-identity-pins: FY_LIVE=1 does reach the notify put" "$(tail -3 "${TMP}/2c.err")"
 [ -s "${S}/logs/pin-alert-state.json" ] \
 	&& ok "2c check-identity-pins: FY_LIVE=1 does record the dedup state" \
 	|| bad "2c check-identity-pins: FY_LIVE=1 does record the dedup state"
@@ -536,8 +538,8 @@ setup_advance advance-live
 reset_tripwire
 run_advance FY_LIVE=1 >"${TMP}/2d.out" 2>"${TMP}/2d.err"
 [ "$(ntfy_hits)" != "0" ] \
-	&& ok "2d advance-host-checkout: FY_LIVE=1 does reach ntfy.sh" \
-	|| bad "2d advance-host-checkout: FY_LIVE=1 does reach ntfy.sh" "$(tail -3 "${TMP}/2d.err")"
+	&& ok "2d advance-host-checkout: FY_LIVE=1 does reach the notify put" \
+	|| bad "2d advance-host-checkout: FY_LIVE=1 does reach the notify put" "$(tail -3 "${TMP}/2d.err")"
 
 echo
 echo "== Part 3/6: static gate — no ungated side effect in the five files =="
@@ -550,8 +552,8 @@ gate_stream() {
 	grep -n '' "$1" | grep -vE '^[0-9]+:[[:space:]]*#' | sed "s/'[^']*'//g"
 }
 
-DELEGATE_RE='(^[0-9]+:|[[:space:]{(;&|])(bash|sh|exec)[[:space:]]+"?[^"[:space:]]*(notify|push-to-web-host)\.sh'
-DELEGATE_VAR_RE='(bash|sh|exec)[[:space:]]+"?\$\{?(NOTIFY|FYD_NOTIFY|ANCHOR_NOTIFY|WATCH_NOTIFY|PUSH_TO_WEB_HOST|FYD_PUSH_TO_WEB_HOST)\}?"?'
+DELEGATE_RE='(^[0-9]+:|[[:space:]{(;&|])(bash|sh|exec)[[:space:]]+"?[^"[:space:]]*(notify-flush|notify-report|push-to-web-host)\.sh'
+DELEGATE_VAR_RE='(bash|sh|exec)[[:space:]]+"?\$\{?(PUSH_TO_WEB_HOST|FYD_PUSH_TO_WEB_HOST)\}?"?'
 DURABLE='OUT|SNAPSHOT|SNAPSHOT_INDEX|PUBLISHED_LEDGER|HIST_JSONL|CYCLE_STATE|OUT_CYCLES|OUT_RECENT|ALERT_STATE'
 DURABLE_DIR='STATE_DIR|SNAPSHOT_DIR|PUBLISH_DIR'
 WRITE_RE="(>>?[[:space:]]*\"?\\\$\{?(${DURABLE}))|(\\b(mv|cp|rm|chmod|touch)\\b[^|;&]*\\\$\{?(${DURABLE})\\}?)|(\\b(mkdir|rm)\\b[^|;&]*\\\$\{?(${DURABLE_DIR})\\}?)"
@@ -659,9 +661,9 @@ mutate "G1 — a raw push-to-web-host.sh call comes back" gate_check \
 	"${SCRIPTS}/peer-validators.sh" \
 	's@^\t\t&& fyd_push .*@\t\t\&\& bash "${ROOT}/scripts/push-to-web-host.sh" "peers-history/peers-${date}.json.gz"; then@'
 
-mutate "G1 — a raw \$FYD_NOTIFY call comes back" gate_check \
+mutate "G1 — a raw notify-flush.sh call comes back" gate_check \
 	"${SCRIPTS}/check-identity-pins.sh" \
-	's|^\tfyd_notify "\$1" "\$2" "\$3".*|\tbash "$FYD_NOTIFY" "$1" "$2" "$3"|'
+	's|^\t\tfyd_notify high "identity-pins: cannot run (exit 2)".*|\t\tbash "${ROOT}/scripts/notify-flush.sh" "$*"|'
 
 mutate "G2 — a production path literal comes back" gate_check \
 	"${SCRIPTS}/uptime-history.sh" \
@@ -843,7 +845,6 @@ echo "== Sandbox regression guard: scripts/lib/ growth is picked up automaticall
 MUT_SCRIPTS="${TMP}/mut-scripts-src"
 mkdir -p "${MUT_SCRIPTS}/lib"
 cp -R "${SCRIPTS}/lib/." "${MUT_SCRIPTS}/lib/"
-cp "${SCRIPTS}/notify.sh" "${MUT_SCRIPTS}/notify.sh"
 cp "${SCRIPTS}/push-to-web-host.sh" "${MUT_SCRIPTS}/push-to-web-host.sh"
 cp "${SCRIPTS}/publish-guard.sh" "${MUT_SCRIPTS}/publish-guard.sh"
 printf '#!/usr/bin/env bash\n# task-h5 mutation probe: proves mk_repo mirrors a NEW scripts/lib/ file.\n' \

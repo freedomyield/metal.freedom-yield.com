@@ -285,12 +285,23 @@ if [ "${EVIDENCE_RC:-0}" -ne 0 ]; then
   PRIO="high"
 fi
 
+# 予定 (expected) uptime + difference one body line, next to the footer's observed value —
+# the SAME definition as the /status/ page (status-calc.js), ported in
+# scripts/uptime-expected.py and pinned to it by the shared fixture
+# tests/fixtures/uptime-expected-vectors.json. known-outages.json missing or
+# unreadable → " (予定: 未確認)", never a guess. Any helper failure (python3
+# absent, crash) also degrades to 未確認: the digest itself must still go out.
+KNOWN_OUTAGES_JSON="$ROOT/public/api/known-outages.json"
+UPTIME_SUFFIX=" (予定: 未確認)"
+if command -v python3 >/dev/null 2>&1; then
+  if _suffix="$(python3 "$ROOT/scripts/uptime-expected.py" "$VALIDATOR_JSON" "$KNOWN_OUTAGES_JSON" 2>/dev/null)"; then
+    UPTIME_SUFFIX="$_suffix"
+  fi
+fi
+
 # Multi-line body — ntfy Android renders \n as line break.
-# Note: notify.sh auto-appends a single "[Uptime] XX.XXXX%" footer line to
-# every ntfy body. Do NOT duplicate Uptime here; the auto-appended footer
-# is the single source of truth for the headline number across all pushes.
-# This push adds the 予定/差 to that footer line via NOTIFY_UPTIME_SUFFIX
-# (set just before fyd_notify below).
+# fyd_notify appends one "[Uptime] XX.XXXX%" footer line (the observed value) to
+# the body; the 予定/差 is a line of the body itself, so the footer has no suffix.
 BODY=$(cat <<EOF
 ${OVERALL}
 取得時刻: ${NOW_JST}
@@ -312,22 +323,9 @@ metalgo: ${METALGO_S}
 
 [NodeID]
 ${NODE_SHORT}${REWARD_BLOCK}${EVIDENCE_BLOCK}
+
+Uptime${UPTIME_SUFFIX}
 EOF
 )
-
-# 予定 (expected) uptime + difference next to the footer's observed value —
-# the SAME definition as the /status/ page (status-calc.js), ported in
-# scripts/uptime-expected.py and pinned to it by the shared fixture
-# tests/fixtures/uptime-expected-vectors.json. known-outages.json missing or
-# unreadable → " (予定: 未確認)", never a guess. Any helper failure (python3
-# absent, crash) also degrades to 未確認: the digest itself must still go out.
-KNOWN_OUTAGES_JSON="$ROOT/public/api/known-outages.json"
-UPTIME_SUFFIX=" (予定: 未確認)"
-if command -v python3 >/dev/null 2>&1; then
-  if _suffix="$(python3 "$ROOT/scripts/uptime-expected.py" "$VALIDATOR_JSON" "$KNOWN_OUTAGES_JSON" 2>/dev/null)"; then
-    UPTIME_SUFFIX="$_suffix"
-  fi
-fi
-export NOTIFY_UPTIME_SUFFIX="$UPTIME_SUFFIX"
 
 fyd_notify "$PRIO" "${TITLE_PREFIX} ${DATE_JP}" "$BODY"

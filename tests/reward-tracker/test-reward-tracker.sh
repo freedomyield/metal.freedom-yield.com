@@ -151,13 +151,13 @@ echo '{"cycle_n":7}' > "$STATE_DIR/current-cycle-state.json"
 
 # ---- stub curl -------------------------------------------------------------
 # Routes by scanning argv for the first http(s) URL (position varies between
-# reward-tracker's own RPC calls and notify.sh's ntfy.sh call — see header)
+# reward-tracker's own RPC calls and the notify route's put — see header)
 # and, for the RPC route, by the JSON body's "method" field. ntfy posts are
 # recorded (never sent) so the notification test can assert on body content
-# without a real ntfy.sh delivery.
+# without a real delivery.
 cat > "$TMP/bin/curl" <<'STUB'
 #!/usr/bin/env bash
-# notify.sh hands curl the ntfy URL in a -K config on a pipe, never in argv
+# The notify route hands curl the put URL in a -K config on a pipe, never in argv
 # (2026-09-29). Fold that url back into argv so routing and the tripwire
 # still see every ntfy call.
 _a=(); _p=""
@@ -182,13 +182,20 @@ for a in "$@"; do
 	prev="$a"
 done
 
-if [[ "$URL" == *"ntfy.sh"* ]]; then
+if [[ "$URL" == *"notify-relay/put"* ]]; then
+	# The notify route's one put: a JSON {project,title,body} on stdin. Record it as "---", a Title line and the
+	# body — minus the route's own "[Uptime] N%" footer, which reads the real repo's validator.json and so is not a
+	# fixed value here (the footer has its own tests).
+	_in="$(cat)"
+	_title="$(printf '%s' "$_in" | jq -r '.title')"
+	_body="$(printf '%s' "$_in" | jq -r '.body')"
+	_body="${_body%$'\n\n[Uptime] '*}"
 	{
 		echo "---"
-		printf '%s' "$HEADERS"
-		printf '%s\n' "$DATA"
+		printf 'Title: %s\n' "$_title"
+		printf '%s\n' "$_body"
 	} >> "$STUB_RECORD_DIR/ntfy-bodies.log"
-	echo "ntfy POST: 200"
+	printf '204'
 	exit 0
 fi
 
@@ -228,7 +235,11 @@ FLOCKEOF
 	chmod +x "$TMP/bin/flock"
 fi
 
-echo "test-topic" > "$TMP/ntfy-topic"
+# One fake notify host (token + URL files, an empty spool, a stat that vouches for the conf dir's owner) for the whole
+# run. Only its stat stand-in goes on PATH: curl stays this suite's own stub (which records the put).
+# shellcheck source=tests/lib/notify-fakes.sh
+. "$REPO/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
 
 # write_getCurrentValidators <txID> <start> <end> <weight_nmetal> <fee_pct> <delegators_json_array> [potentialReward_nmetal] [accruedDelegateeReward_nmetal]
 # potentialReward defaults to the self-reward fixture so the live maturity
@@ -275,13 +286,12 @@ run_tracker() {
 	LAST_OUT="$TMP/record/out-$$-$RANDOM.txt"
 	set +e
 	STUB_FIXTURE_DIR="$FIX_DIR" STUB_RECORD_DIR="$TMP/record" \
-		PATH="$TMP/bin:$PATH" \
+		PATH="$TMP/bin:$NOTIFY_FAKE_STATBIN:$PATH" \
 		METALGO_RPC="http://127.0.0.1:9650" \
 		VALIDATOR_JSON="$VALIDATOR_JSON" \
 		UPTIME_CYCLES_JSON="$UPTIME_CYCLES_JSON" \
 		FY_STATE_DIR="$STATE_DIR" \
 		UPTIME_STATE_DIR="$UPTIME_STATE_DIR" \
-		NTFY_TOPIC_FILE="$TMP/ntfy-topic" \
 		FY_LIVE="$live" \
 		bash "$TRACKER" "$@" > "$LAST_OUT" 2>&1
 	LAST_RC=$?
@@ -526,6 +536,8 @@ NEW_TRACKED="$([ -f "$TRACKER_STATE" ] && jq -r '.tracked_tx' "$TRACKER_STATE" |
 assert_eq "state advanced to TX2 after recording TX1's maturity" "$TX2" "$NEW_TRACKED"
 
 assert_true "ntfy body was recorded (notify fired)" "$([ -s "$NTFY_LOG" ] && echo 1 || echo 0)"
+# No tag flag any more: the title alone carries the priority prefix and the 🎉.
+assert_true "maturity push title: 【高】 prefix and the 🎉, no tag header" "$(grep -q '^Title: 【高】🎉 Cycle 7 reward matured$' "$NTFY_LOG" && ! grep -q '^Tags:' "$NTFY_LOG" && echo 1 || echo 0)"
 # Push body (phone-width layout): one fact per line, 累積 before the
 # delta (operator's ordering requirement), no parentheses.
 MATURITY_BODY="$TMP/record/maturity-body.txt"
@@ -787,10 +799,8 @@ PY
 )
 assert_eq "zero-reward push body: 累積 first, then 'この cycle +0 METAL' with an indented 'check uptime' sub-line" "1" "$ZERO_LAYOUT_OK"
 assert_true "zero-reward push body: every line <= 30 display columns" "$([ "$(max_display_width "$ZERO_BODY")" -le 30 ] && echo 1 || echo 0)"
-assert_true "zero-reward push Tags header is NOT tada" "$(printf '%s' "$ZERO_PUSH" | grep -qx 'Tags: tada' && echo 0 || echo 1)"
-# No --tags override was passed, so notify.sh falls back to its own
-# priority-derived default for "high" — see notify.sh's TAGS case block.
-assert_true "zero-reward push Tags header falls back to priority-derived 'warning'" "$(printf '%s' "$ZERO_PUSH" | grep -qx 'Tags: warning' && echo 1 || echo 0)"
+# fyd_notify takes no tag flag: the priority is the title's 【語】 prefix, and the 🎉 lives in the title text.
+assert_true "zero-reward push is sent at priority 高 (the 【高】 title prefix)" "$(printf '%s' "$ZERO_PUSH" | grep -q '^Title: 【高】⚠ Cycle 8 reward: 0 METAL$' && echo 1 || echo 0)"
 
 # Mutation kill check: a mutant that always treats REWARD_METAL as non-zero
 # (comment out the guard) must send the celebratory push instead — proving
@@ -798,13 +808,7 @@ assert_true "zero-reward push Tags header falls back to priority-derived 'warnin
 ZERO_MUTANT_ROOT="$TMP/zero-mutant-root"
 mkdir -p "$ZERO_MUTANT_ROOT/scripts"
 ln -s "$REPO/scripts/lib" "$ZERO_MUTANT_ROOT/scripts/lib"
-# fyd_notify resolves its delegate as ${FYD_SCRIPTS_DIR}/notify.sh, where
-# FYD_SCRIPTS_DIR is the PARENT of side-effects.sh's own directory — i.e.
-# this mutant root's own scripts/, not the real repo's. Without this
-# symlink fyd_notify fails closed ("delegate not readable") and NO push
-# is ever attempted, which would make this mutation-kill check pass for
-# the wrong reason (silence, not a wrongly-celebratory push).
-ln -s "$REPO/scripts/notify.sh" "$ZERO_MUTANT_ROOT/scripts/notify.sh"
+# The notify route's libs sit beside side-effects.sh, so the scripts/lib symlink above carries them too.
 ZERO_MUTANT="$ZERO_MUTANT_ROOT/scripts/reward-tracker.sh"
 sed 's/if \[ "\$REWARD_IS_ZERO" = "1" \]; then/if [ "0" = "1" ]; then/' "$TRACKER" > "$ZERO_MUTANT"
 chmod +x "$ZERO_MUTANT"
@@ -824,10 +828,10 @@ JSON
 	write_getRewardUTXOs ""
 	NTFY_LINES_BEFORE_MUTANT=$([ -f "$NTFY_LOG" ] && wc -l < "$NTFY_LOG" | tr -d ' ' || echo 0)
 	set +e
-	STUB_FIXTURE_DIR="$FIX_DIR" STUB_RECORD_DIR="$TMP/record" PATH="$TMP/bin:$PATH" \
+	STUB_FIXTURE_DIR="$FIX_DIR" STUB_RECORD_DIR="$TMP/record" PATH="$TMP/bin:$NOTIFY_FAKE_STATBIN:$PATH" \
 		METALGO_RPC="http://127.0.0.1:9650" VALIDATOR_JSON="$VALIDATOR_JSON" \
 		UPTIME_CYCLES_JSON="$UPTIME_CYCLES_JSON" FY_STATE_DIR="$STATE_DIR" \
-		UPTIME_STATE_DIR="$UPTIME_STATE_DIR" NTFY_TOPIC_FILE="$TMP/ntfy-topic" \
+		UPTIME_STATE_DIR="$UPTIME_STATE_DIR" \
 		FY_LIVE=1 bash "$ZERO_MUTANT" > "$TMP/zero-mutant-out.txt" 2>&1
 	ZERO_MUTANT_RC=$?
 	set -e
@@ -861,10 +865,10 @@ probe_digest() {
 {"jsonrpc":"2.0","id":1,"result":{"validators":[{"nodeID":"$NODE_ID","txID":"$TX1","startTime":"$su","endTime":"$eu","weight":"2000000000000","delegationFee":3.0,"delegators":$dels,"potentialReward":"$SELF_REWARD_N","accruedDelegateeReward":"$adr"}]}}
 JSON
 	cp "$FIX_DIR/getCurrentSupply.json" "$d/fx/getCurrentSupply.json"
-	STUB_FIXTURE_DIR="$d/fx" STUB_RECORD_DIR="$d" PATH="$TMP/bin:$PATH" \
+	STUB_FIXTURE_DIR="$d/fx" STUB_RECORD_DIR="$d" PATH="$TMP/bin:$NOTIFY_FAKE_STATBIN:$PATH" \
 		METALGO_RPC="http://127.0.0.1:9650" VALIDATOR_JSON="$d/validator.json" \
 		UPTIME_CYCLES_JSON="$d/uptime-cycles.json" FY_STATE_DIR="$d/state" \
-		UPTIME_STATE_DIR="$d/ustate" NTFY_TOPIC_FILE="$TMP/ntfy-topic" FY_LIVE=1 \
+		UPTIME_STATE_DIR="$d/ustate" FY_LIVE=1 \
 		bash "$TRACKER" > "$d/out.txt" 2>&1
 	cat "$d/state/reward-digest-line.txt"
 }
@@ -956,10 +960,10 @@ single_output_maturity() {
 	cat > "$fx/getCurrentValidators.json" <<JSON
 {"jsonrpc":"2.0","id":1,"result":{"validators":[{"nodeID":"$NODE_ID","txID":"$TX1","startTime":"$TRACKED_START","endTime":"$TRACKED_END","weight":"2000000000000","delegationFee":3.0,"delegators":[],"potentialReward":"$SELF_REWARD_N"}]}}
 JSON
-	STUB_FIXTURE_DIR="$fx" STUB_RECORD_DIR="$d" PATH="$TMP/bin:$PATH" \
+	STUB_FIXTURE_DIR="$fx" STUB_RECORD_DIR="$d" PATH="$TMP/bin:$NOTIFY_FAKE_STATBIN:$PATH" \
 		METALGO_RPC="http://127.0.0.1:9650" VALIDATOR_JSON="$d/validator.json" \
 		UPTIME_CYCLES_JSON="$d/uptime-cycles.json" FY_STATE_DIR="$st" \
-		UPTIME_STATE_DIR="$ust" NTFY_TOPIC_FILE="$TMP/ntfy-topic" FY_LIVE=1 \
+		UPTIME_STATE_DIR="$ust" FY_LIVE=1 \
 		bash "$TRACKER" > "$d/o1.txt" 2>&1
 	cat > "$fx/getCurrentValidators.json" <<JSON
 {"jsonrpc":"2.0","id":1,"result":{"validators":[{"nodeID":"$NODE_ID","txID":"$TX2","startTime":"$TRACKED_END","endTime":"$CYCLE2_END","weight":"2000000000000","delegationFee":3.0,"delegators":[],"potentialReward":"$NEXT_POTENTIAL_N"}]}}
@@ -971,10 +975,10 @@ JSON
 import json, sys
 print(json.dumps({'jsonrpc':'2.0','id':1,'result':{'numFetched':str(len(sys.argv[1:])),'utxos':sys.argv[1:],'encoding':'hex'}}))
 " $hexes > "$fx/getRewardUTXOs.json"
-	STUB_FIXTURE_DIR="$fx" STUB_RECORD_DIR="$d" PATH="$TMP/bin:$PATH" \
+	STUB_FIXTURE_DIR="$fx" STUB_RECORD_DIR="$d" PATH="$TMP/bin:$NOTIFY_FAKE_STATBIN:$PATH" \
 		METALGO_RPC="http://127.0.0.1:9650" VALIDATOR_JSON="$d/validator.json" \
 		UPTIME_CYCLES_JSON="$d/uptime-cycles.json" FY_STATE_DIR="$st" \
-		UPTIME_STATE_DIR="$ust" NTFY_TOPIC_FILE="$TMP/ntfy-topic" FY_LIVE=1 \
+		UPTIME_STATE_DIR="$ust" FY_LIVE=1 \
 		bash "$TRACKER" > "$d/o2.txt" 2>&1
 	jq -r '"\(.split_known) \(.self_reward_metal) \(.fee_income_metal)"' "$st/rewards-history.jsonl"
 }
@@ -1015,10 +1019,10 @@ import json
 print(json.dumps({'jsonrpc':'2.0','id':1,'result':{'numFetched':'1','utxos':['$(build_utxo_hex 9990000000 2)'],'encoding':'hex'}}))
 " > "$fx/getRewardUTXOs.json"
 	set +e
-	STUB_FIXTURE_DIR="$fx" STUB_RECORD_DIR="$d" PATH="$TMP/bin:$PATH" \
+	STUB_FIXTURE_DIR="$fx" STUB_RECORD_DIR="$d" PATH="$TMP/bin:$NOTIFY_FAKE_STATBIN:$PATH" \
 		METALGO_RPC="http://127.0.0.1:9650" VALIDATOR_JSON="$d/validator.json" \
 		UPTIME_CYCLES_JSON="$d/uptime-cycles.json" FY_STATE_DIR="$st" \
-		UPTIME_STATE_DIR="$ust" NTFY_TOPIC_FILE="$TMP/ntfy-topic" FY_LIVE=1 \
+		UPTIME_STATE_DIR="$ust" FY_LIVE=1 \
 		bash "$TRACKER" "$@" > "$d/out.txt" 2>&1
 	CORRUPT_RC=$?
 	set -e
@@ -1062,10 +1066,10 @@ JSON
 	echo "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"supply\":\"350000000000000000\",\"height\":\"1\"}}" > "$fx/getCurrentSupply.json"
 
 	local out1="$out_dir/o1.txt"
-	STUB_FIXTURE_DIR="$fx" STUB_RECORD_DIR="$out_dir" PATH="$TMP/bin:$PATH" \
+	STUB_FIXTURE_DIR="$fx" STUB_RECORD_DIR="$out_dir" PATH="$TMP/bin:$NOTIFY_FAKE_STATBIN:$PATH" \
 		METALGO_RPC="http://127.0.0.1:9650" VALIDATOR_JSON="$out_dir/validator.json" \
 		UPTIME_CYCLES_JSON="$out_dir/uptime-cycles.json" FY_STATE_DIR="$st" \
-		UPTIME_STATE_DIR="$ust" NTFY_TOPIC_FILE="$TMP/ntfy-topic" FY_LIVE=1 \
+		UPTIME_STATE_DIR="$ust" FY_LIVE=1 \
 		bash "$tracker_bin" > "$out1" 2>&1
 	cat "$out1" >> "$AGG_LOG"
 
@@ -1080,10 +1084,10 @@ import json
 print(json.dumps({'jsonrpc':'2.0','id':1,'result':{'numFetched':'2','utxos':['$SELF_REWARD_HEX','$FEE_REWARD_HEX'],'encoding':'hex'}}))
 " > "$fx/getRewardUTXOs.json"
 	local out2="$out_dir/o2.txt"
-	STUB_FIXTURE_DIR="$fx" STUB_RECORD_DIR="$out_dir" PATH="$TMP/bin:$PATH" \
+	STUB_FIXTURE_DIR="$fx" STUB_RECORD_DIR="$out_dir" PATH="$TMP/bin:$NOTIFY_FAKE_STATBIN:$PATH" \
 		METALGO_RPC="http://127.0.0.1:9650" VALIDATOR_JSON="$out_dir/validator.json" \
 		UPTIME_CYCLES_JSON="$out_dir/uptime-cycles.json" FY_STATE_DIR="$st" \
-		UPTIME_STATE_DIR="$ust" NTFY_TOPIC_FILE="$TMP/ntfy-topic" FY_LIVE=1 \
+		UPTIME_STATE_DIR="$ust" FY_LIVE=1 \
 		bash "$tracker_bin" > "$out2" 2>&1
 	cat "$out2" >> "$AGG_LOG"
 }
@@ -1114,9 +1118,6 @@ echo " REWARD_METAL must fail the same grep the real script passes above.)"
 MUTANT_ROOT="$TMP/mutant-root"
 mkdir -p "$MUTANT_ROOT/scripts"
 ln -s "$REPO/scripts/lib" "$MUTANT_ROOT/scripts/lib"
-# Same reasoning as the zero-reward mutant root below: fyd_notify needs
-# notify.sh reachable at THIS root's own scripts/, not just scripts/lib/.
-ln -s "$REPO/scripts/notify.sh" "$MUTANT_ROOT/scripts/notify.sh"
 MUTANT="$MUTANT_ROOT/scripts/reward-tracker.sh"
 sed 's/echo "reward-tracker: appended matured cycle record"/echo "reward-tracker: appended matured cycle record (DEBUG reward=${REWARD_METAL} METAL)"/' \
 	"$TRACKER" > "$MUTANT"

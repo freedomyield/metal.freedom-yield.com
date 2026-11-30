@@ -19,16 +19,17 @@
 #       clip+merge / clamp to end / missing or non-array known-outages → 未確認 /
 #       no startTime → 未確認 / no observed uptime → no suffix)
 #   U3  toFixed(2) and signed() rounding parity, including exact binary ties
-#   U4  end to end: daily-status.sh's push ends with
-#       "[Uptime] <actual>% (予定 X%・差 ±Y)"; missing / broken known-outages.json
-#       and a missing helper → "(予定: 未確認)" and the push still goes out;
-#       an unexpected drop adds the ⚠ line
-#   U5  notify.sh without NOTIFY_UPTIME_SUFFIX keeps the bare footer (every
-#       other push is unchanged)
+#   U4  end to end: daily-status.sh's put body carries its own line
+#       "Uptime (予定 X%・差 ±Y)" and ends with the route's bare footer
+#       "[Uptime] <actual>%" (no suffix on the footer); missing / broken
+#       known-outages.json and a missing helper → "Uptime (予定: 未確認)" and
+#       the notice still goes out; an unexpected drop adds the ⚠ line after
+#       the body line
+#   U5  a notice from any other caller carries the same bare footer
 #
 # Mutation kill check (main run only): six mutants — helper ignores outages,
 # helper slack 0.5→5, helper treats a missing file as "no outages", page
-# overlapMs returns 0, daily-status stops exporting the suffix, helper uses
+# overlapMs returns 0, daily-status drops the 予定 line, helper uses
 # Python's own rounding — must each turn the core checks red.
 #
 # Overrides (used by the mutation runs): UPTIME_CALC_JS, UPTIME_HELPER_PY,
@@ -157,7 +158,6 @@ echo "=== U4: end to end through daily-status.sh ==="
 S="${TMP}/sandbox"
 mkdir -p "${S}/scripts/lib" "${S}/public/api"
 cp -R "${REPO}/scripts/lib/." "${S}/scripts/lib/"
-cp "${REPO}/scripts/notify.sh" "${S}/scripts/notify.sh"
 cp "$DAILY" "${S}/scripts/daily-status.sh"
 cp "$HELPER" "${S}/scripts/uptime-expected.py"
 printf '#!/usr/bin/env bash\nexit 0\n' > "${S}/scripts/cycle-gate.sh"
@@ -166,29 +166,10 @@ cat > "${S}/public/api/server-status.json" <<'JSON'
 { "metalgo": { "containerStatus": "running", "peerCount": 120 },
   "host": { "cpu": { "usedPercent": 15 }, "memory": { "usedPercent": 30 }, "disk": { "usedPercent": 40 } } }
 JSON
-printf 'sandbox-topic-not-a-real-topic\n' > "${S}/topic"
-
-BIN="${TMP}/bin"
-mkdir -p "$BIN"
-LOG="${TMP}/ntfy-body.log"
-cat > "${BIN}/curl" <<CURLEOF
-#!/usr/bin/env bash
-# ntfy stub: the URL arrives in a -K config on a pipe (notify.sh, 2026-09-29).
-_a=(); _p=""
-for _x in "\$@"; do
-	if [ "\$_p" = -K ] || [ "\$_p" = --config ]; then _x="\$(sed -n 's/^url = "\(.*\)"\$/\1/p' "\$_x")"; fi
-	_a+=("\$_x"); _p="\$_x"
-done
-DATA=""; URL=""; prev=""
-for a in "\${_a[@]}"; do
-	case "\$prev" in -d|--data) DATA="\$a" ;; esac
-	case "\$a" in https://ntfy.sh/*) URL="\$a" ;; esac
-	prev="\$a"
-done
-if [ -n "\$URL" ]; then printf '%s' "\$DATA" > "${LOG}"; echo "ntfy POST: 200"; exit 0; fi
-exit 7
-CURLEOF
-chmod +x "${BIN}/curl"
+# shellcheck source=tests/lib/notify-fakes.sh
+. "${REPO}/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || { echo "FAIL: notify_fake_setup failed" >&2; exit 1; }
+LOG="${TMP}/put-body.log"
 
 OUTAGES='[ { "start": "2026-09-24T10:56:46Z", "end": "2026-09-28T14:51:16Z", "note": "x" } ]'
 write_validator() {
@@ -200,10 +181,20 @@ write_validator() {
   "bootstrap": { "pChain": true, "xChain": true, "cChain": true } }
 JSON
 }
-run_daily() {
+# capture_body — the first put's body, as sent, into $LOG (no file when nothing was put).
+capture_body() {
 	rm -f "$LOG"
-	env PATH="${BIN}:${PATH}" FY_LIVE=1 NTFY_TOPIC_FILE="${S}/topic" METALGO_RPC="http://127.0.0.1:1" \
+	if [ "$(notify_fake_put_count)" -ge 1 ]; then notify_fake_put_field 1 body > "$LOG"; fi
+}
+run_daily() {
+	notify_fake_reset_rec
+	env PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 METALGO_RPC="http://127.0.0.1:1" \
 		FY_STATE_DIR="${TMP}/state" bash "${S}/scripts/daily-status.sh" evening </dev/null >/dev/null 2>&1
+	capture_body
+}
+body_has() {
+	# push body must contain $1 as whole lines, in order
+	[ -f "$LOG" ] && python3 -c 'import sys; b=open(sys.argv[1],encoding="utf-8").read(); sys.exit(0 if ("\n"+sys.argv[2]+"\n") in b else 1)' "$LOG" "$1" && echo 1 || echo 0
 }
 tail_is() {
 	# push body must END with exactly $1 (the footer line(s))
@@ -214,34 +205,36 @@ mkdir -p "${TMP}/state"
 write_validator '"85.7800"'
 printf '%s\n' "$OUTAGES" > "${S}/public/api/known-outages.json"
 run_daily
-ok "$(tail_is '[Uptime] 85.7800% (予定 85.78%・差 +0.00)')" "U4 known outage: footer carries 予定 and 差 on the observed-uptime line"
+ok "$(body_has 'Uptime (予定 85.78%・差 +0.00)')" "U4 known outage: the body's own line carries 予定 and 差"
+ok "$(tail_is '[Uptime] 85.7800%')" "U4 known outage: the footer stays bare (observed value only)"
 
 write_validator '"80.0000"'
 run_daily
-ok "$(tail_is "[Uptime] 80.0000% (予定 85.78%・差 -5.78)
-⚠ 想定外の低下 (予定より 0.5 pt 超低い)")" "U4 unexpected drop: ⚠ line follows the footer"
+ok "$(body_has "Uptime (予定 85.78%・差 -5.78)
+⚠ 想定外の低下 (予定より 0.5 pt 超低い)")" "U4 unexpected drop: ⚠ line follows the 予定 line"
+ok "$(tail_is '[Uptime] 80.0000%')" "U4 unexpected drop: the footer stays bare"
 
 write_validator '"85.7800"'
 rm -f "${S}/public/api/known-outages.json"
 run_daily
-ok "$(tail_is '[Uptime] 85.7800% (予定: 未確認)')" "U4 known-outages.json missing → 予定: 未確認, push still sent"
+ok "$(body_has 'Uptime (予定: 未確認)')" "U4 known-outages.json missing → 予定: 未確認, push still sent"
 
 printf '[ { "start": ' > "${S}/public/api/known-outages.json"
 run_daily
-ok "$(tail_is '[Uptime] 85.7800% (予定: 未確認)')" "U4 known-outages.json unparseable → 予定: 未確認"
+ok "$(body_has 'Uptime (予定: 未確認)')" "U4 known-outages.json unparseable → 予定: 未確認"
 
 printf '%s\n' "$OUTAGES" > "${S}/public/api/known-outages.json"
 mv "${S}/scripts/uptime-expected.py" "${S}/scripts/uptime-expected.py.off"
 run_daily
-ok "$(tail_is '[Uptime] 85.7800% (予定: 未確認)')" "U4 helper missing → 予定: 未確認, push still sent"
+ok "$(body_has 'Uptime (予定: 未確認)')" "U4 helper missing → 予定: 未確認, push still sent"
 mv "${S}/scripts/uptime-expected.py.off" "${S}/scripts/uptime-expected.py"
 
 echo ""
-echo "=== U5: other pushes keep the bare footer ==="
-rm -f "$LOG"
-env -u NOTIFY_UPTIME_SUFFIX PATH="${BIN}:${PATH}" NTFY_TOPIC_FILE="${S}/topic" \
-	bash "${S}/scripts/notify.sh" default "t" "body" </dev/null >/dev/null 2>&1
-ok "$(tail_is '[Uptime] 85.7800%')" "U5 notify.sh without NOTIFY_UPTIME_SUFFIX: footer unchanged"
+echo "=== U5: any other caller's notice carries the same bare footer ==="
+notify_fake_reset_rec
+env PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 bash -c '. "$1/scripts/lib/side-effects.sh"; fyd_notify default "t" "body"' _ "${S}" </dev/null >/dev/null 2>&1
+capture_body
+ok "$(tail_is '[Uptime] 85.7800%')" "U5 another caller's fyd_notify: footer bare"
 
 if [ "${UPTIME_TEST_CORE_ONLY:-0}" != "1" ]; then
 	echo ""
@@ -286,8 +279,8 @@ PY
         outages = []' UPTIME_HELPER_PY
 	run_mutant "page overlapMs returns 0" "${REPO}/public/status/status-calc.js" "${M}/m4.js" \
 		'if (!(b > a) || !Array.isArray(outages)) return 0;' 'return 0;' UPTIME_CALC_JS
-	run_mutant "daily-status does not export the suffix" "${REPO}/scripts/daily-status.sh" "${M}/m5.sh" \
-		'export NOTIFY_UPTIME_SUFFIX="$UPTIME_SUFFIX"' ':' DAILY_STATUS_SH
+	run_mutant "daily-status drops the 予定 line" "${REPO}/scripts/daily-status.sh" "${M}/m5.sh" \
+		'Uptime${UPTIME_SUFFIX}' 'Uptime' DAILY_STATUS_SH
 	run_mutant "helper rounds with Python's half-even" "${REPO}/scripts/uptime-expected.py" "${M}/m6.py" \
 		'    return str(Decimal(x).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))' '    return "%.2f" % x' UPTIME_HELPER_PY
 fi

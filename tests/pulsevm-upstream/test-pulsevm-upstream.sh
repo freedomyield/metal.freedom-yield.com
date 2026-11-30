@@ -3,7 +3,7 @@
 #
 # CHAIN: none — a recording curl stub (FYD_CURL) serves fixture bodies and
 #        HTTP codes from tempfiles. No real HTTP, no broadcast, no push, and
-#        no ntfy: FYD_NOTIFY points at a recording stub throughout.
+#        no ntfy: the notice goes through fyd_notify to a fake curl that records the put throughout.
 #
 # What it proves:
 #   T1-T4  each trigger fires on the condition it claims, and does NOT fire
@@ -76,14 +76,22 @@ unset S1_CODE S2_CODE S3_CODE S4_CODE \
 # remembered; a ledger tests the population, so an alert added later without
 # the shape fails whether or not anybody thinks to assert it.
 ALL_ALERTS="$(mktemp -t pulsevm-all-alerts.XXXXXX)"
-trap 'rm -f "$ALL_ALERTS"' EXIT
+# shellcheck source=tests/lib/notify-fakes.sh
+. "$REPO_ROOT/tests/lib/notify-fakes.sh"
+# shellcheck source=tests/lib/notify-alert-view.sh
+. "$REPO_ROOT/tests/lib/notify-alert-view.sh"
+notify_fake_setup "${TMPDIR:-/tmp}" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
+trap 'rm -f "$ALL_ALERTS"; notify_fake_cleanup' EXIT
+# ledger_flush — copy what the fake curl recorded so far into the suite-wide ledger, then forget it.
+# The fake host outlives each case, so every case start (setup) and every in-case reset flushes first.
+ledger_flush() { notify_alert_lines >> "$ALL_ALERTS"; notify_fake_reset_rec; }
 
 # The chain id A-Chain Alpine actually served on 2026-08-17, and a second one
 # standing in for "the next reset, or mainnet".
 CHAIN_A="193526980f523c07a567dda80f5f543e2356518ce1475cf3e03d98ca740b3f67"
 CHAIN_B="aaaaaaaabbbbbbbbccccccccddddddddeeeeeeeeffffffff00000000111111ff"
 
-BASE=""; STUB=""; LOG=""; STATE=""; NOTIFY_STUB=""; NOTIFY_LOG=""
+BASE=""; STUB=""; LOG=""; STATE=""
 PR=""
 S1=""; S2=""; S3=""; S4=""; NPM_TS=""; NPM_TSC=""; NPM_SEARCH=""; S6=""; OFFA=""; OFFB=""
 SEED_NPM_WATCH=""; SEED_NPM_FOUND=""
@@ -106,8 +114,7 @@ setup() {
 	STUB="$BASE/curl-stub.sh"
 	LOG="$BASE/pulsevm-upstream.log"
 	STATE="$BASE/pulsevm-upstream-state.json"
-	NOTIFY_STUB="$BASE/notify-stub.sh"
-	NOTIFY_LOG="$BASE/notify.log"
+	ledger_flush
 	S1="$BASE/s1.json"; S2="$BASE/s2.md"; S3="$BASE/s3.json"; S4="$BASE/s4.txt"
 	NPM_TS="$BASE/npm-pulse-ts.json"
 	NPM_TSC="$BASE/npm-pulse-tsc.json"
@@ -116,13 +123,6 @@ setup() {
 	PR="$BASE/pr116.json"
 	SEED_NPM_WATCH=""
 	SEED_NPM_FOUND=""
-
-	cat > "$NOTIFY_STUB" <<NOTIFYEOF
-#!/usr/bin/env bash
-printf '%s|%s|%s\n' "\$1" "\$2" "\$3" >> "$NOTIFY_LOG"
-printf '%s|%s|%s\n' "\$1" "\$2" "\$3" >> "$ALL_ALERTS"
-NOTIFYEOF
-	chmod +x "$NOTIFY_STUB"
 
 	# Recording curl stub. Emulates
 	#   curl -sS -o <outfile> -w "%{http_code}" --max-time N <url>
@@ -373,9 +373,9 @@ seed_state() {
 }
 
 run_checker() {
+	PATH="$NOTIFY_FAKE_PATH" \
 	FY_LIVE="${FY_LIVE_OVERRIDE-1}" \
 	FYD_CURL="$STUB" \
-	FYD_NOTIFY="$NOTIFY_STUB" \
 	PULSEVM_UPSTREAM_LOG="$LOG" \
 	PULSEVM_UPSTREAM_STATE="$STATE" \
 	PULSEVM_RELEASES_URL="https://example.test/repos/pulsevm/releases/latest" \
@@ -404,7 +404,7 @@ run_checker() {
 	PULSEVM_UPSTREAM_FAILURE_ALERT_AFTER="${PULSEVM_UPSTREAM_FAILURE_ALERT_AFTER:-3}" \
 		bash "$CHECKER" "$@"
 }
-alerts()   { cat "$NOTIFY_LOG" 2>/dev/null; }
+alerts()   { notify_alert_lines; }
 # `grep -c .` already prints 0 for an empty log; it just exits 1 while doing
 # so. `|| true` swallows that exit WITHOUT printing a second 0 — an earlier
 # `|| echo 0` produced "0\n0" and made every "expected 0 alerts" case blow up
@@ -497,7 +497,7 @@ teardown
 # ---- case 2: second identical run -> silent exit 0 ---------------------------
 setup
 run_checker >/dev/null 2>&1
-rm -f "$NOTIFY_LOG"
+ledger_flush
 OUT="$(run_checker --verbose 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "steady: an unchanged upstream -> exit 0" \
@@ -1024,7 +1024,7 @@ cp "$CHECKER" "$NOFR_DIR/scripts/check-pulsevm-upstream.sh"
 ln -sf "${REPO_ROOT}/scripts/lib/side-effects.sh" "$NOFR_DIR/scripts/lib/side-effects.sh"
 printf 'fy_fetch_retry() {\n\tif then fi\n' > "$NOFR_DIR/scripts/lib/fetch-retry.sh"
 NOFR_RC=0
-NOFR_OUT="$(FY_LIVE=1 FYD_CURL="$STUB" FYD_NOTIFY="$NOTIFY_STUB" \
+NOFR_OUT="$(PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 FYD_CURL="$STUB" \
 	PULSEVM_UPSTREAM_LOG="$LOG" PULSEVM_UPSTREAM_STATE="$STATE" \
 	PULSEVM_RELEASES_URL="https://example.test/repos/pulsevm/releases/latest" \
 	STUB_STATE_DIR="$BASE" FYD_RETRY_SLEEP=0 FYD_FETCH_ATTEMPTS=3 \
@@ -1035,7 +1035,7 @@ NOFR_OUT="$(FY_LIVE=1 FYD_CURL="$STUB" FYD_NOTIFY="$NOTIFY_STUB" \
 printf '%s\n' "$NOFR_OUT" | grep -Fxq "check-pulsevm-upstream: FATAL: fetch-retry library not readable at $NOFR_DIR/scripts/../scripts/lib/fetch-retry.sh" \
 	&& ok "case 10h: the refusal is the same FATAL line case 10g sees" \
 	|| bad "case 10h: FATAL line missing (out: $NOFR_OUT)"
-[ ! -e "$LOG" ] && [ ! -e "$STATE" ] && [ ! -e "$NOTIFY_LOG" ] \
+[ ! -e "$LOG" ] && [ ! -e "$STATE" ] && [ "$(notify_fake_put_count)" -eq 0 ] \
 	&& ok "case 10h: no log, no state file and no alert was written" \
 	|| bad "case 10h: the checker wrote a log, a state file or an alert"
 teardown
@@ -1053,7 +1053,7 @@ cp "$CHECKER" "$NOFR_DIR/scripts/check-pulsevm-upstream.sh"
 ln -sf "${REPO_ROOT}/scripts/lib/side-effects.sh" "$NOFR_DIR/scripts/lib/side-effects.sh"
 { cat "${REPO_ROOT}/scripts/lib/fetch-retry.sh"; printf '\nif then fi\n'; } > "$NOFR_DIR/scripts/lib/fetch-retry.sh"
 NOFR_RC=0
-NOFR_OUT="$(FY_LIVE=1 FYD_CURL="$STUB" FYD_NOTIFY="$NOTIFY_STUB" \
+NOFR_OUT="$(PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 FYD_CURL="$STUB" \
 	PULSEVM_UPSTREAM_LOG="$LOG" PULSEVM_UPSTREAM_STATE="$STATE" \
 	PULSEVM_RELEASES_URL="https://example.test/repos/pulsevm/releases/latest" \
 	STUB_STATE_DIR="$BASE" FYD_RETRY_SLEEP=0 FYD_FETCH_ATTEMPTS=3 \
@@ -1089,7 +1089,7 @@ setup
 LOGS_DIR="${REPO_ROOT}/logs"
 BEFORE="$(ls -A "$LOGS_DIR" 2>/dev/null | sort)"
 BEFORE_SUM="$(cd "$LOGS_DIR" 2>/dev/null && find . -type f -exec shasum {} + 2>/dev/null | sort)"
-OUT="$(FY_LIVE='' FYD_CURL="$STUB" FYD_NOTIFY="$NOTIFY_STUB" \
+OUT="$(PATH="$NOTIFY_FAKE_PATH" FY_LIVE='' FYD_CURL="$STUB" \
 	PULSEVM_RELEASES_URL="https://example.test/repos/pulsevm/releases/latest" \
 	PULSEVM_ENDPOINTS_URL="https://example.test/network/endpoints.md" \
 	PULSEVM_HEALTH_URL="https://example.test/v2/health" \
@@ -1578,7 +1578,7 @@ OUT="$(run_checker 2>&1)"; RC=$?
 jq -e '.observations.metalgo_mainnet_tags == []' "$STATE" >/dev/null 2>&1 \
 	&& ok "T6: an empty eligible set is recorded (history for the next run)" \
 	|| bad "T6: metalgo_mainnet_tags not recorded as [] ($(jq -c '.observations.metalgo_mainnet_tags' "$STATE" 2>&1))"
-: > "$NOTIFY_LOG"
+ledger_flush
 write_s6 "$S6" "v1.13.5" "v1.14.2-tahoe" "v1.14.3"
 OUT="$(run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 3 ] && echo "$OUT" | grep -q 'TRIGGER T6' \
@@ -1592,7 +1592,7 @@ alerts | grep -q 'NOT ESTABLISHED: that Metal mainnet has upgraded' \
 	|| bad "T6: missing NOT ESTABLISHED ($(alerts))"
 assert_alert_shape "T6"
 assert_no_overclaim "T6"
-: > "$NOTIFY_LOG"
+ledger_flush
 OUT="$(run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && [ "$(n_alerts)" -eq 0 ] \
 	&& ok "T6 hysteresis: the same tag on the next run does not re-page" \
@@ -1608,7 +1608,7 @@ OUT="$(run_checker 2>&1)"; RC=$?
 	&& ok "T6: no metalgo history + an eligible tag -> fires (fail open), without re-baselining T1-T5" \
 	|| bad "T6: expected T6 without BASELINE, got $RC (out: $OUT)"
 write_s6 "$S6" "v2.0.0-rc1" "v1.13.9"
-: > "$NOTIFY_LOG"; seed_state false false "$CHAIN_A" 3406 "v0.6.2"
+ledger_flush; seed_state false false "$CHAIN_A" 3406 "v0.6.2"
 OUT="$(run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "T6 near-miss: a suffixed v2 pre-release and a v1.13 plain tag do not fire" \
@@ -1628,7 +1628,7 @@ alerts | grep -q '^high|' && alerts | grep -q 'last recorded: v0.7.1' \
 	|| bad "T7: wrong priority or body ($(alerts))"
 assert_alert_shape "T7"
 assert_no_overclaim "T7"
-: > "$NOTIFY_LOG"
+ledger_flush
 write_s1 "$S1" "v1.0.1"
 OUT="$(run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && [ "$(n_alerts)" -eq 0 ] \
@@ -1654,7 +1654,7 @@ OUT="$(run_checker 2>&1)"; RC=$?
 jq -e '.observations.official_pages | all(.chain_ids == [])' "$STATE" >/dev/null 2>&1 \
 	&& ok "T8: a 64-hex asset hash that is not on a 'chain id' line is not recorded as a chain id" \
 	|| bad "T8: asset hash leaked into chain_ids ($(jq -c '.observations.official_pages' "$STATE"))"
-: > "$NOTIFY_LOG"
+ledger_flush
 write_official "$OFFB" mention
 OUT="$(run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 3 ] && echo "$OUT" | grep -q 'TRIGGER T8' && alerts | grep -q '^high|' \
@@ -1666,12 +1666,12 @@ alerts | grep -q 'NOT ESTABLISHED: that a PulseVM mainnet chain_id or a cutover 
 	|| bad "T8: missing NOT ESTABLISHED ($(alerts))"
 assert_alert_shape "T8"
 assert_no_overclaim "T8"
-: > "$NOTIFY_LOG"
+ledger_flush
 OUT="$(run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && [ "$(n_alerts)" -eq 0 ] \
 	&& ok "T8 hysteresis: the same mention on the next run does not re-page" \
 	|| bad "T8 hysteresis: expected silent, got $RC ($(alerts))"
-: > "$NOTIFY_LOG"
+ledger_flush
 write_official "$OFFB" mention-id "$CHAIN_B"
 OUT="$(run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 3 ] && alerts | grep -q "$CHAIN_B" && alerts | grep -q "on a 'chain id' line" \
@@ -1689,7 +1689,7 @@ OUT="$(run_checker 2>&1)"; RC=$?
 	&& ok "T8 no-false-urgency: first run with an already-mentioning page records a baseline, silent" \
 	|| bad "T8 no-false-urgency: first-run mention paged, got $RC ($(alerts))"
 # (2) read(mention) -> unread -> read(mention): the outage must not re-page.
-: > "$NOTIFY_LOG"
+ledger_flush
 OUT="$(OFFB_CODE=503 run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && [ "$(n_alerts)" -eq 0 ] \
 	&& ok "T8 no-false-urgency: a single unreadable run after a mention is silent" \
@@ -1697,7 +1697,7 @@ OUT="$(OFFB_CODE=503 run_checker 2>&1)"; RC=$?
 jq -e '.observations.official_pages | map(select(.url|endswith("/b"))) | .[0] | .read == false and .mentions == true' "$STATE" >/dev/null 2>&1 \
 	&& ok "T8 no-false-urgency: the unread record carries the last real reading forward" \
 	|| bad "T8 no-false-urgency: unread record lost the prior mention ($(jq -c '.observations.official_pages' "$STATE"))"
-: > "$NOTIFY_LOG"
+ledger_flush
 OUT="$(run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && [ "$(n_alerts)" -eq 0 ] \
 	&& ok "T8 no-false-urgency: read -> unread -> read of the same mention never re-pages" \
@@ -1709,7 +1709,7 @@ setup
 seed_state false false "$CHAIN_A" 3406 "v0.6.2"
 write_official "$OFFB" mention
 OUT="$(OFFB_CODE=503 run_checker 2>&1)"; RC=$?
-: > "$NOTIFY_LOG"
+ledger_flush
 OUT="$(run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && [ "$(n_alerts)" -eq 0 ] \
 	&& ok "T8 no-false-urgency: unread first run then a mentioning read is a baseline, silent" \
@@ -1730,14 +1730,14 @@ echo "$OUT" | grep -q 'WARN S7 https://example.test/official/a not readable' \
 	&& ok "T8 soft: the unread counter is persisted (1)" \
 	|| bad "T8 soft: counter not 1 ($(jq -c '.observations' "$STATE"))"
 OUT="$(OFFA_CODE=404 run_checker 2>&1)"; RC=$?
-: > "$NOTIFY_LOG"
+ledger_flush
 OUT="$(OFFA_CODE=404 run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 3 ] && alerts | grep -q '^default|' && alerts | grep -q '3 consecutive runs could not read' \
 	&& ok "T8 soft: the THIRD consecutive unreadable run pages once, at default" \
 	|| bad "T8 soft: expected one default page at run 3, got $RC ($(alerts))"
 assert_alert_shape "T8 unread"
 assert_no_overclaim "T8 unread"
-: > "$NOTIFY_LOG"
+ledger_flush
 OUT="$(OFFA_CODE=404 run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && [ "$(n_alerts)" -eq 0 ] \
 	&& ok "T8 soft: a fourth unreadable run stays quiet" \
@@ -1746,7 +1746,7 @@ OUT="$(run_checker 2>&1)"; RC=$?
 [ "$(jq -r '.observations.official_unread_runs' "$STATE")" = "0" ] \
 	&& ok "T8 soft: a fully readable run resets the counter" \
 	|| bad "T8 soft: counter not reset ($(jq -c '.observations.official_unread_runs' "$STATE"))"
-: > "$NOTIFY_LOG"
+ledger_flush
 OUT="$(PULSEVM_UPSTREAM_FAILURE_ALERT_AFTER=0 run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && [ "$(n_alerts)" -eq 0 ] \
 	&& ok "T8 soft: threshold 0 silences the unread page — a fully readable run (counter 0) must not 'reach' it" \
@@ -1798,7 +1798,7 @@ assert_no_overclaim "T9"
 [ "$(jq -r '.observations.pr116_state' "$STATE")" = "merged" ] \
 	&& ok "T9: the merged state is recorded" \
 	|| bad "T9: state not updated ($(jq -c .observations "$STATE" | cut -c1-200))"
-: > "$NOTIFY_LOG"
+ledger_flush
 OUT="$(run_checker 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && [ "$(n_alerts)" -eq 0 ] \
 	&& ok "T9 hysteresis: the merge is recorded, the next identical run is silent" \
@@ -1909,10 +1909,10 @@ grep -q 'fyd_notify' "$CHECKER" \
 grep -q 'fyd_live_run' "$CHECKER" \
 	&& ok "wiring: the state write goes through fyd_live_run" \
 	|| bad "wiring: no fyd_live_run call"
-if grep -vE '^\s*#' "$CHECKER" | grep -qE '(^|[^a-z_])bash[[:space:]]+.*notify\.sh'; then
-	bad "wiring: checker calls notify.sh directly, bypassing the FY_LIVE gate"
+if grep -vE '^\s*#' "$CHECKER" | grep -qE 'notify-send\.sh|notify_send|notify-put\.sh|notify_put_|curl .*notify-relay'; then
+	bad "wiring: checker calls the notify route's parts directly, bypassing fyd_notify and its FY_LIVE gate"
 else
-	ok "wiring: no direct notify.sh invocation (the gate cannot be bypassed)"
+	ok "wiring: no direct call into the notify route's parts (the gate cannot be bypassed)"
 fi
 if grep -vE '^\s*#' "$CHECKER" | grep -q 'push-to-web-host'; then
 	bad "wiring: checker invokes push-to-web-host.sh — this monitor publishes nothing"
@@ -1931,10 +1931,11 @@ fi
 # was 188/188 green throughout. A green suite that cannot see a whole class of
 # output is worth less than it looks, and the fix is to assert on the
 # population rather than to add a ninth call site and hope.
+ledger_flush
 LEDGER_N="$(grep -c . "$ALL_ALERTS" 2>/dev/null || true)"
 [ "${LEDGER_N:-0}" -ge 20 ] \
 	&& ok "population: the ledger captured ${LEDGER_N} alerts across the suite (a vacuous pass on an empty ledger is not possible)" \
-	|| bad "population: expected at least 20 alerts in the ledger, got ${LEDGER_N:-0} — did the notify stub stop teeing?"
+	|| bad "population: expected at least 20 alerts in the ledger, got ${LEDGER_N:-0} — did the fake curl stop recording?"
 grep -q '^high|' "$ALL_ALERTS" && grep -q '^default|' "$ALL_ALERTS" \
 	&& ok "population: both channels are represented, so neither is being checked in the abstract" \
 	|| bad "population: the ledger is missing one of the two channels"
@@ -1974,14 +1975,11 @@ LEDGER_OVERCLAIM="$(grep -inE "$OVERCLAIM_RE" "$ALL_ALERTS" | head -3)"
 # shipped affiliation default instead of trusting a case to reach it.
 #
 # The extractor joins backslash continuations (the outage alert spans two
-# lines), skips comments and the alert()/add_fire() definitions, and reports
+# lines), skips comments and the add_fire() definition, and reports
 # anything ELSE mentioning either name as UNREADABLE rather than passing it
 # silently — a call site this check cannot parse is exactly the thing it exists
 # to refuse.
 ALERT_SITES="$(awk '
-	/^alert\(\) \{/     { in_def = 1 }
-	in_def && /^\}/     { in_def = 0; next }
-	in_def              { next }
 	cont {
 		line = line " " $0
 		if ($0 ~ /\\[ \t]*$/) next
@@ -1990,14 +1988,14 @@ ALERT_SITES="$(awk '
 		next
 	}
 	/^[ \t]*#/          { next }
-	/^[ \t]*(alert|add_fire)[ \t]/ {
+	/^[ \t]*(fyd_notify|add_fire)[ \t]/ {
 		line = $0; start = NR
 		if ($0 ~ /\\[ \t]*$/) { cont = 1; next }
 		print "SITE " NR ": " line
 		next
 	}
 	/^add_fire\(\) \{/  { next }
-	/(^|[^A-Za-z_])(alert|add_fire)([^A-Za-z_]|$)/ { print "UNREADABLE " NR ": " $0 }
+	/(^|[^A-Za-z_])(fyd_notify|add_fire)([^A-Za-z_]|$)/ { print "UNREADABLE " NR ": " $0 }
 ' "$CHECKER")"
 
 SRC_UNREADABLE="$(printf '%s\n' "$ALERT_SITES" | grep '^UNREADABLE ' | head -3 | cut -c1-160)"
@@ -2018,7 +2016,7 @@ SRC_SITE_N="$(printf '%s' "$SRC_SITES" | grep -c . || true)"
 # exemption — so that is asserted rather than assumed.
 SRC_COMPOSED="$(printf '%s' "$SRC_SITES" | grep -F '"${DETAIL}"')"
 SRC_COMPOSED_N="$(printf '%s' "$SRC_COMPOSED" | grep -c . || true)"
-[ "${SRC_COMPOSED_N:-0}" -eq 1 ] && printf '%s' "$SRC_COMPOSED" | grep -q 'alert "\$PRIO"' \
+[ "${SRC_COMPOSED_N:-0}" -eq 1 ] && printf '%s' "$SRC_COMPOSED" | grep -q 'fyd_notify "\$PRIO"' \
 	&& ok "source: exactly one site passes a composed body, and it is the trigger dispatch" \
 	|| bad "source: expected exactly one composed-body site (the trigger dispatch), found ${SRC_COMPOSED_N:-0} -> ${SRC_COMPOSED}"
 

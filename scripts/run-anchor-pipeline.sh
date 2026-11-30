@@ -88,9 +88,6 @@
 # Env overrides:
 #   FYD_ALLOW_STALE_PIPELINE=1  bypass the freshness gate (emergency only;
 #                               fires alert high on every use — see above)
-#   FYD_NOTIFY                  notifier script used for the bypass alert
-#                               (default: <repo>/scripts/notify.sh). Resolved
-#                               by scripts/lib/side-effects.sh, not here.
 #   FY_LIVE=1                   REQUIRED before the bypass alert reaches ntfy,
 #                               and (inherited by step 4) before
 #                               append-anchor-history.sh pushes the two R18
@@ -150,18 +147,6 @@ fi
 ANCHOR_SOURCE="${REPO_ROOT}/public/api/anchor-source.json"
 LOG() { printf '[run-anchor-pipeline] %s\n' "$*" >&2; }
 
-alert() {
-	# alert <priority> <title> <message> — mirrors advance-host-checkout.sh's
-	# alert() pattern: best-effort notify, never fatal if the notifier itself
-	# is missing/broken (that must not block the LOG line already emitted).
-	#
-	# Delivery is gated on FY_LIVE by fyd_notify; the delegate is resolved
-	# from FYD_NOTIFY exactly as before. The "notifier not found" branch is
-	# gone — the library validates the delegate and returns 64, which lands on
-	# the same WARN line.
-	fyd_notify "$1" "$2" "$3" || LOG "WARN: notify failed (alert was: $2 — $3)"
-}
-
 # -------- preflight: fail-closed freshness gate (Task 4) --------
 # Broadcast-critical: refuse to run anchor generation/sign/broadcast against
 # a checkout that is behind origin/main, or whose freshness could not even
@@ -171,7 +156,7 @@ alert() {
 # pass unnoticed.
 if [ "${FYD_ALLOW_STALE_PIPELINE:-0}" = "1" ]; then
 	LOG "WARNING: FYD_ALLOW_STALE_PIPELINE=1 — freshness gate BYPASSED for this run"
-	alert high "run-anchor-pipeline: freshness gate BYPASSED" "FYD_ALLOW_STALE_PIPELINE=1 skipped the fail-closed freshness preflight for this anchor pipeline invocation (chain=${CHAIN}, trigger=${TRIGGER}). Emergency override only — confirm the checkout is actually safe."
+	fyd_notify high "run-anchor-pipeline: freshness gate BYPASSED" "FYD_ALLOW_STALE_PIPELINE=1 skipped the fail-closed freshness preflight for this anchor pipeline invocation (chain=${CHAIN}, trigger=${TRIGGER}). Emergency override only — confirm the checkout is actually safe." || true
 elif ! bash "${REPO_ROOT}/scripts/check-scripts-freshness.sh" >&2; then
 	LOG "ERROR (2): refusing to run anchor pipeline on a stale/undetermined checkout — run advance-host-checkout.sh"
 	exit 2

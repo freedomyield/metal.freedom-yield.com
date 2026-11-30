@@ -37,7 +37,7 @@ if [ ! -r "$V2_EXAMPLE" ]; then
 fi
 
 TEST_DIR="$(mktemp -d -t append-history-test.XXXXXX)"
-trap 'rm -rf "$TEST_DIR"' EXIT
+trap 'notify_fake_cleanup; rm -rf "$TEST_DIR"' EXIT
 
 # Stub ajv (always "valid") ahead of PATH so the R13 validation step never
 # falls through to the (slower, network/interpreter-dependent) python3
@@ -51,23 +51,19 @@ AJVEOF
 chmod +x "$STUB_AJV_DIR/ajv"
 PATH="$STUB_AJV_DIR:$PATH"
 
-# Pin no-op stubs for the R18 publish side effect (review round 1,
-# 2026-08-06): none of the fixtures below ever create a real archive/
-# file, so every successful append here falls into the "archive not found
-# locally" WARN+alert path added by that change. Without this pin, that
-# path calls the REAL scripts/notify.sh — which, on a host that has
-# /etc/freedom-yield/ntfy-topic configured (i.e. the validator host, not
-# just this dev machine), fires an actual ntfy.sh push notification per
-# invocation. This suite alone would have fired 6 real notifications.
-# Pinning both env vars to no-op stubs makes this suite hermetic
-# regardless of host — see tests/append-anchor-history/test-r18-archive-
-# publish.sh for the dedicated coverage of the publish behavior itself.
+# Pin the R18 publish side effects hermetic: none of the fixtures here ever creates a real archive/ file, so a
+# successful append falls into the "archive not found locally" WARN + notice path. The push is a no-op stub and the
+# notice goes through fyd_notify to a fake curl that records the put (nothing leaves this machine, whatever host this
+# runs on). See tests/append-anchor-history/test-r18-archive-publish.sh for the dedicated coverage of the publish.
+# shellcheck source=tests/lib/notify-fakes.sh
+. "$REPO_ROOT/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TEST_DIR" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
 STUB_NOOP_DIR="$TEST_DIR/noop"
 mkdir -p "$STUB_NOOP_DIR"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$STUB_NOOP_DIR/push.sh"
-printf '#!/usr/bin/env bash\nexit 0\n' > "$STUB_NOOP_DIR/notify.sh"
-chmod +x "$STUB_NOOP_DIR/push.sh" "$STUB_NOOP_DIR/notify.sh"
-export FYD_PUSH_TO_WEB_HOST="$STUB_NOOP_DIR/push.sh" FYD_NOTIFY="$STUB_NOOP_DIR/notify.sh"
+chmod +x "$STUB_NOOP_DIR/push.sh"
+export FYD_PUSH_TO_WEB_HOST="$STUB_NOOP_DIR/push.sh"
+PATH="$NOTIFY_FAKE_PATH"
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"

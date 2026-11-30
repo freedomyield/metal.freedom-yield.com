@@ -19,15 +19,16 @@
 # PRIME_DIRECTIVE: TESTNET-FIRST — safe (no chain interaction at all).
 #
 # ---------------------------------------------------------------------------
-# WHY THIS SUITE DOES NOT STUB notify.sh OR push-to-web-host.sh
+# WHY THIS SUITE DOES NOT STUB THE NOTIFY ROUTE OR push-to-web-host.sh
 # ---------------------------------------------------------------------------
 # The point of the C3 inversion is that a caller is inert WITHOUT anyone
-# remembering to stub it. A suite that pointed FYD_NOTIFY / FYD_PUSH_TO_WEB_HOST
-# at recording stubs would therefore prove nothing about the property under
+# remembering to stub it. A suite that pointed FYD_PUSH_TO_WEB_HOST at a
+# recording stub (or replaced fyd_notify) would therefore prove nothing about the property under
 # test: it would pass just as happily against the old opt-out code.
 #
-# So every sandbox here contains the REAL scripts/notify.sh and the REAL
-# scripts/push-to-web-host.sh, a readable NTFY_TOPIC_FILE, a readable push key
+# So every sandbox here contains the REAL scripts/lib/ (the notify route
+# included) and the REAL scripts/push-to-web-host.sh, a notify conf dir
+# (tests/lib/notify-fakes.sh), a readable push key
 # and a WEB_HOST value — everything those two need to actually go out — and no
 # delegate override at all. The only thing standing between the script under
 # test and the network is FY_LIVE. What is intercepted instead is one level
@@ -59,7 +60,7 @@
 # ---------------------------------------------------------------------------
 # PATH stand-ins (all test-local; nothing on this machine is modified)
 # ---------------------------------------------------------------------------
-#   curl  records argv; answers ntfy.sh with HTTP 200; answers a metalgo
+#   curl  records argv; answers the notify put with HTTP 204; answers a metalgo
 #         /ext/bc/P POST from $FYD_TEST_RPC_JSON when that points at a
 #         readable file; fails everything else like an unreachable host.
 #   ssh   records argv, succeeds (exit 0) so push-to-web-host.sh's 5s/15s
@@ -92,7 +93,7 @@ for f in $TARGETS; do
 		exit 1
 	fi
 done
-for f in "$LIB" "${SCRIPTS}/notify.sh" "${SCRIPTS}/push-to-web-host.sh" \
+for f in "$LIB" "${SCRIPTS}/push-to-web-host.sh" \
 	"${SCRIPTS}/publish-guard.sh" \
 	"${REPO_ROOT}/public/api/anchor-history.schema.v2.json" \
 	"${REPO_ROOT}/public/api/anchor-receipt.v2.example.json"; do
@@ -127,7 +128,7 @@ fi
 
 cat >"${BIN}/curl" <<CURLEOF
 #!/usr/bin/env bash
-# notify.sh hands curl the ntfy URL in a -K config on a pipe, never in argv
+# The notify route hands curl the put URL in a -K config on a pipe, never in argv
 # (2026-09-29). Fold that url back into argv so routing and the tripwire
 # still see every ntfy call.
 _a=(); _p=""
@@ -144,7 +145,7 @@ for a in "\$@"; do
 done
 for a in "\$@"; do
 	case "\$a" in
-		https://ntfy.sh/*) printf '200'; exit 0 ;;
+		*notify-relay/put*) printf '204'; exit 0 ;;
 	esac
 done
 # metalgo P-chain RPC: answer from a fixture when the case supplied one.
@@ -176,9 +177,14 @@ exit 0
 AJVEOF
 chmod +x "${BIN}/ajv"
 
-export PATH="${BIN}:${PATH}"
+# One fake notify host (token + URL files, an empty spool, a stat that vouches for the conf dir's owner) for the whole
+# run. Only its stat stand-in is put on PATH: curl stays this suite's own tripwire above.
+# shellcheck source=tests/lib/notify-fakes.sh
+. "${REPO_ROOT}/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
+export PATH="${BIN}:${NOTIFY_FAKE_STATBIN}:${PATH}"
 
-ntfy_hits() { grep -c 'ntfy\.sh' "$TRIPWIRE" 2>/dev/null | tr -d '[:space:]'; }
+ntfy_hits() { grep -c 'notify-relay/put' "$TRIPWIRE" 2>/dev/null | tr -d '[:space:]'; }
 ssh_hits()  { grep -c '^ssh '   "$TRIPWIRE" 2>/dev/null | tr -d '[:space:]'; }
 reset_tripwire() { : >"$TRIPWIRE"; }
 hashof() {
@@ -188,7 +194,7 @@ hashof() {
 
 # mk_repo <name> <script.sh>...
 #   Builds a self-contained sandbox repo whose scripts/ holds the REAL
-#   side-effects library, the REAL notify.sh and push-to-web-host.sh, and the
+#   side-effects library, the REAL notify route (in lib/) and push-to-web-host.sh, and the
 #   named scripts under test. Sets $S to its path.
 mk_repo() {
 	local name="$1"; shift
@@ -209,11 +215,10 @@ mk_repo() {
 	# append-anchor-history.sh reads the legacy chain_ids from it).
 	mkdir -p "${S}/config"
 	cp "${REPO_ROOT}/config/a-chain-profiles.json" "${S}/config/a-chain-profiles.json"
-	cp "${SCRIPTS}/notify.sh" "${S}/scripts/notify.sh"
 	cp "${SCRIPTS}/push-to-web-host.sh" "${S}/scripts/push-to-web-host.sh"
 	# publish-scan.sh (mirrored above) requires this SIBLING of lib/ at
 	# runtime — see FYD_PUBLISH_SCAN_GUARD in scripts/lib/publish-scan.sh.
-	# Named explicitly, like notify.sh and push-to-web-host.sh above, because
+	# Named explicitly, like push-to-web-host.sh above, because
 	# it is a top-level delegate script, not a scripts/lib/ member.
 	cp "${SCRIPTS}/publish-guard.sh" "${S}/scripts/publish-guard.sh"
 	local s
@@ -268,7 +273,6 @@ run_append() {   # <FY_LIVE value>
 	env FY_LIVE="$1" \
 		WEB_HOST="sandbox-user@sandbox-host.invalid" \
 		WEB_PUSH_KEY="${S}/push-key" \
-		NTFY_TOPIC_FILE="${S}/topic" \
 		bash "${S}/scripts/append-anchor-history.sh" \
 		--receipt="${S}/receipt.json" \
 		--history="${S}/public/api/anchor-history.jsonl" \
@@ -301,8 +305,8 @@ grep -q 'OK: published' "${TMP}/1a.err" \
 	&& bad "1a append-anchor-history: no false 'OK: published' while dry" \
 	|| ok "1a append-anchor-history: no false 'OK: published' while dry"
 [ "$(ssh_hits)" = "0" ] && [ "$(ntfy_hits)" = "0" ] \
-	&& ok "1a append-anchor-history: nothing reached ssh or ntfy.sh" \
-	|| bad "1a append-anchor-history: nothing reached ssh or ntfy.sh" "$(head -3 "$TRIPWIRE")"
+	&& ok "1a append-anchor-history: nothing reached ssh or the notify put" \
+	|| bad "1a append-anchor-history: nothing reached ssh or the notify put" "$(head -3 "$TRIPWIRE")"
 
 # ---- 1b resume-after-cycle-start.sh --apply -------------------------------
 mk_repo resume-dry resume-after-cycle-start.sh
@@ -388,7 +392,6 @@ run_publish_health() {   # <FY_LIVE value>
 		ANCHOR_RECEIPT_URL="https://sandbox.invalid/api/anchor-receipt.json" \
 		ANCHOR_PUBLISH_HEALTH_LOG="${S}/logs/health.log" \
 		ANCHOR_PUBLISH_HEALTH_MISMATCH_STATE="${S}/logs/mismatch-state.json" \
-		NTFY_TOPIC_FILE="${S}/topic" \
 		bash "${S}/scripts/check-anchor-publish-health.sh"
 }
 
@@ -415,8 +418,8 @@ grep -q 'DRY: would record the exit-3 mismatch dedup window' "${TMP}/1d.err" \
 	&& ok "1d check-anchor-publish-health: the audit log line is still written (not gated)" \
 	|| bad "1d check-anchor-publish-health: the audit log line is still written (not gated)"
 [ "$(ntfy_hits)" = "0" ] \
-	&& ok "1d check-anchor-publish-health: nothing reached ntfy.sh" \
-	|| bad "1d check-anchor-publish-health: nothing reached ntfy.sh"
+	&& ok "1d check-anchor-publish-health: nothing reached the notify put" \
+	|| bad "1d check-anchor-publish-health: nothing reached the notify put"
 
 # ---- 1e watch-anchor-events.sh (+ its real driver) ------------------------
 # Prior state says absent, the RPC says present → cyclestart. The driver is
@@ -437,8 +440,6 @@ run_watch() {   # <FY_LIVE value>
 		METALGO_RPC="http://sandbox.invalid:9650" \
 		FYD_TEST_RPC_JSON="${S}/rpc-present.json" \
 		FY_STATE_DIR="${S}/state" \
-		NTFY_TOPIC_FILE="${S}/topic" \
-		NOTIFY_RETRY_SLEEP=0 \
 		bash "${S}/scripts/watch-anchor-events.sh"
 }
 
@@ -467,13 +468,13 @@ grep -q 'DRY: would write the anchor-watcher state' "${TMP}/1e.err" \
 	&& ok "1e watch-anchor-events: no stray .new left in the state dir" \
 	|| bad "1e watch-anchor-events: no stray .new left in the state dir"
 [ "$(ntfy_hits)" = "0" ] \
-	&& ok "1e watch-anchor-events: nothing reached ntfy.sh" \
-	|| bad "1e watch-anchor-events: nothing reached ntfy.sh"
+	&& ok "1e watch-anchor-events: nothing reached the notify put" \
+	|| bad "1e watch-anchor-events: nothing reached the notify put"
 
 # ---- 1f notify-anchor-transition.sh (standalone) --------------------------
 mk_repo driver-dry notify-anchor-transition.sh
 reset_tripwire
-env FY_LIVE= NTFY_TOPIC_FILE="${S}/topic" NOTIFY_RETRY_SLEEP=0 \
+env FY_LIVE= \
 	bash "${S}/scripts/notify-anchor-transition.sh" --event-type=cycleend \
 	>"${TMP}/1f.out" 2>"${TMP}/1f.err"
 RC=$?
@@ -484,8 +485,8 @@ grep -q 'DRY: would notify prio=high' "${TMP}/1f.err" \
 	&& ok "1f notify-anchor-transition: the alert is announced as suppressed" \
 	|| bad "1f notify-anchor-transition: the alert is announced as suppressed"
 [ "$(ntfy_hits)" = "0" ] \
-	&& ok "1f notify-anchor-transition: nothing reached ntfy.sh" \
-	|| bad "1f notify-anchor-transition: nothing reached ntfy.sh"
+	&& ok "1f notify-anchor-transition: nothing reached the notify put" \
+	|| bad "1f notify-anchor-transition: nothing reached the notify put"
 
 # The acceptance criterion names three shapes of "not live": unset, "0", and
 # empty. The library's own suite proves fyd_is_live's exact-match rule; this
@@ -494,11 +495,11 @@ grep -q 'DRY: would notify prio=high' "${TMP}/1f.err" \
 for shape in unset zero empty; do
 	reset_tripwire
 	case "$shape" in
-		unset) env -u FY_LIVE NTFY_TOPIC_FILE="${S}/topic" NOTIFY_RETRY_SLEEP=0 \
+		unset) env -u FY_LIVE \
 			bash "${S}/scripts/notify-anchor-transition.sh" --event-type=cycleend >/dev/null 2>"${TMP}/1f-${shape}.err" ;;
-		zero)  env FY_LIVE=0 NTFY_TOPIC_FILE="${S}/topic" NOTIFY_RETRY_SLEEP=0 \
+		zero)  env FY_LIVE=0 \
 			bash "${S}/scripts/notify-anchor-transition.sh" --event-type=cycleend >/dev/null 2>"${TMP}/1f-${shape}.err" ;;
-		empty) env FY_LIVE= NTFY_TOPIC_FILE="${S}/topic" NOTIFY_RETRY_SLEEP=0 \
+		empty) env FY_LIVE= \
 			bash "${S}/scripts/notify-anchor-transition.sh" --event-type=cycleend >/dev/null 2>"${TMP}/1f-${shape}.err" ;;
 	esac
 	RC=$?
@@ -517,14 +518,13 @@ reset_tripwire
 env FY_LIVE= FY_STATE_DIR="${S}/state" METALGO_API="http://127.0.0.1:1" \
 	API_BASE_URL="http://127.0.0.1:1/api" \
 	PUBKEY_URL="http://127.0.0.1:1/pub" \
-	NTFY_TOPIC_FILE="${S}/topic" \
 	bash "${S}/scripts/gen-anchor-source.sh" >"${TMP}/1g.out" 2>"${TMP}/1g.err"
 [ ! -e "${S}/state" ] \
 	&& ok "1g gen-anchor-source: never creates the state dir (read-only consumer)" \
 	|| bad "1g gen-anchor-source: never creates the state dir (read-only consumer)"
 [ "$(ntfy_hits)" = "0" ] && [ "$(ssh_hits)" = "0" ] \
-	&& ok "1g gen-anchor-source: nothing reached ssh or ntfy.sh" \
-	|| bad "1g gen-anchor-source: nothing reached ssh or ntfy.sh" "$(head -3 "$TRIPWIRE")"
+	&& ok "1g gen-anchor-source: nothing reached ssh or the notify put" \
+	|| bad "1g gen-anchor-source: nothing reached ssh or the notify put" "$(head -3 "$TRIPWIRE")"
 
 # ---- 1h gen-cycle-history.sh ----------------------------------------------
 # NOT gated on purpose (see header): a dry run must still regenerate the feed.
@@ -538,7 +538,7 @@ cat >"${S}/public/api/uptime-cycles.json" <<'JSON'
 JSON
 printf '{ "incidents": [] }\n' >"${S}/public/api/incidents.json"
 reset_tripwire
-env FY_LIVE= FY_STATE_DIR="${S}/state" NTFY_TOPIC_FILE="${S}/topic" \
+env FY_LIVE= FY_STATE_DIR="${S}/state" \
 	bash "${S}/scripts/gen-cycle-history.sh" >"${TMP}/1h.out" 2>"${TMP}/1h.err"
 RC=$?
 [ "$RC" -eq 0 ] && [ -s "${S}/public/api/cycle-history.jsonl" ] \
@@ -548,14 +548,14 @@ RC=$?
 	&& ok "1h gen-cycle-history: touches no state dir" \
 	|| bad "1h gen-cycle-history: touches no state dir"
 [ "$(ntfy_hits)" = "0" ] && [ "$(ssh_hits)" = "0" ] \
-	&& ok "1h gen-cycle-history: nothing reached ssh or ntfy.sh" \
-	|| bad "1h gen-cycle-history: nothing reached ssh or ntfy.sh"
+	&& ok "1h gen-cycle-history: nothing reached ssh or the notify put" \
+	|| bad "1h gen-cycle-history: nothing reached ssh or the notify put"
 
 # ---- 1i run-anchor-pipeline.sh --------------------------------------------
 # FYD_ALLOW_STALE_PIPELINE=1 fires the bypass alert, then step 1 fails because
 # the sandbox has no generator (and, deliberately, no signer at all).
 run_pipeline() {   # <FY_LIVE value>
-	env FY_LIVE="$1" FYD_ALLOW_STALE_PIPELINE=1 NTFY_TOPIC_FILE="${S}/topic" \
+	env FY_LIVE="$1" FYD_ALLOW_STALE_PIPELINE=1 \
 		bash "${S}/scripts/run-anchor-pipeline.sh" --chain=testnet-a
 }
 mk_repo pipeline-dry run-anchor-pipeline.sh
@@ -575,8 +575,8 @@ grep -q 'DRY: would notify prio=high .*freshness gate BYPASSED' "${TMP}/1i.err" 
 	&& ok "1i run-anchor-pipeline: the bypass alert is announced as suppressed" \
 	|| bad "1i run-anchor-pipeline: the bypass alert is announced as suppressed" "$(grep DRY: "${TMP}/1i.err" | head -3)"
 [ "$(ntfy_hits)" = "0" ] \
-	&& ok "1i run-anchor-pipeline: nothing reached ntfy.sh" \
-	|| bad "1i run-anchor-pipeline: nothing reached ntfy.sh"
+	&& ok "1i run-anchor-pipeline: nothing reached the notify put" \
+	|| bad "1i run-anchor-pipeline: nothing reached the notify put"
 
 echo
 # ===========================================================================
@@ -623,8 +623,8 @@ RC=$?
 	&& ok "2d check-anchor-publish-health: verdict identical under FY_LIVE=1 (exit 3)" \
 	|| bad "2d check-anchor-publish-health: verdict identical under FY_LIVE=1 (exit 3)" "rc=$RC"
 [ "$(ntfy_hits)" != "0" ] \
-	&& ok "2d check-anchor-publish-health: FY_LIVE=1 does reach ntfy.sh" \
-	|| bad "2d check-anchor-publish-health: FY_LIVE=1 does reach ntfy.sh" "$(tail -3 "${TMP}/2d.err")"
+	&& ok "2d check-anchor-publish-health: FY_LIVE=1 does reach the notify put" \
+	|| bad "2d check-anchor-publish-health: FY_LIVE=1 does reach the notify put" "$(tail -3 "${TMP}/2d.err")"
 [ -s "${S}/logs/mismatch-state.json" ] \
 	&& ok "2d check-anchor-publish-health: FY_LIVE=1 does write the dedup state" \
 	|| bad "2d check-anchor-publish-health: FY_LIVE=1 does write the dedup state"
@@ -635,8 +635,8 @@ BEFORE_HASH="$(hashof "${S}/state/anchor-watcher-state.json")"
 run_watch 1 >"${TMP}/2e.out" 2>"${TMP}/2e.err"
 AFTER_HASH="$(hashof "${S}/state/anchor-watcher-state.json")"
 [ "$(ntfy_hits)" != "0" ] \
-	&& ok "2e watch-anchor-events: FY_LIVE=1 does reach ntfy.sh through the real driver" \
-	|| bad "2e watch-anchor-events: FY_LIVE=1 does reach ntfy.sh through the real driver" "$(tail -3 "${TMP}/2e.err")"
+	&& ok "2e watch-anchor-events: FY_LIVE=1 does reach the notify put through the real driver" \
+	|| bad "2e watch-anchor-events: FY_LIVE=1 does reach the notify put through the real driver" "$(tail -3 "${TMP}/2e.err")"
 [ "$BEFORE_HASH" != "$AFTER_HASH" ] \
 	&& ok "2e watch-anchor-events: FY_LIVE=1 does advance the baseline" \
 	|| bad "2e watch-anchor-events: FY_LIVE=1 does advance the baseline"
@@ -646,12 +646,12 @@ AFTER_HASH="$(hashof "${S}/state/anchor-watcher-state.json")"
 
 mk_repo driver-live notify-anchor-transition.sh
 reset_tripwire
-env FY_LIVE=1 NTFY_TOPIC_FILE="${S}/topic" NOTIFY_RETRY_SLEEP=0 \
+env FY_LIVE=1 \
 	bash "${S}/scripts/notify-anchor-transition.sh" --event-type=cycleend \
 	>"${TMP}/2f.out" 2>"${TMP}/2f.err"
 [ "$(ntfy_hits)" != "0" ] \
-	&& ok "2f notify-anchor-transition: FY_LIVE=1 does reach ntfy.sh" \
-	|| bad "2f notify-anchor-transition: FY_LIVE=1 does reach ntfy.sh"
+	&& ok "2f notify-anchor-transition: FY_LIVE=1 does reach the notify put" \
+	|| bad "2f notify-anchor-transition: FY_LIVE=1 does reach the notify put"
 
 mk_repo pipeline-live run-anchor-pipeline.sh
 # Same passing reachability stub as 1i (no HTTP from this suite).
@@ -663,8 +663,8 @@ RC=$?
 	&& ok "2i run-anchor-pipeline: control flow identical under FY_LIVE=1 (→ 11)" \
 	|| bad "2i run-anchor-pipeline: control flow identical under FY_LIVE=1 (→ 11)" "rc=$RC"
 [ "$(ntfy_hits)" != "0" ] \
-	&& ok "2i run-anchor-pipeline: FY_LIVE=1 does reach ntfy.sh" \
-	|| bad "2i run-anchor-pipeline: FY_LIVE=1 does reach ntfy.sh"
+	&& ok "2i run-anchor-pipeline: FY_LIVE=1 does reach the notify put" \
+	|| bad "2i run-anchor-pipeline: FY_LIVE=1 does reach the notify put"
 
 echo
 # ===========================================================================
@@ -847,8 +847,8 @@ gate_stream() {
 	grep -n '' "$1" | grep -vE '^[0-9]+:[[:space:]]*#' | sed "s/'[^']*'//g"
 }
 
-DELEGATE_RE='(^[0-9]+:|[[:space:]{(;&|])(bash|sh|exec)[[:space:]]+"?[^"[:space:]]*(notify|push-to-web-host)\.sh'
-DELEGATE_VAR_RE='(bash|sh|exec)[[:space:]]+"?\$\{?(NOTIFY|FYD_NOTIFY|ANCHOR_NOTIFY|WATCH_NOTIFY|FYD_PUSH_TO_WEB_HOST|PUSH_TO_WEB_HOST|PUSH_HINT_BIN)\}?"?'
+DELEGATE_RE='(^[0-9]+:|[[:space:]{(;&|])(bash|sh|exec)[[:space:]]+"?[^"[:space:]]*(notify-flush|notify-report|push-to-web-host)\.sh'
+DELEGATE_VAR_RE='(bash|sh|exec)[[:space:]]+"?\$\{?(FYD_PUSH_TO_WEB_HOST|PUSH_TO_WEB_HOST|PUSH_HINT_BIN)\}?"?'
 DURABLE='STATE_FILE|STATE_TMP|MISMATCH_STATE'
 DURABLE_DIR='STATE_DIR'
 WRITE_RE="(>>?[[:space:]]*\"?\\\$\{?(${DURABLE}))|(\\b(mv|cp|rm|chmod|touch)\\b[^|;&]*\\\$\{?(${DURABLE})\\}?)|(\\b(mkdir|rm)\\b[^|;&]*\\\$\{?(${DURABLE_DIR})\\}?)"
@@ -929,13 +929,13 @@ mutate() {
 	fi
 }
 
-mutate "G1 — a raw notify.sh call comes back" \
+mutate "G1 — a raw notify-flush.sh call comes back" \
 	"${SCRIPTS}/check-anchor-publish-health.sh" \
-	's|^\tfyd_notify "\$1" "\$2" "\$3".*|\tbash "${SCRIPT_DIR}/notify.sh" "$1" "$2" "$3"|'
+	's|^\tfyd_notify high "anchor-publish-health: jq missing.*|\tbash "${SCRIPT_DIR}/notify-flush.sh" high|'
 
-mutate "G1 — a raw \$FYD_NOTIFY call comes back" \
+mutate "G1 — a raw notify-report.sh call comes back" \
 	"${SCRIPTS}/run-anchor-pipeline.sh" \
-	's|^\tfyd_notify "\$1" "\$2" "\$3".*|\tbash "$FYD_NOTIFY" "$1" "$2" "$3"|'
+	's|^\tfyd_notify high "run-anchor-pipeline: freshness gate BYPASSED".*|\tbash "${SCRIPT_DIR}/notify-report.sh" high|'
 
 mutate "G1 — the R18 push reverts to a direct delegate invocation" \
 	"${SCRIPTS}/append-anchor-history.sh" \
@@ -997,7 +997,6 @@ echo "== Sandbox regression guard: scripts/lib/ growth is picked up automaticall
 MUT_SCRIPTS="${TMP}/mut-scripts-src"
 mkdir -p "${MUT_SCRIPTS}/lib"
 cp -R "${SCRIPTS}/lib/." "${MUT_SCRIPTS}/lib/"
-cp "${SCRIPTS}/notify.sh" "${MUT_SCRIPTS}/notify.sh"
 cp "${SCRIPTS}/push-to-web-host.sh" "${MUT_SCRIPTS}/push-to-web-host.sh"
 cp "${SCRIPTS}/publish-guard.sh" "${MUT_SCRIPTS}/publish-guard.sh"
 printf '#!/usr/bin/env bash\n# task-h5 mutation probe: proves mk_repo mirrors a NEW scripts/lib/ file.\n' \

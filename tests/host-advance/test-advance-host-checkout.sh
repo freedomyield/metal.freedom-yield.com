@@ -43,20 +43,27 @@ fi
 
 # shellcheck source=../lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+# shellcheck source=../lib/notify-fakes.sh
+. "$REPO_ROOT/tests/lib/notify-fakes.sh"
+# shellcheck source=../lib/notify-alert-view.sh
+. "$REPO_ROOT/tests/lib/notify-alert-view.sh"
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
+
+# One fake notify host for the whole run: the fake curl records every put; nothing leaves this machine.
+notify_fake_setup "${TMPDIR:-/tmp}" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
+trap notify_fake_cleanup EXIT
 
 # ---- harness -----------------------------------------------------------------
 # build_pair: bare origin with one commit (scripts/ + public/ + docs/ content)
 # + clone, mirroring tests/host-drift/test-check-host-drift.sh's fixture style.
-BASE=""; ORIGIN=""; CLONE=""; STUB=""; STUB_LOG=""
+BASE=""; ORIGIN=""; CLONE=""
 GITQ=(-c user.email=t@t -c user.name=t -c commit.gpgsign=false)
 build_pair() {
 	BASE="$(mktemp -d -t host-advance-test.XXXXXX)"
 	ORIGIN="$BASE/origin.git"
 	CLONE="$BASE/clone"
-	STUB="$BASE/notify-stub.sh"
-	STUB_LOG="$BASE/notify.log"
+	notify_fake_reset_rec
 
 	local seed="$BASE/seed"
 	mkdir -p "$seed/scripts" "$seed/public/api" "$seed/docs"
@@ -75,12 +82,6 @@ build_pair() {
 	git clone -q --bare "$seed" "$ORIGIN"
 	git clone -q "$ORIGIN" "$CLONE" 2>/dev/null
 	git -C "$CLONE" "${GITQ[@]}" remote set-url origin "$ORIGIN"
-
-	cat > "$STUB" <<STUBEOF
-#!/usr/bin/env bash
-printf '%s|%s|%s\n' "\$1" "\$2" "\$3" >> "$STUB_LOG"
-STUBEOF
-	chmod +x "$STUB"
 }
 teardown() { rm -rf "$BASE"; BASE=""; }
 
@@ -94,9 +95,9 @@ teardown() { rm -rf "$BASE"; BASE=""; }
 # flag. The default-dry behaviour of the alert path has its own coverage in
 # tests/side-effects-callers/test-feed-side-effects.sh.
 run_advancer() {
-	FY_LIVE=1 FYD_REPO_DIR="$CLONE" FYD_NOTIFY="$STUB" bash "$ADVANCER" "$@"
+	PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 FYD_REPO_DIR="$CLONE" bash "$ADVANCER" "$@"
 }
-alerts() { cat "$STUB_LOG" 2>/dev/null; }
+alerts() { notify_alert_lines; }
 
 # push N commits to origin only (via a scratch clone), optionally touching a
 # given file with given content per commit.
@@ -169,7 +170,7 @@ ORIGIN_HEAD="$(git -C "$ORIGIN" rev-parse main)"
 echo "$OUT" | grep -q 'advanced' \
 	&& ok "behind-clean: advanced log line" \
 	|| bad "behind-clean: advanced log line (out: $OUT)"
-[ -s "$STUB_LOG" ] \
+[ -n "$(alerts)" ] \
 	&& bad "behind-clean: no alert fired" \
 	|| ok "behind-clean: no alert fired"
 teardown
@@ -245,7 +246,7 @@ OUT="$(cat /tmp/.adv-out-$$.log)"; rm -f /tmp/.adv-out-$$.log
 echo "$OUT" | grep -qi 'sync' \
 	&& ok "in-sync: healthy log line" \
 	|| bad "in-sync: healthy log line (out: $OUT)"
-[ -s "$STUB_LOG" ] \
+[ -n "$(alerts)" ] \
 	&& bad "in-sync: no alert fired" \
 	|| ok "in-sync: no alert fired"
 teardown
@@ -253,7 +254,7 @@ teardown
 # ---- bonus: not a git dir → exit 2, no crash (defensive; mirrors check-host-drift) -
 build_pair
 NOTDIR="$BASE/plain"; mkdir -p "$NOTDIR"
-FYD_REPO_DIR="$NOTDIR" FYD_NOTIFY="$STUB" bash "$ADVANCER" >/dev/null 2>&1
+FYD_REPO_DIR="$NOTDIR" bash "$ADVANCER" >/dev/null 2>&1
 RC=$?
 [ "$RC" -eq 2 ] \
 	&& ok "non-git dir: exit 2" \
@@ -714,6 +715,28 @@ if command -v flock >/dev/null 2>&1; then
 else
 	echo "SKIP  case 12 (concurrency lock): flock not available on this host (macOS) — the script skips the guard here by design; covered on Linux CI"
 fi
+
+# ---- case 13: the side-effects library cannot be read (deploy pipes the script over `bash -s`) ----------
+#      The advance still runs, each alert becomes one "ALERT-UNDELIVERED" log line, and nothing is put. A copy of the
+#      script sits in a dir with no lib/ beside it and FYD_REPO_DIR (the clone) has no scripts/lib either.
+build_pair
+mkdir -p "$BASE/nolib"
+cp "$ADVANCER" "$BASE/nolib/advance-host-checkout.sh"
+echo 'local' > "$CLONE/scripts/local-only.sh"
+git -C "$CLONE" "${GITQ[@]}" add scripts/local-only.sh
+git -C "$CLONE" "${GITQ[@]}" commit -qm 'local commit (ahead of origin)'
+OUT="$(PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 FYD_REPO_DIR="$CLONE" bash "$BASE/nolib/advance-host-checkout.sh" 2>&1)"
+RC=$?
+[ "$RC" -eq 1 ] \
+	&& ok "no-lib: the advance still runs and refuses (exit 1)" \
+	|| bad "no-lib: the advance still runs and refuses (actual=$RC, out=$OUT)"
+echo "$OUT" | grep -q 'ALERT-UNDELIVERED\[high\] .*refused (host has local commits)' \
+	&& ok "no-lib: the alert is logged as undelivered" \
+	|| bad "no-lib: the alert is logged as undelivered (out: $OUT)"
+[ "$(notify_fake_put_count)" -eq 0 ] \
+	&& ok "no-lib: no put was sent" \
+	|| bad "no-lib: no put was sent (puts: $(notify_fake_put_count))"
+teardown
 
 # ---- summary ----------------------------------------------------------------------
 t_summary advance-host-checkout || true

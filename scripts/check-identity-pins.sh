@@ -273,7 +273,7 @@
 #      happened.
 #
 # Alerting (--mode=live only):
-#   A new `tracked` break fires ONE high-priority ntfy push via notify.sh. A
+#   A new `tracked` break fires ONE high-priority ntfy push via fyd_notify. A
 #   new kind-gate break (exit 6) fires the same way, deduped by the same
 #   signature/re-arm mechanism (should_alert below) as a mismatch break —
 #   they share one dedup state file, so only ONE push fires per run even
@@ -331,9 +331,6 @@
 #                       deploy/publication.json) — the kind gate's authority
 #                       on which publications may be pinned (Check 2, above)
 #   FYD_CURL            curl binary (tests substitute a stub)
-#   FYD_NOTIFY          notifier (default <script dir>/notify.sh). Resolved by
-#                       scripts/lib/side-effects.sh, not here — the spelling
-#                       and its precedence are unchanged.
 #   FYD_FETCH_ATTEMPTS  attempts per GET before giving up (default 3)
 #   FYD_RETRY_SLEEP     seconds between attempts (default 3; tests use 0)
 #   IDENTITY_PIN_LOG    file log (default <repo>/logs/identity-pin-drift.log)
@@ -397,17 +394,6 @@ log() {
 	fi
 }
 
-# alert <priority> <title> <message> — best-effort; a notify.sh failure is
-# logged but never changes the caller's exit code (same contract as
-# scripts/check-anchor-publish-health.sh).
-#
-# Delivery is gated on FY_LIVE by fyd_notify; the delegate is resolved from
-# FYD_NOTIFY exactly as before. A failure (including "delegate not readable",
-# which used to be this function's own branch) is logged and swallowed.
-alert() {
-	fyd_notify "$1" "$2" "$3" || log "WARN: notify failed (alert was: $2 — $3)"
-}
-
 # die <message> — unrecoverable "cannot run" (exit 2). In live mode this MUST
 # push, not merely log: the cron pipes its output to journald, so a silent
 # exit 2 is indistinguishable from a clean run on the operator's phone —
@@ -422,7 +408,7 @@ alert() {
 die() {
 	log "ERROR $*"
 	if [ "$MODE" = "live" ]; then
-		alert high "identity-pins: cannot run (exit 2)" "$*"
+		fyd_notify high "identity-pins: cannot run (exit 2)" "$*" || true
 	fi
 	exit 2
 }
@@ -463,7 +449,7 @@ if [ "$MODE" = "live" ]; then
 	CODE="$(fetch "$IDENTITY_URL" "$MANIFEST_SRC")"
 	[ "$CODE" = "200" ] || {
 		log "ERROR identity manifest not served: $IDENTITY_URL HTTP=$CODE"
-		alert high "identity-pins: manifest not served (exit 4)" "$IDENTITY_URL returned HTTP=$CODE — artifact pins could not be checked."
+		fyd_notify high "identity-pins: manifest not served (exit 4)" "$IDENTITY_URL returned HTTP=$CODE — artifact pins could not be checked." || true
 		exit 4
 	}
 else
@@ -861,8 +847,8 @@ if [ "$N_KIND_NEW" -gt 0 ]; then
 			KIND_SIG="${KIND_SIG}||${MISMATCH_SIG}"
 		fi
 		if [ "$(should_alert "$KIND_SIG")" = "1" ]; then
-			alert high "identity-pins: kind gate broken (exit 6)" \
-				"${N_KIND_NEW} pin(s) in the signed identity.json target a publication deploy/publication.json marks kind=stream (must not be pinned), does not declare at all, or declares an unrecognized kind.${MISMATCH_FOLD_MSG} ${FIRST_KIND_LINE}. Acknowledge a still-open case in deploy/publication.json's known_kind_violations, fix the registry row, or re-issue the manifest — see docs/OPERATOR_IDENTITY_SETUP.md."
+			fyd_notify high "identity-pins: kind gate broken (exit 6)" \
+				"${N_KIND_NEW} pin(s) in the signed identity.json target a publication deploy/publication.json marks kind=stream (must not be pinned), does not declare at all, or declares an unrecognized kind.${MISMATCH_FOLD_MSG} ${FIRST_KIND_LINE}. Acknowledge a still-open case in deploy/publication.json's known_kind_violations, fix the registry row, or re-issue the manifest — see docs/OPERATOR_IDENTITY_SETUP.md." || true
 			state_write "$KIND_SIG"
 		else
 			log "INFO alert suppressed (dedup): same kind-break set already alerted within the last ${ALERT_REARM_SEC}s — set IDENTITY_PIN_ALERT_REARM_SEC to override"
@@ -877,8 +863,8 @@ if [ "$N_NEW" -gt 0 ]; then
 	if [ "$MODE" = "live" ]; then
 		SIG="$(printf '%s' "$NEW_BREAKS" | sort | tr '\n' ';')"
 		if [ "$(should_alert "$SIG")" = "1" ]; then
-			alert high "identity-pins: signed manifest broken (exit 3)" \
-				"${N_NEW} git-tracked artifact pin(s) in the signed identity.json no longer match the published bytes. ${FIRST_LINE}. Re-issue the manifest (gen-identity.sh) or revert the artifact change — see docs/OPERATOR_IDENTITY_SETUP.md."
+			fyd_notify high "identity-pins: signed manifest broken (exit 3)" \
+				"${N_NEW} git-tracked artifact pin(s) in the signed identity.json no longer match the published bytes. ${FIRST_LINE}. Re-issue the manifest (gen-identity.sh) or revert the artifact change — see docs/OPERATOR_IDENTITY_SETUP.md." || true
 			state_write "$SIG"
 		else
 			log "INFO alert suppressed (dedup): same break set already alerted within the last ${ALERT_REARM_SEC}s — set IDENTITY_PIN_ALERT_REARM_SEC to override"
@@ -890,8 +876,8 @@ fi
 if [ "$N_FETCHFAIL" -gt 0 ]; then
 	log "WARN ${N_FETCHFAIL} tracked pin URL(s) unfetchable — pins could not be verified"
 	if [ "$MODE" = "live" ]; then
-		alert high "identity-pins: cannot verify (exit 4)" \
-			"${N_FETCHFAIL} git-tracked pin URL(s) in identity.json could not be fetched after retries — artifact pins unverified."
+		fyd_notify high "identity-pins: cannot verify (exit 4)" \
+			"${N_FETCHFAIL} git-tracked pin URL(s) in identity.json could not be fetched after retries — artifact pins unverified." || true
 	fi
 	exit 4
 fi

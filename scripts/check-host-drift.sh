@@ -33,7 +33,7 @@
 #      so public/ diffs are structural, not drift. Hidden paths (dot-dirs
 #      like scripts/.retired-*) are installer backups, also excluded.
 #
-# On any alert condition, fires one ntfy push via notify.sh and exits 1
+# On any alert condition, fires one notice via fyd_notify (ops put) and exits 1
 # (so cron logging shows the failure too). Healthy runs log one line, exit 0.
 # A fetch failure alerts at default priority and exits 2 (could be transient
 # network; the next tick retries).
@@ -43,9 +43,6 @@
 #
 # Env overrides (test-time + ops):
 #   FYD_REPO_DIR        repo checkout to inspect (default: this script's repo)
-#   FYD_NOTIFY          notifier to invoke (default: <script dir>/notify.sh).
-#                       Resolved by scripts/lib/side-effects.sh, not here —
-#                       the spelling and its precedence are unchanged.
 #   FYD_BEHIND_MAX      alert when behind-count exceeds this (default 10)
 #   FYD_DRIFT_PATHS     space-separated code zones (default "scripts docs tests deploy")
 #   FY_LIVE=1           REQUIRED for the alert to actually reach ntfy. Anything
@@ -85,16 +82,6 @@ DRIFT_PATHS="${FYD_DRIFT_PATHS:-scripts docs tests deploy}"
 
 log() { printf '[check-host-drift] %s\n' "$*"; }
 
-alert() {
-	# alert <priority> <title> <message>
-	#
-	# Delivery is gated on FY_LIVE by fyd_notify; the delegate is resolved
-	# from FYD_NOTIFY exactly as before. A failure (including "delegate not
-	# readable", which used to be this function's own branch) is logged and
-	# swallowed — a monitor must never die because its alert channel is down.
-	fyd_notify "$1" "$2" "$3" || log "WARN: notify failed (alert was: $2 — $3)"
-}
-
 if ! git -C "$REPO_DIR" rev-parse --git-dir >/dev/null 2>&1; then
 	log "ERROR: not a git checkout: $REPO_DIR"
 	exit 2
@@ -102,7 +89,7 @@ fi
 
 if ! git -C "$REPO_DIR" fetch --quiet origin main 2>/dev/null; then
 	log "ERROR: git fetch origin main failed"
-	alert default "host-drift: fetch failed" "git fetch origin main failed on the validator host; next tick retries."
+	fyd_notify default "host-drift: fetch failed" "git fetch origin main failed on the validator host; next tick retries." || true
 	exit 2
 fi
 
@@ -143,5 +130,5 @@ if [ "$DRIFT_COUNT" != "0" ]; then
 	DETAIL="${DETAIL} files: ${FIRST_FILES}"
 fi
 log "DRIFT: ${DETAIL}"
-alert high "host-drift: checkout diverging" "${DETAIL}— first check why scripts/advance-host-checkout.sh (the primary self-heal) stopped advancing the host; host must stay a clean FF-only mirror of origin/main, do not edit on the host."
+fyd_notify high "host-drift: checkout diverging" "${DETAIL}— first check why scripts/advance-host-checkout.sh (the primary self-heal) stopped advancing the host; host must stay a clean FF-only mirror of origin/main, do not edit on the host." || true
 exit 1

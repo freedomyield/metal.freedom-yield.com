@@ -13,9 +13,9 @@
 #   - source 200 but source body unparseable                       -> alert(exit 5)
 # Also asserts the dead auto-recover is gone (no push-to-web-host.sh call).
 #
-# Also verifies the notify.sh wiring added after the checker sat RED for days
+# Also verifies the fyd_notify wiring added after the checker sat RED for days
 # with no phone signal (2026-07-08): every failure exit (2/3/4/5) must fire a
-# high-priority alert via a recording FYD_NOTIFY stub, the alert message must
+# high-priority alert via the fake curl that records the put, the alert message must
 # name the exit code, and the healthy path must fire no alert at all.
 #
 # Also verifies the retry-hardened fetch() added 2026-07-16 (D1: a single
@@ -50,6 +50,14 @@ if [ ! -f "$CHECKER" ]; then
 	exit 1
 fi
 
+# shellcheck source=tests/lib/notify-fakes.sh
+. "$REPO_ROOT/tests/lib/notify-fakes.sh"
+# shellcheck source=tests/lib/notify-alert-view.sh
+. "$REPO_ROOT/tests/lib/notify-alert-view.sh"
+# One fake notify host for the whole run: the fake curl records every put; nothing leaves this machine.
+notify_fake_setup "${TMPDIR:-/tmp}" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
+trap notify_fake_cleanup EXIT
+
 PASS=0
 FAIL=0
 ok()  { PASS=$((PASS + 1)); echo "PASS  $1"; }
@@ -58,13 +66,12 @@ bad() { FAIL=$((FAIL + 1)); echo "FAIL  $1"; }
 ROOT_MATCH="ad7405814683fca7dc001f11ed9c031871f7e944235694ae1a11bd17fc653369"
 ROOT_STALE="deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
 
-BASE=""; STUB=""; LOG=""; NOTIFY_STUB=""; NOTIFY_LOG=""; MISMATCH_STATE=""
+BASE=""; STUB=""; LOG=""; MISMATCH_STATE=""
 setup() {
 	BASE="$(mktemp -d -t anchor-publish-health-test.XXXXXX)"
 	STUB="$BASE/curl-stub.sh"
 	LOG="$BASE/health.log"
-	NOTIFY_STUB="$BASE/notify-stub.sh"
-	NOTIFY_LOG="$BASE/notify.log"
+	notify_fake_reset_rec
 	# Isolated per-setup path for the exit-3 dedup state file (D3). Without
 	# this override the checker falls back to its repo-local default
 	# (${REPO_ROOT}/logs/anchor-publish-health-mismatch-state.json), which
@@ -73,13 +80,6 @@ setup() {
 	# healthy case would silently clear — state for an unrelated case). Each
 	# setup() gets its own fresh, nonexistent path.
 	MISMATCH_STATE="$BASE/mismatch-state.json"
-	# Recording notify stub: emulates `notify.sh <priority> <title> <message>`
-	# by appending one pipe-delimited line per call. No real ntfy network call.
-	cat > "$NOTIFY_STUB" <<NOTIFYEOF
-#!/usr/bin/env bash
-printf '%s|%s|%s\n' "\$1" "\$2" "\$3" >> "$NOTIFY_LOG"
-NOTIFYEOF
-	chmod +x "$NOTIFY_STUB"
 	# Recording curl stub. Emulates:
 	#   curl -sS -o <outfile> -w "%{http_code}" --max-time N <url>
 	# Serves per-URL fixture body + code from env set by each case:
@@ -168,9 +168,9 @@ run_checker() {
 	# below would pass trivially at N=0 and stop measuring the logic it exists
 	# to protect. The suppressed direction is covered by
 	# tests/side-effects-callers/test-anchor-cycle-side-effects.sh.
+	PATH="$NOTIFY_FAKE_PATH" \
 	FY_LIVE=1 \
 	FYD_CURL="$STUB" \
-	FYD_NOTIFY="$NOTIFY_STUB" \
 	ANCHOR_PUBLISH_HEALTH_LOG="$LOG" \
 	ANCHOR_PUBLISH_HEALTH_MISMATCH_STATE="$MISMATCH_STATE" \
 	ANCHOR_PUBLISH_HEALTH_MISMATCH_SUPPRESS_SEC="${ANCHOR_PUBLISH_HEALTH_MISMATCH_SUPPRESS_SEC:-21600}" \
@@ -183,7 +183,7 @@ run_checker() {
 	FYD_FETCH_ATTEMPTS="${FYD_FETCH_ATTEMPTS:-3}" \
 		bash "$CHECKER" "$@"
 }
-alerts() { cat "$NOTIFY_LOG" 2>/dev/null; }
+alerts() { notify_alert_lines; }
 src_calls()  { cat "$BASE/src.count"  2>/dev/null || echo 0; }
 rcpt_calls() { cat "$BASE/rcpt.count" 2>/dev/null || echo 0; }
 
@@ -197,7 +197,7 @@ RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "match: 200 + dag matches -> exit 0" \
 	|| bad "match: expected exit 0, got $RC"
-[ -s "$NOTIFY_LOG" ] \
+[ -n "$(alerts)" ] \
 	&& bad "match: no alert fired on the healthy path (alerts: $(alerts))" \
 	|| ok "match: no alert fired on the healthy path"
 [ "$(src_calls)" -eq 1 ] \
@@ -309,7 +309,7 @@ RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "fallback: dag_root_hash used when no summary action -> exit 0" \
 	|| bad "fallback: expected exit 0, got $RC"
-[ -s "$NOTIFY_LOG" ] \
+[ -n "$(alerts)" ] \
 	&& bad "fallback: no alert fired on the healthy path (alerts: $(alerts))" \
 	|| ok "fallback: no alert fired on the healthy path"
 teardown
@@ -327,7 +327,7 @@ RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "transient-source: 000 then 200 heals silently -> exit 0" \
 	|| bad "transient-source: expected exit 0, got $RC"
-[ -s "$NOTIFY_LOG" ] \
+[ -n "$(alerts)" ] \
 	&& bad "transient-source: no alert fired after the retry heals (alerts: $(alerts))" \
 	|| ok "transient-source: no alert fired after the retry heals"
 [ "$(src_calls)" -eq 2 ] \
@@ -368,7 +368,7 @@ RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "transient-receipt: 000 then 200 on the receipt heals silently -> exit 0" \
 	|| bad "transient-receipt: expected exit 0, got $RC"
-[ -s "$NOTIFY_LOG" ] \
+[ -n "$(alerts)" ] \
 	&& bad "transient-receipt: no alert fired after the retry heals (alerts: $(alerts))" \
 	|| ok "transient-receipt: no alert fired after the retry heals"
 [ "$(rcpt_calls)" -eq 2 ] \
@@ -388,7 +388,7 @@ rm -f "$DEFAULT_LOG"
 SRC_BODY_FILE="$BASE/src.json"; RCPT_BODY_FILE="$BASE/rcpt.json"
 write_source  "$SRC_BODY_FILE"  "$ROOT_MATCH"
 write_receipt "$RCPT_BODY_FILE" "$ROOT_MATCH"
-FY_LIVE=1 FYD_CURL="$STUB" FYD_NOTIFY="$NOTIFY_STUB" \
+PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 FYD_CURL="$STUB" \
 ANCHOR_SOURCE_URL="https://example.test/api/anchor-source.json" \
 ANCHOR_RECEIPT_URL="https://example.test/api/anchor-receipt.json" \
 SRC_BODY_FILE="$SRC_BODY_FILE" SRC_CODE=404 SRC_CODE_SEQ="" \
@@ -413,7 +413,7 @@ teardown
 # 8/4 cycle-4 transition scenario: the new anchor-source.json publishes before
 # the matching receipt does, so every 15-min tick mismatches with the SAME
 # (served, anchored) pair until the receipt catches up. The second (and any
-# further) tick with the identical signature must NOT re-fire notify.sh, but
+# further) tick with the identical signature must NOT re-fire fyd_notify, but
 # the exit code and log line stay unconditional on every tick.
 setup
 SRC_BODY_FILE="$BASE/src.json"; RCPT_BODY_FILE="$BASE/rcpt.json"
@@ -634,7 +634,7 @@ cp "$CHECKER" "$NOFR_DIR/scripts/check-anchor-publish-health.sh"
 ln -sf "${REPO_ROOT}/scripts/lib/side-effects.sh" "$NOFR_DIR/scripts/lib/side-effects.sh"
 printf 'fy_fetch_retry() {\n\tif then fi\n' > "$NOFR_DIR/scripts/lib/fetch-retry.sh"
 NOFR_RC=0
-NOFR_OUT="$(FY_LIVE=1 FYD_CURL="$STUB" FYD_NOTIFY="$NOTIFY_STUB" \
+NOFR_OUT="$(PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 FYD_CURL="$STUB" \
 	ANCHOR_PUBLISH_HEALTH_LOG="$LOG" ANCHOR_PUBLISH_HEALTH_MISMATCH_STATE="$MISMATCH_STATE" \
 	ANCHOR_SOURCE_URL="https://example.test/api/anchor-source.json" \
 	ANCHOR_RECEIPT_URL="https://example.test/api/anchor-receipt.json" \
@@ -646,7 +646,7 @@ NOFR_OUT="$(FY_LIVE=1 FYD_CURL="$STUB" FYD_NOTIFY="$NOTIFY_STUB" \
 printf '%s\n' "$NOFR_OUT" | grep -Fxq "check-anchor-publish-health: FATAL: fetch-retry library not readable at $NOFR_DIR/scripts/../scripts/lib/fetch-retry.sh" \
 	&& ok "bp6b: the refusal is the same FATAL line bp6 sees" \
 	|| bad "bp6b: FATAL line missing (out: $NOFR_OUT)"
-[ ! -e "$LOG" ] && [ ! -e "$MISMATCH_STATE" ] && [ ! -e "$NOTIFY_LOG" ] \
+[ ! -e "$LOG" ] && [ ! -e "$MISMATCH_STATE" ] && [ "$(notify_fake_put_count)" -eq 0 ] \
 	&& ok "bp6b: no log, no state file and no alert was written" \
 	|| bad "bp6b: the checker wrote a log, a state file or an alert"
 teardown
@@ -664,7 +664,7 @@ cp "$CHECKER" "$NOFR_DIR/scripts/check-anchor-publish-health.sh"
 ln -sf "${REPO_ROOT}/scripts/lib/side-effects.sh" "$NOFR_DIR/scripts/lib/side-effects.sh"
 { cat "${REPO_ROOT}/scripts/lib/fetch-retry.sh"; printf '\nif then fi\n'; } > "$NOFR_DIR/scripts/lib/fetch-retry.sh"
 NOFR_RC=0
-NOFR_OUT="$(FY_LIVE=1 FYD_CURL="$STUB" FYD_NOTIFY="$NOTIFY_STUB" \
+NOFR_OUT="$(PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 FYD_CURL="$STUB" \
 	ANCHOR_PUBLISH_HEALTH_LOG="$LOG" ANCHOR_PUBLISH_HEALTH_MISMATCH_STATE="$MISMATCH_STATE" \
 	ANCHOR_SOURCE_URL="https://example.test/api/anchor-source.json" \
 	ANCHOR_RECEIPT_URL="https://example.test/api/anchor-receipt.json" \

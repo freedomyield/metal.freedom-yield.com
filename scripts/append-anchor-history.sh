@@ -70,7 +70,7 @@
 # the moment the line becomes visible — never a gap where the line exists
 # but the archive it points at 404s. This is a best-effort side effect: a
 # publish failure (file missing locally, SSH/network failure, ...) is
-# reported loudly (stderr + notify.sh alert if available) but NEVER changes
+# reported loudly (stderr + a fyd_notify notice) but NEVER changes
 # this script's exit code — the append-only chain record must not be held
 # hostage by a downstream publish problem. See the R18 comment block below
 # for why this lives here and not in gen-anchor-source.sh /
@@ -93,9 +93,6 @@
 #                          (pointing at a scratch dir with no real
 #                          push-to-web-host.sh downstream of it), never in
 #                          production.
-#   FYD_NOTIFY             notifier script for the publish-failure alert
-#                          (default: <repo>/scripts/notify.sh). Resolved by
-#                          scripts/lib/side-effects.sh, not here.
 #   FYD_PUBLISH_ARCHIVES   set to 0 to skip the R18 publish step entirely —
 #                          no push-to-web-host.sh invocation, no notify
 #                          alert, just the two manual commands printed to
@@ -621,7 +618,7 @@ mv "$TMP_OUT" "$HISTORY" || {
 # section can only add a warning, it can never turn a successful append into
 # a failed one. See the R18 comment block above ("PUBLICATION") for why this
 # runs here and not in the generators (orphan avoidance) and for the
-# FYD_PUSH_TO_WEB_HOST / ANCHOR_ARCHIVE_DIR / FYD_NOTIFY env overrides
+# FYD_PUSH_TO_WEB_HOST / ANCHOR_ARCHIVE_DIR env overrides
 # (documented in the file header too). Idempotent: re-running this script's
 # publish step (or re-pushing by hand with the printed command) just
 # overwrites the same bytes at the same remote path.
@@ -646,18 +643,6 @@ retry_hint() {
 # its own source path independently from its own REPO_BASE. Test-only.
 ARCHIVE_DIR="${ANCHOR_ARCHIVE_DIR:-$(dirname "$HISTORY")/archive}"
 
-alert() {
-	# Best-effort: a broken/missing notifier must never mask (or be conflated
-	# with) the publish failure it's reporting — mirrors run-anchor-pipeline.sh
-	# and gen-*.sh's alert()/notify patterns in this repo.
-	#
-	# Delivery is gated on FY_LIVE by fyd_notify; the delegate is resolved
-	# from FYD_NOTIFY exactly as before. The "notifier not found" branch is
-	# gone — the library validates the delegate and returns 64, which lands on
-	# the same WARN line.
-	fyd_notify "$1" "$2" "$3" >&2 || echo "WARN: notify failed (alert was: $2 — $3)" >&2
-}
-
 # publish_archive <local_path> <push_arg> <label>
 # Fail-open by design (per the header note): every exit path here is
 # non-fatal to this script — a missing local file or a push failure is
@@ -675,8 +660,8 @@ publish_archive() {
 		echo "WARN: R18 publish skipped — $label archive not found locally at $local_path" >&2
 		echo "      (history line already recorded its URL; publish once the file exists:)" >&2
 		echo "      ${hint}" >&2
-		alert high "anchor archive publish skipped: $label missing" \
-			"tx_id=$TX_ID dag_root=$DAG_ROOT — $local_path not found locally. Manual command once available: ${hint}"
+		fyd_notify high "anchor archive publish skipped: $label missing" \
+			"tx_id=$TX_ID dag_root=$DAG_ROOT — $local_path not found locally. Manual command once available: ${hint}" || true
 		return 0
 	fi
 	if fyd_push "$push_arg" >&2; then
@@ -691,14 +676,14 @@ publish_archive() {
 		echo "WARN: R18 publish FAILED for $label ($push_arg)" >&2
 		echo "      (history line already recorded its URL; retry manually:)" >&2
 		echo "      ${hint}" >&2
-		alert high "anchor archive publish failed: $label" \
-			"tx_id=$TX_ID dag_root=$DAG_ROOT — push-to-web-host.sh failed. Manual retry: ${hint}"
+		fyd_notify high "anchor archive publish failed: $label" \
+			"tx_id=$TX_ID dag_root=$DAG_ROOT — push-to-web-host.sh failed. Manual retry: ${hint}" || true
 	fi
 	return 0
 }
 
 # Kill switch (2026-08-06, review round 1 defense-in-depth): every existing
-# caller either stubs FYD_PUSH_TO_WEB_HOST/FYD_NOTIFY (tests) or genuinely
+# caller either stubs FYD_PUSH_TO_WEB_HOST (tests) or genuinely
 # wants the real push (production pipeline), so this defaults to ON and
 # changes nothing for either. It exists for a caller that wants neither —
 # a future test or rehearsal script that exercises append-anchor-history.sh

@@ -255,7 +255,7 @@ jobs:
         # lets its self-heal absorb dirt left behind by the pre-inversion
         # rsync on the very first run. Fail-closed: if the host cannot FF
         # (real local divergence, host ahead, fetch failure), the script
-        # alerts via on-host ntfy AND this deploy fails loudly here.
+        # alerts via fyd_notify (the on-host notify route) AND this deploy fails loudly here.
         #
         # FY_LIVE=1 (2026-08-06, C3 rollout): scripts/lib/side-effects.sh makes
         # alert DELIVERY opt-in, and this ssh command is the one caller of the
@@ -267,7 +267,7 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" -o StrictHostKeyChecking=no \
             "$SSH_USER@$SSH_HOST" \
-            "FY_LIVE=1 FYD_REPO_DIR='$DEPLOY_PATH' FYD_NOTIFY='$DEPLOY_PATH/scripts/notify.sh' bash -s" \
+            "FY_LIVE=1 FYD_REPO_DIR='$DEPLOY_PATH' bash -s" \
             < scripts/advance-host-checkout.sh
 
           # Fail-closed post-advance assertion (final-review Important-1):

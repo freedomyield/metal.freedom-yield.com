@@ -397,8 +397,7 @@ fyc_cycle_number_to_inscribe() {
 # THE NUMBERS ARE NOT CHANGED, ONLY EXPLAINED. gen-anchor-source.sh's exit 9
 # and gen-identity.sh's exit 7 are the same ordering violation, and this
 # table says so in both rows while leaving both numbers exactly as the
-# scripts emit them. Renumbering is forbidden: `retryable_notify_rc()`
-# classifies notify.sh's 2/4/5 by value in three call sites, and the
+# scripts emit them. Renumbering is forbidden: the
 # broadcast/publish guards' 0/2 are an external hook contract.
 #
 # No field may contain `|`. The test enforces that.

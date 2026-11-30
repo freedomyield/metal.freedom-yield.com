@@ -63,7 +63,6 @@ trap 'rm -rf "$TMP"' EXIT
 S="${TMP}/sandbox"
 mkdir -p "${S}/scripts/lib" "${S}/public/api"
 cp -R "${SCRIPTS}/lib/." "${S}/scripts/lib/"
-cp "${SCRIPTS}/notify.sh" "${S}/scripts/notify.sh"
 cp "${SCRIPTS}/daily-status.sh" "${S}/scripts/daily-status.sh"
 printf '#!/usr/bin/env bash\nexit 0\n' > "${S}/scripts/cycle-gate.sh"
 chmod +x "${S}/scripts/cycle-gate.sh"
@@ -88,44 +87,16 @@ JSON
 cat > "${S}/public/api/validator.json" <<'JSON'
 { "nodeId": "NodeID-sandbox", "uptime": { "network": "99.0000" }, "stake": { "self": 12600, "totalReceived": 0 }, "endTime": 4102444800, "bootstrap": { "pChain": true, "xChain": true, "cChain": true } }
 JSON
-printf 'sandbox-topic-not-a-real-topic\n' > "${S}/topic"
-
-BIN="${TMP}/bin"
-mkdir -p "$BIN"
-NTFY_BODY_LOG="${TMP}/ntfy-body.log"
+# shellcheck source=tests/lib/notify-fakes.sh
+. "${REPO}/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
+NTFY_BODY_LOG="${TMP}/put-body.log"
 : > "$NTFY_BODY_LOG"
-cat > "${BIN}/curl" <<CURLEOF
-#!/usr/bin/env bash
-# notify.sh hands curl the ntfy URL in a -K config on a pipe, never in argv
-# (2026-09-29). Fold that url back into argv so routing and the tripwire
-# still see every ntfy call.
-_a=(); _p=""
-for _x in "\$@"; do
-	if [ "\$_p" = -K ] || [ "\$_p" = --config ]; then _x="\$(sed -n 's/^url = "\(.*\)"\$/\1/p' "\$_x")"; fi
-	_a+=("\$_x"); _p="\$_x"
-done
-set -- "\${_a[@]}"
-DATA=""
-prev=""
-URL=""
-for a in "\$@"; do
-	case "\$prev" in
-		-d|--data) DATA="\$a" ;;
-	esac
-	case "\$a" in
-		https://ntfy.sh/*) URL="\$a" ;;
-	esac
-	prev="\$a"
-done
-if [ -n "\$URL" ]; then
-	{ echo "---"; printf '%s\n' "\$DATA"; } >> "${NTFY_BODY_LOG}"
-	printf 'ntfy POST: %s\n' 200
-	exit 0
-fi
-exit 7
-CURLEOF
-chmod +x "${BIN}/curl"
-export PATH="${BIN}:${PATH}"
+# capture_body — the first put's body, as sent, into $NTFY_BODY_LOG (empty when nothing was put).
+capture_body() {
+	: > "$NTFY_BODY_LOG"
+	if [ "$(notify_fake_put_count)" -ge 1 ]; then notify_fake_put_field 1 body > "$NTFY_BODY_LOG"; fi
+}
 
 # Six-line digest block (2026-09-07 phone-width contract) — the indented
 # lines carry the full-width-space indent reward-tracker.sh writes, so the
@@ -148,10 +119,14 @@ run_daily_status() {
 	# $1 = slot, $2 = state dir (reward-digest-line.txt lives here, or is
 	# simply absent if the caller never wrote one there)
 	local slot="$1" state_dir="$2"
-	: > "$NTFY_BODY_LOG"
-	env FY_LIVE=1 NTFY_TOPIC_FILE="${S}/topic" METALGO_RPC="http://127.0.0.1:1" \
+	local rc
+	notify_fake_reset_rec
+	env PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 METALGO_RPC="http://127.0.0.1:1" \
 		FY_STATE_DIR="$state_dir" \
 		bash "${S}/scripts/daily-status.sh" "$slot"
+	rc=$?
+	capture_body
+	return "$rc"
 }
 
 echo "=== case 1: SLOT=morning, reward-digest-line.txt present -> [Reward] included ==="
@@ -253,10 +228,11 @@ if diff -q "${SCRIPTS}/daily-status.sh" "$MUTANT" >/dev/null 2>&1; then
 	FAILURES+=("mutation kill check: mutant sed produced no diff — guard not matched")
 	t_fail "mutant produced no diff — guard not matched"
 else
-	: > "$NTFY_BODY_LOG"
-	env FY_LIVE=1 NTFY_TOPIC_FILE="${S}/topic" METALGO_RPC="http://127.0.0.1:1" \
+	notify_fake_reset_rec
+	env PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 METALGO_RPC="http://127.0.0.1:1" \
 		FY_STATE_DIR="$STATE1" \
 		bash "$MUTANT" evening >/dev/null 2>&1
+	capture_body
 	MUTANT_PUSH="$(cat "$NTFY_BODY_LOG")"
 	if printf '%s' "$MUTANT_PUSH" | grep -qF '[Reward]'; then
 		t_pass "mutant (morning-only guard removed) leaks [Reward] onto the evening push — the gate is load-bearing"

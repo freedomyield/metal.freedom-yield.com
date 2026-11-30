@@ -5,11 +5,6 @@
 # Initial rows: made from the gate's own COPY output on 2026-11-11, not counted by hand.
 LOG	scripts/check-anchor-history-reachable.sh	existing duplicate as of 2026-11-11; no decision yet
 LOG	scripts/run-anchor-pipeline.sh	existing duplicate as of 2026-11-11; no decision yet
-alert	scripts/advance-host-checkout.sh	each script's own log channel (spec 6.1)
-alert	scripts/check-anchor-publish-health.sh	each script's own log channel (spec 6.1)
-alert	scripts/check-host-drift.sh	each script's own log channel (spec 6.1)
-alert	scripts/check-identity-pins.sh	each script's own log channel (spec 6.1)
-alert	scripts/check-pulsevm-upstream.sh	each script's own log channel (spec 6.1)
 bad	scripts/operator-local/test-commit-anchor-source.sh	existing duplicate as of 2026-11-11; no decision yet
 bad	scripts/verify-legacy-anchor-archive.sh	existing duplicate as of 2026-11-11; no decision yet
 cleanup	scripts/dr-drill.sh	existing duplicate as of 2026-11-11; no decision yet

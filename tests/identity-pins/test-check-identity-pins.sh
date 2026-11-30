@@ -31,6 +31,14 @@ INSTALLER="${REPO_ROOT}/scripts/install-metal-identity-pins-cron.sh"
 [ -f "$CHECKER" ]   || { echo "FATAL: checker not found at $CHECKER" >&2; exit 1; }
 [ -f "$INSTALLER" ] || { echo "FATAL: installer not found at $INSTALLER" >&2; exit 1; }
 
+# shellcheck source=tests/lib/notify-fakes.sh
+. "$REPO_ROOT/tests/lib/notify-fakes.sh"
+# shellcheck source=tests/lib/notify-alert-view.sh
+. "$REPO_ROOT/tests/lib/notify-alert-view.sh"
+# One fake notify host for the whole run: the fake curl records every put; nothing leaves this machine.
+notify_fake_setup "${TMPDIR:-/tmp}" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
+trap notify_fake_cleanup EXIT
+
 PASS=0
 FAIL=0
 ok()  { PASS=$((PASS + 1)); echo "PASS  $1"; }
@@ -49,13 +57,12 @@ sha() {
 #   public/api/identity.json        the manifest under test
 #   deploy/publication.json         the kind-gate registry (see write_registry)
 # No baseline file is written by default; write_baseline adds one.
-BASE=""; FAKE=""; STUB_DIR=""; NOTIFY_STUB=""; NOTIFY_LOG=""; STATE=""; LOGFILE=""
+BASE=""; FAKE=""; STUB_DIR=""; STATE=""; LOGFILE=""
 build_fake_repo() {
 	BASE="$(mktemp -d -t identity-pins-test.XXXXXX)"
 	FAKE="$BASE/repo"
 	STUB_DIR="$BASE/served"
-	NOTIFY_STUB="$BASE/notify-stub.sh"
-	NOTIFY_LOG="$BASE/notify.log"
+	notify_fake_reset_rec
 	STATE="$BASE/alert-state.json"
 	LOGFILE="$BASE/drift.log"
 	mkdir -p "$FAKE/public/api" "$FAKE/deploy" "$FAKE/logs" "$STUB_DIR"
@@ -67,11 +74,6 @@ build_fake_repo() {
 
 	write_registry
 	write_identity
-	cat > "$NOTIFY_STUB" <<STUBEOF
-#!/usr/bin/env bash
-printf '%s|%s|%s\n' "\$1" "\$2" "\$3" >> "$NOTIFY_LOG"
-STUBEOF
-	chmod +x "$NOTIFY_STUB"
 }
 
 # write_registry — the kind-gate authority (deploy/publication.json), fully
@@ -145,7 +147,7 @@ run_repo() {
 	FYD_REGISTRY="$FAKE/deploy/publication.json" \
 	IDENTITY_PIN_LOG="$LOGFILE" \
 	IDENTITY_PIN_ALERT_STATE="$STATE" \
-	FYD_NOTIFY="$NOTIFY_STUB" \
+	PATH="$NOTIFY_FAKE_PATH" \
 	bash "$CHECKER" --mode=repo 2>&1
 }
 
@@ -203,14 +205,14 @@ run_live() {
 	FYD_FETCH_ATTEMPTS=1 FYD_RETRY_SLEEP=0 \
 	IDENTITY_PIN_LOG="$LOGFILE" \
 	IDENTITY_PIN_ALERT_STATE="$STATE" \
-	FYD_NOTIFY="$NOTIFY_STUB" \
+	PATH="$NOTIFY_FAKE_PATH" \
 	bash "$CHECKER" --mode=live 2>&1
 }
 
 # serve <src-file> <served-basename>
 serve() { cp "$1" "$STUB_DIR/$2"; }
-alerts() { cat "$NOTIFY_LOG" 2>/dev/null; }
-alert_count() { grep -c . "$NOTIFY_LOG" 2>/dev/null || echo 0; }
+alerts() { notify_alert_lines; }
+alert_count() { notify_fake_put_count; }
 
 # =============================================================================
 # repo mode
@@ -1212,7 +1214,7 @@ echo "NOTE  k8: derivation removed ${K8_REMOVED} sha256 pin(s) from today's real
 
 OUT="$(FYD_REPO_ROOT="$REPO_ROOT" FYD_REGISTRY="$K8_REG" FYD_IDENTITY_FILE="$K8_ID" \
 	IDENTITY_PIN_LOG="$K8_BASE/drift.log" IDENTITY_PIN_ALERT_STATE="$K8_BASE/state.json" \
-	FYD_NOTIFY="$K8_BASE/nonexistent-notify.sh" \
+	PATH="$NOTIFY_FAKE_PATH" \
 	bash "$CHECKER" --mode=repo 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "k8 SIMULATED post-9/4 state (jq-derived from real files): exit 0" \
@@ -1296,7 +1298,7 @@ NOFR_OUT="$(FY_LIVE=1 \
 	FYD_FETCH_ATTEMPTS=1 FYD_RETRY_SLEEP=0 \
 	IDENTITY_PIN_LOG="$LOGFILE" \
 	IDENTITY_PIN_ALERT_STATE="$STATE" \
-	FYD_NOTIFY="$NOTIFY_STUB" \
+	PATH="$NOTIFY_FAKE_PATH" \
 	bash "$NOFR_DIR/scripts/check-identity-pins.sh" --mode=live 2>&1)" || NOFR_RC=$?
 [ "$NOFR_RC" -eq 5 ] \
 	&& ok "case B-P6b (fetch-retry lib): a library that fails to load refuses to run (exit 5), the same code as an unreadable one" \
@@ -1304,7 +1306,7 @@ NOFR_OUT="$(FY_LIVE=1 \
 printf '%s\n' "$NOFR_OUT" | grep -Fxq "check-identity-pins: FATAL: fetch-retry library not readable at $NOFR_DIR/scripts/../scripts/lib/fetch-retry.sh" \
 	&& ok "case B-P6b (fetch-retry lib): the refusal is the same FATAL line case B-P6 sees" \
 	|| bad "case B-P6b (fetch-retry lib): FATAL line missing (out: $NOFR_OUT)"
-[ ! -e "$LOGFILE" ] && [ ! -e "$STATE" ] && [ ! -e "$NOTIFY_LOG" ] \
+[ ! -e "$LOGFILE" ] && [ ! -e "$STATE" ] && [ "$(notify_fake_put_count)" -eq 0 ] \
 	&& ok "case B-P6b (fetch-retry lib): no log, no state file and no alert was written" \
 	|| bad "case B-P6b (fetch-retry lib): the checker wrote a log, a state file or an alert"
 teardown
@@ -1344,7 +1346,7 @@ NOFR_OUT="$(FY_LIVE=1 \
 	FYD_FETCH_ATTEMPTS=1 FYD_RETRY_SLEEP=0 \
 	IDENTITY_PIN_LOG="$LOGFILE" \
 	IDENTITY_PIN_ALERT_STATE="$STATE" \
-	FYD_NOTIFY="$NOTIFY_STUB" \
+	PATH="$NOTIFY_FAKE_PATH" \
 	bash "$NOFR_DIR/scripts/check-identity-pins.sh" --mode=live 2>&1)" || NOFR_RC=$?
 [ "$NOFR_RC" -eq 5 ] \
 	&& ok "case B-P6c (fetch-retry lib): a library that defines fy_fetch_retry and then fails to load still refuses to run (exit 5)" \
@@ -1382,7 +1384,7 @@ OUT="$(FY_LIVE=1 \
 	FYD_FETCH_ATTEMPTS=abc FYD_RETRY_SLEEP=0 \
 	IDENTITY_PIN_LOG="$LOGFILE" \
 	IDENTITY_PIN_ALERT_STATE="$STATE" \
-	FYD_NOTIFY="$NOTIFY_STUB" \
+	PATH="$NOTIFY_FAKE_PATH" \
 	bash "$CHECKER" --mode=live 2>&1)"; RC=$?
 [ "$RC" -eq 4 ] && ok "bp7 live: malformed FYD_FETCH_ATTEMPTS with a healthy manifest → exit 4" || bad "bp7 live: expected exit 4 (actual=$RC)"
 [ "$(alert_count)" -eq 1 ] \

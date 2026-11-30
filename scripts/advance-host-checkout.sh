@@ -137,9 +137,6 @@
 #
 # Env overrides (test-time + ops):
 #   FYD_REPO_DIR       repo checkout to advance (default: this script's repo)
-#   FYD_NOTIFY         notifier to invoke (default: <script dir>/notify.sh).
-#                      Resolved by scripts/lib/side-effects.sh, not here —
-#                      the spelling and its precedence are unchanged.
 #   FY_LIVE=1          REQUIRED before an alert actually reaches ntfy.
 #                      Anything else is a loud dry no-op printing one
 #                      "DRY: would notify …" line per suppressed alert
@@ -275,23 +272,6 @@ ANCHOR_DIRT_RESOLVED=0
 
 log() { printf '[advance-host-checkout] %s\n' "$*"; }
 
-alert() {
-	# alert <priority> <title> <message>
-	#
-	# Delivery is gated on FY_LIVE by fyd_notify; the delegate is resolved
-	# from FYD_NOTIFY exactly as before. A failure (including "delegate not
-	# readable", which used to be this function's own branch) is logged and
-	# swallowed — the advance must never die because its alert channel is
-	# down. When the library itself could not be resolved at all (see
-	# "Library resolution" in the header) the alert is logged rather than
-	# delivered, loudly enough to grep for, and the advance still proceeds.
-	if [ "$FYD_LIB_LOADED" -eq 1 ]; then
-		fyd_notify "$1" "$2" "$3" || log "WARN: notify failed (alert was: $2 — $3)"
-	else
-		log "ALERT-UNDELIVERED[$1] side-effects library unresolved (looked beside this script and under ${REPO_DIR}/scripts/lib) — $2 — $3"
-	fi
-}
-
 # restore_anchor_dirt_on_exit — EXIT-trap safety net for anchor-source.json
 # protection (see header comment / plan A4). If protect_anchor_source_pre_
 # discard captured host dirt but the script exits before
@@ -318,7 +298,11 @@ restore_anchor_dirt_on_exit() {
 			rm -f "$ANCHOR_DIRT_FILE"
 		else
 			log "ERROR: anchor-source.json safety-net restore failed; durable copy remains safe at ${ANCHOR_DURABLE_FILE}"
-			alert high "host-advance: anchor-source.json restore failed" "safety-net restore onto the canonical path failed after an early exit (behind=${BEHIND:-unknown}); nothing was lost — the durable, rsync-safe copy remains at ${ANCHOR_DURABLE_FILE}. Investigate the restore failure; commit-anchor-source.sh --input-file=${ANCHOR_DURABLE_FILE} can transfer it directly."
+			if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+				fyd_notify high "host-advance: anchor-source.json restore failed" "safety-net restore onto the canonical path failed after an early exit (behind=${BEHIND:-unknown}); nothing was lost — the durable, rsync-safe copy remains at ${ANCHOR_DURABLE_FILE}. Investigate the restore failure; commit-anchor-source.sh --input-file=${ANCHOR_DURABLE_FILE} can transfer it directly." || true
+			else
+				log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: anchor-source.json restore failed"
+			fi
 		fi
 	fi
 }
@@ -358,7 +342,11 @@ protect_anchor_source_pre_discard() {
 
 	if ! mkdir -p "$ANCHOR_PRESERVE_DIR" 2>/dev/null; then
 		log "ERROR: failed to create durable preserve dir ${ANCHOR_PRESERVE_DIR}"
-		alert high "host-advance: anchor-source.json preserve failed" "mkdir -p ${ANCHOR_PRESERVE_DIR} failed while trying to durably preserve host-authored public/api/anchor-source.json dirt ahead of the public/ discard (behind=${BEHIND}); refusing to risk silent loss — investigate manually."
+		if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+			fyd_notify high "host-advance: anchor-source.json preserve failed" "mkdir -p ${ANCHOR_PRESERVE_DIR} failed while trying to durably preserve host-authored public/api/anchor-source.json dirt ahead of the public/ discard (behind=${BEHIND}); refusing to risk silent loss — investigate manually." || true
+		else
+			log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: anchor-source.json preserve failed"
+		fi
 		exit 1
 	fi
 	local ts durable_file
@@ -366,7 +354,11 @@ protect_anchor_source_pre_discard() {
 	durable_file="${ANCHOR_PRESERVE_DIR}/anchor-source.json.host-${ts}"
 	if ! cp -p "$ANCHOR_SOURCE_ABS" "$durable_file"; then
 		log "ERROR: failed to write durable preserve copy to ${durable_file}"
-		alert high "host-advance: anchor-source.json preserve failed" "cp failed while trying to durably preserve host-authored public/api/anchor-source.json dirt to ${durable_file} ahead of the public/ discard (behind=${BEHIND}); refusing to risk silent loss — investigate manually."
+		if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+			fyd_notify high "host-advance: anchor-source.json preserve failed" "cp failed while trying to durably preserve host-authored public/api/anchor-source.json dirt to ${durable_file} ahead of the public/ discard (behind=${BEHIND}); refusing to risk silent loss — investigate manually." || true
+		else
+			log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: anchor-source.json preserve failed"
+		fi
 		exit 1
 	fi
 	ANCHOR_DURABLE_FILE="$durable_file"
@@ -437,18 +429,30 @@ resolve_anchor_source_post_pull() {
 		if cp -p "$ANCHOR_DIRT_FILE" "$ANCHOR_SOURCE_ABS"; then
 			rm -f "$ANCHOR_DIRT_FILE"
 			log "anchor-source.json: pull left this path untouched — restored preserved host dirt in-place (durable copy remains at ${ANCHOR_DURABLE_FILE})"
-			alert default "host-advance: anchor-source.json pending commit" "public/api/anchor-source.json: host-authored content is still uncommitted and pending commit-anchor-source.sh. Durable copy at ${ANCHOR_DURABLE_FILE} (survives any subsequent public/ rsync --delete); canonical path restored to match it in-place for convenience."
+			if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+				fyd_notify default "host-advance: anchor-source.json pending commit" "public/api/anchor-source.json: host-authored content is still uncommitted and pending commit-anchor-source.sh. Durable copy at ${ANCHOR_DURABLE_FILE} (survives any subsequent public/ rsync --delete); canonical path restored to match it in-place for convenience." || true
+			else
+				log "ALERT-UNDELIVERED[default] side-effects library unresolved — ""host-advance: anchor-source.json pending commit"
+			fi
 			return 0
 		fi
 		log "ERROR: failed to restore preserved anchor-source.json dirt onto the canonical path (in-place convenience only — durable copy at ${ANCHOR_DURABLE_FILE} is unaffected)"
-		alert high "host-advance: anchor-source.json restore failed" "in-place restore of preserved anchor-source.json dirt onto the canonical path failed (behind=${BEHIND}); the durable, rsync-safe copy remains intact at ${ANCHOR_DURABLE_FILE} — nothing was lost, but investigate the restore failure. commit-anchor-source.sh --input-file=${ANCHOR_DURABLE_FILE} can transfer it directly."
+		if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+			fyd_notify high "host-advance: anchor-source.json restore failed" "in-place restore of preserved anchor-source.json dirt onto the canonical path failed (behind=${BEHIND}); the durable, rsync-safe copy remains intact at ${ANCHOR_DURABLE_FILE} — nothing was lost, but investigate the restore failure. commit-anchor-source.sh --input-file=${ANCHOR_DURABLE_FILE} can transfer it directly." || true
+		else
+			log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: anchor-source.json restore failed"
+		fi
 		return 1
 	fi
 
 	if cmp -s "$ANCHOR_DIRT_FILE" "$ANCHOR_SOURCE_ABS"; then
 		rm -f "$ANCHOR_DIRT_FILE"
 		log "anchor-source.json: self-heal — incoming pull content matches preserved host dirt"
-		alert default "host-advance: self-healed anchor-source.json" "public/api/anchor-source.json: the preserved host-authored dirt was byte-identical to the incoming pull (the pending commit-anchor-source.sh commit arrived via origin) — self-healed, nothing lost. Durable backup retained at ${ANCHOR_DURABLE_FILE}."
+		if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+			fyd_notify default "host-advance: self-healed anchor-source.json" "public/api/anchor-source.json: the preserved host-authored dirt was byte-identical to the incoming pull (the pending commit-anchor-source.sh commit arrived via origin) — self-healed, nothing lost. Durable backup retained at ${ANCHOR_DURABLE_FILE}." || true
+		else
+			log "ALERT-UNDELIVERED[default] side-effects library unresolved — ""host-advance: self-healed anchor-source.json"
+		fi
 		return 0
 	fi
 
@@ -464,7 +468,11 @@ resolve_anchor_source_post_pull() {
 	if cp -p "$ANCHOR_DIRT_FILE" "$stash_path"; then
 		rm -f "$ANCHOR_DIRT_FILE"
 		log "anchor-source.json: incoming pull diverged from preserved host dirt — durable copy at ${ANCHOR_DURABLE_FILE}; in-place convenience copy at ${stash_path}"
-		alert high "host-advance: anchor-source.json host dirt stashed" "public/api/anchor-source.json: the incoming pull (a commit-anchor-source.sh commit that arrived via origin) diverged from the preserved host-authored content. Origin content was kept on the canonical path; the diverged host dirt is durably preserved at ${ANCHOR_DURABLE_FILE} (survives any subsequent public/ rsync --delete), with an in-place convenience copy at ${stash_path} — nothing was discarded."
+		if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+			fyd_notify high "host-advance: anchor-source.json host dirt stashed" "public/api/anchor-source.json: the incoming pull (a commit-anchor-source.sh commit that arrived via origin) diverged from the preserved host-authored content. Origin content was kept on the canonical path; the diverged host dirt is durably preserved at ${ANCHOR_DURABLE_FILE} (survives any subsequent public/ rsync --delete), with an in-place convenience copy at ${stash_path} — nothing was discarded." || true
+		else
+			log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: anchor-source.json host dirt stashed"
+		fi
 		return 0
 	fi
 
@@ -476,7 +484,11 @@ resolve_anchor_source_post_pull() {
 	# correct (origin content, written by the pull itself) and the durable
 	# copy from capture time is completely unaffected by this failure.
 	log "ERROR: failed to write in-place convenience stash to ${stash_path} (durable copy at ${ANCHOR_DURABLE_FILE} is unaffected)"
-	alert high "host-advance: anchor-source.json stash failed" "failed to write the in-place convenience copy to ${stash_path} after the incoming pull diverged from the preserved host dirt; the durable, rsync-safe copy remains intact at ${ANCHOR_DURABLE_FILE} — investigate and commit from there via commit-anchor-source.sh --input-file=${ANCHOR_DURABLE_FILE}. The canonical path already holds the correct origin content."
+	if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+		fyd_notify high "host-advance: anchor-source.json stash failed" "failed to write the in-place convenience copy to ${stash_path} after the incoming pull diverged from the preserved host dirt; the durable, rsync-safe copy remains intact at ${ANCHOR_DURABLE_FILE} — investigate and commit from there via commit-anchor-source.sh --input-file=${ANCHOR_DURABLE_FILE}. The canonical path already holds the correct origin content." || true
+	else
+		log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: anchor-source.json stash failed"
+	fi
 	return 1
 }
 
@@ -507,7 +519,11 @@ self_heal_lossless_dirt() {
 			if git -C "$REPO_DIR" diff --quiet origin/main -- ":(literal)$path"; then
 				if ! git -C "$REPO_DIR" checkout -- ":(literal)$path"; then
 					log "ERROR: self-heal failed to revert ${path}"
-					alert high "host-advance: self-heal revert failed" "git checkout -- ${path} failed during lossless self-heal (behind=${BEHIND}); host state left as-is — investigate manually."
+					if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+						fyd_notify high "host-advance: self-heal revert failed" "git checkout -- ${path} failed during lossless self-heal (behind=${BEHIND}); host state left as-is — investigate manually." || true
+					else
+						log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: self-heal revert failed"
+					fi
 					exit 1
 				fi
 				log "self-heal: reverted lossless dirt (worktree == origin/main): ${path}"
@@ -520,7 +536,11 @@ self_heal_lossless_dirt() {
 				&& git -C "$REPO_DIR" show "origin/main:${path}" | cmp -s - "${REPO_DIR}/${path}"; then
 				if ! rm -- "${REPO_DIR}/${path}"; then
 					log "ERROR: self-heal failed to remove untracked ${path}"
-					alert high "host-advance: self-heal removal failed" "rm ${path} failed during lossless self-heal (untracked file identical to origin/main, behind=${BEHIND}); host state left as-is — investigate manually."
+					if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+						fyd_notify high "host-advance: self-heal removal failed" "rm ${path} failed during lossless self-heal (untracked file identical to origin/main, behind=${BEHIND}); host state left as-is — investigate manually." || true
+					else
+						log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: self-heal removal failed"
+					fi
 					exit 1
 				fi
 				log "self-heal: removed untracked file identical to origin/main: ${path}"
@@ -530,7 +550,11 @@ self_heal_lossless_dirt() {
 		esac
 	done < <(git -C "$REPO_DIR" status --porcelain -z --untracked-files=all)
 	if [ "$healed" -gt 0 ]; then
-		alert default "host-advance: self-healed ${healed} file(s)" "Absorbed lossless working-tree dirt identical to origin/main before FF pull: ${healed_list}— something wrote git-tracked content outside git (rsync leg?); the pull proceeds, but the writer should be identified."
+		if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+			fyd_notify default "host-advance: self-healed ${healed} file(s)" "Absorbed lossless working-tree dirt identical to origin/main before FF pull: ${healed_list}— something wrote git-tracked content outside git (rsync leg?); the pull proceeds, but the writer should be identified." || true
+		else
+			log "ALERT-UNDELIVERED[default] side-effects library unresolved — ""host-advance: self-healed ${healed} file(s)"
+		fi
 	fi
 }
 
@@ -551,14 +575,22 @@ if command -v flock >/dev/null 2>&1; then
 	exec 9>"$LOCKFILE"
 	if ! flock -w "${FYD_LOCK_TIMEOUT:-120}" 9; then
 		log "ERROR: lock timeout — another advance has held ${LOCKFILE} for >${FYD_LOCK_TIMEOUT:-120}s"
-		alert high "host-advance: lock timeout" "another advance has held the lock >${FYD_LOCK_TIMEOUT:-120}s (${LOCKFILE}); investigate — an advance run (deploy-time or cron) appears wedged."
+		if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+			fyd_notify high "host-advance: lock timeout" "another advance has held the lock >${FYD_LOCK_TIMEOUT:-120}s (${LOCKFILE}); investigate — an advance run (deploy-time or cron) appears wedged." || true
+		else
+			log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: lock timeout"
+		fi
 		exit 1
 	fi
 fi
 
 if ! git -C "$REPO_DIR" fetch --quiet origin main 2>/dev/null; then
 	log "ERROR: git fetch origin main failed"
-	alert default "host-advance: fetch failed" "git fetch origin main failed on the validator host; next tick retries."
+	if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+		fyd_notify default "host-advance: fetch failed" "git fetch origin main failed on the validator host; next tick retries." || true
+	else
+		log "ALERT-UNDELIVERED[default] side-effects library unresolved — ""host-advance: fetch failed"
+	fi
 	exit 2
 fi
 
@@ -568,7 +600,11 @@ BEHIND="$(git -C "$REPO_DIR" rev-list --count HEAD..origin/main)"
 # Host must NEVER author — refuse and make no changes whatsoever.
 if [ "$AHEAD" != "0" ]; then
 	log "REFUSED: host is ${AHEAD} commit(s) ahead of origin/main; making no changes"
-	alert high "host-advance: refused (host has local commits)" "host HEAD is ahead=${AHEAD} commit(s) of origin/main — a host must never author commits. No changes were made; investigate and reconcile manually."
+	if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+		fyd_notify high "host-advance: refused (host has local commits)" "host HEAD is ahead=${AHEAD} commit(s) of origin/main — a host must never author commits. No changes were made; investigate and reconcile manually." || true
+	else
+		log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: refused (host has local commits)"
+	fi
 	exit 1
 fi
 
@@ -597,7 +633,11 @@ protect_anchor_source_pre_discard
 # cannot lose it — the EXIT trap restores it if the script stops here.)
 if ! git -C "$REPO_DIR" checkout -- public/ 2>/dev/null; then
 	log "ERROR: failed to discard public/ working-tree dirt"
-	alert high "host-advance: public/ discard failed" "git checkout -- public/ failed while preparing an FF-only pull (behind=${BEHIND}); host state left as-is beyond that attempt — investigate manually."
+	if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+		fyd_notify high "host-advance: public/ discard failed" "git checkout -- public/ failed while preparing an FF-only pull (behind=${BEHIND}); host state left as-is beyond that attempt — investigate manually." || true
+	else
+		log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: public/ discard failed"
+	fi
 	exit 1
 fi
 
@@ -629,7 +669,11 @@ if PULL_OUT="$(git -C "$REPO_DIR" pull --ff-only origin main 2>&1)"; then
 	exit 0
 else
 	log "ERROR: ff-only pull failed: ${PULL_OUT}"
-	alert high "host-advance: ff-only pull failed" "git pull --ff-only origin main failed (behind=${BEHIND}): ${PULL_OUT}"
+	if [ "$FYD_LIB_LOADED" -eq 1 ]; then
+		fyd_notify high "host-advance: ff-only pull failed" "git pull --ff-only origin main failed (behind=${BEHIND}): ${PULL_OUT}" || true
+	else
+		log "ALERT-UNDELIVERED[high] side-effects library unresolved — ""host-advance: ff-only pull failed"
+	fi
 	exit 1
 fi
 

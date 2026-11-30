@@ -321,7 +321,7 @@
 #                 denial, which is the same move in the other grammar)
 #   OBLIGATION    what to go and read or re-check, in order to find out
 #
-# EVERY means every: the three shipped by an alert() call are the trigger page,
+# EVERY means every: the three shipped by a fyd_notify call are the trigger page,
 # the first-run BASELINE page, and the outage page, and ALL THREE carry all
 # three labels. The first draft of this rule exempted the latter two without
 # saying so — the header claimed "every alert body" while eight of the suite's
@@ -490,7 +490,7 @@
 #
 # There is deliberately no 64 here. scripts/lib/side-effects.sh returns 64 for
 # "you called me wrong", but every call site in this file either swallows it
-# (alert(), by contract — a watch must not die because its alert channel is
+# (fyd_notify ... || true, by contract — a watch must not die because its alert channel is
 # down) or ignores it (state_write, whose failure is a logged WARN and never
 # an exit code, matching check-anchor-publish-health.sh's best-effort state
 # contract). So 64 cannot reach the caller, and listing it would describe a
@@ -554,7 +554,6 @@
 #               pipes stderr to `logger`, and the first suppressed write emits
 #               one "DRY: would ..." line naming the log path.
 #
-#   FYD_NOTIFY            notifier delegate (resolved by side-effects.sh)
 #   FYD_CURL              curl binary (tests point this at a stub)
 #   FYD_FETCH_ATTEMPTS    max attempts per fetch (default 3)
 #   FYD_RETRY_SLEEP       seconds between attempts (default 3; tests set 0)
@@ -808,13 +807,6 @@ log() {
 	fi
 }
 
-alert() {
-	# alert <priority> <title> <message> — best-effort; a notify failure is
-	# logged and never changes the caller's exit code. A watch that dies
-	# because its alert channel is down has stopped watching.
-	fyd_notify "$1" "$2" "$3" || log "WARN: notify failed (alert was: $2 — $3)"
-}
-
 if ! command -v jq >/dev/null 2>&1; then
 	log "ERROR jq not found — cannot parse any upstream source"
 	exit 5
@@ -958,8 +950,8 @@ fail_and_exit() {
 	log "ERROR $summary"
 	consec=$((PREV_CONSEC + 1))
 	if [ "$consec" -eq "$FAILURE_ALERT_AFTER" ]; then
-		alert default "pulsevm-upstream: source unreachable (exit ${rc})" \
-			"OBSERVED: ${consec} consecutive failed runs — ${summary}. NOT ESTABLISHED: anything at all about the upstream — a run that could not read a source compared nothing, so this is emphatically NOT evidence that nothing changed. OBLIGATION: check whether the URL moved or the third party is simply down. Alerting once per outage; a successful run re-arms it."
+		fyd_notify default "pulsevm-upstream: source unreachable (exit ${rc})" \
+			"OBSERVED: ${consec} consecutive failed runs — ${summary}. NOT ESTABLISHED: anything at all about the upstream — a run that could not read a source compared nothing, so this is emphatically NOT evidence that nothing changed. OBLIGATION: check whether the URL moved or the third party is simply down. Alerting once per outage; a successful run re-arms it." || true
 	else
 		log "INFO consecutive_failures=${consec} (page fires only on the run that reaches ${FAILURE_ALERT_AFTER})"
 	fi
@@ -1480,7 +1472,7 @@ if [ -n "$FIRED" ]; then
 	PRIO=default
 	[ "$FIRED_HIGH" -eq 1 ] && PRIO=high
 	log "TRIGGER ${FIRED} (priority=${PRIO}): ${DETAIL}"
-	alert "$PRIO" "pulsevm-upstream: ${FIRED} (exit 3)" "${DETAIL}"
+	fyd_notify "$PRIO" "pulsevm-upstream: ${FIRED} (exit 3)" "${DETAIL}" || true
 	exit 3
 fi
 

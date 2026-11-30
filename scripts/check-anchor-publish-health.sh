@@ -30,7 +30,7 @@
 #   anchor-source.json) — the call could never succeed. Under git-deploy the
 #   publish path is GitHub Actions, not a host-side push, so a host recover is
 #   structurally impossible anyway. This monitor is alert-only: it logs,
-#   fires a high-priority notify.sh push (see Alerting below), and exits
+#   fires a high-priority fyd_notify notice (see Alerting below), and exits
 #   non-zero so the operator acts.
 #
 # Fetch retries (D1): fetch() retries each GET up to FYD_FETCH_ATTEMPTS times
@@ -64,14 +64,14 @@
 #   pair compared above) is persisted to $ANCHOR_PUBLISH_HEALTH_MISMATCH_STATE
 #   on the FIRST alert for that signature; repeat mismatches with the SAME
 #   signature within $ANCHOR_PUBLISH_HEALTH_MISMATCH_SUPPRESS_SEC (default
-#   21600s = 6h) are logged but do NOT re-fire notify.sh. A signature change
+#   21600s = 6h) are logged but do NOT re-fire fyd_notify. A signature change
 #   (the mismatch resolved to a DIFFERENT stale/incorrect pair) or the window
 #   elapsing re-arms immediate alerting. On recovery (exit 0) the state is
 #   cleared, so the next mismatch — even an identical signature recurring
 #   later — alerts immediately again. The exit code (3) and the log line are
-#   UNCHANGED on every tick; only the notify.sh call is gated. State-write
+#   UNCHANGED on every tick; only the fyd_notify call is gated. State-write
 #   failures are logged (WARN) but never escalate the exit code (matches the
-#   existing alert()/notify.sh best-effort contract below). Every input that
+#   existing best-effort fyd_notify ... || true contract below). Every input that
 #   feeds the dedup decision fails OPEN (toward alerting), never silently
 #   toward suppression: an unreadable/unparseable state file, a corrupted
 #   window_started_epoch (non-numeric OR in the future — the latter would
@@ -99,12 +99,12 @@
 #
 # Alerting:
 #   Every failure exit (2/3/4/5) additionally fires one high-priority ntfy
-#   push via notify.sh — added 2026-07-08 after this checker sat RED for days
+#   notice via fyd_notify — added 2026-07-08 after this checker sat RED for days
 #   post-incident with zero phone signal (no notify call existed, and the
 #   installed cron had no output redirect for cron mail to fall back on).
 #   The alert title always names the exit code so the operator can triage
-#   from the push notification alone, mirroring the alert() pattern in
-#   scripts/check-host-drift.sh. Best-effort: a notify.sh failure is logged
+#   from the push notification alone, mirroring the fyd_notify pattern in
+#   scripts/check-host-drift.sh. Best-effort: a fyd_notify failure is logged
 #   (WARN) but never escalates the exit code or blocks the check.
 #
 # Usage:
@@ -130,8 +130,6 @@
 #                       log. This checker's job is to detect, and a dry tick
 #                       must still detect, still exit 2/3/4/5, and still leave
 #                       an audit line behind.
-#   FYD_NOTIFY          notifier to invoke (default: <script dir>/notify.sh).
-#                       Resolved by scripts/lib/side-effects.sh, not here.
 #   FYD_FETCH_ATTEMPTS  max attempts per fetch() call before giving up
 #                       (default 3)
 #   FYD_RETRY_SLEEP     seconds to pause between fetch() retry attempts
@@ -198,17 +196,6 @@ log() {
 	fi
 }
 
-alert() {
-	# alert <priority> <title> <message> — best-effort; a notify.sh failure
-	# is logged but never changes the caller's exit code.
-	#
-	# Delivery is gated on FY_LIVE by fyd_notify; the delegate is resolved
-	# from FYD_NOTIFY exactly as before. A failure (including "delegate not
-	# readable", which used to be this function's own branch) is logged and
-	# swallowed — a checker must never die because its alert channel is down.
-	fyd_notify "$1" "$2" "$3" || log "WARN: notify failed (alert was: $2 — $3)"
-}
-
 is_hex64() { [[ "$1" =~ ^[0-9a-f]{64}$ ]]; }
 
 # ---- exit-3 alert dedup (D3) -------------------------------------------
@@ -262,7 +249,7 @@ mismatch_should_alert() {
 # start (= "now"). Called only when an alert actually fires (new signature OR
 # window elapsed), so the suppress window always measures from the most
 # recent alert, not the first-ever one. Best-effort: failure is logged (WARN)
-# but never changes the caller's exit code (matches alert()'s contract).
+# but never changes the caller's exit code (matches the fyd_notify ... || true contract).
 #
 # Gated on FY_LIVE in lock step with the alert it records. The WHOLE body is
 # gated (not just the final rename) because the body also mkdir's and mktemp's
@@ -334,7 +321,7 @@ fetch() { fy_fetch_retry --max-time=15 -- "$@"; }
 
 if ! command -v jq >/dev/null 2>&1; then
 	log "ERROR jq not found — cannot content-verify anchor-source.json"
-	alert high "anchor-publish-health: jq missing (exit 5)" "jq not found on this host — cannot content-verify anchor-source.json."
+	fyd_notify high "anchor-publish-health: jq missing (exit 5)" "jq not found on this host — cannot content-verify anchor-source.json." || true
 	exit 5
 fi
 
@@ -347,7 +334,7 @@ RCPT_BODY="$TMP/receipt.json"
 SRC_HTTP="$(fetch "$SOURCE_URL" "$SRC_BODY")"
 if [ "$SRC_HTTP" != "200" ]; then
 	log "ERROR not served: $SOURCE_URL HTTP=$SRC_HTTP — alert-only, no host recover under git-deploy"
-	alert high "anchor-publish-health: not served (exit 2)" "$SOURCE_URL returned HTTP=$SRC_HTTP — not served. Alert-only, no host recover under git-deploy."
+	fyd_notify high "anchor-publish-health: not served (exit 2)" "$SOURCE_URL returned HTTP=$SRC_HTTP — not served. Alert-only, no host recover under git-deploy." || true
 	exit 2
 fi
 
@@ -355,7 +342,7 @@ fi
 DAG_SRC="$(jq -er '.dag_root_computed // empty' "$SRC_BODY" 2>/dev/null || true)"
 if ! is_hex64 "$DAG_SRC"; then
 	log "ERROR served $SOURCE_URL (200) but .dag_root_computed missing/invalid — publish corrupt"
-	alert high "anchor-publish-health: publish corrupt (exit 5)" "served $SOURCE_URL (200) but .dag_root_computed missing/invalid — publish corrupt."
+	fyd_notify high "anchor-publish-health: publish corrupt (exit 5)" "served $SOURCE_URL (200) but .dag_root_computed missing/invalid — publish corrupt." || true
 	exit 5
 fi
 
@@ -363,7 +350,7 @@ fi
 RCPT_HTTP="$(fetch "$RECEIPT_URL" "$RCPT_BODY")"
 if [ "$RCPT_HTTP" != "200" ]; then
 	log "WARN served $SOURCE_URL (200) but receipt $RECEIPT_URL HTTP=$RCPT_HTTP — cannot content-verify"
-	alert high "anchor-publish-health: cannot content-verify (exit 4)" "served $SOURCE_URL (200) but receipt $RECEIPT_URL HTTP=$RCPT_HTTP — cannot content-verify."
+	fyd_notify high "anchor-publish-health: cannot content-verify (exit 4)" "served $SOURCE_URL (200) but receipt $RECEIPT_URL HTTP=$RCPT_HTTP — cannot content-verify." || true
 	exit 4
 fi
 
@@ -384,7 +371,7 @@ extract_anchored_root() {
 DAG_ANCHORED="$(extract_anchored_root "$RCPT_BODY" || true)"
 if ! is_hex64 "$DAG_ANCHORED"; then
 	log "WARN served $SOURCE_URL (200) but receipt has no parseable anchored root — cannot content-verify"
-	alert high "anchor-publish-health: cannot content-verify (exit 4)" "served $SOURCE_URL (200) but receipt has no parseable anchored root — cannot content-verify."
+	fyd_notify high "anchor-publish-health: cannot content-verify (exit 4)" "served $SOURCE_URL (200) but receipt has no parseable anchored root — cannot content-verify." || true
 	exit 4
 fi
 
@@ -392,10 +379,10 @@ fi
 if [ "$DAG_SRC" != "$DAG_ANCHORED" ]; then
 	log "ERROR content mismatch: served anchor-source dag_root_computed=${DAG_SRC:0:12}… != on-chain anchored root=${DAG_ANCHORED:0:12}… (stale/incorrect publish)"
 	# D3 dedup: the exit code and the log line above are unconditional on
-	# every tick — only the notify.sh call is gated on signature+window.
+	# every tick — only the fyd_notify call is gated on signature+window.
 	MISMATCH_SIG="${DAG_SRC}:${DAG_ANCHORED}"
 	if [ "$(mismatch_should_alert "$MISMATCH_SIG")" = "1" ]; then
-		alert high "anchor-publish-health: content mismatch (exit 3)" "served anchor-source dag_root_computed=${DAG_SRC:0:12}… != on-chain anchored root=${DAG_ANCHORED:0:12}… (stale/incorrect publish)."
+		fyd_notify high "anchor-publish-health: content mismatch (exit 3)" "served anchor-source dag_root_computed=${DAG_SRC:0:12}… != on-chain anchored root=${DAG_ANCHORED:0:12}… (stale/incorrect publish)." || true
 		mismatch_state_write "$MISMATCH_SIG"
 	else
 		log "INFO alert suppressed (exit 3 dedup): same mismatch signature already alerted within the last ${MISMATCH_SUPPRESS_SEC}s — set ANCHOR_PUBLISH_HEALTH_MISMATCH_SUPPRESS_SEC to override"

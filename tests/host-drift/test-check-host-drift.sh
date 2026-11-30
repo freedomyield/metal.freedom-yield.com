@@ -42,19 +42,25 @@ fi
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+# shellcheck source=tests/lib/notify-fakes.sh
+. "$REPO_ROOT/tests/lib/notify-fakes.sh"
+# shellcheck source=tests/lib/notify-alert-view.sh
+. "$REPO_ROOT/tests/lib/notify-alert-view.sh"
+# One fake notify host for the whole run: the fake curl records every put; nothing leaves this machine.
+notify_fake_setup "${TMPDIR:-/tmp}" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
+trap notify_fake_cleanup EXIT
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
 # ---- harness -----------------------------------------------------------------
 # build_pair: bare origin with one commit (scripts/ + public/ content) + clone.
-BASE=""; ORIGIN=""; CLONE=""; STUB=""; STUB_LOG=""
+BASE=""; ORIGIN=""; CLONE=""
 GITQ=(-c user.email=t@t -c user.name=t -c commit.gpgsign=false)
 build_pair() {
 	BASE="$(mktemp -d -t host-drift-test.XXXXXX)"
 	ORIGIN="$BASE/origin.git"
 	CLONE="$BASE/clone"
-	STUB="$BASE/notify-stub.sh"
-	STUB_LOG="$BASE/notify.log"
+	notify_fake_reset_rec
 
 	local seed="$BASE/seed"
 	mkdir -p "$seed/scripts" "$seed/public" "$seed/docs"
@@ -68,12 +74,6 @@ build_pair() {
 	git clone -q --bare "$seed" "$ORIGIN"
 	git clone -q "$ORIGIN" "$CLONE" 2>/dev/null
 	git -C "$CLONE" "${GITQ[@]}" remote set-url origin "$ORIGIN"
-
-	cat > "$STUB" <<STUBEOF
-#!/usr/bin/env bash
-printf '%s|%s|%s\n' "\$1" "\$2" "\$3" >> "$STUB_LOG"
-STUBEOF
-	chmod +x "$STUB"
 }
 teardown() { rm -rf "$BASE"; BASE=""; }
 
@@ -84,9 +84,9 @@ teardown() { rm -rf "$BASE"; BASE=""; }
 # tests/side-effects-callers/test-monitoring-side-effects.sh; here we opt in
 # because these cases are about WHAT is alerted, not WHETHER.
 run_checker() {
-	FY_LIVE=1 FYD_REPO_DIR="$CLONE" FYD_NOTIFY="$STUB" bash "$CHECKER" "$@"
+	PATH="$NOTIFY_FAKE_PATH" FY_LIVE=1 FYD_REPO_DIR="$CLONE" bash "$CHECKER" "$@"
 }
-alerts() { cat "$STUB_LOG" 2>/dev/null; }
+alerts() { notify_alert_lines; }
 
 # ---- case 1: in sync → exit 0, no alert ---------------------------------------
 build_pair
@@ -98,7 +98,7 @@ RC=$?
 echo "$OUT" | grep -q 'in sync: ahead=0 behind=0 code-drift=0' \
 	&& ok "in-sync: healthy log line" \
 	|| bad "in-sync: healthy log line (out: $OUT)"
-[ -s "$STUB_LOG" ] \
+[ -n "$(alerts)" ] \
 	&& bad "in-sync: no alert fired" \
 	|| ok "in-sync: no alert fired"
 teardown
@@ -144,7 +144,7 @@ RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "public-only drift: exit 0 (excluded zone)" \
 	|| bad "public-only drift: exit 0 (actual=$RC)"
-[ -s "$STUB_LOG" ] \
+[ -n "$(alerts)" ] \
 	&& bad "public-only drift: no alert" \
 	|| ok "public-only drift: no alert"
 teardown
@@ -190,7 +190,7 @@ teardown
 # ---- case 7: not a git dir → exit 2, no crash ------------------------------------
 build_pair
 NOTDIR="$BASE/plain"; mkdir -p "$NOTDIR"
-FY_LIVE=1 FYD_REPO_DIR="$NOTDIR" FYD_NOTIFY="$STUB" bash "$CHECKER" >/dev/null 2>&1
+FY_LIVE=1 FYD_REPO_DIR="$NOTDIR" bash "$CHECKER" >/dev/null 2>&1
 RC=$?
 [ "$RC" -eq 2 ] \
 	&& ok "non-git dir: exit 2" \

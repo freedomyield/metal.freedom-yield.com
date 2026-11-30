@@ -975,10 +975,8 @@ ${MILESTONE_LINE}"
 					# threshold was missed (see StakingConfig.UptimeRequirement in
 					# reward-calculator.sh's header citation) — a degraded outcome,
 					# not a celebration. Coordinator-decided (2026-09-04 review):
-					# no 🎉, no tada tag — omitting --tags lets fyd_notify fall back
-					# to the priority-derived default (high → "warning"), matching
-					# check-anomalies.sh's own "drop the override, let the default
-					# stand" pattern for a non-celebratory high-priority push.
+					# no 🎉 in this push's title (fyd_notify takes no tag
+					# flag; the title carries the mark).
 					# Same 累積-first ordering as the >0 branch below (the
 					# operator's requirement is cumulative first, regardless
 					# of this cycle's outcome — CUM_METAL is computed above,
@@ -1007,12 +1005,10 @@ ${CUM_LINES}
 この cycle +$(fmt_metal "$REWARD_METAL" 2) METAL
 ${DELTA_LINES}
 ${TAIL_LINES}"
-					# tada tag: unlike check-anomalies.sh's delegation push (which
-					# withdraws the celebration when count and amount move opposite
-					# ways), a NON-ZERO matured reward has no "net negative" case —
-					# reward_metal is always >= 0, and this branch is only reached
-					# when it is strictly > 0.
-					fyd_notify --tags=tada high "🎉 Cycle ${CYCLE_N} reward matured" "$BODY" >/dev/null
+					# The 🎉 stays in the title: a NON-ZERO matured reward has no
+					# "net negative" case — reward_metal is always >= 0, and this
+					# branch is only reached when it is strictly > 0.
+					fyd_notify high "🎉 Cycle ${CYCLE_N} reward matured" "$BODY" >/dev/null
 				fi
 			fi
 		fi

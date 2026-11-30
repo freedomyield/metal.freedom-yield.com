@@ -66,6 +66,18 @@ trap 'rm -rf "$TMP"' EXIT
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+# shellcheck source=tests/lib/notify-fakes.sh
+. "$REPO_ROOT/tests/lib/notify-fakes.sh"
+# shellcheck source=tests/lib/notify-alert-view.sh
+. "$REPO_ROOT/tests/lib/notify-alert-view.sh"
+# One fake notify host for the whole run: the fake curl records every put; nothing leaves this machine.
+notify_fake_setup "$TMP" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
+# notify_snapshot <file> — write the notices the fake curl recorded to <file> (only when there were any; a
+# missing file means "no notice was sent"), then forget them so the next case starts clean.
+notify_snapshot() {
+	if [ "$(notify_fake_put_count)" -gt 0 ]; then notify_alert_lines > "$1"; fi
+	notify_fake_reset_rec
+}
 pass() { t_pass "$1"; }
 fail() { t_fail "$1"; }
 check_eq() {
@@ -127,18 +139,6 @@ EOF
 	chmod +x "$path"
 }
 
-# notify stub: records priority|title|message lines, mirroring
-# tests/anchor-pipeline/test-run-anchor-pipeline.sh's NOTIFY_STUB pattern.
-make_notify_stub() {
-	local path="$1" log="$2"
-	cat > "$path" <<EOF
-#!/usr/bin/env bash
-printf '%s|%s|%s\n' "\$1" "\$2" "\$3" >> "$log"
-exit 0
-EOF
-	chmod +x "$path"
-}
-
 # 64-lowercase-hex synthetic identifiers, distinct per case (literal, no
 # python3/seq dependency — this repo's preflight explicitly treats python3
 # as optionally absent).
@@ -165,18 +165,16 @@ PUSH_LOG_A="$TMP/push-a.log"
 PUSH_STUB_A="$TMP/push-stub-success-a.sh"
 make_push_stub "$PUSH_STUB_A" "$PUSH_LOG_A" 0
 NOTIFY_LOG_A="$TMP/notify-a.log"
-NOTIFY_STUB_A="$TMP/notify-stub-a.sh"
-make_notify_stub "$NOTIFY_STUB_A" "$NOTIFY_LOG_A"
 
 STDOUT_A="$TMP/run-a.stdout"
 STDERR_A="$TMP/run-a.stderr"
-FY_LIVE=1 PATH="$AJV_FARM:$PATH" \
+FY_LIVE=1 PATH="$AJV_FARM:$NOTIFY_FAKE_PATH" \
 	ANCHOR_ARCHIVE_DIR="$ARCHIVE_DIR_A" \
 	FYD_PUSH_TO_WEB_HOST="$PUSH_STUB_A" \
-	FYD_NOTIFY="$NOTIFY_STUB_A" \
 	bash "$SCRIPT" --receipt="$RECEIPT_A" --history="$HIST_A" --event-type=cyclestart \
 	>"$STDOUT_A" 2>"$STDERR_A"
 RC_A=$?
+notify_snapshot "$NOTIFY_LOG_A"
 check_eq "(a) happy path: exit 0" "0" "$RC_A"
 check_eq "(a) history line appended" "1" "$(wc -l < "$HIST_A" 2>/dev/null | tr -d ' ')"
 
@@ -225,18 +223,16 @@ PUSH_LOG_B="$TMP/push-b.log"
 PUSH_STUB_B="$TMP/push-stub-fail-b.sh"
 make_push_stub "$PUSH_STUB_B" "$PUSH_LOG_B" 1
 NOTIFY_LOG_B="$TMP/notify-b.log"
-NOTIFY_STUB_B="$TMP/notify-stub-b.sh"
-make_notify_stub "$NOTIFY_STUB_B" "$NOTIFY_LOG_B"
 
 STDOUT_B="$TMP/run-b.stdout"
 STDERR_B="$TMP/run-b.stderr"
-FY_LIVE=1 PATH="$AJV_FARM:$PATH" \
+FY_LIVE=1 PATH="$AJV_FARM:$NOTIFY_FAKE_PATH" \
 	ANCHOR_ARCHIVE_DIR="$ARCHIVE_DIR_B" \
 	FYD_PUSH_TO_WEB_HOST="$PUSH_STUB_B" \
-	FYD_NOTIFY="$NOTIFY_STUB_B" \
 	bash "$SCRIPT" --receipt="$RECEIPT_B" --history="$HIST_B" --event-type=cyclestart \
 	>"$STDOUT_B" 2>"$STDERR_B"
 RC_B=$?
+notify_snapshot "$NOTIFY_LOG_B"
 check_eq "(b) push failure does NOT fail the append: exit 0" "0" "$RC_B"
 check_eq "(b) history line still appended despite push failure" "1" "$(wc -l < "$HIST_B" 2>/dev/null | tr -d ' ')"
 check_eq "(b) archived_source_path still recorded despite push failure" \
@@ -288,10 +284,9 @@ fi
 PUSH_COUNT_BEFORE_RERUN="$(wc -l < "$PUSH_LOG_A" | tr -d ' ')"
 HIST_A_LINES_BEFORE="$(wc -l < "$HIST_A" | tr -d ' ')"
 STDERR_A_RERUN="$TMP/run-a-rerun.stderr"
-FY_LIVE=1 PATH="$AJV_FARM:$PATH" \
+FY_LIVE=1 PATH="$AJV_FARM:$NOTIFY_FAKE_PATH" \
 	ANCHOR_ARCHIVE_DIR="$ARCHIVE_DIR_A" \
 	FYD_PUSH_TO_WEB_HOST="$PUSH_STUB_A" \
-	FYD_NOTIFY="$NOTIFY_STUB_A" \
 	bash "$SCRIPT" --receipt="$RECEIPT_A" --history="$HIST_A" --event-type=cyclestart \
 	>/dev/null 2>"$STDERR_A_RERUN"
 RC_A_RERUN=$?
@@ -342,18 +337,16 @@ PUSH_LOG_D="$TMP/push-d.log"
 PUSH_STUB_D="$TMP/push-stub-success-d.sh"
 make_push_stub "$PUSH_STUB_D" "$PUSH_LOG_D" 0
 NOTIFY_LOG_D="$TMP/notify-d.log"
-NOTIFY_STUB_D="$TMP/notify-stub-d.sh"
-make_notify_stub "$NOTIFY_STUB_D" "$NOTIFY_LOG_D"
 
 STDOUT_D="$TMP/run-d.stdout"
 STDERR_D="$TMP/run-d.stderr"
-FY_LIVE=1 PATH="$AJV_FARM:$PATH" \
+FY_LIVE=1 PATH="$AJV_FARM:$NOTIFY_FAKE_PATH" \
 	ANCHOR_ARCHIVE_DIR="$ARCHIVE_DIR_D" \
 	FYD_PUSH_TO_WEB_HOST="$PUSH_STUB_D" \
-	FYD_NOTIFY="$NOTIFY_STUB_D" \
 	bash "$SCRIPT" --receipt="$RECEIPT_D" --history="$HIST_D" --event-type=cyclestart \
 	>"$STDOUT_D" 2>"$STDERR_D"
 RC_D=$?
+notify_snapshot "$NOTIFY_LOG_D"
 check_eq "(d) missing local archive files: append still succeeds (exit 0, fail-open)" "0" "$RC_D"
 check_eq "(d) history line still appended despite missing archive files" "1" "$(wc -l < "$HIST_D" 2>/dev/null | tr -d ' ')"
 check_eq "(d) archived_source_path still recorded (pointer written regardless)" \
@@ -408,14 +401,11 @@ echo '{}' > "${ARCHIVE_DIR_E}/anchor-receipt-${TX_ID_E}.json"
 PUSH_LOG_E="$TMP/push-e.log"
 PUSH_STUB_E="$TMP/push-stub-success-e.sh"
 make_push_stub "$PUSH_STUB_E" "$PUSH_LOG_E" 0
-NOTIFY_STUB_E="$TMP/notify-stub-e.sh"
-make_notify_stub "$NOTIFY_STUB_E" "$TMP/notify-e.log"
 
 STDERR_E="$TMP/run-e.stderr"
-FY_LIVE=1 PATH="$AJV_FARM:$PATH" \
+FY_LIVE=1 PATH="$AJV_FARM:$NOTIFY_FAKE_PATH" \
 	ANCHOR_ARCHIVE_DIR="$ARCHIVE_DIR_E" \
 	FYD_PUSH_TO_WEB_HOST="$PUSH_STUB_E" \
-	FYD_NOTIFY="$NOTIFY_STUB_E" \
 	bash "$SCRIPT" --receipt="$RECEIPT_E" --history="$HIST_E" --event-type=cyclestart \
 	>&- 2>"$STDERR_E"
 RC_E=$?
@@ -449,14 +439,11 @@ echo '{}' > "${ARCHIVE_DIR_F1}/anchor-receipt-${TX_ID_F1}.json"
 PUSH_LOG_F1="$TMP/push-f1.log"
 PUSH_STUB_F1="$TMP/push-stub-success-f1.sh"
 make_push_stub "$PUSH_STUB_F1" "$PUSH_LOG_F1" 0
-NOTIFY_STUB_F1="$TMP/notify-stub-f1.sh"
-make_notify_stub "$NOTIFY_STUB_F1" "$TMP/notify-f1.log"
 
 STDERR_F1="$TMP/run-f1.stderr"
-FY_LIVE=1 PATH="$AJV_FARM:$PATH" \
+FY_LIVE=1 PATH="$AJV_FARM:$NOTIFY_FAKE_PATH" \
 	ANCHOR_ARCHIVE_DIR="$ARCHIVE_DIR_F1" \
 	FYD_PUSH_TO_WEB_HOST="$PUSH_STUB_F1" \
-	FYD_NOTIFY="$NOTIFY_STUB_F1" \
 	FYD_PUBLISH_ARCHIVES=0 \
 	bash "$SCRIPT" --receipt="$RECEIPT_F1" --history="$HIST_F1" --event-type=cyclestart \
 	>/dev/null 2>"$STDERR_F1"
@@ -485,14 +472,11 @@ echo '{}' > "${ARCHIVE_DIR_F2}/anchor-receipt-${TX_ID_F2}.json"
 PUSH_LOG_F2="$TMP/push-f2.log"
 PUSH_STUB_F2="$TMP/push-stub-success-f2.sh"
 make_push_stub "$PUSH_STUB_F2" "$PUSH_LOG_F2" 0
-NOTIFY_STUB_F2="$TMP/notify-stub-f2.sh"
-make_notify_stub "$NOTIFY_STUB_F2" "$TMP/notify-f2.log"
 
 unset FYD_PUBLISH_ARCHIVES
-FY_LIVE=1 PATH="$AJV_FARM:$PATH" \
+FY_LIVE=1 PATH="$AJV_FARM:$NOTIFY_FAKE_PATH" \
 	ANCHOR_ARCHIVE_DIR="$ARCHIVE_DIR_F2" \
 	FYD_PUSH_TO_WEB_HOST="$PUSH_STUB_F2" \
-	FYD_NOTIFY="$NOTIFY_STUB_F2" \
 	bash "$SCRIPT" --receipt="$RECEIPT_F2" --history="$HIST_F2" --event-type=cyclestart \
 	>/dev/null 2>"$TMP/run-f2.stderr"
 RC_F2=$?
@@ -516,13 +500,10 @@ echo '{}' > "${ARCHIVE_DIR_F3}/anchor-receipt-${TX_ID_F3}.json"
 PUSH_LOG_F3="$TMP/push-f3.log"
 PUSH_STUB_F3="$TMP/push-stub-success-f3.sh"
 make_push_stub "$PUSH_STUB_F3" "$PUSH_LOG_F3" 0
-NOTIFY_STUB_F3="$TMP/notify-stub-f3.sh"
-make_notify_stub "$NOTIFY_STUB_F3" "$TMP/notify-f3.log"
 
-FY_LIVE=1 PATH="$AJV_FARM:$PATH" \
+FY_LIVE=1 PATH="$AJV_FARM:$NOTIFY_FAKE_PATH" \
 	ANCHOR_ARCHIVE_DIR="$ARCHIVE_DIR_F3" \
 	FYD_PUSH_TO_WEB_HOST="$PUSH_STUB_F3" \
-	FYD_NOTIFY="$NOTIFY_STUB_F3" \
 	FYD_PUBLISH_ARCHIVES=1 \
 	bash "$SCRIPT" --receipt="$RECEIPT_F3" --history="$HIST_F3" --event-type=cyclestart \
 	>/dev/null 2>"$TMP/run-f3.stderr"

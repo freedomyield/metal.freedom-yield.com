@@ -83,9 +83,10 @@ if [ -n "${ADV_LINE}" ] && [ -n "${RSYNC_LINE}" ]; then
     && ok "advance step sets FYD_REPO_DIR=" \
     || no "advance step is missing FYD_REPO_DIR="
 
+  # No delegate env any more: advance-host-checkout.sh calls fyd_notify directly.
   echo "${ADV_BLOCK}" | grep -Fq -- 'FYD_NOTIFY=' \
-    && ok "advance step sets FYD_NOTIFY=" \
-    || no "advance step is missing FYD_NOTIFY="
+    && no "advance step still sets FYD_NOTIFY= (the notifier delegate is gone)" \
+    || ok "advance step does not set FYD_NOTIFY="
 
   # FY_LIVE=1 (2026-08-06, C3 rollout): scripts/lib/side-effects.sh makes
   # alert DELIVERY opt-in. This ssh command is the ONLY caller of

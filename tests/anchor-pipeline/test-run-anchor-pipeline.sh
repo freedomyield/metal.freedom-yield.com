@@ -9,7 +9,7 @@
 #        four) are replaced by recording stubs inside an isolated tempdir
 #        harness (the orchestrator derives REPO_ROOT from its own location,
 #        so copying it into the harness redirects every sub-script call).
-#        The bypass alert is likewise a recording stub (FYD_NOTIFY) — no
+#        The bypass alert is likewise a fake curl that records the put — no
 #        real notifier is ever invoked.
 #
 # Shape: 14 scenario blocks (case 1..14) carrying runtime assertions — the
@@ -48,6 +48,13 @@ fi
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+# shellcheck source=tests/lib/notify-fakes.sh
+. "$REPO_ROOT/tests/lib/notify-fakes.sh"
+# shellcheck source=tests/lib/notify-alert-view.sh
+. "$REPO_ROOT/tests/lib/notify-alert-view.sh"
+# One fake notify host for the whole run: the fake curl records every put; nothing leaves this machine.
+notify_fake_setup "${TMPDIR:-/tmp}" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
+trap notify_fake_cleanup EXIT
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
@@ -62,8 +69,6 @@ bad() { t_fail "$1"; }
 # check-scripts-freshness.sh's real exit-code contract (0=fresh/1=stale/
 # 3=fetch-failed).
 HARNESS=""
-NOTIFY_STUB=""
-NOTIFY_LOG=""
 build_harness() {
 	HARNESS="$(mktemp -d -t anchor-pipe-e2e.XXXXXX)"
 	mkdir -p "$HARNESS/scripts/lib" "$HARNESS/public/api" "$HARNESS/calls"
@@ -72,6 +77,8 @@ build_harness() {
 	# location, so the harness needs the REAL one (not a stub — the point of
 	# an isolated harness is that the code under test is unmodified).
 	cp "${REPO_ROOT}/scripts/lib/side-effects.sh" "$HARNESS/scripts/lib/side-effects.sh"
+	# side-effects.sh reads the notify libs from its own dir.
+	cp "${REPO_ROOT}"/scripts/lib/notify-*.sh "$HARNESS/scripts/lib/"
 
 	local name
 	for name in check-scripts-freshness check-anchor-history-reachable gen-anchor-source sign-anchor-event gen-anchor-receipt append-anchor-history; do
@@ -107,28 +114,18 @@ STUB
 		echo 'exit 0' >> "$HARNESS/scripts/${name}.sh"
 	done
 
-	# notify stub for the Task 4 freshness-gate bypass alert — records
-	# priority|title|message lines, mirroring tests/host-advance's pattern.
-	NOTIFY_STUB="$HARNESS/notify-stub.sh"
-	NOTIFY_LOG="$HARNESS/notify.log"
-	cat > "$NOTIFY_STUB" <<'STUBEOF'
-#!/usr/bin/env bash
-printf '%s|%s|%s\n' "$1" "$2" "$3" >> "$(dirname "$0")/notify.log"
-STUBEOF
-	chmod +x "$NOTIFY_STUB"
+	notify_fake_reset_rec
 }
 
 destroy_harness() {
 	[ -n "$HARNESS" ] && rm -rf "$HARNESS"
 	HARNESS=""
-	NOTIFY_STUB=""
-	NOTIFY_LOG=""
 }
 
 order_log()  { cat "$HARNESS/calls/order.log" 2>/dev/null | tr '\n' ' ' | sed 's/ $//'; }
 args_of()    { cat "$HARNESS/calls/$1.args" 2>/dev/null; }
 was_called() { [ -f "$HARNESS/calls/$1.args" ]; }
-notify_log() { cat "$NOTIFY_LOG" 2>/dev/null; }
+notify_log() { notify_alert_lines; }
 
 # ---- case 1: happy path — 4 steps in order, exit 0, tx_id on stdout --------
 build_harness
@@ -344,7 +341,7 @@ destroy_harness
 # tests/side-effects-callers/test-anchor-cycle-side-effects.sh.
 build_harness
 touch "$HARNESS/fail-check-scripts-freshness"
-OUT="$(FY_LIVE=1 FYD_ALLOW_STALE_PIPELINE=1 FYD_NOTIFY="$NOTIFY_STUB" bash "$HARNESS/scripts/run-anchor-pipeline.sh" --chain=testnet-a 2>/dev/null)"
+OUT="$(FY_LIVE=1 FYD_ALLOW_STALE_PIPELINE=1 PATH="$NOTIFY_FAKE_PATH" bash "$HARNESS/scripts/run-anchor-pipeline.sh" --chain=testnet-a 2>/dev/null)"
 RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "bypass: exit 0 despite stale marker" \
