@@ -157,6 +157,13 @@ for live_value in "" 0 true " 1" yes; do
 	run_dry "$live_value" dryjob 0
 	state_exists dryjob && t_fail "FY_LIVE=[${live_value}] rc 0: no state file" || t_pass "FY_LIVE=[${live_value}] rc 0: no state file"
 done
+# the state dir already exists (a real host): a dry run still creates no file in it
+for odd_dry_rc in 0 1; do
+	fresh
+	mkdir -p "${STATE_DIR}/cron-rc"
+	run_dry "" dirjob "$odd_dry_rc"
+	state_exists dirjob && t_fail "dry rc ${odd_dry_rc} with an existing state dir: no file is created" || t_pass "dry rc ${odd_dry_rc} with an existing state dir: no file is created"
+done
 # an existing fail state is not touched by a dry success
 fresh
 mkdir -p "${STATE_DIR}/cron-rc"
