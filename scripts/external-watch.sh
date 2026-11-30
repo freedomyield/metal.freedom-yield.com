@@ -16,10 +16,11 @@
 # Alerting discipline (no false urgency): a push fires only after the SAME
 # check failed on 2 consecutive runs; a recovery push fires on the first
 # passing run after an alert. State advances only if the push succeeded.
-# Nothing is sent unless WATCH_LIVE=1 (otherwise "DRY: would notify ..." on
-# stderr). A DRY run persists fails/first_fail_at (so the alert path is
-# reachable) but never moves status to alerting and never clears an existing
-# alerting status, so it can neither mute nor fake a real alert.
+# Nothing is sent unless FY_LIVE=1 (otherwise "DRY: would notify ..." on
+# stderr, from fyd_notify in scripts/lib/side-effects.sh). A DRY run persists
+# fails/first_fail_at (so the alert path is reachable) but never moves status
+# to alerting and never clears an existing alerting status, so it can neither
+# mute nor fake a real alert.
 #
 # Chain observations come from a 900 s cached RPC sample: a cached sample is
 # counted once (fetchedAt is remembered in state as last_counted), so 2
@@ -28,14 +29,15 @@
 # Config: ${WATCH_CONFIG:-$HOME/metal-fy-watch/etc/watch.env}, strict
 # KEY=VALUE lines, never sourced. See parse_config below for the keys.
 #
-# Exit: 0 ok | 1 config error | 6 a push failed permanently (including the
-# state-save alert below) | 7 state could not be saved (disk full, quota,
-# permissions): one urgent push was sent, NOT debounced, on every such run —
+# Exit: 0 ok | 1 config error | 6 a notice could not even be kept by fyd_notify
+# (FYD_NOTIFY_LOST_COUNT > 0; including the state-save alert below) | 7 state
+# could not be saved (disk full, quota, permissions): one urgent push was
+# sent, NOT debounced, on every such run —
 # without saved state the 2-consecutive rule can never fire, so staying quiet
 # would silently disable every alert.
 #
-# Test/ops overrides (env): WATCH_HOME WATCH_CONFIG WATCH_LIVE WATCH_NOTIFY
-# WATCH_NOW_EPOCH P2P_REPROBE_SLEEP WATCH_NOTIFY_RETRY_SLEEP
+# Test/ops overrides (env): WATCH_HOME WATCH_CONFIG FY_LIVE WATCH_NOW_EPOCH
+# P2P_REPROBE_SLEEP FYD_NOTIFY_CONF_DIR FYD_NOTIFY_SPOOL_DIR
 # WATCH_LOG_MAX_BYTES WATCH_CRONERR_MAX_BYTES WATCH_KEEP_BACKUPS WATCH_KEEP_CORRUPT
 # WATCH_KEEP_DRAFTS WATCH_MTR WATCH_MTR_TIMEOUT WATCH_STATUS_MAX_BYTES
 #
@@ -54,7 +56,6 @@ set -uo pipefail
 WATCH_HOME="${WATCH_HOME:-$HOME/metal-fy-watch}"
 WATCH_CONFIG="${WATCH_CONFIG:-$WATCH_HOME/etc/watch.env}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-NOTIFY="${WATCH_NOTIFY:-$SCRIPT_DIR/notify.sh}"
 
 # --- path classification (pure: mtr report text on stdin -> one line) -------
 # classify_mtr reads an `mtr -r -n` report and prints exactly one line:
@@ -171,12 +172,9 @@ die_config() {
 }
 
 # --- config ---------------------------------------------------------------
-file_mode() { stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1" 2>/dev/null; }
-file_uid() { stat -c '%u' "$1" 2>/dev/null || stat -f '%u' "$1" 2>/dev/null; }
-
 parse_config() {
   [ -r "$WATCH_CONFIG" ] || die_config "config file not readable"
-  VALIDATOR_HOST="" VALIDATOR_P2P_PORT=9651 VALIDATOR_JSON="" NTFY_TOPIC_FILE=""
+  VALIDATOR_HOST="" VALIDATOR_P2P_PORT=9651 VALIDATOR_JSON=""
   WATCH_PUBLIC_STATUS=""
   NODE_ID="NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v"
   RPC_URL="https://api.metalblockchain.org/ext/bc/P"
@@ -193,7 +191,6 @@ parse_config() {
       VALIDATOR_HOST) VALIDATOR_HOST="$val" ;;
       VALIDATOR_P2P_PORT) VALIDATOR_P2P_PORT="$val" ;;
       VALIDATOR_JSON) VALIDATOR_JSON="$val" ;;
-      NTFY_TOPIC_FILE) NTFY_TOPIC_FILE="$val" ;;
       NODE_ID) NODE_ID="$val" ;;
       RPC_URL) RPC_URL="$val" ;;
       # Validated at publish time, not here: a bad value must disable only the
@@ -209,18 +206,16 @@ parse_config() {
   [[ "$VALIDATOR_P2P_PORT" =~ ^[0-9]{1,5}$ ]] || die_config "VALIDATOR_P2P_PORT malformed"
   [ -n "$VALIDATOR_JSON" ] || die_config "VALIDATOR_JSON required"
   [[ "$VALIDATOR_JSON" == /* ]] || die_config "VALIDATOR_JSON must be absolute"
-  [ -n "$NTFY_TOPIC_FILE" ] || die_config "NTFY_TOPIC_FILE required"
-  [[ "$NTFY_TOPIC_FILE" == /* ]] || die_config "NTFY_TOPIC_FILE must be absolute"
   [[ "$NODE_ID" =~ ^NodeID-[A-Za-z0-9]+$ ]] || die_config "NODE_ID malformed"
   [[ "$RPC_URL" =~ ^https://[^[:space:]]+$ ]] || die_config "RPC_URL must be https"
-
-  [ -f "$NTFY_TOPIC_FILE" ] || die_config "topic file missing"
-  local mode uid
-  mode="$(file_mode "$NTFY_TOPIC_FILE")"
-  uid="$(file_uid "$NTFY_TOPIC_FILE")"
-  case "$mode" in 600|400) ;; *) die_config "topic file mode must be 600 or 400" ;; esac
-  [ "$uid" = "$(id -u)" ] || die_config "topic file must be owned by the running user"
 }
+
+# The one notice function (also the one live decision, fyd_is_live). It sits
+# in lib/ next to this script, in the repo and in the web host's bin dir alike.
+FYD_LIB="$SCRIPT_DIR/lib/side-effects.sh"
+[ -r "$FYD_LIB" ] || die_config "side-effects library not readable"
+# shellcheck source=scripts/lib/side-effects.sh
+. "$FYD_LIB"
 
 parse_config
 
@@ -249,7 +244,6 @@ flock -n 9 || exit 0
 NOW="${WATCH_NOW_EPOCH:-$(date +%s)}"
 # Digits only: NOW is used in $((...)), which would evaluate any expression.
 [[ "$NOW" =~ ^[0-9]+$ ]] || die_config "WATCH_NOW_EPOCH must be digits"
-LIVE="${WATCH_LIVE:-0}"
 
 iso() { jq -nr --argjson t "$1" '$t | todate'; }
 log_note() { printf '%s note: %s\n' "$(iso "$NOW")" "$1" >> "$LOG_FILE"; }
@@ -300,37 +294,11 @@ st_set() { # check status fails first_fail_at(number|null)
 }
 
 # --- notify ---------------------------------------------------------------
-PUSHES=0
-PUSH_FAILED=0
-
-attempt_notify() {
-  NTFY_TOPIC_FILE="$NTFY_TOPIC_FILE" NOTIFY_STRICT_EXIT=1 "$NOTIFY" "$1" "$2" "$3" >/dev/null 2>&1
-}
-
-# notify_or_keep prio title body -> 0 delivered (or DRY), non-zero = kept
-notify_or_keep() {
-  local prio="$1" title="$2" body="$3" rc
-  if [ "$LIVE" != "1" ]; then
-    echo "DRY: would notify $prio $title" >&2
-    return 0
-  fi
-  attempt_notify "$prio" "$title" "$body"; rc=$?
-  if [ "$rc" -ne 0 ]; then
-    case "$rc" in
-      2|4|5)
-        sleep "${WATCH_NOTIFY_RETRY_SLEEP:-5}"
-        attempt_notify "$prio" "$title" "$body"; rc=$?
-        ;;
-    esac
-  fi
-  if [ "$rc" -eq 0 ]; then
-    PUSHES=$((PUSHES + 1))
-    return 0
-  fi
-  echo "[external-watch] notify permanent fail (rc=$rc, prio=$prio)" >&2
-  PUSH_FAILED=1
-  return "$rc"
-}
+# Every notice is `fyd_notify <prio> <title> <body>` called in THIS shell (never
+# inside $( … ) or a pipe: its two counts, FYD_NOTIFY_SENT_COUNT and
+# FYD_NOTIFY_LOST_COUNT, live in this shell and are read at the end). It
+# returns 0 for a 204 or a notice kept in the spool (sent again later), 2 when
+# it could not even keep it, and 0 when not live (FY_LIVE is not "1").
 
 fmt_duration() {
   local s="$1" h m
@@ -452,7 +420,7 @@ mtr_capture() { # outfile
 p2p_diagnose() { # first_fail_epoch
   local first="$1" raw class ts name tmp max mtrnote=""
   DIAG_LINE=""
-  if [ "$LIVE" != "1" ]; then
+  if ! fyd_is_live; then
     echo "DRY: would capture mtr and write a ticket draft" >&2
     DIAG_LINE="経路 (mtr): DRY のため未取得"
     return 0
@@ -549,7 +517,7 @@ alert_text() { # check -> prio|title|label
 SAVE_BLOCKED=0
 check_push() {
   [ "$SAVE_BLOCKED" = "1" ] && return 1
-  notify_or_keep "$@"
+  fyd_notify "$@"
 }
 
 apply_check() { # check result [observation-epoch]
@@ -576,7 +544,7 @@ apply_check() { # check result [observation-epoch]
           p2p_diagnose "$first"
           body="$body"$'\n'"$DIAG_LINE"
         fi
-        if check_push "$prio" "$title" "$body" && [ "$LIVE" = "1" ]; then status=alerting; fi
+        if check_push "$prio" "$title" "$body" && fyd_is_live; then status=alerting; fi
       fi
       st_set "$check" "$status" "$fails" "$first"
       [ -n "$obs" ] && st_mark "$check" "$obs"
@@ -586,7 +554,7 @@ apply_check() { # check result [observation-epoch]
         spec="$(alert_text "$check")"; label="${spec##*|}"
         dur="$(fmt_duration $((NOW - ${first:-$NOW})))"
         body="$(printf 'チェック: %s\n開始: %s (UTC)\n停止期間: %s\nvalidator host の外 (web host) から検知' "$label" "$(iso "${first:-$NOW}")" "$dur")"
-        if check_push default "外部見張り: 復旧 ($check)" "$body" && [ "$LIVE" = "1" ]; then
+        if check_push default "外部見張り: 復旧 ($check)" "$body" && fyd_is_live; then
           st_set "$check" ok 0 null
         fi
       else
@@ -775,12 +743,12 @@ if [ "$SAVE_BLOCKED" = "1" ] || ! commit_state 2>/dev/null; then
   [ "$FRESH_RES" = FAIL ] && FAILING="fresh"
   [ "$P2P_RES" = FAIL ] && FAILING="${FAILING:+$FAILING, }p2p"
   [ "$CHAIN_RES" = FAIL ] && FAILING="${FAILING:+$FAILING, }chain"
-  notify_or_keep urgent "外部見張り: 状態を保存できない (ディスク等)" \
+  fyd_notify urgent "外部見張り: 状態を保存できない (ディスク等)" \
     "$(printf '見張りの状態を保存できず、警報を出せない状態です。\n失敗中の確認: %s\nweb host の空き容量・権限を確認してください。\nvalidator host の外 (web host) から検知' "${FAILING:-なし}")"
 fi
 
 printf '%s fresh=%s(%ss) p2p=%s chain=%s pushes=%d\n' "$(iso "$NOW")" \
-  "$FRESH_RES" "$FRESH_AGE" "$P2P_RES" "$CHAIN_RES$CHAIN_NOTE" "$PUSHES" >> "$LOG_FILE"
+  "$FRESH_RES" "$FRESH_AGE" "$P2P_RES" "$CHAIN_RES$CHAIN_NOTE" "$FYD_NOTIFY_SENT_COUNT" >> "$LOG_FILE"
 # After every push of this run, in a subshell: cannot delay or alter an alert,
 # cannot change the exit code; a failure is one host-free note.
 if [ -n "$WATCH_PUBLIC_STATUS" ]; then
@@ -788,6 +756,6 @@ if [ -n "$WATCH_PUBLIC_STATUS" ]; then
 fi
 housekeeping || true
 
-[ "$PUSH_FAILED" = "1" ] && exit 6
+[ "$FYD_NOTIFY_LOST_COUNT" -gt 0 ] && exit 6
 [ "$STATE_SAVE_FAILED" = "1" ] && exit 7
 exit 0

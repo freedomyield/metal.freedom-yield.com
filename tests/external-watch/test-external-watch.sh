@@ -2,10 +2,11 @@
 # tests/external-watch/test-external-watch.sh
 #
 # scripts/external-watch.sh — off-host watchdog. Every external boundary is
-# stubbed: curl (public RPC), notify (WATCH_NOTIFY), sleep, and timeout (to
-# make the first p2p probe fail). The p2p probe itself runs against a real
-# loopback listener / a closed loopback port. WATCH_LIVE=1 is only ever set
-# together with the stub notifier, so nothing is ever sent for real.
+# stubbed: curl (public RPC), sleep, and timeout (to make the first p2p probe
+# fail); the notify route is the real lib over tests/lib/notify-fakes.sh (a fake
+# curl records every put). The p2p probe itself runs against a real loopback
+# listener / a closed loopback port. FY_LIVE=1 is only ever set together with
+# the fake curl, so nothing is ever sent for real.
 # No GNU date dependency: the script uses jq for all time conversion.
 
 # shellcheck disable=SC2012,SC2015,SC2329  # ls -i for inodes; A&&ok||bad reporters; hooks called indirectly
@@ -42,19 +43,20 @@ count_files() { find "$1" -maxdepth 1 -name "$2" | wc -l | tr -d " "; }
 assert_not_contains() { case "$3" in *"$2"*) bad "$1" "unexpected '$2' in '$3'" ;; *) ok "$1" ;; esac; }
 
 # --- stubs ----------------------------------------------------------------
+# The notify route: real lib, fake curl/logger/stat. The stub curl below hands a
+# put (curl -K) to the fake curl; the fakes' bin dirs go on PATH after $BIN.
+. "$REPO/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || exit 1
+export NOTIFY_FAKE_BIN NOTIFY_FAKE_STATBIN
 BIN="$TMP/bin"; mkdir -p "$BIN"
 cat > "$BIN/curl" <<'STUB'
 #!/usr/bin/env bash
+case " $* " in *" -K "*) exec "$NOTIFY_FAKE_BIN/curl" "$@" ;; esac   # the notify route's put -> the fake curl
 printf '%s\n' "$*" >> "$STUB_CURL_LOG"
 n=0; [ -s "$STUB_CURL_COUNTER" ] && n=$(cat "$STUB_CURL_COUNTER")
 printf '%s' "$((n + 1))" > "$STUB_CURL_COUNTER"
 printf '%s' "${STUB_CURL_BODY:-}"
 exit "${STUB_CURL_RC:-0}"
-STUB
-cat > "$BIN/notify" <<'STUB'
-#!/usr/bin/env bash
-printf '%s\t%s\t%s\n' "$1" "$2" "$3" | tr '\n' '\001' >> "$STUB_NOTIFY_LOG"; printf '\n' >> "$STUB_NOTIFY_LOG"
-exit "${STUB_NOTIFY_RC:-0}"
 STUB
 # mtr: logs its argv (one line per call) and prints the case's fixture.
 cat > "$BIN/mtr" <<'STUB'
@@ -112,11 +114,11 @@ BODY_ABSENT='{"result":{"validators":[]}}'
 new_case() { # sets C, HOMEDIR; p2p defaults to the open port
   C="$(mktemp -d "$TMP/case.XXXXXX")"
   mkdir -p "$C/etc"
-  printf 'fy-test-topic\n' > "$C/topic"; chmod 600 "$C/topic"
   P2P_PORT="$OPEN_PORT"
   write_config
+  notify_fake_reset_rec; rm -f "${FYD_NOTIFY_SPOOL_DIR:?}"/*
   : > "$C/notify.log"; : > "$C/sleep.log"; : > "$C/curl.log"; : > "$C/timeout.argv"; : > "$C/mtr.log"; rm -f "$C/curl.count" "$C/timeout.count"
-  JSON_AGE=""; JSON_END=""; RPC_BODY="$BODY_CONNECTED"; RPC_RC=0; NOTIFY_RC=0; LIVE=1; FAIL_FIRST=0; EXTRA_PATH=""; HK_ENV=(); MTR_CMD="$BIN/mtr"; MTR_FIXTURE=""
+  JSON_AGE=""; JSON_END=""; RPC_BODY="$BODY_CONNECTED"; RPC_RC=0; NOTIFY_LOST=0; LIVE=1; FAIL_FIRST=0; EXTRA_PATH=""; HK_ENV=(); MTR_CMD="$BIN/mtr"; MTR_FIXTURE=""
 }
 write_config() {
   cat > "$C/etc/watch.env" <<CFG
@@ -125,7 +127,6 @@ VALIDATOR_HOST=127.0.0.1
 VALIDATOR_P2P_PORT=$P2P_PORT
 
 VALIDATOR_JSON=$C/validator.json
-NTFY_TOPIC_FILE=$C/topic
 NODE_ID=$FAKE_NODE
 RPC_URL=https://rpc.invalid/ext/bc/P
 CFG
@@ -145,16 +146,36 @@ write_json() {
 run_watch() { # [NOW override]; sets RC, ERR
   local now="${1:-$NOW}"
   write_json "$now"
-  local live_env=(); [ "$LIVE" = 1 ] && live_env=(WATCH_LIVE=1)
-  ERR="$(env ${live_env[@]+"${live_env[@]}"} PATH="${EXTRA_PATH:+$EXTRA_PATH:}$BIN:$PATH" WATCH_HOME="$C/home" WATCH_CONFIG="$C/etc/watch.env" \
-    WATCH_NOTIFY="$BIN/notify" WATCH_NOW_EPOCH="$now" P2P_REPROBE_SLEEP=7 WATCH_NOTIFY_RETRY_SLEEP=5 \
+  # FY_LIVE=1 is the one live switch. NOTIFY_LOST=1: the put answers 503 and there is no spool dir,
+  # so the notice cannot even be kept (fyd_notify rc 2 -> this run ends 6, state not advanced).
+  local live_env=(); [ "$LIVE" = 1 ] && live_env=(FY_LIVE=1)
+  local lost_env=(NOTIFY_FAKE_CODE=204); [ "$NOTIFY_LOST" = 1 ] && lost_env=(NOTIFY_FAKE_CODE=503 "FYD_NOTIFY_SPOOL_DIR=$C/no-such-spool")
+  ERR="$(env -u FY_LIVE ${live_env[@]+"${live_env[@]}"} "${lost_env[@]}" PATH="${EXTRA_PATH:+$EXTRA_PATH:}$BIN:$NOTIFY_FAKE_BIN:$NOTIFY_FAKE_STATBIN:$PATH" WATCH_HOME="$C/home" WATCH_CONFIG="$C/etc/watch.env" \
+    WATCH_NOW_EPOCH="$now" P2P_REPROBE_SLEEP=7 \
     STUB_CURL_LOG="$C/curl.log" STUB_CURL_COUNTER="$C/curl.count" STUB_CURL_BODY="$RPC_BODY" STUB_CURL_RC="$RPC_RC" \
-    STUB_NOTIFY_LOG="$C/notify.log" STUB_NOTIFY_RC="$NOTIFY_RC" STUB_SLEEP_LOG="$C/sleep.log" \
+    STUB_SLEEP_LOG="$C/sleep.log" \
     STUB_TIMEOUT_FAIL_FIRST="$FAIL_FIRST" STUB_TIMEOUT_COUNTER="$C/timeout.count" STUB_TIMEOUT_ARGV_LOG="$C/timeout.argv" \
     WATCH_MTR="$MTR_CMD" STUB_MTR_LOG="$C/mtr.log" STUB_MTR_FIXTURE="$MTR_FIXTURE" \
     ${HK_ENV[@]+"${HK_ENV[@]}"} bash "$SCRIPT" 2>&1 >/dev/null)"
   RC=$?
+  render_notify_log
 }
+# render_notify_log — what the fake curl recorded, as one "prio<TAB>title<TAB>body" record per line
+# (newlines inside a record are \001). The route puts 【priority word】 before every title; it is read
+# back as the priority name here, so the assertions stay on the title and priority the watch chose.
+render_notify_log() {
+  local i n t b pair prio
+  n="$(notify_fake_put_count)"
+  : > "$C/notify.log"
+  for ((i = 1; i <= n; i++)); do
+    t="$(notify_fake_put_field "$i" title)"; b="$(notify_fake_put_field "$i" body)"; prio=""
+    for pair in $FYD_NOTIFY_PRIORITY_WORDS; do
+      case "$t" in "【${pair#*=}】"*) prio="${pair%%=*}" ;; esac
+    done
+    printf '%s\t%s\t%s\n' "$prio" "${t#*】}" "$b" | tr '\n' '\001' >> "$C/notify.log"; printf '\n' >> "$C/notify.log"
+  done
+}
+reset_notify() { notify_fake_reset_rec; : > "$C/notify.log"; }
 pushes() { grep -c . "$C/notify.log"; }
 last_log() { tail -n 1 "$C/home/log/watch.log" 2>/dev/null; }
 st() { jq -r ".$1.$2" "$C/home/state/state.json" 2>/dev/null; }
@@ -276,7 +297,7 @@ for badpath in "@C@/nodir/api/watch-status.json" "relative/watch-status.json" "@
   assert_eq "bad target '${badpath#@C@}': alert delivered, alerting, rc 0" "1|alerting|0" "$(pushes)|$(st p2p status)|$RC"
   assert_eq "  one note per run" "2" "$(grep -c 'note: status publish failed' "$C/home/log/watch.log")"
 done
-new_case; enable_status; status_config closed; make_json 10; MTR_FIXTURE="$FIX/mtr-provider-edge.txt"; NOTIFY_RC=3
+new_case; enable_status; status_config closed; make_json 10; MTR_FIXTURE="$FIX/mtr-provider-edge.txt"; NOTIFY_LOST=1
 run_watch; run_watch "$((NOW + 300))"
 assert_eq "push failure: exit 6 kept, status still published, not alerting" "6|[]|false" "$RC|$(sj '.last.alerting')|$(sj '.last.p2p')"
 }
@@ -305,15 +326,8 @@ done
 new_case; echo 'SURPRISE_KEY=1' >> "$C/etc/watch.env"; make_json 10; run_watch
 assert_eq "unknown key rejected" "1" "$RC"
 assert_contains "  names the key" "SURPRISE_KEY" "$ERR"
-new_case; chmod 644 "$C/topic"; make_json 10; run_watch
-assert_eq "topic file mode 644 rejected" "1" "$RC"
-new_case; chmod 400 "$C/topic"; make_json 10; run_watch
-assert_eq "topic file mode 400 accepted" "0" "$RC"
 new_case; grep -v '^VALIDATOR_HOST' "$C/etc/watch.env" > "$C/x" && mv "$C/x" "$C/etc/watch.env"; make_json 10; run_watch
 assert_eq "missing VALIDATOR_HOST rejected" "1" "$RC"
-new_case; chmod 644 "$C/topic"; make_json 10; run_watch
-absent "loose topic file: no probe ran (no state)" "$C/home/state/state.json"
-assert_eq "  no curl call either" "0" "$(curl_calls)"
 
 # ============================ 2. fresh ============================
 echo "== fresh =="
@@ -452,29 +466,28 @@ assert_eq "UNKNOWN between fails leaves counter (still 1)" "1" "$(st chain fails
 
 # ============================ 6. push failure ============================
 echo "== push failure =="
-new_case; make_json 10; RPC_BODY="$BODY_DISCONNECTED"; NOTIFY_RC=3
+new_case; make_json 10; RPC_BODY="$BODY_DISCONNECTED"; NOTIFY_LOST=1
 run_watch; run_watch "$((NOW + 900))"
 assert_eq "permanent failure exits 6" "6" "$RC"
 assert_eq "  state not advanced (still ok)" "ok" "$(st chain status)"
-assert_eq "  4xx not retried (1 attempt)" "1" "$(pushes)"
-NOTIFY_RC=0; make_json 10; run_watch "$((NOW + 1200))"
+assert_eq "  not retried in the run (1 put)" "1" "$(pushes)"
+NOTIFY_LOST=0; make_json 10; run_watch "$((NOW + 1200))"
 assert_eq "  next run (cached sample) retries the push and succeeds" "0" "$RC"
 assert_eq "  now alerting" "alerting" "$(st chain status)"
-new_case; make_json 10; RPC_BODY="$BODY_DISCONNECTED"; NOTIFY_RC=2
+new_case; make_json 10; RPC_BODY="$BODY_DISCONNECTED"; NOTIFY_LOST=1
 run_watch; run_watch "$((NOW + 900))"
-assert_eq "transport failure retried once (2 attempts)" "2" "$(pushes)"
-assert_contains "  retry waited 5 s" "5" "$(cat "$C/sleep.log")"
+assert_eq "a notice that cannot be kept: no in-run retry (1 put, no sleep)" "1|" "$(pushes)|$(cat "$C/sleep.log")"
 assert_eq "  exit 6" "6" "$RC"
 
 echo "== recovery push failure keeps alerting =="
 new_case; P2P_PORT="$CLOSED_PORT"; write_config; make_json 10
 run_watch; run_watch "$((NOW + 300))"
 assert_eq "p2p alerting after 2 fails" "alerting" "$(st p2p status)"
-P2P_PORT="$OPEN_PORT"; write_config; NOTIFY_RC=3
+P2P_PORT="$OPEN_PORT"; write_config; NOTIFY_LOST=1
 run_watch "$((NOW + 600))"
 assert_eq "failed recovery push: exit 6" "6" "$RC"
 assert_eq "  status still alerting (not cleared)" "alerting" "$(st p2p status)"
-NOTIFY_RC=0; run_watch "$((NOW + 900))"
+NOTIFY_LOST=0; run_watch "$((NOW + 900))"
 assert_eq "  next PASS retries the recovery push" "外部見張り: 復旧 (p2p)" "$(tail -n 1 "$C/notify.log" | cut -f2)"
 assert_eq "  and only then clears" "ok|0" "$(st p2p status)|$(st p2p fails)"
 
@@ -489,7 +502,7 @@ else
   new_case; make_json 10                      # every check PASSes: the only push is the save alert
   run_watch                                   # creates state/ and the lock file
   chmod 500 "$C/home/state"; EXTRA_PATH="$NOCHMOD"
-  : > "$C/notify.log"
+  reset_notify
   run_watch "$((NOW + 300))"
   assert_eq "state unwritable: exit 7" "7" "$RC"
   assert_eq "  exactly one push" "1" "$(pushes)"
@@ -502,11 +515,11 @@ else
   assert_not_contains "  no path in push/log/stderr" "$C" "$(cat "$C/notify.log")"
   run_watch "$((NOW + 600))"
   assert_eq "  not debounced: next run pushes again" "7|2" "$RC|$(grep -c '状態を保存できない' "$C/notify.log")"
-  NOTIFY_RC=3; run_watch "$((NOW + 900))"
+  NOTIFY_LOST=1; run_watch "$((NOW + 900))"
   assert_eq "  that push failing too: exit 6" "6" "$RC"
-  NOTIFY_RC=0; LIVE=0; : > "$C/notify.log"; run_watch "$((NOW + 1200))"
+  NOTIFY_LOST=0; LIVE=0; reset_notify; run_watch "$((NOW + 1200))"
   assert_eq "  DRY: exit 7, nothing sent" "7|0" "$RC|$(pushes)"
-  assert_contains "  DRY: would-notify line" "DRY: would notify urgent 外部見張り: 状態を保存できない" "$ERR"
+  assert_contains "  DRY: would-notify line" "DRY: would notify prio=urgent title=[外部見張り: 状態を保存できない" "$ERR"
   chmod 700 "$C/home/state"; EXTRA_PATH=""; LIVE=1
   run_watch "$((NOW + 1500))"
   assert_eq "  writable again: back to normal exit" "0" "$RC"
@@ -516,14 +529,14 @@ else
   new_case; P2P_PORT="$CLOSED_PORT"; write_config; make_json 10
   run_watch                                   # p2p fails=1 saved
   chmod 500 "$C/home/state"; EXTRA_PATH="$NOCHMOD"
-  : > "$C/notify.log"
+  reset_notify
   run_watch "$((NOW + 300))"
   assert_eq "  p2p failing + unwritable: exit 7, exactly one push" "7|1" "$RC|$(pushes)"
   assert_eq "  it is the save alert" "urgent	外部見張り: 状態を保存できない (ディスク等)" "$(cut -f1,2 "$C/notify.log")"
   assert_contains "  body lists p2p" "失敗中の確認: p2p" "$(cut -f3 "$C/notify.log")"
   assert_not_contains "  no per-check alert" "validator に外から届かない" "$(cat "$C/notify.log")"
   assert_not_contains "  body names no port/host" "$CLOSED_PORT" "$(cat "$C/notify.log")"
-  : > "$C/notify.log"
+  reset_notify
   run_watch "$((NOW + 600))"
   assert_eq "  consecutive run: still exactly one push" "7|1" "$RC|$(pushes)"
   assert_contains "  and it lists p2p again" "失敗中の確認: p2p" "$(cut -f3 "$C/notify.log")"
@@ -533,7 +546,7 @@ else
   new_case; make_json 10
   run_watch
   chmod 500 "$C/home/state"; EXTRA_PATH="$NOCHMOD"
-  : > "$C/notify.log"
+  reset_notify
   run_watch "$((NOW + 300))"
   assert_eq "  all pass + unwritable: exit 7, one push" "7|1" "$RC|$(pushes)"
   assert_contains "  body says none failing" "失敗中の確認: なし" "$(cut -f3 "$C/notify.log")"
@@ -545,13 +558,13 @@ echo "== side-effect gate =="
 new_case; LIVE=0; make_json 901
 run_watch; assert_eq "DRY run 1: no line yet" "" "$(printf '%s' "$ERR" | grep DRY)"
 run_watch "$((NOW + 300))"
-assert_contains "DRY run 2 (unseeded) reaches the alert path" "DRY: would notify high 外部見張り: validator.json の更新が止まっている" "$ERR"
+assert_contains "DRY run 2 (unseeded) reaches the alert path" "DRY: would notify prio=high title=[外部見張り: validator.json の更新が止まっている" "$ERR"
 assert_eq "  notifier never called" "0" "$(pushes)"
 assert_eq "  fails persisted, status never alerting" "2|ok" "$(st fresh fails)|$(st fresh status)"
 new_case; LIVE=0; make_json 10; mkdir -p "$C/home/state"
 echo '{"fresh":{"status":"alerting","fails":3,"first_fail_at":1},"p2p":{"status":"ok","fails":0,"first_fail_at":null},"chain":{"status":"ok","fails":0,"first_fail_at":null}}' > "$C/home/state/state.json"
 run_watch
-assert_contains "DRY pass on alerting prints would-recover" "DRY: would notify default 外部見張り: 復旧 (fresh)" "$ERR"
+assert_contains "DRY pass on alerting prints would-recover" "DRY: would notify prio=default title=[外部見張り: 復旧 (fresh)" "$ERR"
 assert_eq "  DRY pass does not clear alerting" "alerting|3" "$(st fresh status)|$(st fresh fails)"
 
 # ============================ 8. no host leak ============================
@@ -565,7 +578,6 @@ assert_not_contains "log has no rpc host" "rpc.invalid" "$LOGALL"
 PUSHALL="$(cat "$C/notify.log")"
 assert_not_contains "push has no host" "127.0.0.1" "$PUSHALL"
 assert_not_contains "push has no port" "$CLOSED_PORT" "$PUSHALL"
-assert_not_contains "push has no topic" "fy-test-topic" "$PUSHALL"
 assert_not_contains "push has no path" "$C" "$PUSHALL"
 assert_contains "push says detected from outside" "validator host の外 (web host) から検知" "$PUSHALL"
 assert_not_contains "stderr has no host" "127.0.0.1" "$ERR"
@@ -577,7 +589,6 @@ leak_check() { # label -> asserts on log + stderr + pushes of the current case
   assert_not_contains "$1: no host" "127.0.0.1" "$all"
   assert_not_contains "$1: no port" "$P2P_PORT" "$all"
   assert_not_contains "$1: no rpc host" "rpc.invalid" "$all"
-  assert_not_contains "$1: no topic" "fy-test-topic" "$all"
 }
 new_case; make_json 10; RPC_RC=28; RPC_BODY=""; run_watch
 assert_contains "note rpc unavailable written" "note: chain rpc unavailable" "$(cat "$C/home/log/watch.log")"
@@ -588,10 +599,10 @@ leak_check "note validator absent"
 new_case; make_json 10; mkdir -p "$C/home/state"; echo '{garbage' > "$C/home/state/state.json"; run_watch
 leak_check "note state corrupt"
 new_case; LIVE=0; P2P_PORT="$CLOSED_PORT"; write_config; make_json 10; run_watch; run_watch "$((NOW + 300))"
-assert_contains "DRY line printed" "DRY: would notify urgent" "$ERR"
+assert_contains "DRY line printed" "DRY: would notify prio=urgent" "$ERR"
 leak_check "DRY stderr"
-new_case; P2P_PORT="$CLOSED_PORT"; write_config; make_json 10; NOTIFY_RC=3; run_watch; run_watch "$((NOW + 300))"
-assert_contains "permanent-fail line printed" "notify permanent fail" "$ERR"
+new_case; P2P_PORT="$CLOSED_PORT"; write_config; make_json 10; NOTIFY_LOST=1; run_watch; run_watch "$((NOW + 300))"
+assert_contains "lost line printed (the route logs it, once per notice)" "metal-notify: lost no_spool_dir" "$ERR"
 leak_check "permanent-fail stderr"
 
 echo "== WATCH_NOW_EPOCH is digits only =="
@@ -627,8 +638,8 @@ for missing in jq curl timeout flock; do
     [ "$t" = "$missing" ] && continue
     src="$(PATH="$BIN:$PATH" command -v "$t")"; ln -s "$src" "$PF/$t"
   done
-  ERR="$(env PATH="$PF" WATCH_LIVE=1 WATCH_HOME="$C/home" WATCH_CONFIG="$C/etc/watch.env" WATCH_NOTIFY="$BIN/notify" \
-    STUB_NOTIFY_LOG="$C/notify.log" "$(command -v bash)" "$SCRIPT" 2>&1 >/dev/null)"; RC=$?
+  ERR="$(env PATH="$PF" FY_LIVE=1 WATCH_HOME="$C/home" WATCH_CONFIG="$C/etc/watch.env" \
+    "$(command -v bash)" "$SCRIPT" 2>&1 >/dev/null)"; RC=$?
   assert_eq "missing $missing: exit 1" "1" "$RC"
   assert_eq "  names only the tool" "external-watch: missing dependency: $missing" "$ERR"
   absent "  nothing created before the check" "$C/home"
@@ -742,11 +753,13 @@ for badv in abc 0 -5 1e3 "" " 7" 99999999999999999999; do
 done
 
 echo "== housekeeping failure never changes alerting or exit code =="
-hk_scenario() { # label extra-setup-fn -> prints "rc pushes status"
+hk_scenario() { # label extra-setup-fn -> prints "rc alerts-put-or-kept status"
   new_case; make_json 10; P2P_PORT="$CLOSED_PORT"; write_config; mkdir -p "$C/home/backup"; mk_files "$C/home/backup" 12
   "$1"
   run_watch; run_watch
-  echo "$RC $(pushes) $(st p2p status)"
+  # A broken `find` also makes the notify route's permission check fail safe (the notice is kept in the
+  # spool instead of put), so the alert is counted as "put or kept".
+  echo "$RC $(( $(pushes) + $(notify_fake_spool_count) )) $(st p2p status)"
 }
 hk_none() { :; }
 hk_break_find() { mkdir -p "$C/fbin"; printf '#!/bin/sh\nexit 1\n' > "$C/fbin/find"; chmod +x "$C/fbin/find"; EXTRA_PATH="$C/fbin"; }
@@ -1019,11 +1032,12 @@ chmod +x "$BIN/mtr-hang"
 new_case; P2P_PORT="$CLOSED_PORT"; write_config; make_json 10; MTR_CMD="$BIN/mtr-hang"
 run_watch
 T0="$(date +%s)"
-ERR="$(WATCH_MTR_TIMEOUT=1 "$REAL_TIMEOUT" 30 env WATCH_LIVE=1 PATH="$BIN:$PATH" WATCH_HOME="$C/home" WATCH_CONFIG="$C/etc/watch.env" \
-  WATCH_NOTIFY="$BIN/notify" WATCH_NOW_EPOCH="$((NOW + 300))" P2P_REPROBE_SLEEP=7 WATCH_NOTIFY_RETRY_SLEEP=5 \
+ERR="$(WATCH_MTR_TIMEOUT=1 "$REAL_TIMEOUT" 30 env FY_LIVE=1 NOTIFY_FAKE_CODE=204 PATH="$BIN:$NOTIFY_FAKE_BIN:$NOTIFY_FAKE_STATBIN:$PATH" WATCH_HOME="$C/home" WATCH_CONFIG="$C/etc/watch.env" \
+  WATCH_NOW_EPOCH="$((NOW + 300))" P2P_REPROBE_SLEEP=7 \
   STUB_CURL_LOG="$C/curl.log" STUB_CURL_COUNTER="$C/curl.count" STUB_CURL_BODY="$RPC_BODY" STUB_CURL_RC=0 \
-  STUB_NOTIFY_LOG="$C/notify.log" STUB_NOTIFY_RC=0 STUB_SLEEP_LOG="$C/sleep.log" STUB_TIMEOUT_ARGV_LOG="$C/timeout.argv" \
+  STUB_SLEEP_LOG="$C/sleep.log" STUB_TIMEOUT_ARGV_LOG="$C/timeout.argv" \
   WATCH_MTR="$MTR_CMD" STUB_MTR_LOG="$C/mtr.log" bash "$SCRIPT" 2>&1 >/dev/null)"; RC=$?
+render_notify_log
 T1="$(date +%s)"
 assert_eq "TERM-ignoring mtr: run finishes on its own and the alert goes out" "0|1" "$RC|$(pushes)"
 if [ "$((T1 - T0))" -lt 20 ]; then ok "  bounded by timeout + kill-after"; else bad "  bounded by timeout + kill-after" "took $((T1 - T0)) s"; fi
@@ -1040,8 +1054,8 @@ run_watch; run_watch "$((NOW + 300))"
 assert_contains "DRY: says it would capture" "DRY: would capture mtr and write a ticket draft" "$ERR"
 assert_eq "  DRY: mtr never run, no draft" "0|0" "$(grep -c . "$C/mtr.log")|$(count_files "$C/home/log" 'ticket-draft-*.txt')"
 
-new_case; P2P_PORT="$CLOSED_PORT"; write_config; make_json 10; MTR_FIXTURE="$FIX/mtr-provider-edge.txt"; NOTIFY_RC=3
-run_watch; run_watch "$((NOW + 300))"; NOTIFY_RC=0; run_watch "$((NOW + 600))"
+new_case; P2P_PORT="$CLOSED_PORT"; write_config; make_json 10; MTR_FIXTURE="$FIX/mtr-provider-edge.txt"; NOTIFY_LOST=1
+run_watch; run_watch "$((NOW + 300))"; NOTIFY_LOST=0; run_watch "$((NOW + 600))"
 assert_eq "push failed then retried: alert delivered, status alerting" "alerting" "$(st p2p status)"
 run_watch "$((NOW + 900))"
 assert_eq "  after delivery no further diagnosis (1 failed try + 1 retry)" "2" "$(grep -c . "$C/mtr.log")"

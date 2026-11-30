@@ -18,8 +18,8 @@
 # own here: its RPC surface (platform.getCurrentValidators /
 # getRewardUTXOs / getCurrentSupply, all JSON-RPC POSTs to a single
 # endpoint) does not fit this suite's shared curl stub, which only
-# special-cases file:// and ntfy.sh — see "WHY THIS SUITE DOES NOT STUB
-# notify.sh" above for why that stub is deliberately dumb. Its own
+# special-cases file:// and the notify put — see "WHY THIS SUITE DOES NOT STUB
+# THE NOTIFY ROUTE" above for why that stub is deliberately dumb. Its own
 # dedicated, far more thorough dry/live coverage (60 assertions, including
 # the exact four dry-mode properties — no append, no notify, no digest
 # write, no numeric leak — Part 1 checks generically here) lives in
@@ -29,20 +29,20 @@
 # PRIME_DIRECTIVE: TESTNET-FIRST — safe (no chain interaction at all).
 #
 # ---------------------------------------------------------------------------
-# WHY THIS SUITE DOES NOT STUB notify.sh
+# WHY THIS SUITE DOES NOT STUB THE NOTIFY ROUTE
 # ---------------------------------------------------------------------------
 # The point of the C3 inversion is that a caller is inert WITHOUT anyone
-# remembering to stub it. A suite that pointed FYD_NOTIFY at a recording stub
-# would therefore prove nothing about the property under test: it would pass
-# just as happily against the old opt-out code.
+# remembering to stub it. A suite that replaced fyd_notify (or the route behind
+# it) with a recording stub would therefore prove nothing about the property
+# under test: it would pass just as happily against the old opt-out code.
 #
-# So every sandbox here contains the REAL scripts/notify.sh and the REAL
-# scripts/push-to-web-host.sh, a readable NTFY_TOPIC_FILE with a real topic in
-# it, and no delegate override at all. The only thing standing between the
-# script under test and ntfy.sh is FY_LIVE. What is intercepted instead is one
-# level lower: `curl` and `ssh` are replaced on PATH by recording tripwires, so
-# "did a real notification leave the machine?" is answered by evidence
-# (tripwire content) rather than by assumption.
+# So every sandbox here contains the REAL scripts/lib/ (the notify route
+# included), a readable token and URL under the fake conf dir of
+# tests/lib/notify-fakes.sh, and no override of any kind. The only thing
+# standing between the script under test and the put is FY_LIVE. What is
+# intercepted instead is one level lower: `curl` and `ssh` are replaced on PATH
+# by recording tripwires, so "did a real notification leave the machine?" is
+# answered by evidence (tripwire content) rather than by assumption.
 #
 # Part 2 then runs the SAME cases with FY_LIVE=1 and requires the opposite
 # outcome — a tripwire hit and a real state mutation. Without Part 2, Part 1
@@ -51,9 +51,9 @@
 # ---------------------------------------------------------------------------
 # PATH stand-ins (all test-local; nothing on this machine is modified)
 # ---------------------------------------------------------------------------
-#   curl   records argv, passes file:// URLs through to the real curl,
-#          answers ntfy.sh with HTTP 200, fails everything else like an
-#          unreachable host.
+#   curl   records argv (the put's -K config is folded back in), passes
+#          file:// URLs through to the real curl, answers the notify put with
+#          HTTP 204, fails everything else like an unreachable host.
 #   ssh    records argv, fails.
 #   flock  only when the host has none (macOS). Always reports success; it
 #          does NOT implement locking. Real contention semantics live in
@@ -102,8 +102,13 @@ bad()  { FAIL=$((FAIL + 1)); FAILURES+=("$1${2:+ — $2}"); printf 'FAIL  %s%s\n
 skip() { SKIP=$((SKIP + 1)); printf 'SKIP  %s%s\n' "$1" "${2:+ — $2}"; }
 
 TMP="$(mktemp -d -t fy-c32a-callers.XXXXXX)"
-cleanup() { chmod -R u+rwX "$TMP" 2>/dev/null; rm -rf "$TMP"; }
+cleanup() { notify_fake_cleanup; chmod -R u+rwX "$TMP" 2>/dev/null; rm -rf "$TMP"; }
 trap cleanup EXIT
+
+# The notify route's host: conf dir (token + URL), empty spool dir, and the fake
+# logger/stat. Its fake curl is NOT used here: the tripwire curl below answers.
+. "${REPO_ROOT}/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || exit 1
 
 BIN="${TMP}/bin"
 mkdir -p "$BIN"
@@ -118,9 +123,9 @@ fi
 
 cat >"${BIN}/curl" <<CURLEOF
 #!/usr/bin/env bash
-# notify.sh hands curl the ntfy URL in a -K config on a pipe, never in argv
-# (2026-09-29). Fold that url back into argv so routing and the tripwire
-# still see every ntfy call.
+# The notify route hands curl the put URL in a -K config on a pipe, never in
+# argv. Fold that url back into argv so routing and the tripwire still see
+# every put.
 _a=(); _p=""
 for _x in "\$@"; do
 	if [ "\$_p" = -K ] || [ "\$_p" = --config ]; then _x="\$(sed -n 's/^url = "\(.*\)"\$/\1/p' "\$_x")"; fi
@@ -135,7 +140,7 @@ for a in "\$@"; do
 done
 for a in "\$@"; do
 	case "\$a" in
-		https://ntfy.sh/*) printf '200'; exit 0 ;;
+		https://ops.example.invalid/notify-relay/put) printf '204'; exit 0 ;;
 	esac
 done
 exit 7
@@ -171,9 +176,9 @@ if ! date -u -d '@0' +%s >/dev/null 2>&1; then
 	fi
 fi
 
-export PATH="${BIN}:${PATH}"
+export PATH="${BIN}:${NOTIFY_FAKE_STATBIN}:${NOTIFY_FAKE_BIN}:${PATH}"
 
-ntfy_hits() { grep -c 'ntfy\.sh' "$TRIPWIRE" 2>/dev/null | tr -d '[:space:]'; }
+put_hits() { grep -c 'notify-relay/put' "$TRIPWIRE" 2>/dev/null | tr -d '[:space:]'; }
 reset_tripwire() { : >"$TRIPWIRE"; }
 hashof() {
 	if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'
@@ -182,8 +187,8 @@ hashof() {
 
 # mk_repo <name> <script.sh>...
 #   Builds a self-contained sandbox repo whose scripts/ holds the REAL
-#   side-effects library, the REAL notify.sh and push-to-web-host.sh, and the
-#   named scripts under test. Sets $S to its path.
+#   side-effects library (with the notify route) and push-to-web-host.sh, and
+#   the named scripts under test. Sets $S to its path.
 mk_repo() {
 	local name="$1"; shift
 	S="${TMP}/${name}"
@@ -199,16 +204,14 @@ mk_repo() {
 	# actually invoke push-to-web-host.sh at runtime). See the
 	# mirrored-growth regression guard near the end of this file.
 	cp -R "${SCRIPTS}/lib/." "${S}/scripts/lib/"
-	cp "${SCRIPTS}/notify.sh" "${S}/scripts/notify.sh"
 	cp "${SCRIPTS}/push-to-web-host.sh" "${S}/scripts/push-to-web-host.sh"
 	# publish-scan.sh (mirrored above) requires this SIBLING of lib/ at
 	# runtime — see FYD_PUBLISH_SCAN_GUARD in scripts/lib/publish-scan.sh.
-	# Named explicitly, like notify.sh and push-to-web-host.sh above, because
+	# Named explicitly, like push-to-web-host.sh above, because
 	# it is a top-level delegate script, not a scripts/lib/ member.
 	cp "${SCRIPTS}/publish-guard.sh" "${S}/scripts/publish-guard.sh"
 	local s
 	for s in "$@"; do cp "${SCRIPTS}/${s}" "${S}/scripts/${s}"; done
-	printf 'sandbox-topic-not-a-real-topic\n' >"${S}/topic"
 }
 
 status_fixture() {   # <path> <metalgo container status>
@@ -259,7 +262,6 @@ echo "== Part 1/4: dry by default (no FY_LIVE, no stubs) ==${FLOCK_NOTE}"
 run_anomalies() {   # <sandbox> [extra env assignments...]
 	env "$@" \
 		ANOMALY_STATE_DIR="${S}/state" \
-		NTFY_TOPIC_FILE="${S}/topic" \
 		METALGO_API="http://127.0.0.1:1" \
 		WEB_URL="http://127.0.0.1:1" \
 		FRESH_REPROBE_SLEEP=0 \
@@ -297,9 +299,9 @@ else
 	[ "$BEFORE_HASH" = "$AFTER_HASH" ] \
 		&& ok "1a check-anomalies: state file byte-identical after the dry run" \
 		|| bad "1a check-anomalies: state file byte-identical after the dry run"
-	[ "$(ntfy_hits)" = "0" ] \
-		&& ok "1a check-anomalies: nothing reached ntfy.sh" \
-		|| bad "1a check-anomalies: nothing reached ntfy.sh" "$(grep 'ntfy\.sh' "$TRIPWIRE" | head -2)"
+	[ "$(put_hits)" = "0" ] \
+		&& ok "1a check-anomalies: no put left the machine" \
+		|| bad "1a check-anomalies: no put left the machine" "$(grep 'notify-relay/put' "$TRIPWIRE" | head -2)"
 	[ ! -e "${S}/state/.missing-notified.marker" ] && [ ! -d "${S}/state/quarantine" ] \
 		&& ok "1a check-anomalies: no marker / quarantine artefact created" \
 		|| bad "1a check-anomalies: no marker / quarantine artefact created"
@@ -347,8 +349,6 @@ run_watch() {
 		WATCH_STATE_DIR="${S}/wstate" \
 		EXPLORER_API="file://${S}/explorer.json" \
 		EXPLORER_MIN_VALIDATORS=0 \
-		NTFY_TOPIC_FILE="${S}/topic" \
-		NOTIFY_RETRY_SLEEP=0 \
 		bash "${S}/scripts/check-watch-validators.sh"
 }
 
@@ -370,9 +370,9 @@ grep -q 'DRY: would write the watch baseline snapshot' "${TMP}/1c.err" \
 [ "$BEFORE_HASH" = "$AFTER_HASH" ] \
 	&& ok "1c check-watch-validators: baseline byte-identical after the dry run" \
 	|| bad "1c check-watch-validators: baseline byte-identical after the dry run"
-[ "$(ntfy_hits)" = "0" ] \
-	&& ok "1c check-watch-validators: nothing reached ntfy.sh" \
-	|| bad "1c check-watch-validators: nothing reached ntfy.sh"
+[ "$(put_hits)" = "0" ] \
+	&& ok "1c check-watch-validators: no put left the machine" \
+	|| bad "1c check-watch-validators: no put left the machine"
 
 # ---- 1d check-host-drift.sh ------------------------------------------------
 export GIT_AUTHOR_NAME="FYD Hermetic Test Suite"
@@ -398,7 +398,7 @@ setup_drift() {
 
 setup_drift drift-dry
 reset_tripwire
-env FY_LIVE= NTFY_TOPIC_FILE="${S}/topic" FYD_REPO_DIR="${S}/clone" \
+env FY_LIVE= FYD_REPO_DIR="${S}/clone" \
 	bash "${S}/scripts/check-host-drift.sh" >"${TMP}/1d.out" 2>"${TMP}/1d.err"
 RC=$?
 [ "$RC" -eq 2 ] \
@@ -407,9 +407,9 @@ RC=$?
 grep -q 'DRY: would notify prio=default .*host-drift: fetch failed' "${TMP}/1d.err" \
 	&& ok "1d check-host-drift: the alert is announced as suppressed" \
 	|| bad "1d check-host-drift: the alert is announced as suppressed" "$(grep DRY: "${TMP}/1d.err" | head -3)"
-[ "$(ntfy_hits)" = "0" ] \
-	&& ok "1d check-host-drift: nothing reached ntfy.sh" \
-	|| bad "1d check-host-drift: nothing reached ntfy.sh"
+[ "$(put_hits)" = "0" ] \
+	&& ok "1d check-host-drift: no put left the machine" \
+	|| bad "1d check-host-drift: no put left the machine"
 
 # ---- 1e daily-status.sh ----------------------------------------------------
 setup_daily() {
@@ -422,7 +422,7 @@ setup_daily() {
 
 setup_daily daily-dry
 reset_tripwire
-env FY_LIVE= NTFY_TOPIC_FILE="${S}/topic" METALGO_RPC="http://127.0.0.1:1" \
+env FY_LIVE= METALGO_RPC="http://127.0.0.1:1" \
 	bash "${S}/scripts/daily-status.sh" evening >"${TMP}/1e.out" 2>"${TMP}/1e.err"
 RC=$?
 [ "$RC" -eq 0 ] \
@@ -431,9 +431,9 @@ RC=$?
 grep -q 'DRY: would notify prio=.*夕方の運用状態' "${TMP}/1e.err" \
 	&& ok "1e daily-status: the digest is announced as suppressed" \
 	|| bad "1e daily-status: the digest is announced as suppressed" "$(grep DRY: "${TMP}/1e.err" | head -3)"
-[ "$(ntfy_hits)" = "0" ] \
-	&& ok "1e daily-status: nothing reached ntfy.sh" \
-	|| bad "1e daily-status: nothing reached ntfy.sh"
+[ "$(put_hits)" = "0" ] \
+	&& ok "1e daily-status: no put left the machine" \
+	|| bad "1e daily-status: no put left the machine"
 
 # ---- 1f node-health-daily.sh ----------------------------------------------
 setup_nodehealth() {
@@ -474,7 +474,6 @@ setup_evhealth() {
 }
 run_evhealth() {
 	env "$@" \
-		NTFY_TOPIC_FILE="${S}/topic" \
 		EVIDENCE_URL="http://127.0.0.1:1/api/evidence.json" \
 		bash "${S}/scripts/notify-evidence-health.sh"
 }
@@ -489,12 +488,12 @@ RC=$?
 grep -q 'DRY: would notify prio=high .*evidence health: FAIL' "${TMP}/1g.err" \
 	&& ok "1g notify-evidence-health: the push is announced as suppressed" \
 	|| bad "1g notify-evidence-health: the push is announced as suppressed" "$(grep DRY: "${TMP}/1g.err" | head -3)"
-[ "$(ntfy_hits)" = "0" ] \
-	&& ok "1g notify-evidence-health: nothing reached ntfy.sh" \
-	|| bad "1g notify-evidence-health: nothing reached ntfy.sh"
+[ "$(put_hits)" = "0" ] \
+	&& ok "1g notify-evidence-health: no put left the machine" \
+	|| bad "1g notify-evidence-health: no put left the machine"
 
 # --summary mode must be unaffected by FY_LIVE (it has no side effect).
-env FY_LIVE= NTFY_TOPIC_FILE="${S}/topic" EVIDENCE_URL="http://127.0.0.1:1/api/evidence.json" \
+env FY_LIVE= EVIDENCE_URL="http://127.0.0.1:1/api/evidence.json" \
 	bash "${S}/scripts/notify-evidence-health.sh" --summary >"${TMP}/1g2.out" 2>/dev/null
 grep -q 'A1 cron rc' "${TMP}/1g2.out" && grep -q 'A3 enriched' "${TMP}/1g2.out" \
 	&& ok "1g notify-evidence-health: --summary still prints its 3 rows while dry" \
@@ -510,9 +509,9 @@ if [ "$GNU_DATE" -ne 0 ]; then
 	run_anomalies FY_LIVE=1 >"${TMP}/2a.out" 2>"${TMP}/2a.err"
 	RC=$?
 	AFTER_HASH="$(hashof "${S}/state/anomaly-state.json")"
-	[ "$(ntfy_hits)" != "0" ] \
-		&& ok "2a check-anomalies: FY_LIVE=1 does reach ntfy.sh" \
-		|| bad "2a check-anomalies: FY_LIVE=1 does reach ntfy.sh" "rc=$RC $(tail -3 "${TMP}/2a.err")"
+	[ "$(put_hits)" != "0" ] \
+		&& ok "2a check-anomalies: FY_LIVE=1 does put" \
+		|| bad "2a check-anomalies: FY_LIVE=1 does put" "rc=$RC $(tail -3 "${TMP}/2a.err")"
 	[ "$BEFORE_HASH" != "$AFTER_HASH" ] \
 		&& ok "2a check-anomalies: FY_LIVE=1 does commit the state" \
 		|| bad "2a check-anomalies: FY_LIVE=1 does commit the state"
@@ -539,28 +538,28 @@ reset_tripwire
 BEFORE_HASH="$(hashof "${S}/wstate/watch-prev-state.json")"
 run_watch FY_LIVE=1 >"${TMP}/2c.out" 2>"${TMP}/2c.err"
 AFTER_HASH="$(hashof "${S}/wstate/watch-prev-state.json")"
-[ "$(ntfy_hits)" != "0" ] \
-	&& ok "2c check-watch-validators: FY_LIVE=1 does reach ntfy.sh" \
-	|| bad "2c check-watch-validators: FY_LIVE=1 does reach ntfy.sh" "$(tail -3 "${TMP}/2c.err")"
+[ "$(put_hits)" != "0" ] \
+	&& ok "2c check-watch-validators: FY_LIVE=1 does put" \
+	|| bad "2c check-watch-validators: FY_LIVE=1 does put" "$(tail -3 "${TMP}/2c.err")"
 [ "$BEFORE_HASH" != "$AFTER_HASH" ] \
 	&& ok "2c check-watch-validators: FY_LIVE=1 does advance the baseline" \
 	|| bad "2c check-watch-validators: FY_LIVE=1 does advance the baseline"
 
 setup_drift drift-live
 reset_tripwire
-env FY_LIVE=1 NTFY_TOPIC_FILE="${S}/topic" FYD_REPO_DIR="${S}/clone" \
+env FY_LIVE=1 FYD_REPO_DIR="${S}/clone" \
 	bash "${S}/scripts/check-host-drift.sh" >"${TMP}/2d.out" 2>"${TMP}/2d.err"
-[ "$(ntfy_hits)" != "0" ] \
-	&& ok "2d check-host-drift: FY_LIVE=1 does reach ntfy.sh" \
-	|| bad "2d check-host-drift: FY_LIVE=1 does reach ntfy.sh"
+[ "$(put_hits)" != "0" ] \
+	&& ok "2d check-host-drift: FY_LIVE=1 does put" \
+	|| bad "2d check-host-drift: FY_LIVE=1 does put"
 
 setup_daily daily-live
 reset_tripwire
-env FY_LIVE=1 NTFY_TOPIC_FILE="${S}/topic" METALGO_RPC="http://127.0.0.1:1" \
+env FY_LIVE=1 METALGO_RPC="http://127.0.0.1:1" \
 	bash "${S}/scripts/daily-status.sh" evening >"${TMP}/2e.out" 2>"${TMP}/2e.err"
-[ "$(ntfy_hits)" != "0" ] \
-	&& ok "2e daily-status: FY_LIVE=1 does reach ntfy.sh" \
-	|| bad "2e daily-status: FY_LIVE=1 does reach ntfy.sh"
+[ "$(put_hits)" != "0" ] \
+	&& ok "2e daily-status: FY_LIVE=1 does put" \
+	|| bad "2e daily-status: FY_LIVE=1 does put"
 
 setup_nodehealth nodehealth-live
 run_nodehealth FY_LIVE=1 >"${TMP}/2f.out" 2>"${TMP}/2f.err"
@@ -575,9 +574,9 @@ RC=$?
 setup_evhealth evhealth-live
 reset_tripwire
 run_evhealth FY_LIVE=1 >"${TMP}/2g.out" 2>"${TMP}/2g.err"
-[ "$(ntfy_hits)" != "0" ] \
-	&& ok "2g notify-evidence-health: FY_LIVE=1 does reach ntfy.sh" \
-	|| bad "2g notify-evidence-health: FY_LIVE=1 does reach ntfy.sh"
+[ "$(put_hits)" != "0" ] \
+	&& ok "2g notify-evidence-health: FY_LIVE=1 does put" \
+	|| bad "2g notify-evidence-health: FY_LIVE=1 does put"
 
 echo
 echo "== Part 3/4: static gate — no ungated side effect in the seven files =="
@@ -665,11 +664,11 @@ mutate() {
 
 mutate "G1 — a raw notify.sh call comes back" \
 	"${SCRIPTS}/check-host-drift.sh" \
-	's|^\tfyd_notify "\$1" "\$2" "\$3".*|\tbash "${SCRIPT_DIR}/notify.sh" "$1" "$2" "$3"|'
+	's|^\([[:space:]]*\)fyd_notify .*|\1bash "${SCRIPT_DIR}/notify.sh" "$1" "$2" "$3"|'
 
 mutate "G1 — a raw \$NOTIFY call comes back" \
 	"${SCRIPTS}/daily-status.sh" \
-	's|^fyd_notify "\$PRIO".*|bash "$NOTIFY" "$PRIO" "x" "y"|'
+	's|^\([[:space:]]*\)fyd_notify .*|\1bash "$NOTIFY" "$PRIO" "x" "y"|'
 
 mutate "G2 — a production path literal comes back" \
 	"${SCRIPTS}/check-watch-validators.sh" \
@@ -718,7 +717,6 @@ echo "== Sandbox regression guard: scripts/lib/ growth is picked up automaticall
 MUT_SCRIPTS="${TMP}/mut-scripts-src"
 mkdir -p "${MUT_SCRIPTS}/lib"
 cp -R "${SCRIPTS}/lib/." "${MUT_SCRIPTS}/lib/"
-cp "${SCRIPTS}/notify.sh" "${MUT_SCRIPTS}/notify.sh"
 cp "${SCRIPTS}/push-to-web-host.sh" "${MUT_SCRIPTS}/push-to-web-host.sh"
 cp "${SCRIPTS}/publish-guard.sh" "${MUT_SCRIPTS}/publish-guard.sh"
 printf '#!/usr/bin/env bash\n# task-h5 mutation probe: proves mk_repo mirrors a NEW scripts/lib/ file.\n' \

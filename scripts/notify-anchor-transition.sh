@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # notify-anchor-transition.sh — DETECTION / ALERT-ONLY driver for watch-anchor-events.sh.
 #
-# On a validator presence transition (cyclestart / cycleend), fires an ntfy push
-# telling the operator to run the MANUAL anchor from their Mac. This is the correct
+# On a validator presence transition (cyclestart / cycleend), sends a notice
+# (fyd_notify) telling the operator to run the MANUAL anchor from their Mac. This is the correct
 # driver under Mac-only signing: the <anchor-account>@anchor key is NOT on this validator
 # host, so anchors are composed here but SIGNED + BROADCAST from the operator's Mac.
 #
@@ -19,12 +19,7 @@
 # Interface (called by watch-anchor-events.sh):
 #     notify-anchor-transition.sh --event-type=<cyclestart|cycleend> [--cycle-n=<n>] [--dry-run]
 # Env:
-#     ANCHOR_NOTIFY       path to notify.sh (default: <script dir>/notify.sh).
-#                         Resolved by scripts/lib/side-effects.sh, not here —
-#                         the spelling and its precedence are unchanged.
-#     NOTIFY_RETRY_SLEEP  seconds to wait before the single in-run retry
-#                         (default: 5; tests override to 0)
-#     FY_LIVE=1           REQUIRED before the alert actually reaches ntfy.
+#     FY_LIVE=1           REQUIRED before the alert is actually sent.
 #                         Anything else is a loud dry no-op that prints one
 #                         "DRY: would notify …" line and reports CONFIRMED
 #                         (exit 0) to the caller (scripts/lib/side-effects.sh,
@@ -44,18 +39,19 @@
 #                         rc 0 into a state transition must gate that state
 #                         write with the same FY_LIVE").
 # Exit:
-#     0  alert CONFIRMED delivered (notify.sh strict-mode HTTP 2xx), or --dry-run,
-#        or suppressed by a dry FY_LIVE (see above)
+#     0  fyd_notify returned 0 (a 204, or the notice is kept in the notify spool
+#        and sent again later), or --dry-run, or suppressed by a dry FY_LIVE
+#        (see above)
 #     2  nothing to do (missing/unrecognized --event-type) — treated as OK by the watcher
 #     3  scripts/lib/side-effects.sh missing (structural — refuse rather than run
 #        an alert driver whose alerts cannot be delivered)
-#     5  notify.sh failed to confirm delivery (transport / 429 / 5xx, retried once;
-#        or a non-retryable 4xx / missing topic / missing notify.sh). The caller
+#     5  fyd_notify could not even keep the notice (no spool dir, spool full;
+#        rc 2 or 64 from it). The caller
 #        (watch-anchor-events.sh) MUST NOT advance its transition state on this
 #        exit, so the same cyclestart/cycleend transition is re-detected and this
 #        driver re-invoked on its next poll — the once-per-cycle signal is
-#        retried until it is actually delivered, instead of being silently
-#        dropped on a transient ntfy outage at a cycle boundary.
+#        retried until it is actually kept, instead of being silently
+#        dropped at a cycle boundary.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -93,43 +89,9 @@ if [ "$DRY_RUN" -eq 1 ]; then
 	exit 0
 fi
 
-# Delivery-confirmed dispatch (reuses the notify_or_keep pattern from
-# check-anomalies.sh): strict mode so a non-2xx / transport failure is
-# classified rather than swallowed, one in-run retry on the retryable
-# classes, and the driver's own exit communicates delivery — NOT just
-# "we tried" — to the caller so it can gate its state advance on it.
-#
-# stdout is still discarded; stderr is NOT (it used to be). A suppressed dry
-# send announces itself on stderr, and swallowing that would recreate exactly
-# the silent-no-op failure the C3 rollout exists to prevent.
-#
-# The old "notify.sh not executable → exit 5" pre-check is gone: the library
-# validates the delegate itself and returns 64. 64 is non-retryable under
-# retryable_notify_rc() and lands on the same `exit 5` below, so the exit
-# contract this driver publishes to watch-anchor-events.sh is unchanged.
-attempt_notify() {
-	local rc=0
-	fyd_notify --strict "high" "$TITLE" "$MSG" >/dev/null || rc=$?
-	return "$rc"
-}
-retryable_notify_rc() {
-	case "$1" in
-		2|4|5) return 0 ;;   # transport / 429 / 5xx
-		*)     return 1 ;;
-	esac
-}
-
-RC=0
-attempt_notify || RC=$?
-if [ "$RC" -ne 0 ] && retryable_notify_rc "$RC"; then
-	sleep "${NOTIFY_RETRY_SLEEP:-5}"
-	RC=0
-	attempt_notify || RC=$?
-fi
-
-if [ "$RC" -ne 0 ]; then
-	echo "notify-anchor-transition: notify.sh failed to confirm delivery (rc=${RC}); NOT confirming dispatch" >&2
-	exit 5
-fi
+# The driver's own exit communicates "kept or sent" to the caller so it can
+# gate its state advance on it: fyd_notify returns 0 for a 204 or a notice kept
+# in the notify spool (sent again later), 2 when it could not even keep it.
+fyd_notify high "$TITLE" "$MSG" || exit 5
 
 exit 0

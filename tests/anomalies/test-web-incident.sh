@@ -12,7 +12,7 @@
 # test span runs ("no push on run 1, one push on run 2, none on run 3"), so
 # they can only be observed across real candidate-state commits; a
 # sed-extracted block would have to re-implement the commit it is meant to
-# test. The real K-3.5 schema check, notify_or_keep retry path and commit
+# test. The real K-3.5 schema check, the fyd_notify route and commit
 # are exercised, not stubbed.
 #
 # PATH stand-ins (test-local; nothing on this machine is modified):
@@ -21,13 +21,14 @@
 #            answers a fixed code. /api/validator.json answers a fresh
 #            observedAt. The P-chain RPC fails, so the validator/period
 #            transitions are skipped (as in the delegation suite).
-#   sleep    no-op, logged (the 30 s re-probe and notify's 5 s retry)
+#   sleep    no-op, logged (the 30 s re-probe)
 #   timeout  logged, then runs the rest of its argv
 #   mtr      logged, prints one line
 #   flock    no-op where util-linux is absent (macOS)
 #   date     GNU date (gdate on macOS); the suite SKIPs when neither exists
-# The sandbox's scripts/notify.sh records prio / title / body per call and
-# exits with the code in notify.rc.
+# The notify route is the real lib over tests/lib/notify-fakes.sh: the fake curl
+# records every put. A "lost" notice (set_notify_lost 1) is a put that answers
+# 503 with no spool dir, so fyd_notify returns 2 and the state must not advance.
 #
 # CHAIN: none. PRIME_DIRECTIVE: TESTNET-FIRST — safe (no broadcast, no
 # network: every curl is the stub).
@@ -75,9 +76,12 @@ assert_re() {    # <label> <ERE> <text>
 }
 
 TMP="$(mktemp -d -t fy-web-incident.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+trap 'notify_fake_cleanup; rm -rf "$TMP"' EXIT
 BIN="${TMP}/bin"
 mkdir -p "$BIN"
+. "${REPO}/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || exit 1
+export NOTIFY_FAKE_BIN NOTIFY_FAKE_STATBIN
 
 if date -u -d '@0' +%s >/dev/null 2>&1; then
 	:
@@ -108,6 +112,7 @@ echo 'HOST: stub   Loss%   Snt   Last   Avg  Best  Wrst StDev'
 EOF
 cat >"${BIN}/curl" <<'EOF'
 #!/usr/bin/env bash
+case " $* " in *" -K "*) exec "$NOTIFY_FAKE_BIN/curl" "$@" ;; esac
 url=""; out=""; hdr=""; resolve=""
 while [ "$#" -gt 0 ]; do
 	case "$1" in
@@ -158,18 +163,9 @@ new_sandbox() {
 	S="${TMP}/$1"
 	local web="${2:-ok}"
 	rm -rf "$S"
-	mkdir -p "${S}/scripts/lib" "${S}/public/api" "${S}/state/locks" "${S}/notify"
+	mkdir -p "${S}/scripts/lib" "${S}/public/api" "${S}/state/locks"
 	cp "$SCRIPT" "${S}/scripts/check-anomalies.sh"
 	cp -R "${REPO}/scripts/lib/." "${S}/scripts/lib/"
-	cat >"${S}/scripts/notify.sh" <<'SHIM'
-#!/usr/bin/env bash
-n=$(( $(cat "${NOTIFY_DIR}/count" 2>/dev/null || echo 0) + 1 ))
-printf '%s' "$n" >"${NOTIFY_DIR}/count"
-printf '%s|%s|%s\n' "$n" "$1" "$2" >>"${NOTIFY_DIR}/index"
-printf '%s' "$3" >"${NOTIFY_DIR}/body.${n}"
-exit "$(cat "$NOTIFY_RC_FILE" 2>/dev/null || echo 0)"
-SHIM
-	chmod +x "${S}/scripts/notify.sh"
 	cat >"${S}/public/api/server-status.json" <<JSON
 {
   "observedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
@@ -196,13 +192,13 @@ JSON
 	STUB_LOG="${S}/stub.log"
 	CF_QUEUE="${S}/cf.queue"
 	DIRECT_CODE_FILE="${S}/direct.code"
-	NOTIFY_RC_FILE="${S}/notify.rc"
-	NOTIFY_DIR="${S}/notify"
+	NOTIFY_LOST=0
+	notify_fake_reset_rec
+	rm -f "${FYD_NOTIFY_SPOOL_DIR:?}"/*
 	DIAG_LOG="${S}/state/anomalies-web-diag.log"
 	BLIP_LOG="${S}/state/anomalies-web-blips.log"
 	echo 200 >"$CF_QUEUE"
 	echo 200 >"$DIRECT_CODE_FILE"
-	echo 0 >"$NOTIFY_RC_FILE"
 	: >"$STUB_LOG"
 }
 
@@ -210,27 +206,29 @@ JSON
 # defaults (env applies them left to right). Returns the script's rc.
 run_check() {
 	: >"$STUB_LOG"
-	rm -f "${NOTIFY_DIR}/index" "${NOTIFY_DIR}/count" "${NOTIFY_DIR}"/body.*
-	env PATH="${BIN}:${PATH}" FY_LIVE=1 NTFY_TAGS= \
-		NOTIFY= FYD_NOTIFY= ANCHOR_NOTIFY= WATCH_NOTIFY= FY_STATE_DIR= \
+	notify_fake_reset_rec
+	local lost_env=()
+	if [ "$NOTIFY_LOST" = 1 ]; then lost_env=(NOTIFY_FAKE_CODE=503 "FYD_NOTIFY_SPOOL_DIR=${S}/no-such-spool"); else lost_env=(NOTIFY_FAKE_CODE=204); fi
+	env PATH="${BIN}:${NOTIFY_FAKE_BIN}:${NOTIFY_FAKE_STATBIN}:${PATH}" FY_LIVE=1 \
+		FY_STATE_DIR= "${lost_env[@]}" \
 		ANOMALY_STATE_DIR="${S}/state" METALGO_API="http://127.0.0.1:1" \
 		WEB_URL="https://example.invalid" WEB_ORIGIN_IP="${WEB_ORIGIN_IP_VALUE:-192.0.2.10}" \
 		WEB_DIAG_LOG= WEB_BLIP_LOG= FRESH_REPROBE_SLEEP=0 \
 		STUB_LOG="$STUB_LOG" CF_QUEUE="$CF_QUEUE" DIRECT_CODE_FILE="$DIRECT_CODE_FILE" \
-		NOTIFY_RC_FILE="$NOTIFY_RC_FILE" NOTIFY_DIR="$NOTIFY_DIR" \
 		"$@" bash "${S}/scripts/check-anomalies.sh" >"${S}/run.out" 2>"${S}/run.err"
 }
 
 set_cf()        { printf '%s\n' "$@" >"$CF_QUEUE"; }
 set_direct()    { echo "$1" >"$DIRECT_CODE_FILE"; }
-set_notify_rc() { echo "$1" >"$NOTIFY_RC_FILE"; }
+set_notify_lost() { NOTIFY_LOST="$1"; }   # 1: the notice cannot even be kept (rc 2); 0: delivered
 st()            { jq -c "$1" "$STATE"; }
 backdate()      { jq ".web_incident.started_at -= $1" "$STATE" >"${STATE}.tmp" && mv "${STATE}.tmp" "$STATE"; }
 count_in()      { [ -f "$2" ] || { echo 0; return; }; grep -c -- "$1" "$2" || true; }
-pushes()        { count_in '|' "${NOTIFY_DIR}/index"; }
-push_prio()     { sed -n "${1}p" "${NOTIFY_DIR}/index" | cut -d'|' -f2; }
-push_title()    { sed -n "${1}p" "${NOTIFY_DIR}/index" | cut -d'|' -f3-; }
-push_body()     { cat "${NOTIFY_DIR}/body.${1}" 2>/dev/null; }
+pushes()        { notify_fake_put_count; }
+# The route puts 【priority word】 before every title; push_prio reads it back as the priority name, push_title drops it.
+push_prio()     { local t pair; t="$(notify_fake_put_field "$1" title)"; for pair in $FYD_NOTIFY_PRIORITY_WORDS; do case "$t" in "【${pair#*=}】"*) echo "${pair%%=*}"; return ;; esac; done; }
+push_title()    { local t; t="$(notify_fake_put_field "$1" title)"; echo "${t#*】}"; }
+push_body()     { notify_fake_put_field "$1" body; }
 cf_probes()     { count_in 'url=https://example.invalid/health resolve=none' "$STUB_LOG"; }
 direct_probes() { count_in 'resolve=example.invalid:443:192.0.2.10' "$STUB_LOG"; }
 sleeps()        { count_in '^sleep ' "$STUB_LOG"; }
@@ -355,14 +353,14 @@ echo "=== case 6: outage push fails → pushed stays false, next run pushes ==="
 new_sandbox c6
 set_cf 000 000; set_direct 000
 run_check
-set_cf 000; set_notify_rc 2
+set_cf 000; set_notify_lost 1
 run_check; rc=$?
-assert_eq "c6 run2: rc=6 (notify permanently failed)" 6 "$rc"
-assert_eq "c6 run2: two attempts (rc 2 is retried once)" 2 "$(pushes)"
+assert_eq "c6 run2: rc=6 (the notice could not even be kept)" 6 "$rc"
+assert_eq "c6 run2: one put, no in-run retry" 1 "$(pushes)"
 assert_eq "c6 run2: pushed stays false" false "$(st '.web_incident.pushed')"
 assert_eq "c6 run2: .web stays ok" '"ok"' "$(st '.web')"
 assert_eq "c6 run2: runs still advances (observation)" 2 "$(st '.web_incident.runs')"
-set_notify_rc 0
+set_notify_lost 0
 run_check; rc=$?
 assert_eq "c6 run3: rc=0" 0 "$rc"
 assert_eq "c6 run3: the push goes out" 1 "$(pushes)"
@@ -378,14 +376,14 @@ set_cf 000
 run_check
 assert_eq "c6b setup: outage push delivered, .web=warn" '"warn"' "$(st '.web')"
 assert_eq "c6b setup: web_incident pushed=true" true "$(st '.web_incident.pushed')"
-set_cf 200; set_notify_rc 2
+set_cf 200; set_notify_lost 1
 run_check; rc=$?
-assert_eq "c6b run3: rc=6 (recovery notify permanently failed)" 6 "$rc"
-assert_eq "c6b run3: two attempts (rc 2 is retried once)" 2 "$(pushes)"
+assert_eq "c6b run3: rc=6 (the recovery notice could not even be kept)" 6 "$rc"
+assert_eq "c6b run3: one put, no in-run retry" 1 "$(pushes)"
 assert_eq "c6b run3: .web stays warn (K-3: no commit on a failed push)" '"warn"' "$(st '.web')"
 assert_eq "c6b run3: web_incident is kept (not cleared)" no "$([ "$(st '.web_incident')" = null ] && echo yes || echo no)"
 assert_eq "c6b run3: 0 blip lines (recovery not yet delivered)" 0 "$(blip_lines)"
-set_notify_rc 0
+set_notify_lost 0
 run_check; rc=$?
 assert_eq "c6b run4: rc=0" 0 "$rc"
 assert_eq "c6b run4: exactly one recovery push" 1 "$(pushes)"

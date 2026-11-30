@@ -2,17 +2,17 @@
 # tests/anomalies/test-candidate-state.sh
 #
 # Unit tests for K-3 candidate-state model + GLOBAL_RC priority helper +
-# notify retry classification + commit-skip behaviour.
+# "state moves only when fyd_notify returns 0" + commit-skip behaviour.
 #
 # Strategy: extract the K-3 helpers from check-anomalies.sh into a sourcable
 # file, then exercise each one in this test's own subshell (= no nested
-# `bash -c` so $TMP / $NOTIFY / etc. propagate correctly).
+# `bash -c` so $TMP and the fake-curl env propagate correctly).
 #
 # Hard constraints:
 #   - No production state, lock, counter, marker, or quarantine file is read
 #     or written. Everything lives under a per-test mktemp dir.
-#   - No real ntfy.sh transport. Stub scripts on disk return controllable
-#     exit codes.
+#   - No real put. The notify route is the real lib over
+#     tests/lib/notify-fakes.sh: a fake curl answers a chosen HTTP code.
 
 set -uo pipefail
 
@@ -20,9 +20,13 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$REPO/tests/lib/assert.sh"
 
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+. "$REPO/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || exit 1
+trap 'notify_fake_cleanup; rm -rf "$TMP"' EXIT
 
 export TMP
+# The fake curl/logger/stat go first on PATH for every subshell below.
+export PATH="$NOTIFY_FAKE_PATH"
 
 FAILURES=()
 
@@ -60,10 +64,10 @@ cat > "$STATE_FILE" <<'EOF'
 EOF
 
 # === K-3 helpers (copy from scripts/check-anomalies.sh) ===
-# The helpers now source the real side-effects library and run with FY_LIVE=1,
-# because the retry classification under test is a property of the LIVE path:
-# a dry fyd_notify always returns 0 and there would be nothing to classify.
-# The delegates stay the on-disk stubs below, so nothing leaves the machine.
+# The helpers source the real side-effects library and run with FY_LIVE=1,
+# because "state moves only when fyd_notify returns 0" is a property of the LIVE
+# path: a dry fyd_notify always returns 0. The fake curl below is the only
+# transport, so nothing leaves the machine.
 cat > "$TMP/k3-helpers.sh" <<BASH
 . "$REPO/scripts/lib/side-effects.sh"
 export FY_LIVE=1
@@ -102,36 +106,12 @@ candidate_set() {
   return 0
 }
 
-# Post-C3 shape (scripts/lib/side-effects.sh, 2026-08-06): delivery goes
-# through fyd_notify, which resolves the delegate from NOTIFY itself and
-# returns notify.sh's exit code verbatim. The old local
-# "not executable → rc 100" branch is gone; the library returns 64 for an
-# unusable delegate. Both land in the same non-retryable class, which is
-# exactly what the cases below assert.
-attempt_notify() {
-  local prio="$1" title="$2" body="$3" rc=0
-  fyd_notify --strict "$prio" "$title" "$body" >/dev/null 2>&1 || rc=$?
-  return "$rc"
-}
-
-retryable_notify_rc() {
-  case "$1" in
-    2|4|5) return 0 ;;
-    *) return 1 ;;
-  esac
-}
-
-notify_or_keep() {
-  local prio="$1" title="$2" body="$3" rc
-  attempt_notify "$prio" "$title" "$body"; rc=$?
-  if [ "$rc" -eq 0 ]; then return 0; fi
-  if retryable_notify_rc "$rc"; then
-    sleep 0   # 0 in tests; 5 in production
-    attempt_notify "$prio" "$title" "$body"; rc=$?
-    if [ "$rc" -eq 0 ]; then return 0; fi
+# The end-of-run read of check-anomalies.sh (copy): a notice that could not even
+# be kept (fyd_notify rc 2 or 64) raises the run's rc to 6, once.
+apply_notify_lost() {
+  if [ "${FYD_NOTIFY_LOST_COUNT:-0}" -gt 0 ]; then
+    rc_priority_set 6
   fi
-  rc_priority_set 6
-  return "$rc"
 }
 
 bootstrap_candidate() {
@@ -146,62 +126,14 @@ cleanup_k3_tmp() {
 }
 BASH
 
-# Stub notify factories — each returns the configured exit code.
-make_stub() {
-  local name="$1" body="$2"
-  cat > "$TMP/bin/$name" <<EOF
-#!/usr/bin/env bash
-$body
-EOF
-  chmod +x "$TMP/bin/$name"
-}
-
-make_stub stub-ok.sh    'exit 0'
-make_stub stub-1.sh     'exit 1'    # topic missing/empty
-make_stub stub-2.sh     'exit 2'    # transport
-make_stub stub-3.sh     'exit 3'    # 4xx
-make_stub stub-4.sh     'exit 4'    # 429
-make_stub stub-5.sh     'exit 5'    # 5xx
-# Counter-aware stubs.
-make_stub stub-flaky-5then0.sh '
-n=0
-[ -f "$STUB_CTR" ] && n=$(cat "$STUB_CTR")
-n=$((n + 1))
-echo "$n" > "$STUB_CTR"
-if [ "$n" -eq 1 ]; then exit 5; else exit 0; fi
-'
-make_stub stub-flaky-4then0.sh '
-n=0
-[ -f "$STUB_CTR" ] && n=$(cat "$STUB_CTR")
-n=$((n + 1))
-echo "$n" > "$STUB_CTR"
-if [ "$n" -eq 1 ]; then exit 4; else exit 0; fi
-'
-make_stub stub-flaky-2then0.sh '
-n=0
-[ -f "$STUB_CTR" ] && n=$(cat "$STUB_CTR")
-n=$((n + 1))
-echo "$n" > "$STUB_CTR"
-if [ "$n" -eq 1 ]; then exit 2; else exit 0; fi
-'
-make_stub stub-count.sh '
-n=0
-[ -f "$STUB_CTR" ] && n=$(cat "$STUB_CTR")
-n=$((n + 1))
-echo "$n" > "$STUB_CTR"
-case "$n" in
-  1) exit 0 ;;
-  2) exit 3 ;;
-  3) exit 0 ;;
-esac
-exit 0
-'
-
 # Per-test helper that runs a block in a subshell. Each test gets a clean
 # bootstrap_candidate so GLOBAL_RC / candidate / original are fresh.
 run_isolated() {
-  # $1 = the test body. All env (TMP, STATE_DIR, STATE_FILE, NOTIFY, STUB_CTR)
-  # propagates because we're using a subshell (= no `bash -c`).
+  # $1 = the test body. All env (TMP, STATE_DIR, STATE_FILE, the fake-curl
+  # answers) propagates because we're using a subshell (= no `bash -c`).
+  # The fake host's record and spool start empty for every test.
+  notify_fake_reset_rec
+  rm -f "${FYD_NOTIFY_SPOOL_DIR:?}"/*
   ( source "$TMP/k3-helpers.sh"; bootstrap_candidate; "$@"; cleanup_k3_tmp )
 }
 
@@ -224,170 +156,104 @@ out=$(run_isolated t4)
 assert_eq "rc_priority_set 4→0 keeps GLOBAL_RC=4"               "RC=4" "$out"
 
 echo ""
-echo "=== C4 retryable_notify_rc classification ==="
+echo "=== C4 candidate-state transition gating (fyd_notify rc 0 = kept or sent) ==="
 
-test_retry() {
-  # 64 = the library's usage/unusable-delegate code, 100 = the historical
-  # script-local 'notifier missing' code. Both must stay non-retryable.
-  for code in 0 1 2 3 4 5 64 100; do
-    if retryable_notify_rc "$code"; then
-      echo "$code retryable"
-    else
-      echo "$code not-retryable"
-    fi
-  done
-}
-retry_out=$(run_isolated test_retry)
-expected_lines="0 not-retryable
-1 not-retryable
-2 retryable
-3 not-retryable
-4 retryable
-5 retryable
-64 not-retryable
-100 not-retryable"
-idx=0
-while IFS= read -r expected_line; do
-  idx=$((idx + 1))
-  actual_line=$(echo "$retry_out" | sed -n "${idx}p")
-  code=$(echo "$expected_line" | awk '{print $1}')
-  assert_eq "retryable_notify_rc[$code]" "$expected_line" "$actual_line"
-done <<<"$expected_lines"
-
-echo ""
-echo "=== C4 candidate-state transition gating ==="
-
-# === notify success → candidate advances ===
+# === 204 → candidate advances ===
 test_notify_success() {
-  export NOTIFY="$TMP/bin/stub-ok.sh"
-  if notify_or_keep urgent "test" "body"; then
+  if fyd_notify urgent "test" "body"; then
     candidate_set '.metalgo' '"stopped"'
   fi
+  apply_notify_lost
   echo "metalgo=$(jq -r '.metalgo' "$CANDIDATE_STATE")"
   echo "RC=$GLOBAL_RC"
+  echo "PUTS=$(notify_fake_put_count)"
 }
-out=$(NOTIFY="$TMP/bin/stub-ok.sh" run_isolated test_notify_success)
-assert_eq "notify success → candidate.metalgo = stopped"  "metalgo=stopped" "$(echo "$out" | sed -n '1p')"
-assert_eq "notify success → GLOBAL_RC = 0"                "RC=0"            "$(echo "$out" | sed -n '2p')"
+out=$(run_isolated test_notify_success)
+assert_eq "204 → candidate.metalgo = stopped"  "metalgo=stopped" "$(echo "$out" | sed -n '1p')"
+assert_eq "204 → GLOBAL_RC = 0"                "RC=0"            "$(echo "$out" | sed -n '2p')"
+assert_eq "204 → 1 put"                        "PUTS=1"          "$(echo "$out" | sed -n '3p')"
 
-# === HTTP 5xx → retry → success → candidate advances ===
-test_5xx_retry_success() {
-  export STUB_CTR="$TMP/ctr-5xx"
-  rm -f "$STUB_CTR"
-  export NOTIFY="$TMP/bin/stub-flaky-5then0.sh"
-  if notify_or_keep high "test" "body"; then
-    candidate_set '.caddy' '"stopped"'
+# === a put that does not answer 204 → kept in the spool → rc 0 → candidate advances ===
+# (503 = server error, 429 = rate limit, 403 = other 4xx; there is no in-run retry any more:
+# the spool is the retry, and it sends the notice again from cron.)
+test_put_not_204() {
+  local code="$1" field="$2" value="$3"
+  notify_fake_queue_codes "$code"
+  if fyd_notify high "test" "body"; then
+    candidate_set "$field" "$value"
   fi
-  echo "caddy=$(jq -r '.caddy' "$CANDIDATE_STATE")"
+  apply_notify_lost
+  echo "$field=$(jq -r "$field" "$CANDIDATE_STATE")"
   echo "RC=$GLOBAL_RC"
-  echo "TRIES=$(cat "$STUB_CTR")"
+  echo "PUTS=$(notify_fake_put_count)"
+  echo "SPOOL=$(notify_fake_spool_count)"
 }
-out=$(run_isolated test_5xx_retry_success)
-assert_eq "5xx + retry success → candidate.caddy = stopped"  "caddy=stopped" "$(echo "$out" | sed -n '1p')"
-assert_eq "5xx + retry success → GLOBAL_RC = 0"              "RC=0"          "$(echo "$out" | sed -n '2p')"
-assert_eq "5xx + retry success → 2 attempts (1 initial + 1 retry)" "TRIES=2" "$(echo "$out" | sed -n '3p')"
+test_503() { test_put_not_204 503 .caddy '"stopped"'; }
+test_429() { test_put_not_204 429 .peers '"warn"'; }
+test_403() { test_put_not_204 403 .disk '"warn"'; }
+out=$(run_isolated test_503)
+assert_eq "503 → kept in the spool → candidate.caddy = stopped" ".caddy=stopped" "$(echo "$out" | sed -n '1p')"
+assert_eq "503 → GLOBAL_RC = 0"                                 "RC=0"           "$(echo "$out" | sed -n '2p')"
+assert_eq "503 → 1 put (no in-run retry)"                       "PUTS=1"         "$(echo "$out" | sed -n '3p')"
+assert_eq "503 → 1 notice waiting in the spool"                 "SPOOL=1"        "$(echo "$out" | sed -n '4p')"
+out=$(run_isolated test_429)
+assert_eq "429 → kept in the spool → candidate.peers = warn"    ".peers=warn"    "$(echo "$out" | sed -n '1p')"
+assert_eq "429 → GLOBAL_RC = 0"                                 "RC=0"           "$(echo "$out" | sed -n '2p')"
+assert_eq "429 → 1 notice waiting in the spool"                 "SPOOL=1"        "$(echo "$out" | sed -n '4p')"
+out=$(run_isolated test_403)
+assert_eq "4xx (non-429) → kept in the spool → candidate.disk = warn" ".disk=warn" "$(echo "$out" | sed -n '1p')"
+assert_eq "4xx (non-429) → GLOBAL_RC = 0"                       "RC=0"           "$(echo "$out" | sed -n '2p')"
+assert_eq "4xx (non-429) → 1 notice waiting in the spool"       "SPOOL=1"        "$(echo "$out" | sed -n '4p')"
 
-# === HTTP 429 → retry → success ===
-test_429_retry_success() {
-  export STUB_CTR="$TMP/ctr-429"
-  rm -f "$STUB_CTR"
-  export NOTIFY="$TMP/bin/stub-flaky-4then0.sh"
-  if notify_or_keep high "test" "body"; then
-    candidate_set '.peers' '"warn"'
-  fi
-  echo "peers=$(jq -r '.peers' "$CANDIDATE_STATE")"
-  echo "RC=$GLOBAL_RC"
-  echo "TRIES=$(cat "$STUB_CTR")"
-}
-out=$(run_isolated test_429_retry_success)
-assert_eq "429 + retry success → candidate.peers = warn"     "peers=warn" "$(echo "$out" | sed -n '1p')"
-assert_eq "429 + retry success → GLOBAL_RC = 0"              "RC=0"       "$(echo "$out" | sed -n '2p')"
-assert_eq "429 + retry success → 2 attempts"                 "TRIES=2"    "$(echo "$out" | sed -n '3p')"
-
-# === transport (rc=2) → retry → success ===
-test_transport_retry_success() {
-  export STUB_CTR="$TMP/ctr-tx"
-  rm -f "$STUB_CTR"
-  export NOTIFY="$TMP/bin/stub-flaky-2then0.sh"
-  if notify_or_keep high "test" "body"; then
-    candidate_set '.memory' '"warn"'
-  fi
+# === transport failure (curl rc 28) → kept → candidate advances ===
+test_transport() {
+  NOTIFY_FAKE_CURL_RC=28 NOTIFY_FAKE_CODE=000 fyd_notify high "test" "body" && candidate_set '.memory' '"warn"'
+  apply_notify_lost
   echo "memory=$(jq -r '.memory' "$CANDIDATE_STATE")"
   echo "RC=$GLOBAL_RC"
-  echo "TRIES=$(cat "$STUB_CTR")"
+  echo "SPOOL=$(notify_fake_spool_count)"
 }
-out=$(run_isolated test_transport_retry_success)
-assert_eq "transport (rc=2) + retry success → candidate.memory = warn"  "memory=warn" "$(echo "$out" | sed -n '1p')"
-assert_eq "transport (rc=2) + retry success → GLOBAL_RC = 0"            "RC=0"        "$(echo "$out" | sed -n '2p')"
-assert_eq "transport (rc=2) + retry success → 2 attempts"               "TRIES=2"     "$(echo "$out" | sed -n '3p')"
+out=$(run_isolated test_transport)
+assert_eq "transport (curl rc 28) → kept → candidate.memory = warn" "memory=warn" "$(echo "$out" | sed -n '1p')"
+assert_eq "transport (curl rc 28) → GLOBAL_RC = 0"                  "RC=0"        "$(echo "$out" | sed -n '2p')"
+assert_eq "transport (curl rc 28) → 1 notice waiting in the spool"  "SPOOL=1"     "$(echo "$out" | sed -n '3p')"
 
-# === HTTP 4xx (non-429) → no retry → candidate unchanged ===
-test_4xx_no_retry() {
-  export STUB_CTR="$TMP/ctr-4xx"
-  rm -f "$STUB_CTR"
-  # Wrap stub-3.sh in a counter wrapper.
-  cat > "$TMP/bin/stub-3-counted.sh" <<EOF
-#!/usr/bin/env bash
-n=0
-[ -f "\$STUB_CTR" ] && n=\$(cat "\$STUB_CTR")
-echo \$((n + 1)) > "\$STUB_CTR"
-exit 3
-EOF
-  chmod +x "$TMP/bin/stub-3-counted.sh"
-  export NOTIFY="$TMP/bin/stub-3-counted.sh"
-  if notify_or_keep high "test" "body"; then
+# === the notice cannot even be kept (no spool dir) → rc 2 → candidate unchanged, GLOBAL_RC=6 ===
+test_cannot_keep() {
+  notify_fake_queue_codes 503
+  if FYD_NOTIFY_SPOOL_DIR="$TMP/no-such-spool-dir" fyd_notify high "test" "body"; then
     candidate_set '.disk' '"warn"'
   fi
+  apply_notify_lost
   echo "disk=$(jq -r '.disk' "$CANDIDATE_STATE")"
   echo "RC=$GLOBAL_RC"
-  echo "TRIES=$(cat "$STUB_CTR")"
+  echo "PUTS=$(notify_fake_put_count)"
+  echo "LOST=$FYD_NOTIFY_LOST_COUNT"
 }
-out=$(run_isolated test_4xx_no_retry)
-assert_eq "4xx (non-429) → candidate.disk unchanged (= ok)"  "disk=ok" "$(echo "$out" | sed -n '1p')"
-assert_eq "4xx (non-429) → GLOBAL_RC = 6"                    "RC=6"    "$(echo "$out" | sed -n '2p')"
-assert_eq "4xx (non-429) → 1 attempt (no retry)"             "TRIES=1" "$(echo "$out" | sed -n '3p')"
+out=$(run_isolated test_cannot_keep)
+assert_eq "no spool dir → candidate.disk unchanged (= ok)"  "disk=ok" "$(echo "$out" | sed -n '1p')"
+assert_eq "no spool dir → GLOBAL_RC = 6"                    "RC=6"    "$(echo "$out" | sed -n '2p')"
+assert_eq "no spool dir → 1 put (no in-run retry)"          "PUTS=1"  "$(echo "$out" | sed -n '3p')"
+assert_eq "no spool dir → FYD_NOTIFY_LOST_COUNT = 1"        "LOST=1"  "$(echo "$out" | sed -n '4p')"
 
-# === topic missing (rc=1) → no retry, GLOBAL_RC=6 ===
-test_topic_missing() {
-  export STUB_CTR="$TMP/ctr-1"
-  rm -f "$STUB_CTR"
-  cat > "$TMP/bin/stub-1-counted.sh" <<EOF
-#!/usr/bin/env bash
-n=0
-[ -f "\$STUB_CTR" ] && n=\$(cat "\$STUB_CTR")
-echo \$((n + 1)) > "\$STUB_CTR"
-exit 1
-EOF
-  chmod +x "$TMP/bin/stub-1-counted.sh"
-  export NOTIFY="$TMP/bin/stub-1-counted.sh"
-  if notify_or_keep high "test" "body"; then
+# === token file missing → the put cannot be made → kept in the spool → candidate advances ===
+test_token_missing() {
+  rm -f "$FYD_NOTIFY_CONF_DIR/$FYD_NOTIFY_TOKEN_FILE_NAME"
+  if fyd_notify high "test" "body"; then
     candidate_set '.peers' '"warn"'
   fi
+  apply_notify_lost
   echo "peers=$(jq -r '.peers' "$CANDIDATE_STATE")"
   echo "RC=$GLOBAL_RC"
-  echo "TRIES=$(cat "$STUB_CTR")"
+  echo "PUTS=$(notify_fake_put_count)"
+  echo "SPOOL=$(notify_fake_spool_count)"
+  notify_fake_write_conf
 }
-out=$(run_isolated test_topic_missing)
-assert_eq "topic missing (rc=1) → candidate.peers unchanged"  "peers=ok" "$(echo "$out" | sed -n '1p')"
-assert_eq "topic missing (rc=1) → GLOBAL_RC = 6"              "RC=6"     "$(echo "$out" | sed -n '2p')"
-assert_eq "topic missing (rc=1) → 1 attempt (no retry)"       "TRIES=1"  "$(echo "$out" | sed -n '3p')"
-
-# === NOTIFY delegate unusable → non-retryable rc → no retry, GLOBAL_RC=6 ===
-# Pre-C3 this was the script's own rc 100; the library now answers 64 for an
-# unreadable delegate. The assertions are on the CONSEQUENCE (candidate not
-# advanced, GLOBAL_RC escalated to 6, no retry), which is what actually
-# matters and is unchanged by the renaming of the code.
-test_notify_missing() {
-  export NOTIFY="/nonexistent/path"
-  if notify_or_keep high "test" "body"; then
-    candidate_set '.metalgo' '"stopped"'
-  fi
-  echo "metalgo=$(jq -r '.metalgo' "$CANDIDATE_STATE")"
-  echo "RC=$GLOBAL_RC"
-}
-out=$(run_isolated test_notify_missing)
-assert_eq "NOTIFY delegate unusable → candidate unchanged (= running)" "metalgo=running" "$(echo "$out" | sed -n '1p')"
-assert_eq "NOTIFY delegate unusable → GLOBAL_RC = 6"           "RC=6"            "$(echo "$out" | sed -n '2p')"
+out=$(run_isolated test_token_missing)
+assert_eq "token missing → kept → candidate.peers = warn"   "peers=warn" "$(echo "$out" | sed -n '1p')"
+assert_eq "token missing → GLOBAL_RC = 0"                   "RC=0"        "$(echo "$out" | sed -n '2p')"
+assert_eq "token missing → 0 puts (nothing to send with)"   "PUTS=0"      "$(echo "$out" | sed -n '3p')"
+assert_eq "token missing → 1 notice waiting in the spool"   "SPOOL=1"     "$(echo "$out" | sed -n '4p')"
 
 echo ""
 echo "=== C4 commit-skip behaviour (candidate == original canonical) ==="
@@ -451,27 +317,27 @@ echo ""
 echo "=== C4 multi-transition independence ==="
 
 test_multi() {
-  export STUB_CTR="$TMP/ctr-multi"
-  rm -f "$STUB_CTR"
-  export NOTIFY="$TMP/bin/stub-count.sh"
-  # call 1: rc=0 → metalgo advances
-  if notify_or_keep urgent "metalgo" "b"; then candidate_set '.metalgo' '"stopped"'; fi
-  # call 2: rc=3 → caddy stays
-  if notify_or_keep high "caddy" "b"; then candidate_set '.caddy' '"stopped"'; fi
-  # call 3: rc=0 → disk advances
-  if notify_or_keep high "disk" "b"; then candidate_set '.disk' '"warn"'; fi
+  # call 2's put must fail (503) so that it needs the spool that is not there.
+  notify_fake_queue_codes 204 503 204
+  # call 1: 204 → metalgo advances
+  if fyd_notify urgent "metalgo" "b"; then candidate_set '.metalgo' '"stopped"'; fi
+  # call 2: cannot be kept → caddy stays
+  if FYD_NOTIFY_SPOOL_DIR="$TMP/no-such-spool-dir" fyd_notify high "caddy" "b"; then candidate_set '.caddy' '"stopped"'; fi
+  # call 3: 204 → disk advances
+  if fyd_notify high "disk" "b"; then candidate_set '.disk' '"warn"'; fi
+  apply_notify_lost
   echo "metalgo=$(jq -r '.metalgo' "$CANDIDATE_STATE")"
   echo "caddy=$(jq -r '.caddy' "$CANDIDATE_STATE")"
   echo "disk=$(jq -r '.disk' "$CANDIDATE_STATE")"
   echo "RC=$GLOBAL_RC"
-  echo "TRIES=$(cat "$STUB_CTR")"
+  echo "PUTS=$(notify_fake_put_count)"
 }
 out=$(run_isolated test_multi)
 assert_eq "multi: 1st (metalgo) success → candidate=stopped"     "metalgo=stopped" "$(echo "$out" | sed -n '1p')"
-assert_eq "multi: 2nd (caddy 4xx fail) → candidate unchanged"    "caddy=running"   "$(echo "$out" | sed -n '2p')"
+assert_eq "multi: 2nd (caddy, cannot be kept) → candidate unchanged" "caddy=running" "$(echo "$out" | sed -n '2p')"
 assert_eq "multi: 3rd (disk) success → candidate=warn"           "disk=warn"       "$(echo "$out" | sed -n '3p')"
-assert_eq "multi: GLOBAL_RC = 6 (from caddy permanent fail)"     "RC=6"            "$(echo "$out" | sed -n '4p')"
-assert_eq "multi: total 3 attempts (no retry on 4xx)"            "TRIES=3"         "$(echo "$out" | sed -n '5p')"
+assert_eq "multi: GLOBAL_RC = 6 (from the lost notice, once)"    "RC=6"            "$(echo "$out" | sed -n '4p')"
+assert_eq "multi: total 3 puts (no in-run retry)"                "PUTS=3"          "$(echo "$out" | sed -n '5p')"
 
 echo ""
 echo "=== C4 ORIGINAL_STATE immutability + STATE_FILE not touched ==="

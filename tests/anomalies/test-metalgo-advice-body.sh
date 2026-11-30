@@ -20,7 +20,7 @@
 #
 # METHOD
 #   Each body is a single `body=$(printf '<fmt>' …)` line directly above the
-#   notify_or_keep call carrying the alert title. The format literal is lifted
+#   fyd_notify call carrying the alert title. The format literal is lifted
 #   out of the real script and rendered with printf, so what is asserted is the
 #   text the push would carry (minus the runtime numbers).
 #
@@ -42,7 +42,7 @@ render_body() {
 	local title="$1" fmt
 	fmt="$(awk -v t="\"${title}\"" '
 		/^[[:space:]]*body=\$\(printf '\''/ { last = $0; next }
-		index($0, "notify_or_keep") && index($0, t) { print last; exit }
+		index($0, "fyd_notify") && index($0, t) { print last; exit }
 	' "$SCRIPT" | sed -e "s/^[[:space:]]*body=\$(printf '//" -e "s/' \".*\$//")"
 	[ -n "$fmt" ] || return 1
 	# One placeholder per %s slot: surplus args would make printf re-run the

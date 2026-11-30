@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check-watch-validators.sh — monitor a private list of anonymous-but-
-# interesting validators for state changes and fire an ntfy notification
+# interesting validators for state changes and send a notice (fyd_notify)
 # when something moves. Specifically:
 #
 #   1. A `name` field appears (operator has registered identity with
@@ -44,15 +44,15 @@
 #
 # Architecture mirrors the existing alert pipeline: fetch live state,
 # compare against last-known state stored in /var/lib/freedom-yield/,
-# send notify.sh on change.
+# call fyd_notify (scripts/lib/side-effects.sh) on change.
 #
 # DELIVERY-CONFIRMED STATE ADVANCE (R5, 2026-07-08): the baseline snapshot
 # (PREV_FILE) is only overwritten when there were zero changes (pure
-# observation) OR the batched notify was CONFIRMED delivered (strict mode +
-# one in-run retry, mirroring check-anomalies.sh's notify_or_keep()). If
-# notify cannot confirm delivery, the baseline is left at its prior value so
-# the same delta is recomputed and re-notified on the next run instead of a
-# transient ntfy outage silently and permanently dropping the change.
+# observation) OR fyd_notify returned 0 (a 204, or the notice is kept in the
+# notify spool and sent again later). If fyd_notify returns non-zero (it could
+# not even keep the notice), the baseline is left at its prior value so the
+# same delta is recomputed and re-notified on the next run instead of the
+# change being silently and permanently dropped.
 #
 # Cron: JST-daytime only — 0 0,4,8,12 * * * UTC = 09/13/17/21 JST
 # (/etc/cron.d/metal-watch-validators, installed by
@@ -71,9 +71,6 @@
 #                     precedence. The legacy spelling is unchanged.
 #   EXPLORER_API      explorer validators endpoint
 #   EXPLORER_MIN_VALIDATORS  sanity floor for the response size (default 50)
-#   WATCH_NOTIFY      notifier (default <repo>/scripts/notify.sh). Resolved by
-#                     scripts/lib/side-effects.sh, not here.
-#   NOTIFY_RETRY_SLEEP  seconds before the single in-run notify retry (default 5; tests override to 0)
 #   FY_LIVE=1         REQUIRED before any notify or baseline write actually
 #                     happens. Anything else is a loud dry no-op printing one
 #                     "DRY: would …" line per suppressed effect
@@ -103,41 +100,6 @@ EXPLORER_API="${EXPLORER_API:-https://explorer.metalblockchain.org/api/v1/valida
 EXPLORER_MIN="${EXPLORER_MIN_VALIDATORS:-50}"
 DRY=0
 [ "${1:-}" = "--dry-run" ] && DRY=1
-
-# --- delivery-confirmed notify (same pattern as check-anomalies.sh's
-# notify_or_keep(): strict mode + one in-run retry on the retryable classes,
-# state only advances on confirmed delivery). See R5 / MONITORING_NOTIFY_CALLERS.md.
-#
-# stdout is still discarded; stderr is NOT (it used to be). A suppressed dry
-# send announces itself on stderr, and swallowing that would recreate exactly
-# the silent-no-op failure the C3 rollout exists to prevent.
-#
-# The old "notifier missing or not executable → rc 100" branch is gone: the
-# library validates the delegate itself and returns 64. Both codes are
-# non-retryable under retryable_notify_rc(), so the control flow is unchanged.
-attempt_notify() {
-  local prio="$1" title="$2" body="$3" rc=0
-  fyd_notify --strict "$prio" "$title" "$body" >/dev/null || rc=$?
-  return "$rc"
-}
-retryable_notify_rc() {
-  case "$1" in
-    2|4|5) return 0 ;;   # transport / 429 / 5xx
-    *)     return 1 ;;
-  esac
-}
-notify_or_keep() {
-  local prio="$1" title="$2" body="$3" rc
-  attempt_notify "$prio" "$title" "$body"; rc=$?
-  if [ "$rc" -eq 0 ]; then return 0; fi
-  if retryable_notify_rc "$rc"; then
-    sleep "${NOTIFY_RETRY_SLEEP:-5}"
-    attempt_notify "$prio" "$title" "$body"; rc=$?
-    if [ "$rc" -eq 0 ]; then return 0; fi
-  fi
-  echo "check-watch-validators: notify permanent fail (rc=$rc, prio=$prio, title=\"$title\")" >&2
-  return "$rc"
-}
 
 # Pull the private list of NodeIDs to watch. Missing/empty/malformed list
 # is a graceful no-op so the cron stays green pre-install.
@@ -254,18 +216,18 @@ else
       end')
     BATCH_PRIO=$(echo "$CHANGES" | jq -r 'map(.type) |
       if any(. == "name_appeared" or . == "first_delegation") then "low" else "min" end')
-    if notify_or_keep "$BATCH_PRIO" "Watch validators: ${NUM_CHANGES} change(s)" "$SUMMARY"; then
+    if fyd_notify "$BATCH_PRIO" "Watch validators: ${NUM_CHANGES} change(s)" "$SUMMARY"; then
       NOTIFY_CONFIRMED=1
     else
       NOTIFY_CONFIRMED=0
-      echo "notify not confirmed — baseline state NOT advanced so these ${NUM_CHANGES} change(s) are re-detected and re-notified next run" >&2
+      echo "notify not kept — baseline state NOT advanced so these ${NUM_CHANGES} change(s) are re-detected and re-notified next run" >&2
     fi
   fi
 fi
 
 # Persist current state for next run — but NOT in dry-run, and NOT when this
-# was a real run with change(s) to notify whose delivery could not be
-# confirmed (NOTIFY_CONFIRMED=0). Either would overwrite the baseline without
+# was a real run with change(s) to notify that fyd_notify could not
+# kept (NOTIFY_CONFIRMED=0). Either would overwrite the baseline without
 # having notified and silently swallow the pending alert(s) — the next run
 # would see "no change" instead of retrying. A run with zero changes always
 # persists (pure observation, nothing to confirm).

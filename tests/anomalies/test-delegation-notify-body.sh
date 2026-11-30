@@ -33,8 +33,9 @@
 # METHOD
 #   The real script is driven end to end inside a sandbox repo: a curl stand-in
 #   answers platform.getCurrentValidators with a canned delegator set, and
-#   scripts/notify.sh is a recording shim, so what is asserted is the body the
-#   operator would actually have received. The "live numbers" case below uses
+#   the notify route is the real one over tests/lib/notify-fakes.sh (a fake curl
+#   records every put), so what is asserted is the body the operator would
+#   actually have received. The "live numbers" case below uses
 #   the exact figures from the 2026-08-10 report (self 21640, 33179.7979 →
 #   33768.7979, 8 delegators) so its expected body can be diffed against the
 #   operator's own mock line for line.
@@ -71,10 +72,15 @@ bad()  { FAILURES+=("$1${2:+ — $2}"); t_fail "$1" ${2:+"$2"}; }
 skip() { SKIP=$((SKIP + 1)); printf 'SKIP  %s%s\n' "$1" "${2:+ — $2}"; }
 
 TMP="$(mktemp -d -t fy-deleg-body.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+trap 'notify_fake_cleanup; rm -rf "$TMP"' EXIT
 
 BIN="${TMP}/bin"
 mkdir -p "$BIN"
+
+# The notify route: real lib, fake curl/logger/stat (tests/lib/notify-fakes.sh).
+. "$REPO/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || exit 1
+export NOTIFY_FAKE_BIN NOTIFY_FAKE_STATBIN
 
 # --- PATH stand-ins (test-local; nothing on this machine is modified) ------
 # curl: answers the P-chain RPC with the canned validator set, fails anything
@@ -85,6 +91,7 @@ cat >"${BIN}/curl" <<CURLEOF
 #!/usr/bin/env bash
 for a in "\$@"; do
 	case "\$a" in
+		-K) exec "\$NOTIFY_FAKE_BIN/curl" "\$@" ;;
 		*/ext/bc/P) cat "${RPC_JSON}"; exit 0 ;;
 	esac
 done
@@ -112,7 +119,7 @@ if ! date -u -d '@0' +%s >/dev/null 2>&1; then
 		GNU_DATE=0
 	fi
 fi
-export PATH="${BIN}:${PATH}"
+export PATH="${BIN}:${NOTIFY_FAKE_BIN}:${NOTIFY_FAKE_STATBIN}:${PATH}"
 
 # --- fixture values --------------------------------------------------------
 SELF_STAKE=21640                      # METAL
@@ -162,25 +169,15 @@ build_sandbox() {
 	BASELINE_TOTAL_NMETAL=""
 	S="${TMP}/${name}"
 	LOG="${TMP}/${name}.notify.log"
-	rm -rf "$S"; : >"$LOG"
+	rm -rf "$S"; : >"$LOG"; notify_fake_reset_rec
 	mkdir -p "${S}/scripts/lib" "${S}/public/api" "${S}/state/locks"
 	cp "$script_src" "${S}/scripts/check-anomalies.sh"
 	# scripts/lib/ is mirrored as a WHOLE DIRECTORY: check-anomalies.sh sources
 	# side-effects.sh AND web-probe.sh, and naming files one by one is the bug
 	# tests/side-effects-callers/test-monitoring-side-effects.sh mk_repo records.
 	cp -R "${REPO}/scripts/lib/." "${S}/scripts/lib/"
-	# TAGS is recorded FIRST and BODY LAST: the bodies are multi-line, so
-	# actual_body() reads from BODY<< to EOF and anything appended after it
-	# would be swallowed into the body.
-	cat >"${S}/scripts/notify.sh" <<SHIM
-#!/usr/bin/env bash
-{ printf 'TAGS<<%s>>\n' "\${NTFY_TAGS:-}"; printf 'TITLE<<%s>>\n' "\$2"; printf 'BODY<<%s>>\n' "\$3"; } >>"${LOG}"
-exit 0
-SHIM
-	chmod +x "${S}/scripts/notify.sh"
-
 	cat >"${S}/public/api/validator.json" <<JSON
-{ "nodeId": "${NODE_ID}", "uptime": { "network": "99.0000" }, "stake": { "self": ${SELF_STAKE} } }
+{ "nodeId": "${NODE_ID}", "stake": { "self": ${SELF_STAKE} } }
 JSON
 	cat >"${S}/public/api/server-status.json" <<JSON
 {
@@ -209,34 +206,37 @@ JSON
 }
 
 run_sandbox() {
-	# NTFY_TAGS is pinned empty so the recorded TAGS<<…>> reflects only what
-	# this run decided, never what the developer's shell happened to export
-	# (same hermeticity rule as the 2026-07-21 override test).
 	env FY_LIVE=1 \
-		NTFY_TAGS= \
 		ANOMALY_STATE_DIR="${S}/state" \
 		NODE_ID="$NODE_ID" \
 		METALGO_API="http://127.0.0.1:1" \
 		WEB_URL="http://127.0.0.1:1" \
 		FRESH_REPROBE_SLEEP=0 \
 		bash "${S}/scripts/check-anomalies.sh" >/dev/null 2>&1
+	render_log
+}
+
+# render_log — what the fake curl recorded, in this suite's reading shape:
+# TITLE<<…>> then BODY<<…>> per put. The route puts a 【priority word】 in front
+# of every title (tests/notify-lib covers that); it is dropped here so the
+# assertions stay on the title the caller chose. The sandbox validator.json has
+# no uptime, so the route adds no [Uptime] footer and the body is the caller's.
+render_log() {
+	local i n t b
+	n="$(notify_fake_put_count)"
+	: >"$LOG"
+	for ((i = 1; i <= n; i++)); do
+		t="$(notify_fake_put_field "$i" title)"
+		b="$(notify_fake_put_field "$i" body)"
+		{ printf 'TITLE<<%s>>\n' "${t#*】}"; printf 'BODY<<%s>>\n' "$b"; } >>"$LOG"
+	done
+	notify_fake_reset_rec
 }
 
 body_of() { sed -n 's/^BODY<<//p' "$LOG" | head -1; }
 whole_of() { cat "$LOG"; }
 # The bodies are multi-line, so the recorded BODY<<…>> spans to EOF.
 actual_body() { sed -n '/^BODY<</,$p' "$LOG" | sed '1s/^BODY<<//' | sed '$s/>>$//'; }
-# Exact tag line for the first (and, in every case here, only) notification.
-actual_tags() { sed -n '1s/^TAGS<<\(.*\)>>$/\1/p' "$LOG"; }
-assert_tags() {
-	local name="$1" expected="$2" actual; actual="$(actual_tags)"
-	if [ "$actual" = "$expected" ]; then
-		ok "$name"
-	else
-		bad "$name" "expected tags [$expected] actual [$actual]"
-	fi
-}
-
 # assert_body <case name> <expected body>
 assert_body() {
 	local name="$1" expected="$2" actual
@@ -418,7 +418,8 @@ else
 fi
 
 # Second mutation: drop the `--` terminator and the decrease body must go
-# empty again, proving the regression guard above is not a tautology.
+# empty again, proving the regression guard above is not a tautology (the route then
+# sends the title as the body).
 MUT2="${TMP}/check-anomalies.nodashdash.sh"
 sed 's@body=\$(printf -- .-%s 件@body=$(printf '"'"'-%s 件@' "$SCRIPT" >"$MUT2"
 if cmp -s "$MUT2" "$SCRIPT"; then
@@ -427,7 +428,8 @@ else
 	build_sandbox mut2 4 "$MUT2"
 	run_sandbox
 	MUT2_BODY="$(actual_body)"
-	[ -z "$MUT2_BODY" ] \
+	# An empty body is sent as the title (the route's rule), so "emptied" reads as body == title.
+	[ "$MUT2_BODY" = "Delegation -1 件離脱 (合計 3 件)" ] \
 		&& ok "mutation: removing printf -- empties the decrease body (guard is real)" \
 		|| bad "mutation: removing printf -- empties the decrease body" "body was [$MUT2_BODY]"
 fi
@@ -462,7 +464,6 @@ assert_lacks "live: normal case omits the 満枠 marker"                       "
 assert_lacks "live: the ratio line dropped its 受入 label"                   "受入:"
 # Count and amount agree here, so the ordinary push is untouched by the
 # contradiction handling: the celebration stands and no 差引 qualifier appears.
-assert_tags  "live: the tada tag survives when count and amount agree"       "tada"
 assert_lacks "live: no 差引 qualifier on an ordinary increase"               "差引"
 
 echo
@@ -520,8 +521,8 @@ echo "== boundary 2a: count UP but amount DOWN (big one expired, small one arriv
 # REVIEW FIX (2026-08-10): the title legitimately reports the COUNT, so on
 # this tick the title and the amount point opposite ways. Two things follow,
 # both asserted below:
-#   - the tada tag is withdrawn, so ntfy's leading emoji stops asserting a
-#     direction the net movement contradicts (high → the warning default);
+#   - (the notice no longer carries a tag/emoji override at all, so nothing
+#     but the title and the body can assert a direction);
 #   - the amount is prefixed 差引 so the line names itself as a NET figure —
 #     without it, "+1 件" above "離脱 589" reads as a separate departure.
 # The title itself is left alone: "+1 件受入" is true, and rewriting it would
@@ -534,7 +535,6 @@ EXPECT_MIXED="$(printf '+1 件、合計 8 件\n差引 離脱 589\n%s / %s\n自�
 	"$LIVE_RECEIVED" "$EXPECT_CAP" "$SELF_STAKE" "$LIVE_WEIGHT")"
 assert_body  "mixed: count up + amount down renders 差引 離脱 with the net figure" "$EXPECT_MIXED"
 assert_has   "mixed: title still reports the count truthfully" "TITLE<<Delegation +1 件受入 (合計 8 件)>>"
-assert_tags  "mixed: the celebratory tag is withdrawn (emoji stops saying 'up')" ""
 assert_lacks      "mixed: never renders a signed 新規"        "新規 -"
 assert_lacks      "mixed: no minus sign anywhere in the amount" "-589"
 assert_body_lacks "mixed: does not claim 新規 on a net loss"    "新規"
@@ -550,7 +550,6 @@ EXPECT_MIRROR="$(printf -- '-1 件、合計 8 件\n差引 新規 589\n%s / %s\n�
 assert_body  "mirror: count down + amount up renders 差引 新規 on the decrease branch" "$EXPECT_MIRROR"
 # Symmetric to mixed. There is no celebration to withdraw here — the decrease
 # branch has never passed a tag override — so 差引 carries the whole fix.
-assert_tags       "mirror: departure branch still passes no tag override" ""
 assert_body_lacks "mirror: does not claim 離脱 on a net gain" "離脱"
 assert_lacks      "mirror: never renders a signed 離脱"       "離脱 -"
 
@@ -660,21 +659,6 @@ else
 	# grep helper ever loses its `--` again this flips red instead of every
 	# leading-dash assertion in the file quietly passing on empty stdin.
 	assert_has "mutation: the bare -589 needle really matches (grep -- guard is live)" "-589"
-fi
-
-# M6: keep celebrating on a net loss. The mixed tick must then go out with the
-# tada emoji again — proving the withdrawal is what suppresses it, not some
-# incidental property of that code path.
-MUT6="${TMP}/check-anomalies.stillcelebrates.sh"
-sed 's@^          DELEG_TAGS=""$@          :@' "$SCRIPT" >"$MUT6"
-if cmp -s "$MUT6" "$SCRIPT"; then
-	bad "mutation applied: tag withdrawal removed" "sed matched nothing"
-else
-	write_rpc 8 "$LIVE_RECEIVED_NMETAL"
-	BASELINE_TOTAL_NMETAL=34357797900000
-	build_sandbox mut6 7 "$MUT6"
-	run_sandbox
-	assert_tags "mutation: keeping DELEG_TAGS celebrates a net loss again" "tada"
 fi
 
 # M7: drop the 差引 qualifier. The mixed body must stop matching, so the

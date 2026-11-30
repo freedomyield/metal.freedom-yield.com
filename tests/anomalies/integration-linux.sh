@@ -9,13 +9,15 @@
 #   - Every path used by the script under test is rebased under a per-test
 #     mktemp dir (= ANOMALY_STATE_DIR, ANOMALY_LOCK_FILE,
 #     ANOMALY_CONTENTION_COUNTER, STATUS_JSON, VALIDATOR_JSON, WEB_URL,
-#     NOTIFY, NTFY_TOPIC_FILE).
+#     the notify route's FYD_NOTIFY_CONF_DIR / FYD_NOTIFY_SPOOL_DIR).
 #   - A pre-flight guard explicitly REFUSES to run if any resolved path
 #     touches /var/lib/freedom-yield, /etc/freedom-yield, the repo's
-#     public/api, the production cron file, the production topic file,
+#     public/api, the production cron file, the production notify spool,
 #     or any sibling artefact of the live pipeline.
-#   - Real ntfy.sh is NEVER contacted. A stub `notify.sh`-shaped script
-#     handles every send.
+#   - No real put is ever made. The notify route is the real lib over
+#     tests/lib/notify-fakes.sh: a fake curl records every put and answers a
+#     chosen HTTP code (a curl wrapper hands every other curl, the web probe to
+#     the local mini server, to the real curl).
 #   - The cron file /etc/cron.d/metal-anomalies is read-only-touched (= we
 #     do NOT edit or un-comment it).
 #   - Production /var/lib/freedom-yield is not even chdir'd into.
@@ -46,7 +48,6 @@ else
 fi
 CHECK="$REPO/scripts/check-anomalies.sh"
 INIT="$REPO/scripts/anomaly-state-init.sh"
-NOTIFY_REAL="$REPO/scripts/notify.sh"
 
 # === Pre-flight: refuse to run unless on Linux + flock available ========
 if [ "$(uname)" != "Linux" ]; then
@@ -87,9 +88,7 @@ sandbox_add "$TMP/locks"
 sandbox_add "$TMP/counter"
 sandbox_add "$TMP/status.json"
 sandbox_add "$TMP/validator.json"
-sandbox_add "$TMP/notify.log"
-sandbox_add "$TMP/bin/stub-notify.sh"
-sandbox_add "$TMP/topic"
+sandbox_add "$TMP/bin/curl"
 
 echo "=== pre-flight: sandbox path verification ===" >&2
 for p in "${SANDBOX_PATHS[@]}"; do
@@ -130,13 +129,14 @@ PROD_LOCK=/var/lib/freedom-yield/locks/check-anomalies.lock
 PROD_COUNTER=/var/lib/freedom-yield/anomaly-contention-counter
 PROD_MARKER=/var/lib/freedom-yield/.missing-notified.marker
 PROD_QUAR_LS="$SNAP/prod-quar.ls"
-PROD_TOPIC=/etc/freedom-yield/ntfy-topic
+PROD_NOTIFY_SPOOL=/var/lib/freedom-yield/notify-spool
+PROD_NOTIFY_SPOOL_LS="$SNAP/prod-notify-spool.ls"
+ls -1 "$PROD_NOTIFY_SPOOL" 2>/dev/null > "$PROD_NOTIFY_SPOOL_LS" || : > "$PROD_NOTIFY_SPOOL_LS"
 PROD_CRON=/etc/cron.d/metal-anomalies
 PROD_STATE_HASH=$(sha256sum "$PROD_STATE" 2>/dev/null | awk '{print $1}' || echo "missing")
 PROD_COUNTER_HASH=$(sha256sum "$PROD_COUNTER" 2>/dev/null | awk '{print $1}' || echo "missing")
 PROD_MARKER_PRESENT=$( [ -f "$PROD_MARKER" ] && echo present || echo absent )
 PROD_CRON_HASH=$(sha256sum "$PROD_CRON" 2>/dev/null | awk '{print $1}' || echo "missing")
-PROD_TOPIC_HASH=$(sha256sum "$PROD_TOPIC" 2>/dev/null | awk '{print $1}' || echo "missing")
 PROD_WEB_DIAG=/var/log/anomalies-web-diag.log
 PROD_WEB_BLIP=/var/log/anomalies-web-blips.log
 PROD_WEB_DIAG_HASH=$(sha256sum "$PROD_WEB_DIAG" 2>/dev/null | awk '{print $1}' || echo "missing")
@@ -149,11 +149,38 @@ SBX_LOCK="$TMP/locks/check-anomalies.lock"
 SBX_COUNTER="$TMP/counter"
 SBX_STATUS="$TMP/status.json"
 SBX_VALIDATOR="$TMP/validator.json"
-SBX_TOPIC="$TMP/topic"
-SBX_NOTIFY="$TMP/bin/stub-notify.sh"
-SBX_NOTIFY_LOG="$TMP/notify.log"
 mkdir -p "$SBX_STATE" "$TMP/locks" "$TMP/bin"
-echo "sandbox-topic" > "$SBX_TOPIC"
+
+# The notify route: real lib over the fakes. The wrapper below sits first on
+# PATH: a curl call with -K is the route's put (-> the fake curl, which records
+# it); every other curl is the web probe and goes to the real curl.
+. "$REPO/tests/lib/notify-fakes.sh"
+notify_fake_setup "$TMP" || exit 2
+export NOTIFY_FAKE_BIN NOTIFY_FAKE_STATBIN
+REAL_CURL="$(command -v curl)"
+export REAL_CURL
+cat > "$TMP/bin/curl" <<'BASH'
+#!/usr/bin/env bash
+case " $* " in *" -K "*) exec "$NOTIFY_FAKE_BIN/curl" "$@" ;; esac
+exec "$REAL_CURL" "$@"
+BASH
+chmod +x "$TMP/bin/curl"
+SBX_PATH="$TMP/bin:$NOTIFY_FAKE_BIN:$NOTIFY_FAKE_STATBIN:$PATH"
+
+# notify_log_dump — one "title=<title> prio=<name>" line per recorded put (the
+# route's 【priority word】 prefix is read back as the priority name).
+notify_log_dump() {
+  local i n t pair prio=""
+  n="$(notify_fake_put_count)"
+  for ((i = 1; i <= n; i++)); do
+    t="$(notify_fake_put_field "$i" title)"
+    prio=""
+    for pair in $FYD_NOTIFY_PRIORITY_WORDS; do
+      case "$t" in "【${pair#*=}】"*) prio="${pair%%=*}" ;; esac
+    done
+    printf 'title=%s prio=%s\n' "${t#*】}" "$prio"
+  done
+}
 
 # Build a deterministic CURRENT_OBSERVATION (= healthy).
 NOW_ISO=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -176,17 +203,6 @@ cat > "$SBX_VALIDATOR" <<EOF
 }
 EOF
 
-# Stub notify: exit code from env. Append every call to notify.log.
-cat > "$SBX_NOTIFY" <<'BASH'
-#!/usr/bin/env bash
-# Stub for integration test. Logs every invocation, returns env-controlled
-# exit code. Never contacts ntfy.sh.
-echo "call prio=$1 title=$2 STRICT=${NOTIFY_STRICT_EXIT:-0} rc=${STUB_NOTIFY_EXIT:-0}" \
-  >> "${STUB_NOTIFY_LOG:-/dev/null}"
-exit "${STUB_NOTIFY_EXIT:-0}"
-BASH
-chmod +x "$SBX_NOTIFY"
-
 # Convenience env exporter.
 export_sandbox() {
   # FY_LIVE=1 is the C3 opt-in (scripts/lib/side-effects.sh, 2026-08-06).
@@ -200,9 +216,7 @@ export_sandbox() {
   export ANOMALY_STATE_DIR="$SBX_STATE"
   export ANOMALY_LOCK_FILE="$SBX_LOCK"
   export ANOMALY_CONTENTION_COUNTER="$SBX_COUNTER"
-  export NOTIFY="$SBX_NOTIFY"
-  export NTFY_TOPIC_FILE="$SBX_TOPIC"
-  export STUB_NOTIFY_LOG="$SBX_NOTIFY_LOG"
+  export PATH="$SBX_PATH"
   # Override the script's defaults for STATUS_JSON / VALIDATOR_JSON. The
   # script reads "$ROOT/public/api/server-status.json" and
   # "$ROOT/public/api/validator.json"; override by symlinking inside a
@@ -222,8 +236,6 @@ cp "$INIT"  "$SBX_REPO/scripts/anomaly-state-init.sh"
 # repo has to carry it too — and check-anomalies.sh also sources
 # scripts/lib/web-probe.sh (2026-09-24), so the whole directory is mirrored.
 cp -R "$REPO/scripts/lib/." "$SBX_REPO/scripts/lib/"
-# Real notify.sh isn't needed inside the sandbox repo because we override
-# NOTIFY env to point at the stub.
 ln -sf "$SBX_STATUS"    "$SBX_REPO/public/api/server-status.json"
 ln -sf "$SBX_VALIDATOR" "$SBX_REPO/public/api/validator.json"
 SBX_CHECK="$SBX_REPO/scripts/check-anomalies.sh"
@@ -319,7 +331,7 @@ run_check() {
 # ===========================================================================
 echo "=== I1: commit failure preserves original, next run re-notifies ==="
 bootstrap_baseline
-: > "$SBX_NOTIFY_LOG"
+notify_fake_reset_rec
 
 # Make STATUS_JSON declare metalgo=stopped → transition wants to fire.
 jq '.metalgo.containerStatus = "stopped"' "$SBX_STATUS" > "$SBX_STATUS.tmp" && mv "$SBX_STATUS.tmp" "$SBX_STATUS"
@@ -354,50 +366,31 @@ PASS=$((PASS + 0))   # explicit no-op
 echo ""
 echo "=== I2: multi-transition mixed result → exit 6, partial commit ==="
 bootstrap_baseline
-: > "$SBX_NOTIFY_LOG"
+notify_fake_reset_rec
 # Force 2 transitions to fire: metalgo→stopped + disk → 90%.
 jq '.metalgo.containerStatus = "stopped" | .host.disk.usedPercent = 90' \
   "$SBX_STATUS" > "$SBX_STATUS.tmp" && mv "$SBX_STATUS.tmp" "$SBX_STATUS"
 
-# Title-based stub: respond by transition title, not call counter. This
-# isolates the assertion from transitions that may fire incidentally
-# (= other gates) and counts per-transition attempts via grep on the log.
-: > "$SBX_NOTIFY_LOG"
-cat > "$SBX_NOTIFY" <<'BASH'
-#!/usr/bin/env bash
-# Log every call by title.
-echo "title=$2 prio=$1" >> "${STUB_NOTIFY_LOG:-/dev/null}"
-# Metalgo transition succeeds; disk transition fails with 4xx (no retry).
-case "$2" in
-  "metalgo 停止"|"metalgo 復旧")          exit 0 ;;
-  "ディスク 85% 超過"|"ディスク正常化")  exit 3 ;;
-esac
-# Any other transition (= web/api/etc.) succeeds silently so this case
-# focuses on metalgo + disk.
-exit 0
-BASH
-chmod +x "$SBX_NOTIFY"
+# The first put (metalgo) answers 204; the second (disk) answers 503 and, with
+# no spool dir, cannot even be kept (fyd_notify rc 2). Any other put answers 204.
+# Counts per transition are read from the recorded puts by title.
+notify_fake_reset_rec
+notify_fake_queue_codes 204 503
 
-run_check; rc=$?
-assert "I2 exit code = 6 (one transition permanent-failed)"  6  "$rc"
+FYD_NOTIFY_SPOOL_DIR="$TMP/no-such-spool-dir" run_check; rc=$?
+assert "I2 exit code = 6 (one notice could not even be kept)"  6  "$rc"
 m_after=$(jq -r '.metalgo' "$SBX_STATE/anomaly-state.json")
 d_after=$(jq -r '.disk'    "$SBX_STATE/anomaly-state.json")
 assert "I2 metalgo committed → stopped (notify succeeded)"   "stopped" "$m_after"
-assert "I2 disk NOT committed → ok (notify 4xx, no retry)"   "ok"      "$d_after"
-metalgo_calls=$(grep -c 'title=metalgo' "$SBX_NOTIFY_LOG" || echo 0)
-disk_calls=$(grep -c 'title=ディスク' "$SBX_NOTIFY_LOG" || echo 0)
+assert "I2 disk NOT committed → ok (notice not kept)"   "ok"      "$d_after"
+metalgo_calls=$(grep -c 'title=metalgo' <(notify_log_dump) || echo 0)
+disk_calls=$(grep -c 'title=ディスク' <(notify_log_dump) || echo 0)
 assert "I2 metalgo notify count = 1 (single attempt, exit 0)"  "1" "$metalgo_calls"
-assert "I2 disk notify count = 1 (no retry on 4xx)"            "1" "$disk_calls"
+assert "I2 disk notify count = 1 (no in-run retry)"            "1" "$disk_calls"
 
 # Confirm I1-style re-detect: a second run with same STATUS_JSON sees disk
 # still=ok in state, observes 90, re-detects, re-attempts.
-: > "$SBX_NOTIFY_LOG"
-cat > "$SBX_NOTIFY" <<'BASH'
-#!/usr/bin/env bash
-echo "title=$2 prio=$1" >> "${STUB_NOTIFY_LOG:-/dev/null}"
-exit 0   # this run: every transition succeeds
-BASH
-chmod +x "$SBX_NOTIFY"
+notify_fake_reset_rec
 # Re-jq the status so metalgo=running, disk still 90 (= only disk should re-fire).
 jq '.metalgo.containerStatus = "running"' "$SBX_STATUS" > "$SBX_STATUS.tmp" && mv "$SBX_STATUS.tmp" "$SBX_STATUS"
 run_check; rc=$?
@@ -414,13 +407,7 @@ echo "=== I3: corrupted-state dedup (same SHA-256 = skip second alert) ==="
 bootstrap_baseline
 echo 'this is not json' > "$SBX_STATE/anomaly-state.json"
 CORRUPT_SHA=$(sha256sum "$SBX_STATE/anomaly-state.json" | awk '{print $1}')
-: > "$SBX_NOTIFY_LOG"
-cat > "$SBX_NOTIFY" <<'BASH'
-#!/usr/bin/env bash
-echo "title=$2 prio=$1" >> "${STUB_NOTIFY_LOG:-/dev/null}"
-exit 0
-BASH
-chmod +x "$SBX_NOTIFY"
+notify_fake_reset_rec
 
 # 1st run: triggers K-3.5 corruption path, creates quarantine, best-effort notify.
 run_check; rc=$?
@@ -429,7 +416,7 @@ quar_count=$(find "$SBX_STATE/quarantine" -mindepth 1 -maxdepth 1 -type d 2>/dev
 assert "I3 1st run: 1 quarantine dir created"                  1 "$quar_count"
 quar_name=$(find "$SBX_STATE/quarantine" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | head -1 | xargs -n1 basename 2>/dev/null)
 assert "I3 1st run: quarantine dir name = full SHA-256 (64 hex)" "$CORRUPT_SHA" "$quar_name"
-calls1=$(grep -c 'title=anomaly state corrupted' "$SBX_NOTIFY_LOG" || echo 0)
+calls1=$(grep -c 'title=anomaly state corrupted' <(notify_log_dump) || echo 0)
 assert "I3 1st run: 1 K-3.5 corruption notify (best-effort)"   1 "$calls1"
 
 # 2nd run with same corrupted state: dedup should skip.
@@ -437,7 +424,7 @@ run_check; rc=$?
 assert "I3 2nd run rc=4 (corruption recurrence)"               4 "$rc"
 quar_count2=$(find "$SBX_STATE/quarantine" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
 assert "I3 2nd run: STILL 1 quarantine dir (= dedup)"          1 "$quar_count2"
-calls2=$(grep -c 'title=anomaly state corrupted' "$SBX_NOTIFY_LOG" || echo 0)
+calls2=$(grep -c 'title=anomaly state corrupted' <(notify_log_dump) || echo 0)
 assert "I3 2nd run: notify count unchanged (= no new alert)"   "$calls1" "$calls2"
 
 # ===========================================================================
@@ -554,28 +541,22 @@ assert "I7b lock released → next run completes, rc=0"          0 "$rc"
 echo ""
 echo "=== I9: public-site outage across runs ==="
 bootstrap_baseline
-: > "$SBX_NOTIFY_LOG"
-cat > "$SBX_NOTIFY" <<'BASH'
-#!/usr/bin/env bash
-echo "title=$2 prio=$1" >> "${STUB_NOTIFY_LOG:-/dev/null}"
-exit 0
-BASH
-chmod +x "$SBX_NOTIFY"
+notify_fake_reset_rec
 export WEB_REPROBE_SLEEP=0 WEB_ORIGIN_IP=127.0.0.1
 touch "$TMP/health-down"
 run_check; rc=$?
 assert "I9 run 1 (outage opens) rc=0"                           0 "$rc"
-assert "I9 run 1: no public-site push"                          0 "$(grep -c 'title=公開サイト' "$SBX_NOTIFY_LOG" || true)"
+assert "I9 run 1: no public-site push"                          0 "$(grep -c 'title=公開サイト' <(notify_log_dump) || true)"
 assert "I9 run 1: incident open, runs=1, pushed=false"          "1 false" "$(jq -r '"\(.web_incident.runs) \(.web_incident.pushed)"' "$SBX_STATE/anomaly-state.json")"
 run_check; rc=$?
 assert "I9 run 2 rc=0"                                          0 "$rc"
-assert "I9 run 2: one high outage push"                         1 "$(grep -c 'title=公開サイトが応答しない (5 分以上継続) prio=high' "$SBX_NOTIFY_LOG" || true)"
+assert "I9 run 2: one high outage push"                         1 "$(grep -c 'title=公開サイトが応答しない (5 分以上継続) prio=high' <(notify_log_dump) || true)"
 assert "I9 run 2: class origin_or_path (P_direct failed too)"   origin_or_path "$(jq -r '.web_incident.last_class' "$SBX_STATE/anomaly-state.json")"
 assert "I9 run 2: .web=warn"                                    warn "$(jq -r '.web' "$SBX_STATE/anomaly-state.json")"
 rm -f "$TMP/health-down"
 run_check; rc=$?
 assert "I9 run 3 rc=0"                                          0 "$rc"
-assert "I9 run 3: one recovery push"                            1 "$(grep -c 'title=公開サイト復旧 prio=default' "$SBX_NOTIFY_LOG" || true)"
+assert "I9 run 3: one recovery push"                            1 "$(grep -c 'title=公開サイト復旧 prio=default' <(notify_log_dump) || true)"
 assert "I9 run 3: .web=ok"                                      ok "$(jq -r '.web' "$SBX_STATE/anomaly-state.json")"
 assert "I9 run 3: incident cleared"                             null "$(jq -r '.web_incident' "$SBX_STATE/anomaly-state.json")"
 assert "I9: two diagnostics blocks in the sandbox log"          2 "$(grep -c '^=== web-diag ' "$SBX_STATE/anomalies-web-diag.log" 2>/dev/null || true)"
@@ -592,7 +573,8 @@ PROD_STATE_HASH_AFTER=$(sha256sum "$PROD_STATE" 2>/dev/null | awk '{print $1}' |
 PROD_COUNTER_HASH_AFTER=$(sha256sum "$PROD_COUNTER" 2>/dev/null | awk '{print $1}' || echo "missing")
 PROD_MARKER_PRESENT_AFTER=$( [ -f "$PROD_MARKER" ] && echo present || echo absent )
 PROD_CRON_HASH_AFTER=$(sha256sum "$PROD_CRON" 2>/dev/null | awk '{print $1}' || echo "missing")
-PROD_TOPIC_HASH_AFTER=$(sha256sum "$PROD_TOPIC" 2>/dev/null | awk '{print $1}' || echo "missing")
+PROD_NOTIFY_SPOOL_LS_AFTER=$(mktemp)
+ls -1 "$PROD_NOTIFY_SPOOL" 2>/dev/null > "$PROD_NOTIFY_SPOOL_LS_AFTER" || : > "$PROD_NOTIFY_SPOOL_LS_AFTER"
 PROD_QUAR_LS_AFTER=$(mktemp)
 ls -1 /var/lib/freedom-yield/quarantine 2>/dev/null > "$PROD_QUAR_LS_AFTER" || : > "$PROD_QUAR_LS_AFTER"
 
@@ -600,7 +582,7 @@ assert "I8 production state file SHA unchanged"      "$PROD_STATE_HASH"   "$PROD
 assert "I8 production counter SHA unchanged"         "$PROD_COUNTER_HASH" "$PROD_COUNTER_HASH_AFTER"
 assert "I8 production marker presence unchanged"     "$PROD_MARKER_PRESENT" "$PROD_MARKER_PRESENT_AFTER"
 assert "I8 production cron file SHA unchanged"       "$PROD_CRON_HASH"    "$PROD_CRON_HASH_AFTER"
-assert "I8 production topic file SHA unchanged"      "$PROD_TOPIC_HASH"   "$PROD_TOPIC_HASH_AFTER"
+assert "I8 production notify spool listing unchanged" "$(cat "$PROD_NOTIFY_SPOOL_LS")" "$(cat "$PROD_NOTIFY_SPOOL_LS_AFTER")"
 assert "I8 production web-diag log SHA unchanged"    "$PROD_WEB_DIAG_HASH" "$(sha256sum "$PROD_WEB_DIAG" 2>/dev/null | awk '{print $1}' || echo "missing")"
 assert "I8 production web-blip log SHA unchanged"    "$PROD_WEB_BLIP_HASH" "$(sha256sum "$PROD_WEB_BLIP" 2>/dev/null | awk '{print $1}' || echo "missing")"
 if diff -q "$PROD_QUAR_LS" "$PROD_QUAR_LS_AFTER" >/dev/null 2>&1; then

@@ -49,9 +49,6 @@
 #   FY_STATE_DIR / ANOMALY_STATE_DIR
 #       REQUIRED. One of the two MUST be set; there is deliberately no
 #       fallback to the production default. See the guard below.
-#   NOTIFY (or FYD_NOTIFY / ANCHOR_NOTIFY / WATCH_NOTIFY)
-#       notifier path override, resolved by scripts/lib/side-effects.sh
-#       rather than here. The spelling and its precedence are unchanged.
 #   FY_LIVE=1
 #       REQUIRED before any notify is delivered or any durable state write
 #       lands. Anything else is a loud dry no-op printing one "DRY: would …"
@@ -529,59 +526,16 @@ candidate_set() {
   return 0
 }
 
-# --- notify retry classification (= consumes C3b NOTIFY_STRICT_EXIT=1) ---
-# Per docs/MONITORING_NOTIFY_CALLERS.md §4 (S1) and operator decision:
-#   in-run retry: rc 2 (transport), rc 4 (HTTP 429), rc 5 (HTTP 5xx)
-#   no retry:     rc 1 (topic missing/empty), rc 3 (HTTP 4xx non-429),
-#                 rc 100 (NOTIFY script missing/non-executable)
-# stdout is still discarded; stderr is NOT (it used to be). A suppressed dry
-# send announces itself on stderr, and swallowing that would recreate exactly
-# the silent-no-op failure the C3 rollout exists to prevent.
-#
-# The old "notify script missing or not executable → rc 100" branch is gone:
-# the library validates the delegate itself and returns 64. Both codes fall
-# into the same non-retryable class below, so control flow is unchanged.
-attempt_notify() {
-  local prio="$1" title="$2" body="$3" tags="${4:-}" rc=0
-  # Optional 4th arg: non-empty tags override the priority-derived ntfy
-  # Tags header (= leading emoji). Empty/omitted keeps the historical call
-  # shape untouched (no NTFY_TAGS passed down at all).
-  if [ -n "$tags" ]; then
-    fyd_notify --strict --tags="$tags" "$prio" "$title" "$body" >/dev/null || rc=$?
-  else
-    fyd_notify --strict "$prio" "$title" "$body" >/dev/null || rc=$?
-  fi
-  return "$rc"
-}
-
-retryable_notify_rc() {
-  case "$1" in
-    2|4|5) return 0 ;;
-    *) return 1 ;;
-  esac
-}
-
-# notify_or_keep <prio> <title> <body> [tags]
-#   returns 0  → caller MAY candidate_set the field
-#   returns !0 → caller MUST NOT mutate candidate (= ORIGINAL_STATE value
-#                stays, next cron run re-detects and re-attempts).
-# At most 2 attempts per call (= 1 initial + 1 in-run retry). No fixed
-# upper bound on lifetime duplicates across runs. Delivery is at-least-once:
-# duplicates are possible (= ambiguous transport success, state-commit
-# failure after notify success), and not suppressed by this pipeline.
-notify_or_keep() {
-  local prio="$1" title="$2" body="$3" tags="${4:-}" rc
-  attempt_notify "$prio" "$title" "$body" "$tags"; rc=$?
-  if [ "$rc" -eq 0 ]; then return 0; fi
-  if retryable_notify_rc "$rc"; then
-    sleep 5
-    attempt_notify "$prio" "$title" "$body" "$tags"; rc=$?
-    if [ "$rc" -eq 0 ]; then return 0; fi
-  fi
-  echo "[K-3] notify permanent fail (rc=$rc, prio=$prio, title=\"$title\")" >&2
-  rc_priority_set 6
-  return "$rc"
-}
+# --- notify and state (spec 5.2: state moves only when fyd_notify returns 0) ---
+# Every transition below is `if fyd_notify <prio> <title> <body>; then
+# candidate_set …; fi`. fyd_notify (scripts/lib/side-effects.sh) returns 0 for a
+# 204 or a notice kept in the spool (it is sent again later), and 2 only when
+# it could not even be kept; then the candidate field stays at its ORIGINAL
+# value and the next cron run re-detects the transition. A caller turning rc 0
+# into a state transition is the case fyd_notify's contract names. Delivery is
+# at-least-once: a duplicate is possible and is not suppressed here.
+# fyd_notify counts in FYD_NOTIFY_LOST_COUNT (this shell, never inside $( … ));
+# the run reads it once, before the final commit, and sets rc 6.
 
 # === CURRENT_OBSERVATION extraction =====================================
 OBS_METALGO=$(jq -r '.metalgo.containerStatus // "unknown"' "$STATUS_JSON")
@@ -600,10 +554,9 @@ kb_to_mb() { awk -v k="$1" 'BEGIN{printf "%.0f", k/1024}'; }
 ORIG_METALGO=$(orig_get '.metalgo')
 if [ "$OBS_METALGO" != "running" ] && [ "$ORIG_METALGO" = "running" ]; then
   body=$(printf 'コンテナ状態: %s\n対処:\n1) ssh -i ~/.ssh/<your_validator_host_key> root@VPS\n2) docker ps -a --filter label=com.docker.compose.service=metalgo (ID・名前・状態を確認。2 件以上なら start せず止めて確認)\n3) docker logs --tail 50 <2) の ID>\n4) docker start <2) の ID>\ncompose up は実行しない (別 NodeID になる。docs/DISASTER_RECOVERY.md 冒頭の警告)\n影響: validator が consensus から脱落しうる、uptime 評価値が低下' "$OBS_METALGO")
-  notify_or_keep urgent "metalgo 停止" "$body" && candidate_set '.metalgo' "\"$OBS_METALGO\""
+  if fyd_notify urgent "metalgo 停止" "$body"; then candidate_set '.metalgo' "\"$OBS_METALGO\""; fi
 elif [ "$OBS_METALGO" = "running" ] && [ "$ORIG_METALGO" != "running" ]; then
-  notify_or_keep default "metalgo 復旧" "コンテナが running に戻りました" \
-    && candidate_set '.metalgo' "\"$OBS_METALGO\""
+  if fyd_notify default "metalgo 復旧" "コンテナが running に戻りました"; then candidate_set '.metalgo' "\"$OBS_METALGO\""; fi
 fi
 
 # === transition: disk (hysteresis: warn>85, ok<=80) =====================
@@ -613,10 +566,9 @@ if [ "$DISK_INT" -gt 85 ] && [ "$ORIG_DISK" = "ok" ]; then
   DISK_TOTAL_GB=$(kb_to_gb "$OBS_DISK_TOTAL_KB")
   DISK_FREE_GB=$(kb_to_gb $(( OBS_DISK_TOTAL_KB - OBS_DISK_USED_KB )))
   body=$(printf '使用率: %s%% (空き %s GB / 全 %s GB)\n対処:\n1) docker ps --filter label=com.docker.compose.service=metalgo で ID 確認 → docker exec <ID> du -sh /data\n2) journalctl --vacuum-time=7d\n3) docker system prune\n影響: metalgo データ増加で chain 動作不能リスク' "$OBS_DISK_PCT" "$DISK_FREE_GB" "$DISK_TOTAL_GB")
-  notify_or_keep high "ディスク 85% 超過" "$body" && candidate_set '.disk' '"warn"'
+  if fyd_notify high "ディスク 85% 超過" "$body"; then candidate_set '.disk' '"warn"'; fi
 elif [ "$DISK_INT" -le 80 ] && [ "$ORIG_DISK" = "warn" ]; then
-  notify_or_keep default "ディスク正常化" "ルート使用率 ${OBS_DISK_PCT}%" \
-    && candidate_set '.disk' '"ok"'
+  if fyd_notify default "ディスク正常化" "ルート使用率 ${OBS_DISK_PCT}%"; then candidate_set '.disk' '"ok"'; fi
 fi
 
 # === transition: memory (hysteresis: warn>95, ok<=90) ===================
@@ -626,20 +578,18 @@ if [ "$MEM_INT" -gt 95 ] && [ "$ORIG_MEM" = "ok" ]; then
   MEM_TOTAL_MB=$(kb_to_mb "$OBS_MEM_TOTAL_KB")
   MEM_FREE_MB=$(kb_to_mb $(( OBS_MEM_TOTAL_KB - OBS_MEM_USED_KB )))
   body=$(printf '使用率: %s%% (空き %s MB / 全 %s MB)\n対処:\n1) docker stats --no-stream\n2) 必要なら metalgo 再起動\n影響: OOM killer 発動でプロセス強制終了リスク' "$OBS_MEM_PCT" "$MEM_FREE_MB" "$MEM_TOTAL_MB")
-  notify_or_keep high "メモリ 95% 超過" "$body" && candidate_set '.memory' '"warn"'
+  if fyd_notify high "メモリ 95% 超過" "$body"; then candidate_set '.memory' '"warn"'; fi
 elif [ "$MEM_INT" -le 90 ] && [ "$ORIG_MEM" = "warn" ]; then
-  notify_or_keep default "メモリ正常化" "メモリ使用率 ${OBS_MEM_PCT}%" \
-    && candidate_set '.memory' '"ok"'
+  if fyd_notify default "メモリ正常化" "メモリ使用率 ${OBS_MEM_PCT}%"; then candidate_set '.memory' '"ok"'; fi
 fi
 
 # === transition: peers (hysteresis: warn<10, ok>=50) ====================
 ORIG_PEERS=$(orig_get '.peers')
 if [ "${OBS_PEERS:-0}" -lt 10 ] && [ "$ORIG_PEERS" = "ok" ]; then
   body=$(printf '%s 接続(通常 100+)\n対処:\n1) ufw status で 9651/TCP open 確認\n2) docker ps -a --filter label=com.docker.compose.service=metalgo で ID 確認 → docker logs --tail 50 <ID>\n3) validator host ネットワーク疎通確認\n影響: validator が consensus 投票できない、uptime 評価値低下' "$OBS_PEERS")
-  notify_or_keep high "ピア接続数低下" "$body" && candidate_set '.peers' '"warn"'
+  if fyd_notify high "ピア接続数低下" "$body"; then candidate_set '.peers' '"warn"'; fi
 elif [ "${OBS_PEERS:-0}" -ge 50 ] && [ "$ORIG_PEERS" = "warn" ]; then
-  notify_or_keep default "ピア接続数復旧" "${OBS_PEERS} 接続" \
-    && candidate_set '.peers' '"ok"'
+  if fyd_notify default "ピア接続数復旧" "${OBS_PEERS} 接続"; then candidate_set '.peers' '"ok"'; fi
 fi
 
 # === observation: web URL availability (probe + path classification) ===
@@ -714,7 +664,7 @@ if [ "$OBS_WEB_STATUS" != "200" ]; then
   # (below): the diagnostics block above already captured the raw .w files
   # verbatim (host-only log), so nothing is lost there. P_direct's remote_ip
   # is WEB_ORIGIN_IP itself — the origin address the whole probe exists to
-  # keep out of any public ntfy.sh push. P_cf's remote_ip gets the same
+  # keep out of any public notice. P_cf's remote_ip gets the same
   # treatment rather than special-casing which of the two lines is "safe".
   WEB_CF_LINE=$(web_timing_line "$WEB_CF_LAST" | sed 's/ remote_ip=[^ ]*//')
   WEB_COLO=$(web_cf_colo "${WEB_CF_LAST}.h")
@@ -755,7 +705,7 @@ if [ "$OBS_WEB_STATUS" = "200" ]; then
     fi
     body=$(printf 'GET %s/health -> 200 OK\n継続: %s\n観測した分類: %s\n診断: %s' \
       "$WEB_URL" "$WEB_DUR_TXT" "$WEB_CLASS_TXT" "$WEB_DIAG_LOG")
-    if notify_or_keep default "公開サイト復旧" "$body"; then
+    if fyd_notify default "公開サイト復旧" "$body"; then
       candidate_set '.web' '"ok"'
       if [ "$WI_LEGACY" = "0" ]; then
         # Blip line only after the recovery push is delivered: a failed push
@@ -796,7 +746,7 @@ else
     body=$(printf '分類: %s\n継続: 約 %s 分 (5 分刻みの観測)\nCloudflare 経由: %s\ncf-ray colo: %s\norigin 直接: %s\n診断: %s の "=== web-diag %s" ブロック\n%s' \
       "$(web_class_label "$OBS_WEB_CLASS")" "$(web_duration_min $((WEB_NOW - WI_STARTED)))" \
       "$WEB_CF_LINE" "$WEB_COLO" "$WEB_DIRECT_LINE" "$WEB_DIAG_LOG" "$WEB_NOW_ISO" "$WEB_ACTION")
-    if notify_or_keep "$WEB_PRIO" "$WEB_TITLE" "$body"; then
+    if fyd_notify "$WEB_PRIO" "$WEB_TITLE" "$body"; then
       WEB_PUSHED_NEXT=true
       candidate_set '.web' '"warn"'
     fi
@@ -856,19 +806,16 @@ if [ "$OBS_WEB_STATUS" = "200" ]; then
     AGE_MIN=$(( ($(date +%s) - PUBLIC_OBS_EPOCH) / 60 ))
     if [ "$AGE_MIN" -gt 15 ] && [ "$ORIG_FRESH" = "ok" ]; then
       body=$(printf '公開 validator.json の observedAt が %s 分前\n(%s)\n通常は 5 分以内に更新される\n対処:\n1) /var/log/node-info.log を確認(直近の cron 実行履歴)\n2) <deploy_user> で手動 push を試す:\n   sudo -u <deploy_user> bash scripts/push-to-web-host.sh validator.json\n3) web host の <deploy_home>/.ssh/authorized_keys / receive-metal-push 確認\n影響: 閲覧者が古い stake / uptime / 残期間を見続ける(validator 本体は無事)' "$AGE_MIN" "$PUBLIC_OBS")
-      notify_or_keep high "API freshness 異常 (push 経路停止?)" "$body" \
-        && candidate_set '.api_freshness' '"warn"'
+      if fyd_notify high "API freshness 異常 (push 経路停止?)" "$body"; then candidate_set '.api_freshness' '"warn"'; fi
     elif [ "$AGE_MIN" -le 10 ] && [ "$ORIG_FRESH" = "warn" ]; then
-      notify_or_keep default "API freshness 回復" "validator.json は ${AGE_MIN} 分前に更新済" \
-        && candidate_set '.api_freshness' '"ok"'
+      if fyd_notify default "API freshness 回復" "validator.json は ${AGE_MIN} 分前に更新済"; then candidate_set '.api_freshness' '"ok"'; fi
     fi
   elif [ "$ORIG_FRESH" = "ok" ]; then
     # Endpoint itself is broken (curl failure / non-200 / invalid JSON /
     # missing or unparseable observedAt) even though /health is 200. This
     # is worse than "stale" and must not stay silent.
     body=$(printf 'GET %s/api/validator.json -> HTTP %s (curl rc=%s)\n本文から observedAt を取得できない(欠落 or 不正 JSON)\n対処:\n1) web host で curl -sS %s/api/validator.json | jq . を実行し実体を確認\n2) 直近の push (scripts/push-to-web-host.sh) のログ確認\n影響: 閲覧者に公開 API が破損した状態で見える(validator 本体は無事)' "$WEB_URL" "${PUBLIC_HTTP_CODE:-000}" "$PUBLIC_CURL_RC" "$WEB_URL")
-    notify_or_keep high "API freshness 異常 (endpoint 破損)" "$body" \
-      && candidate_set '.api_freshness' '"warn"'
+    if fyd_notify high "API freshness 異常 (endpoint 破損)" "$body"; then candidate_set '.api_freshness' '"warn"'; fi
   fi
 fi
 
@@ -1053,17 +1000,12 @@ if [ "$RPC_VALID" = "1" ]; then
     # splice it in with %s%s and collapse to nothing when absent — no blank
     # line, no separate format string to keep in step.
     #
-    # WHEN COUNT AND AMOUNT POINT OPPOSITE WAYS, THE DECORATION MUST NOT
-    # CELEBRATE. The title states the count and stays as it is — "+1 件受入"
-    # is literally true, and rewriting it would swap a lie about the amount
-    # for a lie about the count. What has to give is the part that asserts a
-    # DIRECTION without naming its quantity: the tada tag, which ntfy renders
-    # as the leading emoji. On a phone at 05:41 the eye takes in emoji +
-    # title + first line, and letting two of those three say "up" while the
-    # net moved down is the same defect class as the 2026-08-06
-    # cross-quantity slash — not hard to read, but actively misread. Dropping
-    # the override falls back to the priority-derived tag (high → warning),
-    # so the glance is neutral and the body is what resolves it.
+    # WHEN COUNT AND AMOUNT POINT OPPOSITE WAYS, THE TITLE KEEPS THE COUNT.
+    # The title states the count and stays as it is — "+1 件受入" is literally
+    # true, and rewriting it would swap a lie about the amount for a lie about
+    # the count; the body is what resolves the contradiction (the 差引 prefix
+    # below). The notice carries no tag or emoji override any more, so nothing
+    # but the title and the body can say "up" while the net moved down.
     #
     # The 差引 prefix exists because "+1 件" above "離脱 589" otherwise reads
     # as "and separately, 589 left" — the line never said it was a NET
@@ -1078,19 +1020,16 @@ if [ "$RPC_VALID" = "1" ]; then
     # validator will meet it.
     ORIG_DTN=$(orig_get '.delegator_total_nmetal | numbers')
     DELTA_BLOCK=""
-    DELEG_TAGS="tada"
     if [ -n "$ORIG_DTN" ]; then
       DELTA_MAG=$(awk -v a="$OBS_DELEGATOR_TOTAL_NMETAL" -v b="$ORIG_DTN" 'BEGIN{v=(a-b)/1e9; if(v<0)v=-v; printf "%.4f", v}' | sed -E 's/\.?0+$//')
       DELTA_DIR=$(awk -v a="$OBS_DELEGATOR_TOTAL_NMETAL" -v b="$ORIG_DTN" 'BEGIN{print ((a-b)<0) ? "離脱" : "新規"}')
       if [ "$DELTA_MAG" != "0" ]; then
         DELTA_NET_PREFIX=""
         if [ "${DELTA_DIR:-}" = "離脱" ] && [ "$OBS_DELEGATOR_COUNT" -gt "${ORIG_DC:-0}" ]; then
-          # count up, amount down → name it net, and withdraw the celebration.
+          # count up, amount down → name it net.
           DELTA_NET_PREFIX="差引 "
-          DELEG_TAGS=""
         elif [ "${DELTA_DIR:-}" = "新規" ] && [ "$OBS_DELEGATOR_COUNT" -lt "${ORIG_DC:-0}" ]; then
-          # count down, amount up → name it net. The departure branch never
-          # passed a tag override, so there is no celebration to withdraw.
+          # count down, amount up → name it net.
           DELTA_NET_PREFIX="差引 "
         fi
         DELTA_BLOCK="${DELTA_NET_PREFIX}${DELTA_DIR} ${DELTA_MAG}"$'\n'
@@ -1099,11 +1038,8 @@ if [ "$RPC_VALID" = "1" ]; then
     if [ "$OBS_DELEGATOR_COUNT" -gt "${ORIG_DC:-0}" ]; then
       DIFF=$((OBS_DELEGATOR_COUNT - ORIG_DC))
       body=$(printf '+%s 件、合計 %s 件\n%s%s\n自己 stake: %s METAL\n総 weight: %s METAL (self + delegators)' "$DIFF" "$OBS_DELEGATOR_COUNT" "$DELTA_BLOCK" "$DELEG_LINE" "$SELF_STAKE" "$TOTAL_WEIGHT_METAL")
-      # Good news: keep priority high (= must not be missed) but replace the
-      # priority-derived warning emoji with a celebratory one — unless the
-      # net amount went the other way, in which case DELEG_TAGS is empty and
-      # the warning emoji stands (see the DELTA_BLOCK rationale above).
-      if notify_or_keep high "Delegation +${DIFF} 件受入 (合計 ${OBS_DELEGATOR_COUNT} 件)" "$body" "$DELEG_TAGS"; then
+      # Good news: keep priority high (= must not be missed).
+      if fyd_notify high "Delegation +${DIFF} 件受入 (合計 ${OBS_DELEGATOR_COUNT} 件)" "$body"; then
         candidate_set '.delegator_count' "$OBS_DELEGATOR_COUNT"
         candidate_set '.delegator_total_nmetal' "$OBS_DELEGATOR_TOTAL_NMETAL"
       fi
@@ -1117,7 +1053,7 @@ if [ "$RPC_VALID" = "1" ]; then
       # and nothing else. Found 2026-08-06 while adding the body assertions
       # below (departures are rare enough that nobody had seen one recently).
       body=$(printf -- '-%s 件、合計 %s 件\n%s%s\n自己 stake: %s METAL\n総 weight: %s METAL (self + delegators)\n期間満了か途中解除、explorer で確認:\nhttps://explorer.metalblockchain.org/validators/%s' "$DIFF" "$OBS_DELEGATOR_COUNT" "$DELTA_BLOCK" "$DELEG_LINE" "$SELF_STAKE" "$TOTAL_WEIGHT_METAL" "$NODE_ID")
-      if notify_or_keep default "Delegation -${DIFF} 件離脱 (合計 ${OBS_DELEGATOR_COUNT} 件)" "$body"; then
+      if fyd_notify default "Delegation -${DIFF} 件離脱 (合計 ${OBS_DELEGATOR_COUNT} 件)" "$body"; then
         candidate_set '.delegator_count' "$OBS_DELEGATOR_COUNT"
         candidate_set '.delegator_total_nmetal' "$OBS_DELEGATOR_TOTAL_NMETAL"
       fi
@@ -1152,18 +1088,15 @@ if [ "$RPC_VALID" = "1" ]; then
       if [ "$EXPECTED_DROP" = "yes" ]; then
         END_HUMAN=$(TZ=Asia/Tokyo date -d "@$ORIG_LAST_END" '+%m/%d %H:%M JST')
         body=$(printf 'NodeID: %s\n旧 endTime (%s) を予定通り通過、validator entry が current から外れました。\n再 AddValidator tx 発行までの一時的 gap です(月次サイクルの想定挙動)。\nDR drill は不要。renewal 進行中なら継続してください。' "$NODE_ID" "$END_HUMAN")
-        notify_or_keep default "期間終了を確認" "$body" \
-          && candidate_set '.validator_present' '"no"'
+        if fyd_notify default "期間終了を確認" "$body"; then candidate_set '.validator_present' '"no"'; fi
       else
         body=$(printf 'NodeID: %s\nplatform.getCurrentValidators から消失\n※ 期間切れではない時点での消失 = 不時の事象\n原因の可能性:\n1) ネットワーク到達不能 → ufw + validator host 確認\n2) staker key 破損 → DR drill 実施\n影響: 全 stake が P-Chain に解放、報酬累積停止' "$NODE_ID")
-        notify_or_keep urgent "Validator が予期せず脱落" "$body" \
-          && candidate_set '.validator_present' '"no"'
+        if fyd_notify urgent "Validator が予期せず脱落" "$body"; then candidate_set '.validator_present' '"no"'; fi
       fi
     fi
   else
     if [ "$ORIG_VAL" = "no" ]; then
-      notify_or_keep default "Validator 再登録確認" "$NODE_ID が current validators に存在" \
-        && candidate_set '.validator_present' '"yes"'
+      if fyd_notify default "Validator 再登録確認" "$NODE_ID が current validators に存在"; then candidate_set '.validator_present' '"yes"'; fi
     fi
     # Pure tracking — updated unconditionally when validator is present.
     # No notify gate; the field is an observation, not a transition.
@@ -1194,22 +1127,19 @@ if [ "$RPC_VALID" = "1" ]; then
     T7_SENT=$(orig_get '.period_alert_sent["7"]')
     if [ "$TODAY_JST" = "$WEEK_BEFORE_JST" ] && [ "$T7_SENT" != "true" ]; then
       body=$(printf '終了予定: %s\n来週の同時刻が期限。今週中に次回 duration(default = 月次 ~30 日)と stake 額を確定。\n参照: docs/VALIDATOR_RENEWAL.md\n影響: なし、heads-up のみ' "$END_DATETIME_JP")
-      notify_or_keep default "期間終了 1 週間前" "$body" \
-        && candidate_set '.period_alert_sent["7"]' 'true'
+      if fyd_notify default "期間終了 1 週間前" "$body"; then candidate_set '.period_alert_sent["7"]' 'true'; fi
     fi
     # T-1 day
     T1_SENT=$(orig_get '.period_alert_sent["1"]')
     if [ "$TODAY_JST" = "$DAY_BEFORE_JST" ] && [ "$T1_SENT" != "true" ]; then
       body=$(printf '終了予定: 明日 %s\n明日の %s 直後に旧 stake が P-Chain FREE に解放 → AddValidator tx を発行。\n本日中の準備:\n- Metal Wallet web で Wallet 2 ロード確認\n- BLS PoP / NodeID を docs/VALIDATOR_RENEWAL.md と照合\n- stake 額・duration 確定' "$END_DATETIME_JP" "$END_TIME_JP")
-      notify_or_keep default "期間終了 前日" "$body" \
-        && candidate_set '.period_alert_sent["1"]' 'true'
+      if fyd_notify default "期間終了 前日" "$body"; then candidate_set '.period_alert_sent["1"]' 'true'; fi
     fi
     # T-0 day
     T0_SENT=$(orig_get '.period_alert_sent["0"]')
     if [ "$TODAY_JST" = "$END_DATE_JST" ] && [ "$DAYS_LEFT" -ge 0 ] && [ "$T0_SENT" != "true" ]; then
       body=$(printf '終了予定: 本日 %s\n%s 直後に旧 stake 解放 → AddValidator tx を発行。\n10 分前(%s 頃)に urgent 通知を再送します。\n本日中の準備:\n- Metal Wallet web を開いて Wallet 2 ロード\n- docs/VALIDATOR_RENEWAL.md Step 2 の値をコピー可能な状態に' "$END_DATETIME_JP" "$END_TIME_JP" "$T_MINUS_10_JP")
-      notify_or_keep default "本日 期間終了予定" "$body" \
-        && candidate_set '.period_alert_sent["0"]' 'true'
+      if fyd_notify default "本日 期間終了予定" "$body"; then candidate_set '.period_alert_sent["0"]' 'true'; fi
     fi
     # T-10min
     T10MIN_SENT=$(orig_get '.period_alert_sent["10min"]')
@@ -1217,11 +1147,17 @@ if [ "$RPC_VALID" = "1" ]; then
       MIN_LEFT=$(( SECONDS_LEFT / 60 ))
       [ "$MIN_LEFT" -lt 0 ] && MIN_LEFT=0
       body=$(printf '旧 endTime: %s(残 約 %d 分)\nMetal Wallet web を開いて Wallet 2 ロード:\n1) Available (P) が新 stake 額に届いていることを目視\n2) Start Time = 発行時 epoch + 600\n3) End Time = Start Time + 2,592,000(30 日)\n4) Stake 額 / Fee 3.0%% を再確認\n5) tx broadcast → explorer で Committed 確認\n参照: docs/VALIDATOR_RENEWAL.md Step 2' "$END_DATETIME_JP" "$MIN_LEFT")
-      notify_or_keep urgent "旧 stake 解放まで 10 分" "$body" \
-        && candidate_set '.period_alert_sent["10min"]' 'true'
+      if fyd_notify urgent "旧 stake 解放まで 10 分" "$body"; then candidate_set '.period_alert_sent["10min"]' 'true'; fi
     fi
   fi
   fi  # end: if CYCLE_GATE_OK == 1 (= validator_present + period_alert wrap)
+fi
+
+# === notices that could not even be kept → rc 6 (once, at the end) =====
+# FYD_NOTIFY_LOST_COUNT is the count fyd_notify keeps in this shell (rc 2 or
+# 64 per call). Those transitions did not advance the candidate (above).
+if [ "${FYD_NOTIFY_LOST_COUNT:-0}" -gt 0 ]; then
+  rc_priority_set 6
 fi
 
 # === final atomic commit (= ≤ 1 per run, skipped when no change) ========
@@ -1232,8 +1168,8 @@ fi
 #
 # FY_LIVE gates the commit, in lock step with the notifies that authorised
 # each candidate field. This is the pairing scripts/lib/side-effects.sh's
-# CONTRACT calls out by name: notify_or_keep() turns rc 0 into "the operator
-# has been told", and a dry rc 0 must therefore NOT be recorded — otherwise a
+# CONTRACT calls out by name: fyd_notify's rc 0 means "the operator has been
+# told (or the notice is kept to be sent)", and a dry rc 0 must therefore NOT be recorded — otherwise a
 # tick that lost FY_LIVE=1 would persist "already notified" for an alert
 # nobody received, and the alert would never fire again.
 ORIG_CANON=$(jq -S . "$ORIGINAL_STATE")

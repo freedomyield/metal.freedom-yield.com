@@ -5,9 +5,10 @@
 # incident: one batched notification per run at min/low priority, and an
 # explorer sanity gate so an API fault can never fabricate a mass departure).
 #
-# CHAIN: none — the explorer API is a file:// stub, the notifier is a
-#        recording stub, and all paths live in a tempdir harness. No real
-#        RPC / explorer / ntfy is ever touched.
+# CHAIN: none — the explorer API is a file:// stub, the notify route is the real
+#        lib over tests/lib/notify-fakes.sh (a fake curl records every put), and
+#        all paths live in a tempdir harness. No real RPC / explorer / put is
+#        ever touched.
 #
 # Usage:
 #   bash tests/watch-validators/test-check-watch-validators.sh
@@ -34,22 +35,28 @@ bad() { FAIL=$((FAIL + 1)); echo "FAIL  $1"; }
 NID="NodeID-testwatch1111111111111111111111111"
 NID2="NodeID-testwatch2222222222222222222222222"
 
-BASE=""; STUB_LOG=""
+. "$REPO_ROOT/tests/lib/notify-fakes.sh"
+
+BASE=""
 setup() {
 	BASE="$(mktemp -d -t watch-test.XXXXXX)"
-	STUB_LOG="$BASE/notify.log"
-	mkdir -p "$BASE/state"
-	# Each invocation records one CALL| line (priority|title) followed by the
-	# raw message body — the body may be multi-line, so call count is the
-	# number of ^CALL| lines, not the number of log lines.
-	cat > "$BASE/notify-stub.sh" <<STUBEOF
+	mkdir -p "$BASE/state" "$BASE/bin"
+	# The notify route: real lib, fake curl/logger/stat. The wrapper first on
+	# PATH hands a put (curl -K) to the fake curl and every other curl (the
+	# file:// explorer stub) to the real one.
+	notify_fake_setup "$BASE" || exit 1
+	export NOTIFY_FAKE_BIN NOTIFY_FAKE_STATBIN
+	REAL_CURL="$(command -v curl)"; export REAL_CURL
+	cat > "$BASE/bin/curl" <<'WRAP'
 #!/usr/bin/env bash
-printf 'CALL|%s|%s\n%s\n' "\$1" "\$2" "\$3" >> "$STUB_LOG"
-STUBEOF
-	chmod +x "$BASE/notify-stub.sh"
+case " $* " in *" -K "*) exec "$NOTIFY_FAKE_BIN/curl" "$@" ;; esac
+exec "$REAL_CURL" "$@"
+WRAP
+	chmod +x "$BASE/bin/curl"
+	WATCH_TEST_PATH="$BASE/bin:$NOTIFY_FAKE_BIN:$NOTIFY_FAKE_STATBIN:$PATH"
 	printf '[\n  "%s"\n]\n' "$NID" > "$BASE/watch-list.json"
 }
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { notify_fake_cleanup; rm -rf "$BASE"; BASE=""; }
 
 # explorer_stub <json> — write the explorer response the checker will curl.
 explorer_stub() { printf '%s' "$1" > "$BASE/explorer.json"; }
@@ -68,12 +75,25 @@ run_checker() {
 	WATCH_STATE_DIR="$BASE/state" \
 	EXPLORER_API="file://$BASE/explorer.json" \
 	EXPLORER_MIN_VALIDATORS="${FLOOR_OVERRIDE:-0}" \
-	WATCH_NOTIFY="${NOTIFY_OVERRIDE:-$BASE/notify-stub.sh}" \
-	NOTIFY_RETRY_SLEEP=0 \
+	PATH="$WATCH_TEST_PATH" \
 	bash "$CHECKER" "$@"
 }
-alerts() { cat "$STUB_LOG" 2>/dev/null; }
-ncalls() { grep -c '^CALL|' "$STUB_LOG" 2>/dev/null || echo 0; }
+# alerts: one "CALL|<priority>|<title>" line then the body per recorded put. The
+# route puts 【priority word】 before every title; it is read back as the
+# priority name here.
+alerts() {
+	local i n t pair prio
+	n="$(notify_fake_put_count)"
+	for ((i = 1; i <= n; i++)); do
+		t="$(notify_fake_put_field "$i" title)"
+		prio=""
+		for pair in $FYD_NOTIFY_PRIORITY_WORDS; do
+			case "$t" in "【${pair#*=}】"*) prio="${pair%%=*}" ;; esac
+		done
+		printf 'CALL|%s|%s\n%s\n' "$prio" "${t#*】}" "$(notify_fake_put_field "$i" body)"
+	done
+}
+ncalls() { notify_fake_put_count; }
 state()  { cat "$BASE/state/watch-prev-state.json" 2>/dev/null; }
 
 # ---- case 1: list missing → graceful no-op, no state created --------------------
@@ -110,7 +130,7 @@ RC=$?
 [ "$RC" -eq 0 ] \
 	&& ok "baseline: exit 0" \
 	|| bad "baseline: exit 0 (actual=$RC)"
-[ -s "$STUB_LOG" ] \
+[ "$(ncalls)" -ne 0 ] \
 	&& bad "baseline: silent (no notify)" \
 	|| ok "baseline: silent (no notify)"
 state | jq -e --arg n "$NID" '.[$n].active == true' >/dev/null \
@@ -185,7 +205,7 @@ OUT="$(run_checker --dry-run 2>&1)"
 echo "$OUT" | grep -q '1 change(s) detected' \
 	&& ok "dry-run: change detected and reported" \
 	|| bad "dry-run: change detected and reported (out: $OUT)"
-[ -s "$STUB_LOG" ] \
+[ "$(ncalls)" -ne 0 ] \
 	&& bad "dry-run: no notify fired" \
 	|| ok "dry-run: no notify fired"
 state | jq -e --arg n "$NID" '.[$n].name == null' >/dev/null \
@@ -274,62 +294,53 @@ RC=$?
 	|| bad "below floor: no mass-departure alerts, state untouched (alerts: $(alerts))"
 teardown
 
-# ---- case 13 (R5): notify permanently fails → baseline NOT advanced, re-detected next run ---
-# A stub that always exits 3 (= notify.sh strict-mode HTTP 4xx non-429 —
-# no-retry classification) so exactly one call happens and it never succeeds.
+# ---- case 13 (R5): the notice cannot even be kept → baseline NOT advanced, re-detected next run ---
+# The put answers 503 and there is no spool dir, so fyd_notify returns 2: one put, no
+# in-run retry, nothing kept.
 setup
-cat > "$BASE/notify-fail-stub.sh" <<STUBEOF
-#!/usr/bin/env bash
-printf 'CALL|%s|%s\n%s\n' "\$1" "\$2" "\$3" >> "$STUB_LOG"
-exit 3
-STUBEOF
-chmod +x "$BASE/notify-fail-stub.sh"
 explorer_stub "[{\"nodeId\": \"$NID\", \"delegators\": []}]"
 run_checker >/dev/null 2>&1
 BEFORE="$(state)"
 explorer_stub "[{\"nodeId\": \"$NID\", \"name\": \"Acme\", \"delegators\": []}]"
-OUT="$(NOTIFY_OVERRIDE="$BASE/notify-fail-stub.sh" run_checker 2>&1)"
+notify_fake_queue_codes 503
+OUT="$(FYD_NOTIFY_SPOOL_DIR="$BASE/no-such-spool-dir" run_checker 2>&1)"
+RC=$?
 [ "$(ncalls)" -eq 1 ] \
-	&& ok "R5 permanent fail: exactly 1 notify attempt (no retry on non-retryable rc)" \
-	|| bad "R5 permanent fail: exactly 1 notify attempt (calls=$(ncalls))"
-echo "$OUT" | grep -qi 'not confirmed' \
-	&& ok "R5 permanent fail: logs non-confirmation" \
-	|| bad "R5 permanent fail: logs non-confirmation (out: $OUT)"
+	&& ok "R5 lost: exactly 1 put (no in-run retry)" \
+	|| bad "R5 lost: exactly 1 put (calls=$(ncalls))"
+echo "$OUT" | grep -qi 'not kept' \
+	&& ok "R5 lost: logs that the notice was not kept" \
+	|| bad "R5 lost: logs that the notice was not kept (out: $OUT)"
 [ "$(state)" = "$BEFORE" ] \
-	&& ok "R5 permanent fail: baseline state NOT advanced" \
-	|| bad "R5 permanent fail: baseline state NOT advanced (before: $BEFORE after: $(state))"
-# Next run with a working notifier must still see (and fire) the same pending change.
+	&& ok "R5 lost: baseline state NOT advanced" \
+	|| bad "R5 lost: baseline state NOT advanced (before: $BEFORE after: $(state))"
+[ "$RC" -eq 0 ] \
+	&& ok "R5 lost: the run still ends 0 (this checker has no non-zero end of its own)" \
+	|| bad "R5 lost: the run still ends 0 (rc=$RC)"
+# Next run with the spool dir back must still see (and fire) the same pending change.
+notify_fake_reset_rec
 run_checker >/dev/null 2>&1
 alerts | grep -qF "named: $NID → Acme" \
-	&& ok "R5 permanent fail: pending change re-detected and delivered on next run" \
-	|| bad "R5 permanent fail: pending change re-detected and delivered on next run (alerts: $(alerts))"
+	&& ok "R5 lost: pending change re-detected and delivered on next run" \
+	|| bad "R5 lost: pending change re-detected and delivered on next run (alerts: $(alerts))"
 state | jq -e --arg n "$NID" '.[$n].name == "Acme"' >/dev/null \
-	&& ok "R5 permanent fail: baseline advances once delivery is confirmed" \
-	|| bad "R5 permanent fail: baseline advances once delivery is confirmed (state: $(state))"
+	&& ok "R5 lost: baseline advances once the notice is kept or delivered" \
+	|| bad "R5 lost: baseline advances once the notice is kept or delivered (state: $(state))"
 teardown
 
-# ---- case 14 (R5): notify fails once (retryable) then succeeds → 2 attempts, state advances --
+# ---- case 14 (R5): the put answers 503 → kept in the spool (rc 0) → state advances in the SAME run --
 setup
-cat > "$BASE/notify-flaky-stub.sh" <<STUBEOF
-#!/usr/bin/env bash
-printf 'CALL|%s|%s\n%s\n' "\$1" "\$2" "\$3" >> "$STUB_LOG"
-n=0
-[ -f "$BASE/flaky-ctr" ] && n=\$(cat "$BASE/flaky-ctr")
-n=\$((n + 1))
-echo "\$n" > "$BASE/flaky-ctr"
-if [ "\$n" -eq 1 ]; then exit 5; else exit 0; fi
-STUBEOF
-chmod +x "$BASE/notify-flaky-stub.sh"
 explorer_stub "[{\"nodeId\": \"$NID\", \"delegators\": []}]"
 run_checker >/dev/null 2>&1
 explorer_stub "[{\"nodeId\": \"$NID\", \"name\": \"Acme\", \"delegators\": []}]"
-NOTIFY_OVERRIDE="$BASE/notify-flaky-stub.sh" run_checker >/dev/null 2>&1
-[ "$(ncalls)" -eq 2 ] \
-	&& ok "R5 retryable fail then success: 2 attempts (1 initial + 1 retry)" \
-	|| bad "R5 retryable fail then success: 2 attempts (calls=$(ncalls))"
+notify_fake_queue_codes 503
+run_checker >/dev/null 2>&1
+[ "$(ncalls)" -eq 1 ] && [ "$(notify_fake_spool_count)" -eq 1 ] \
+	&& ok "R5 503: 1 put, 1 notice kept in the spool (no in-run retry)" \
+	|| bad "R5 503: 1 put, 1 notice kept in the spool (calls=$(ncalls) spool=$(notify_fake_spool_count))"
 state | jq -e --arg n "$NID" '.[$n].name == "Acme"' >/dev/null \
-	&& ok "R5 retryable fail then success: baseline advances in the SAME run" \
-	|| bad "R5 retryable fail then success: baseline advances in the SAME run (state: $(state))"
+	&& ok "R5 503: baseline advances in the SAME run (the notice is kept, rc 0)" \
+	|| bad "R5 503: baseline advances in the SAME run (state: $(state))"
 teardown
 
 # ---- summary ------------------------------------------------------------------------------

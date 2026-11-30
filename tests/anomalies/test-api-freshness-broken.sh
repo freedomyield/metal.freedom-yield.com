@@ -14,7 +14,7 @@
 # alert (ok -> warn) and none of them alert twice (warn -> warn, dedup).
 #
 # Strategy mirrors tests/anomalies/test-candidate-state.sh: no real
-# ntfy.sh call, no production state/lock file, no flock dependency (this
+# put (fyd_notify is a recording function here), no production state/lock file, no flock dependency (this
 # extracted block doesn't touch the K-4 lock), so it runs on macOS too.
 #
 # GNU-date dependency: the extracted block uses `date -d` (GNU). On Linux
@@ -175,7 +175,7 @@ run_case() {
     orig_get() { printf "%s" "$ORIG_FRESH_FIXTURE"; }
     NOTIFY_CALLS=0
     NOTIFY_TITLES=""
-    notify_or_keep() {
+    fyd_notify() {
       local prio="$1" title="$2" body="$3"
       NOTIFY_CALLS=$((NOTIFY_CALLS + 1))
       NOTIFY_TITLES="${NOTIFY_TITLES}${NOTIFY_TITLES:+;}${title}"
