@@ -320,7 +320,8 @@ if [ "$MODE" = relay-secrets ]; then
 	state_of() { # [-L] path -> "type|links|inode|uid|gid|mode", lower case
 		local follow=""
 		if [ "$1" = -L ]; then follow=-L; shift; fi
-		{ stat $follow -c '%F|%h|%i|%u|%g|%a' "$1" 2>/dev/null || stat $follow -f '%HT|%l|%i|%u|%g|%Lp' "$1" 2>/dev/null; } | tr 'A-Z' 'a-z'
+		# LC_ALL=C: GNU stat prints %F in the locale's language ("regular file" only in C); the words below are compared as English.
+		{ LC_ALL=C stat $follow -c '%F|%h|%i|%u|%g|%a' "$1" 2>/dev/null || LC_ALL=C stat $follow -f '%HT|%l|%i|%u|%g|%Lp' "$1" 2>/dev/null; } | LC_ALL=C tr 'A-Z' 'a-z'
 	}
 	field_of() { printf '%s' "$1" | cut -d'|' -f"$2"; }
 	rs_stop() { echo "ERROR (11): $1 — stopped, nothing removed or changed further" >&2; exit 11; }
@@ -383,7 +384,8 @@ ORIG_HAD_CRONTAB=0  # captured right after reading "before"; read_crontab overwr
 # read failure happens before any write (exit 9, nothing written); with it,
 # the crontab has already been written and its state is unknown (exit 10).
 read_crontab() {
-	if crontab -u "$ACCT" -l > "$1" 2> "$TMP/cl.err"; then
+	# LC_ALL=C: the "no crontab" answer below is compared as English words.
+	if LC_ALL=C crontab -u "$ACCT" -l > "$1" 2> "$TMP/cl.err"; then
 		HAD_CRONTAB=1
 	elif grep -qi 'no crontab' "$TMP/cl.err"; then
 		: > "$1"; HAD_CRONTAB=0

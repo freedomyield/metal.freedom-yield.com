@@ -119,7 +119,13 @@ case "$1" in
 	    if [ -n "${FAKE_CRON_LIST_FAIL_FROM:-}" ] && [ "$n" -ge "$FAKE_CRON_LIST_FAIL_FROM" ]; then
 	        echo "crontab: cannot open spool (simulated)" >&2; exit 1
 	    fi
-	    if [ -e "$FAKE_CRON_STORE" ]; then cat "$FAKE_CRON_STORE"; else echo "no crontab for $u" >&2; rc=1; fi
+	    if [ -e "$FAKE_CRON_STORE" ]; then cat "$FAKE_CRON_STORE"
+	    else
+	        # FAKE_CRON_LOCALIZED=1: like a crontab that answers in the language of the locale (English only in C).
+	        loc="${LC_ALL:-${LANG:-C}}"
+	        if [ "${FAKE_CRON_LOCALIZED:-0}" = 1 ] && [ "$loc" != C ] && [ "$loc" != POSIX ]; then echo "$u の crontab はありません" >&2; else echo "no crontab for $u" >&2; fi
+	        rc=1
+	    fi
 	    # A co-tenant edits the crontab right after our Nth read.
 	    [ "${FAKE_CRON_EDIT_ON_LIST:-0}" = "$n" ] && echo "# co-tenant edit $n" >> "$FAKE_CRON_STORE"
 	    exit "${rc:-0}" ;;
@@ -375,6 +381,10 @@ fresh_fixture
 run
 check "no crontab: exit 0" '[ "$RC" -eq 0 ]' "rc=$RC"
 check "no crontab: crontab is exactly the block" 'cmp -s "$STORE" <(block_lines)'
+# the "no crontab" answer in the language of the locale (the web host's crontab speaks the locale): still "no crontab", not an unreadable one
+fresh_fixture
+EXTRA_ENV="FAKE_CRON_LOCALIZED=1 LANG=ja_JP.UTF-8" run
+check "no crontab, answered in Japanese: exit 0 (not 9), crontab is exactly the block" '[ "$RC" -eq 0 ] && cmp -s "$STORE" <(block_lines)' "rc=$RC"
 
 # ---- verification failure restores ----------------------------------------------
 fresh_fixture; cotenant_crontab; cp "$STORE" "$T/orig"
@@ -725,16 +735,38 @@ esac
 exit 0
 FAKECHOWN
 chmod +x "$CRONBIN/chown"
-# Fake stat: the real one, with two test hooks.
+# Fake stat: the real one, with three test hooks.
+#  FAKE_STAT_GNU=1: answers the GNU form (-c FORMAT, optional -L) like the web host's stat, whatever the real stat is,
+#    and speaks the language of the locale: %F is "regular file"/"directory" only in C (LC_ALL, else LANG), else Japanese.
+#    The -f form is refused (GNU -f means "file system"). Without it the Mac's BSD stat answers, which cannot show a locale.
 #  FAKE_STAT_SWAP_PATH (once): the site swaps that path for a symlink to FAKE_SWAP_TARGET right after the look:
 #    the swap lands between root's look at the path and root's open of it.
 #  FAKE_STAT_ROOT_GROUP_PATH: a group question (%g) about that path is answered 0 (root), to try the refusal.
 cat > "$CRONBIN/stat" <<FAKESTAT
 #!/bin/bash
+gnu_stat() {
+	local pre=() fmt="" target="" loc out
+	while [ \$# -gt 0 ]; do
+		case "\$1" in -L) pre+=(-L) ;; -c) fmt="\$2"; shift ;; -f) return 1 ;; *) target="\$1" ;; esac
+		shift
+	done
+	[ -n "\$fmt" ] || return 1
+	# a GNU real stat (the CI) answers -c itself; the Mac's BSD stat is asked in its own form
+	out="\$(/usr/bin/stat "\${pre[@]}" -c "\$fmt" "\$target" 2>/dev/null)" || {
+		fmt="\${fmt//%F/%HT}"; fmt="\${fmt//%h/%l}"; fmt="\${fmt//%a/%Lp}"
+		out="\$(/usr/bin/stat "\${pre[@]}" -f "\$fmt" "\$target")" || return 1
+	}
+	out="\${out//Regular File/regular file}"; out="\${out//Directory/directory}"
+	loc="\${LC_ALL:-\${LANG:-C}}"
+	if [ "\$loc" != C ] && [ "\$loc" != POSIX ]; then
+		out="\${out//regular file/通常ファイル}"; out="\${out//directory/ディレクトリ}"
+	fi
+	printf '%s\\n' "\$out"
+}
 if [ -n "\${FAKE_STAT_ROOT_GROUP_PATH:-}" ] && [ "\${!#}" = "\$FAKE_STAT_ROOT_GROUP_PATH" ]; then
 	case " \$* " in *'%g'*) echo 0; exit 0 ;; esac
 fi
-/usr/bin/stat "\$@"; rc=\$?
+if [ -n "\${FAKE_STAT_GNU:-}" ]; then gnu_stat "\$@"; rc=\$?; else /usr/bin/stat "\$@"; rc=\$?; fi
 if [ -n "\${FAKE_STAT_SWAP_PATH:-}" ] && [ "\${!#}" = "\$FAKE_STAT_SWAP_PATH" ] && [ ! -e "$T/statswap.done" ]; then
 	: > "$T/statswap.done"; rm -rf "\$FAKE_STAT_SWAP_PATH"
 	if [ "\$FAKE_SWAP_TARGET" = MKFIFO ]; then mkfifo "\$FAKE_STAT_SWAP_PATH"; else ln -s "\$FAKE_SWAP_TARGET" "\$FAKE_STAT_SWAP_PATH"; fi
@@ -779,6 +811,20 @@ check "relay-secrets: owner 0 and the WATCH DIR's group given to dir, token, url
 check "relay-secrets: output never shows the token or the URL" '! printf "%s" "$OUT" | grep -qF "$(cat "$RS_TOKEN")" && ! printf "%s" "$OUT" | grep -qF "ops.example.invalid"'
 check "relay-secrets: nothing but token and url left in the dir" '[ "$(ls -A "$RD" | tr "\n" " ")" = "$TOKEN_NAME $URL_NAME " ]'
 check "relay-secrets: the rest of the watch dir untouched (crontab, bin, spool)" 'cmp -s "$STORE" "$T/after-install" && files_ok "$W" && [ -z "$(ls -A "$W/state/notify-spool")" ]'
+# a stat that speaks the language of the locale (the web host's does: %F is the Japanese word unless LC_ALL=C)
+check "fake stat (GNU form, ja locale) answers in Japanese when LC_ALL is not C" \
+	'[ "$(env LANG=ja_JP.UTF-8 FAKE_STAT_GNU=1 "$CRONBIN/stat" -c %F "$W")" = ディレクトリ ] && [ "$(env LANG=ja_JP.UTF-8 FAKE_STAT_GNU=1 "$CRONBIN/stat" -c %F "$RD/$TOKEN_NAME")" = 通常ファイル ]'
+check "fake stat (GNU form, ja locale) answers in English with LC_ALL=C" \
+	'[ "$(env LANG=ja_JP.UTF-8 LC_ALL=C FAKE_STAT_GNU=1 "$CRONBIN/stat" -c %F "$W")" = directory ] && [ "$(env LANG=ja_JP.UTF-8 LC_ALL=C FAKE_STAT_GNU=1 "$CRONBIN/stat" -c %F "$RD/$TOKEN_NAME")" = "regular file" ]'
+rm -rf "$RD"
+: > "$CHOWN_LOG"
+EXTRA_ENV="$RS_ENV FAKE_STAT_GNU=1 LANG=ja_JP.UTF-8" run --relay-secrets
+check "relay-secrets on a host whose stat speaks Japanese (GNU form): exit 0, not 11" '[ "$RC" -eq 0 ] && [ "$(grep -c "^0:$WATCH_GID /dev/fd/" "$CHOWN_LOG")" = 3 ]' "rc=$RC: $(printf '%s' "$OUT" | tail -3)"
+# the state a stopped run leaves (dir and files as the site account made them, before any chown): run again over it
+printf 'second-token-value-for-the-rerun-1234567890\n' > "$T/rs-token2"
+EXTRA_ENV="RELAY_TOKEN_FILE=$T/rs-token2 RELAY_URL_FILE=$RS_URL FAKE_STAT_GNU=1 LANG=ja_JP.UTF-8" run --relay-secrets
+check "relay-secrets again over existing token and url: exit 0, replaced in place" '[ "$RC" -eq 0 ] && [ "$(cat "$RD/$TOKEN_NAME")" = "$(cat "$T/rs-token2")" ] && [ "$(meta "$RD")" = "$FYD_NOTIFY_CONF_DIR_MODE" ] && [ "$(meta "$RD/$TOKEN_NAME")" = "$FYD_NOTIFY_CONF_FILE_MODE" ]' "rc=$RC: $(printf '%s' "$OUT" | tail -3)"
+rm -rf "$RD"
 # root never writes, chmods or follows paths in the site's tree: swap the dir or the token for a symlink while root chowns
 for KIND in dir file; do
 	rm -rf "$RD" "$RD.moved" "$T/swap.done" "$T/target"

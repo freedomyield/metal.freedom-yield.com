@@ -131,6 +131,10 @@ mutant "r3 root chowns through the path, not the open descriptor" \
   'chown "0:$RS_GID" "/dev/fd/$fd" || rs_stop "chown failed"' 'chown "0:$RS_GID" "$RD" || rs_stop "chown failed"'
 mutant "r4 a malformed token is accepted" \
   '[[ "$RS_TOKEN" =~ $FYD_NOTIFY_TOKEN_PATTERN ]] || { echo "ERROR (4): line 1 is not a valid token — nothing written" >&2; exit 4; }' ':'
+mutant "r5 the file-type question (stat -c %F) is asked in the host's language, not in C" \
+  "{ LC_ALL=C stat \$follow -c '%F|" "{ stat \$follow -c '%F|"
+mutant "r6 the crontab is read in the host's language, so its no-crontab answer is not recognised" \
+  'if LC_ALL=C crontab -u "$ACCT" -l' 'if crontab -u "$ACCT" -l'
 
 settle
 echo
