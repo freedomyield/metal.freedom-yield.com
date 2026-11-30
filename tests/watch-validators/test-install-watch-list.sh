@@ -146,19 +146,15 @@ teardown
 # ---- case 9: generated list is consumable by the checker -------------------------------------
 setup
 run_installer --from-state >/dev/null 2>&1
-STUB_LOG="$DIR/notify.log"
-cat > "$DIR/notify-stub.sh" <<STUBEOF
-#!/usr/bin/env bash
-echo "\$@" >> "$STUB_LOG"
-STUBEOF
-chmod +x "$DIR/notify-stub.sh"
 printf '[]' > "$DIR/explorer.json"
 mkdir -p "$DIR/state-dir"
 # FY_LIVE=1 opts in to the baseline write this case asserts on; without it the
 # checker is a loud dry no-op (scripts/lib/side-effects.sh, C3 2026-08-06).
-FY_LIVE=1 \
+# A first run only baselines (no notice); the notify route's conf and spool dirs
+# point at dirs that do not exist, so a stray notice could never leave anyway.
+FY_LIVE=1 FYD_NOTIFY_CONF_DIR="$DIR/no-notify-conf" FYD_NOTIFY_SPOOL_DIR="$DIR/no-notify-spool" \
 	WATCH_LIST_FILE="$DIR/etc/watch-list.json" WATCH_STATE_DIR="$DIR/state-dir" \
-	EXPLORER_API="file://$DIR/explorer.json" WATCH_NOTIFY="$DIR/notify-stub.sh" \
+	EXPLORER_API="file://$DIR/explorer.json" \
 	EXPLORER_MIN_VALIDATORS=0 \
 	bash "$REPO_ROOT/scripts/check-watch-validators.sh" >/dev/null 2>&1
 RC=$?
