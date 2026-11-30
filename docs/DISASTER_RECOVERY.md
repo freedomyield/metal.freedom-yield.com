@@ -69,7 +69,7 @@ VPS が「明日突然消失」した時に、同じ NodeID を持つ validator 
 
 ### validator host の git 管理外設定(`/etc/freedom-yield/` + `<deploy_path>/.env`)
 
-git に無いので repo からは戻らない。`/etc/freedom-yield/`(`web-host` / `ntfy-topic` / `calendar-token` / `wallet-addresses.json` / `watch-list.json` 等)と、deploy checkout の `.env`(`METAL_NETWORK` / `METAL_PUBLIC_IP` 等)。
+git に無いので repo からは戻らない。`/etc/freedom-yield/`(`web-host` / `notify-relay/`(札と URL) / `calendar-token` / `wallet-addresses.json` / `watch-list.json` 等)と、deploy checkout の `.env`(`METAL_NETWORK` / `METAL_PUBLIC_IP` 等)。
 
 - **取り方(AI が実行。operator の入力なし)**: Mac で `scripts/operator-local/backup-host-config.sh` を非対話で実行する。host では read-only の `tar -cf -` と `sha256sum` だけが走る。tar の stream は ssh 越しにそのまま `age -R`(宛先 = operator identity の **公開鍵** `~/.ssh/freedom-yield-operator-identity.pub`、ssh-ed25519。`BACKUP_RECIPIENT_PUBKEY` で変更可)へ流れるので、平文は host にも Mac にもファイルとして残らない。暗号化に要るのは公開鍵だけなので、パスフレーズは一切聞かない。宛先に秘密鍵や ssh-ed25519 以外の鍵を渡すと、host に触る前に拒否する。
   ```bash
@@ -490,7 +490,7 @@ u  = 現 cycle の uptime (%)
 
 - **Step 1**: 旧 VM と **別 region、できれば別 provider** を選ぶ。同 region だと同じ上流 transit を共有していて、同じ断に巻き込まれうる。
 - **Step 4 の前に**: 上の fencing 1〜2 が完了していること。
-- **validator host 側の operator-local 設定を戻す**: `/etc/freedom-yield/` (`web-host`、`ntfy-topic`、`calendar-token`、`wallet-addresses.json`、`watch-list.json` 等。git 管理外) と `.env` は本書「前提」節の `backup-host-config.sh` の暗号化バックアップから戻す (旧 host に届くうちは移設前にもう一度取る)。anchor 署名鍵は `docs/OPERATOR_IDENTITY_SETUP.md` の転送手順。
+- **validator host 側の operator-local 設定を戻す**: `/etc/freedom-yield/` (`web-host`、`calendar-token`、`wallet-addresses.json`、`watch-list.json` 等。git 管理外) と `.env` は本書「前提」節の `backup-host-config.sh` の暗号化バックアップから戻す。知らせの札と URL は `scripts/install-notify-route.sh` で置き直す (旧 host に届くうちは移設前にもう一度取る)。anchor 署名鍵は `docs/OPERATOR_IDENTITY_SETUP.md` の転送手順。
 
 validator host の IP / ホスト名を持っている場所 (全部更新する。値はどこにも commit しない):
 

@@ -241,8 +241,8 @@ There is **no fixed upper bound** on how many notifications a single event may p
 Delivery semantics is **at-least-once**. Duplicates are possible and not suppressed by this pipeline. Specifically:
 
 - If notify returns success but the subsequent atomic state commit fails (= rc 8), the next cron run will re-detect the same transition and re-notify.
-- If notify ambiguously succeeds at the transport level but the message did not actually reach the operator device (= ntfy server-side failure window not exposed through HTTP status, or device-side dropped push), the field still advances in the candidate because the script observed HTTP 2xx.
-- Any client-side history-cache behaviour (= ntfy Android client, operator's mail filter, etc.) is **not** a duplicate-suppression guarantee provided by this pipeline. Operators should expect occasional duplicates and design escalation routines accordingly.
+- If notify ambiguously succeeds at the transport level but the message did not actually reach the operator device (= a delivery-side failure after the notify service accepted the notice, or a device-side dropped push), the field still advances in the candidate because the put returned 204.
+- Any client-side history-cache behaviour (= the phone app, the operator's mail filter, etc.) is **not** a duplicate-suppression guarantee provided by this pipeline. Operators should expect occasional duplicates and design escalation routines accordingly.
 
 ### 6.4 Atomic commit details
 
@@ -280,7 +280,7 @@ The commit is **atomic from the perspective of any concurrent reader** of `$STAT
 
 ### 6.6 Counter / non-state mutations
 
-The `delegator_count` and `delegator_total_nmetal` fields are written as a **pair, and only when the notify for that transition succeeded** — both `candidate_set` calls sit inside the `if notify_or_keep …; then` body on each branch. A run where the count did not change writes neither; a run whose notify fails leaves both at their original values. They therefore **do** participate in retry semantics: the next run re-detects the same transition against the unchanged baseline and re-attempts. (Written via candidate field set + atomic commit at end, as everything else in the candidate model is.)
+The `delegator_count` and `delegator_total_nmetal` fields are written as a **pair, and only when the notify for that transition succeeded** — both `candidate_set` calls sit inside the `if fyd_notify …; then` body on each branch. A run where the count did not change writes neither; a run whose notify fails leaves both at their original values. They therefore **do** participate in retry semantics: the next run re-detects the same transition against the unchanged baseline and re-attempts. (Written via candidate field set + atomic commit at end, as everything else in the candidate model is.)
 
 The pairing is load-bearing, not incidental. `delegator_total_nmetal` is read back as the baseline for the `新規 / 離脱 / 差引 <amount>` line in the delegation push, so the stored value means **"the cumulative as of the last push the operator actually received"**, and the printed delta means "what moved since then". A missed push folds its amount into the next one rather than losing it — true only because the two fields advance together with the notification, and broken if either were written unconditionally.
 
@@ -315,9 +315,9 @@ A healthy run makes exactly one request. `WEB_ORIGIN_IP` comes only from the cro
 5. `P_cf` fails, incident open, `pushed=false` → `runs+1` and a push chosen by the current class: `公開サイトが応答しない (5 分以上継続)` (high) for `origin_or_path` / `unknown`, `公開サイト: Cloudflare 経路で失敗継続 (origin は正常)` (default) for `cf_path`. On a delivered push: `pushed=true`, `.web=warn`.
 6. `P_cf` fails, incident open, `pushed=true` → `runs+1`, diagnostics only.
 
-`pushed` and `.web` advance only after `notify_or_keep` succeeds (K-3, §6.1); a failed push is retried by the next run. `started_at`, `runs`, `classes` and `last_class` are observations and advance every run. A legacy state (`.web=warn` without `web_incident`, written before 2026-09-24) is treated as open and already pushed: no re-probe, no second outage push, and a recovery push that says `継続: 不明` with no blip line.
+`pushed` and `.web` advance only after `fyd_notify` returns 0 (K-3, §6.1); a failed push is retried by the next run. `started_at`, `runs`, `classes` and `last_class` are observations and advance every run. A legacy state (`.web=warn` without `web_incident`, written before 2026-09-24) is treated as open and already pushed: no re-probe, no second outage push, and a recovery push that says `継続: 不明` with no blip line.
 
-Every push body that quotes a probe's timing line (transitions 3 and 5 above) has `remote_ip=…` stripped from both the `P_cf` and the `P_direct` line before the body is composed (`sed 's/ remote_ip=[^ ]*//'` in the `# === transition: web` block) — the origin address never reaches an ntfy.sh push, in any class, including `cf_path`, where the origin answering 200 might otherwise tempt a body to quote it. The diagnostics log below is the only place the raw `remote_ip=` (the origin's own address, for `P_direct`) is kept, and it is host-only.
+Every push body that quotes a probe's timing line (transitions 3 and 5 above) has `remote_ip=…` stripped from both the `P_cf` and the `P_direct` line before the body is composed (`sed 's/ remote_ip=[^ ]*//'` in the `# === transition: web` block) — the origin address never reaches a notice, in any class, including `cf_path`, where the origin answering 200 might otherwise tempt a body to quote it. The diagnostics log below is the only place the raw `remote_ip=` (the origin's own address, for `P_direct`) is kept, and it is host-only.
 
 **Logs** (production paths; any other state dir puts them beside that state dir, so a test sandbox never writes `/var/log`):
 
@@ -389,19 +389,20 @@ The init script must **not** appear in any cron file. The cron in `/etc/cron.d/m
 | Counter file | `/var/lib/freedom-yield/anomaly-contention-counter` | `$TMP/counter` | `$TMP/counter` |
 | STATUS_JSON | `public/api/server-status.json` (live) | fixture under `tests/anomalies/fixtures/` | fixture under `tests/anomalies/fixtures/` |
 | VALIDATOR_JSON | `public/api/validator.json` (live) | fixture | fixture |
-| ntfy topic file | `/etc/freedom-yield/ntfy-topic` | unused (= notify path stubbed) | `/etc/freedom-yield/ntfy-topic-test` (= operator-placed, test-only topic) |
-| ntfy transport | real ntfy.sh | **stub** (= no HTTP call) | real ntfy.sh on test-only topic |
+| Token and URL files | the host's notify token and URL directory (`scripts/lib/notify-config.sh`) | a temp directory (`FYD_NOTIFY_CONF_DIR`) | the host's own directory |
+| Spool dir | the host's notify spool directory | a temp directory (`FYD_NOTIFY_SPOOL_DIR`) | a temp directory |
+| Notify transport | the ops `put` through `fyd_notify` | a **fake `curl`** first on `PATH` (= no HTTP call) | the real put |
 | Thresholds (MAX_AGE_SEC, peer min, disk pct, etc.) | production values | fixture-aligned overrides via env | production values, but **never write to production state / lock / counter** |
 
 ### 8.2 CI uses stub notify
 
-`tests/anomalies/stub-notify.sh` mimics notify.sh's argv but does not call `curl`. It appends invocation records to `$TMP/notify-calls.log` and returns an exit code controlled by `STUB_NOTIFY_EXIT` (= default 0). CI test harness sets `NOTIFY=$TMP/stub-notify.sh`. Production `scripts/notify.sh` is never invoked by CI.
+Tests put a fake `curl` first on `PATH` and point the two directories (`FYD_NOTIFY_CONF_DIR`, `FYD_NOTIFY_SPOOL_DIR`) at temp directories; the fake answers with the HTTP code the case needs and records each call. There is no switch that swaps the sender: `fyd_notify` is the only route and the real put is never called by CI.
 
 ### 8.3 Operator-manual E2E
 
-A small subset of tests (= INT-1 single transition end-to-end) runs against the real ntfy.sh transport. Required pre-conditions:
+A small subset of tests (= INT-1 single transition end-to-end) runs against the real put. Required pre-conditions:
 
-- Operator has created `/etc/freedom-yield/ntfy-topic-test` containing a topic distinct from the production topic.
+- The host's notify token and URL files are in place (`scripts/install-notify-route.sh`), and the operator expects a test notice on the phone.
 - Test messages carry a `TEST:` prefix in the title and an `evt-<8hex>` unique event id in the body, so a delivered test push is unambiguously identifiable.
 - Production state, lock, counter, marker, and quarantine dir are not touched at any point.
 
@@ -599,18 +600,16 @@ cat /var/lib/freedom-yield/anomaly-contention-counter
 
 ### Step 7 — operator-manual E2E single-transition (optional, recommended)
 
-Pre-condition: operator has placed a test-only topic at `/etc/freedom-yield/ntfy-topic-test` (= distinct from production). Operator has subscribed to the test topic on Android.
+Pre-condition: the host's notify token and URL files are in place and the operator's phone receives notices.
 
 ```bash
-# Push a TEST-prefixed message manually via notify.sh (default mode, against test topic).
-NTFY_TOPIC_FILE=/etc/freedom-yield/ntfy-topic-test \
-  bash <deploy_path>/scripts/notify.sh \
-  default "TEST: resume verification $(date -u +%H%M%S)" "evt-$(openssl rand -hex 4) — operator E2E"
+# Send a TEST-prefixed notice manually through the single route (live).
+FY_LIVE=1 bash -c '. <deploy_path>/scripts/lib/side-effects.sh && fyd_notify default "TEST: resume verification $(date -u +%H%M%S)" "evt-$(openssl rand -hex 4) — operator E2E"'
 ```
 
 **Expected**: Operator's Android receives a notification within 30s, with TEST prefix and a unique event id.
 
-**Abort if**: push not received within 90s. Check ntfy.sh topic subscription, device DND, network.
+**Abort if**: push not received within 90s. Run `scripts/notify-report.sh` (kept notices, failure words), then check device DND and network.
 
 ### Step 8 — un-comment the cron line
 
@@ -652,7 +651,7 @@ After 24 hours of clean cron behaviour (= no permanent-fail notifications, no qu
 
 The current commit batch does not implement:
 
-- K-3 (= the candidate-state commit transition processing). Implementation lands in commit C4, after caller compatibility for `notify.sh` (= C3a inventory + C3b exit-code change) is decided.
+- K-3 (= the candidate-state commit transition processing). Implementation lands in commit C4, after caller compatibility for the notify call was decided (see `docs/MONITORING_NOTIFY_CALLERS.md`).
 - The fixture test harness (= commit C6).
 - The formal `incidents.schema.v1.json` and incident drafts (= commits C7, C8).
 - The daily-status root-cause fix (= deferred to a separate session per operator decision Q9).
@@ -661,7 +660,7 @@ These are tracked separately and require additional operator approval before the
 
 ## 13. Cross-references
 
-- `docs/CONSTITUTION.md` §3.3 — secrets policy (state files contain no secrets, but the `/etc/freedom-yield/ntfy-topic` file is treated as a shared secret and is not in any repo file).
+- `docs/CONSTITUTION.md` §3.3 — secrets policy (state files contain no secrets, but the notify token and URL files under `/etc/freedom-yield/` are treated as secrets and are not in any repo file).
 - `docs/INCIDENT_RESPONSE.md` — operator playbook for SEV-1..4 events; the cron's role is detection, not response.
 - `docs/DISASTER_RECOVERY.md` — separate workstream; not invoked by this pipeline.
 - `docs/CRON_CONVENTIONS.md` — output capture, log paths, env injection conventions used by every cron entry on the validator host.
@@ -676,7 +675,7 @@ Starting 2026-09-24 the validator host lost connectivity beyond its provider edg
 
 It holds no credentials toward the validator host and never listens on a port. Per run it reads one local file (the pushed `validator.json`), opens one TCP connection to the public p2p port (a second one after a 10 s re-probe if the first fails; no payload, no credentials), and makes at most one public RPC call. Only on the transition into a `p2p` alert does it also trace the path once with `mtr` (§14.3).
 
-It pushes to **its own ntfy topic**, never the validator host's. The web host is shared with other projects; a compromise there can then read or forge only the watch's channel, and that topic can be rotated on its own.
+It sends through the same single route (`fyd_notify`, the ops `put`) with **its own token**, never the validator host's. The web host is shared with other projects; a compromise there can then read or forge only the watch's own token, and that token can be rotated on its own. It holds no topic. A notice that cannot be delivered is kept in the watch's own spool and re-sent later (`docs/MONITORING_NOTIFY_CALLERS.md`).
 
 ### 14.2 The three checks
 
@@ -695,8 +694,8 @@ The RPC response sits behind a 900 s TTL cache (OPERATING_MODEL W9, polite exter
 - **2 consecutive observations.** A push fires only when the same check has failed on 2 consecutive observations. `fresh` and `p2p` are observed on every 5-minute run, so they alert after about 5-10 minutes.
 - **A cached RPC sample is counted once.** `chain` observations are 900 s samples, not runs: the sample time is remembered in state, and a run that re-reads the same cached sample does not add a failure. Two failures therefore always mean two distinct samples, and `chain` alerts 15-20 minutes after the first failing sample, which is up to about 30 minutes after the outage begins (the RPC must first report `connected=false`). That latency is the price of RPC politeness and is accepted.
 - **Recovery push.** The first passing run after an alert sends a `default` recovery push with the outage duration and resets the check.
-- **State advances only if the push was delivered** (same principle as `notify_or_keep` in `check-anomalies.sh`): a failed push is retried on the next run and never silently swallowed.
-- **DRY vs `WATCH_LIVE`.** Nothing is sent unless `WATCH_LIVE=1`; otherwise the script prints `DRY: would notify <priority> <title>` to stderr. A DRY run persists the failure counters and `first_fail_at` (so the alert path is reachable in a rehearsal) but never sets a check to `alerting` and never clears an existing `alerting`. Consequence: a LIVE run right after two DRY failing runs alerts on its **first** run, because DRY already advanced the counters. The installer's one-off verification run is DRY, so it is itself subject to this.
+- **State advances only if the push was delivered** (same principle as `check-anomalies.sh`): when `fyd_notify` returns 2 (could not even be kept) the status is not changed and the next run retries; a notice kept in the spool counts as delivered for this purpose.
+- **DRY vs `FY_LIVE`.** Nothing is sent unless `FY_LIVE=1`; otherwise the script prints `DRY: would notify <priority> <title>` to stderr. A DRY run persists the failure counters and `first_fail_at` (so the alert path is reachable in a rehearsal) but never sets a check to `alerting` and never clears an existing `alerting`. Consequence: a LIVE run right after two DRY failing runs alerts on its **first** run, because DRY already advanced the counters. The installer's one-off verification run is DRY, so it is itself subject to this.
 - **Dependency preflight.** `jq`, `curl`, `timeout` and `flock` are all required. A missing one exits 1 with a message instead of degrading into a silent no-op or a false alert.
 - **p2p path diagnosis (mtr + provider ticket draft).** The 2026-09-24 outage lasted ~100 h because nobody escalated to the provider; the break was right past the provider's edge (in a trace taken from the validator side: hops inside its network answered, 100 % loss from the first hop outside it). So on the **transition** into the `p2p` alert only (not on the 5-minute runs while still failing; a push that failed and is retried diagnoses again), the watch runs `timeout -k 5 25 mtr -r -n -c 5 -w <validator host>` (`-k 5`: an mtr that ignores SIGTERM is killed 5 s later, so it cannot hold the run's lock) (same shape as `web_mtr_capture` in `scripts/lib/web-probe.sh`) and classifies the report with a pure function (`external-watch.sh --classify-mtr < report`):
   - `provider-edge` — some hops answer, every hop from the first silent one to the end is silent; reports the last answering and first silent hop index. The trace runs from the web host (a third-party vantage point) toward the validator host and the classifier knows no ASNs, so it does not say whose network the silent section is in; the draft states only "from an external vantage point, hops answer up to hop N and are silent from hop M onward" and asks the provider to check the upstream path.
@@ -712,21 +711,22 @@ The RPC response sits behind a 900 s TTL cache (OPERATING_MODEL W9, polite exter
 |---|---|
 | 0 | Run completed (including runs that were skipped because another instance held the lock) |
 | 1 | Configuration error or missing dependency |
-| 6 | A push failed permanently. The failure counters still advance; only the status change to (or from) `alerting` is withheld, so the next run retries the push |
+| 6 | A notice could not even be kept (`fyd_notify` returned 2). The failure counters still advance; only the status change to (or from) `alerting` is withheld, so the next run retries the push |
 | 7 | The state could not be saved (disk full, quota, permissions). That run sends **only** one `urgent` push `外部見張り: 状態を保存できない (ディスク等)`, whose body lists the names of the checks failing in this run (`失敗中の確認: p2p, fresh`, or `なし`; names only, no host values); the per-check alert and recovery pushes are held back for that run, so a failing check cannot double the push rate. The save push is **not** debounced and repeats on every such run, because without saved state no check can ever reach 2 consecutive failures. If that push also fails, the exit is 6. Residual case: the hold-back is decided by a write probe at the start of the run, so if the probe passes but the real save then fails, the per-check push and the save push can both go out in that one run |
 
 Everything lives under `$HOME/metal-fy-watch/` of the site account: directories are mode 700, the scripts in `bin/` are mode 700, and the files in `etc/` are mode 600. (Publishing this relative layout is recorded under "Reclassifications" in `docs/CONSTITUTION.md`, 2026-09-29.)
 
 | Path (relative to `$HOME/metal-fy-watch/`) | Content |
 |---|---|
-| `bin/` | `external-watch.sh` and its bundled copy of `notify.sh` |
+| `bin/` | `external-watch.sh`, `notify-flush.sh` and the library files (`lib/side-effects.sh`, `lib/notify-*.sh`) |
 | `etc/watch.env` | strict `KEY=VALUE` config (parsed, never sourced) |
-| `etc/ntfy-topic` | the watch's own ntfy topic, generated on the web host by the installer (bearer secret, `docs/CONSTITUTION.md` §4.1 S5; never in the repo, never printed) |
+| `etc/notify-relay/` | the watch's own token and URL for the put (secrets, `docs/CONSTITUTION.md` §4.1 S5; never in the repo, never printed; placed with `--relay-secrets`) |
+| `state/notify-spool/` | notices kept while the put is not accepted (mode 700; removed once delivered) |
 | `state/` | `state.json`, the RPC cache, the lock |
 | `log/watch.log` | one line per run; capped at 1 MiB (see below); also the source of the status file (§14.7) |
 | `log/cron.err` | stderr of the cron job (including `DRY:` lines); capped at 1 MiB (see below) |
 | `log/ticket-draft-<UTC>.txt` | provider ticket draft written on a `p2p` alert (§14.3); newest 10 kept, each capped at 1 MiB |
-| `backup/` | backups taken by the installer: `crontab.bak-<ts>` and, when a re-install replaces them, `external-watch.sh.bak-<ts>`, `notify.sh.bak-<ts>`, `watch.env.bak-<ts>`; the newest 10 `*.bak-*` files are kept, counted **across all kinds** |
+| `backup/` | backups taken by the installer: `crontab.bak-<ts>` and, when a re-install replaces them, `external-watch.sh.bak-<ts>`, `watch.env.bak-<ts>`; the newest 10 `*.bak-*` files are kept, counted **across all kinds** |
 
 **Size caps.** The script caps the files it writes under `metal-fy-watch/`, so a long-lived watch does not grow without limit in the site account's quota. Housekeeping deletes or truncates only the files listed here (subject to the residual risk below):
 
@@ -767,28 +767,23 @@ WEB_HOST=<web host> WEB_HOST_KEY=<path> WATCH_ACCOUNT=<web host account> VALIDAT
   bash scripts/install-web-host-external-watch.sh
 ```
 
-Optional variables: `WEB_HOST_USER` (login used for the installation), `WATCH_ACCOUNT` (required, no default: the web host account that owns the job, e.g. `WATCH_ACCOUNT=<web host account>`), `FY_WEB_API_DIR` (override of the detected `validator.json` location), `WATCH_PUBLIC_STATUS` (the status file, §14.7: `auto`, `off`, an absolute `*.json` path, or unset to keep the installed setting). `--print-remote` prints the remote script text only. The installer **never contacts the validator host**: `VALIDATOR_HOST` is only written into `etc/watch.env` for the TCP probe. It must run on the Mac, because the topic hand-over needs `pbcopy`/`pbpaste`; without them it refuses.
+Optional variables: `WEB_HOST_USER` (login used for the installation), `WATCH_ACCOUNT` (required, no default: the web host account that owns the job, e.g. `WATCH_ACCOUNT=<web host account>`), `FY_WEB_API_DIR` (override of the detected `validator.json` location), `WATCH_PUBLIC_STATUS` (the status file, §14.7: `auto`, `off`, an absolute `*.json` path, or unset to keep the installed setting). `--print-remote` prints the remote script text only. The installer **never contacts the validator host**: `VALIDATOR_HOST` is only written into `etc/watch.env` for the TCP probe. It must run on the Mac.
 
 The installer:
 
-1. **Topic.** On the first install it generates the watch's own topic **on the web host** (`fy-metal-` + 32 hex from `/dev/urandom`, written as the site account, mode 600). If a valid watch topic already exists it is kept; a file of any other shape is refused and left untouched (it is never adopted or silently replaced).
-2. Installs `bin/` and `etc/watch.env`.
-3. Runs the watch once **without** `WATCH_LIVE` and prints its log line (a `WARNING:` line if a check FAILed).
-4. Edits the site account's crontab only between the markers `# BEGIN metal-fy-external-watch` and `# END metal-fy-external-watch` (one `*/5` line with `WATCH_LIVE=1`), after backing the crontab up and verifying that lines outside the markers are byte-identical (abort and restore otherwise).
-5. **Hand-over (first install only).** It copies the new topic straight from the web host into the Mac clipboard and prints only `topic copied to clipboard (not shown)`. The topic is never displayed, never written to the Mac's disk and never in any argv.
+1. Installs `bin/` (`external-watch.sh`, `notify-flush.sh`, `lib/side-effects.sh`, `lib/notify-*.sh`), `etc/watch.env` and the spool directory (mode 700). No topic is generated; nothing secret is created by this step.
+2. Runs the watch once **without** `FY_LIVE` and prints its log line (a `WARNING:` line if a check FAILed).
+3. Edits the site account's crontab only between the markers `# BEGIN metal-fy-external-watch` and `# END metal-fy-external-watch` (two lines: the `*/5` watch with `FY_LIVE=1`, and the `*/15` re-send `notify-flush.sh`), after backing the crontab up and verifying that lines outside the markers are byte-identical (abort and restore otherwise).
 
-**Right after a first install (operator)**
-
-1. Paste the topic into the **password manager** as a **new entry** (separate from the validator host's topic).
-2. In the **ntfy app** on the phone, subscribe to it (paste it as the topic name).
-3. Overwrite the clipboard with something else.
-
-Until step 2 is done the watch's alerts reach nobody. To hand the topic over again later (new phone, lost entry):
+**Place the token and URL (operator-approved step, separate from the install)**
 
 ```bash
 WEB_HOST=<web host> WEB_HOST_KEY=<path> WATCH_ACCOUNT=<web host account> \
-  bash scripts/install-web-host-external-watch.sh --copy-topic
+  RELAY_TOKEN_FILE=<token file> RELAY_URL_FILE=<url file> \
+  bash scripts/install-web-host-external-watch.sh --relay-secrets
 ```
+
+`--relay-secrets` places `etc/notify-relay/` (750) with `token` and `url` (640), owner root, group = the watch directory's group (the site account reads them through the group; `fyd_notify` refuses anything not owned by root or with other permissions: `bad_conf_perms`). The **site account** creates and writes them; root only hands over ownership (`chown 0:<group>`), on open file descriptors, after checking that each opened object is the regular, single-link, site-owned file (or directory) just written. Root opens the entries only with O_NOFOLLOW|O_NONBLOCK|O_NOCTTY (the directory also O_DIRECTORY) through `perl` (needs `perl` on the web host; without it, or if the open is refused, the step stops with exit 11 and nothing changes), so a symlink, FIFO or device swapped in is never waited on or opened. Root never writes, chmods or removes anything in the site's tree. Host check (read only) before: `command -v perl` and `sysctl fs.protected_hardlinks` (expect `= 1`). Any mismatch stops with exit 11 and changes nothing further. A symlink at the path is refused up front. Until both files exist, notices are kept in the spool (`no_token`) and nothing is delivered.
 
 **Verify**
 
@@ -803,27 +798,7 @@ WEB_HOST=<web host> WEB_HOST_KEY=<path> WATCH_ACCOUNT=<web host account> \
   bash scripts/install-web-host-external-watch.sh --uninstall
 ```
 
-The installer backs up the crontab to `~/metal-fy-watch-crontab.bak-<ts>` in the site account's home (only the newest 3 of those are kept), removes only the marker-delimited block (same byte-identical verification for everything outside it), then removes `metal-fy-watch/`, **including the watch's topic**. A later install generates a new topic, which must be saved and subscribed to again (the old subscription in the ntfy app can be removed).
-
-**Notify relay (optional; `--notify-relay`, `--relay-secrets`)**
-
-The watch can hand each notice to the shared relay (ops) first. Design: `docs/superpowers/specs/2026-11-24-notify-signal-relay-design.md` 14.4. It is off unless asked for, and the watch's own topic stays the fallback (independence is kept).
-
-```bash
-# 1. Place the delegate and arm the cron line with WATCH_NOTIFY (same environment as an install).
-WEB_HOST=<web host> WEB_HOST_KEY=<path> WATCH_ACCOUNT=<web host account> VALIDATOR_HOST=<validator host> \
-  bash scripts/install-web-host-external-watch.sh --notify-relay
-
-# 2. Place the relay token and URL (Mac files; values go on stdin, never printed).
-WEB_HOST=<web host> WEB_HOST_KEY=<path> WATCH_ACCOUNT=<web host account> \
-  RELAY_TOKEN_FILE=<token file> RELAY_URL_FILE=<url file> \
-  bash scripts/install-web-host-external-watch.sh --relay-secrets
-```
-
-- `--notify-relay` adds `bin/notify-relay-put.sh` (700) and `bin/lib/notify-text.sh` (600) and changes the cron line to carry `WATCH_NOTIFY=$HOME/metal-fy-watch/bin/notify-relay-put.sh`. `bin/notify.sh` and `bin/external-watch.sh` are not touched.
-- `--relay-secrets` places `etc/notify-relay/` (750) with `token` and `url` (640), owner root, group = the topic file's group (the site account reads them through the group; the delegate refuses anything not owned by root). The **site account** creates and writes them; root only hands over ownership (`chown 0:<group>`), on open file descriptors, after checking that each opened object is the regular, single-link, site-owned file (or directory) just written. Root opens the entries only with O_NOFOLLOW|O_NONBLOCK|O_NOCTTY (the directory also O_DIRECTORY) through `perl` (needs `perl` on the web host; without it, or if the open is refused, the step stops with exit 11 and nothing changes), so a symlink, FIFO or device swapped in is never waited on or opened. Root never writes, chmods or removes anything in the site's tree. Host check (read only) before: `command -v perl` and `sysctl fs.protected_hardlinks` (expect `= 1`). Any mismatch stops with exit 11 and changes nothing further. A symlink at the path is refused up front. The delegate has no effect until both files exist (it falls back to `bin/notify.sh`).
-- Anything but an HTTP 204 from ops runs `bin/notify.sh` with the same argument list and environment (`NTFY_TOPIC_FILE`, `NOTIFY_STRICT_EXIT`), so the notice goes to the watch's own topic as before and the exit code is notify.sh's.
-- **Switch off:** re-run the install **without** `--notify-relay` (it prints `relay off (cron line returns to the plain one)`): the cron line returns to the plain one (the delegate files stay, unused). `--uninstall` removes everything.
+The installer backs up the crontab to `~/metal-fy-watch-crontab.bak-<ts>` in the site account's home (only the newest 3 of those are kept), removes only the marker-delimited block (same byte-identical verification for everything outside it), then removes `metal-fy-watch/`, **including the watch's token, URL and spool**. A later install needs `--relay-secrets` again.
 
 ### 14.6 Backstop and known gap
 

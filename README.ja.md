@@ -7,7 +7,7 @@
 ## このリポジトリの中身
 
 - **公開ウェブサイト** (`public/`) — landing / validator status / delegate 案内 / incident 履歴 / open data カタログ。EN は `/`、JA は `/ja/`。ローカルでは Caddy で配信、本番は GitHub Actions で web host へ deploy。
-- **運用スクリプト群** (`scripts/`) — `node-info.sh` / `peer-validators.sh` / `notify.sh` / `dr-drill.sh` 等。validator host 上で動き、公開 JSON エンドポイント生成、anomaly alert、DR ドリル等を担う。他 Metal validator が再利用できるものについては [TOOLKIT.md](TOOLKIT.md) 参照。
+- **運用スクリプト群** (`scripts/`) — `node-info.sh` / `peer-validators.sh` / `notify-flush.sh` / `dr-drill.sh` 等。validator host 上で動き、公開 JSON エンドポイント生成、anomaly alert、DR ドリル等を担う。他 Metal validator が再利用できるものについては [TOOLKIT.md](TOOLKIT.md) 参照。
 - **Runbook** (`docs/`) — incident response、key rotation、disaster recovery、validator host setup、mainnet 移行、validator renewal、security layers。
 - **Manifest format guide** (`docs/`) — [`EVIDENCE_MANIFEST.md`](docs/EVIDENCE_MANIFEST.md)(live)、[`CYCLE_HISTORY.md`](docs/CYCLE_HISTORY.md)、[`IDENTITY_VERIFICATION.md`](docs/IDENTITY_VERIFICATION.md)、[`TRANSPARENT_VALIDATOR_PLEDGE.md`](docs/TRANSPARENT_VALIDATOR_PLEDGE.md)。`/api/` 配下の公開 JSON / JSONL surface のスキーマ、生成パイプライン、消費方法を記述。
 - **ローカル Tahoe testnet metalgo ノード** (`docker-compose.metalgo.yml`) — 本番 METAL を使わずに pipeline を検証するため。
@@ -92,7 +92,7 @@ make node-down      # 停止 (data volume は維持)
 
 ## 他の Metal validator 向け
 
-Metal Blockchain validator を運用中 / 検討中の方は、[TOOLKIT.md](TOOLKIT.md) でこのリポジトリのどの script が任意の Metal validator で再利用可能か、どれが私たちの構成前提かを区別しています。短く言うと、`scripts/` の大半は chain-level の汎用操作 (validator state、peer-set snapshot、uptime 履歴、anomaly detection、ntfy push、DR drill、renewal calendar) です。push / sync / bootstrap script は operator 固有の reference material です。
+Metal Blockchain validator を運用中 / 検討中の方は、[TOOLKIT.md](TOOLKIT.md) でこのリポジトリのどの script が任意の Metal validator で再利用可能か、どれが私たちの構成前提かを区別しています。短く言うと、`scripts/` の大半は chain-level の汎用操作 (validator state、peer-set snapshot、uptime 履歴、anomaly detection、notify (通知の呼び口 1 つ)、DR drill、renewal calendar) です。push / sync / bootstrap script は operator 固有の reference material です。
 
 サイト公開カタログ <https://metal.freedom-yield.com/data/> で、サイトが公開する全 JSON / JSONL feed をドキュメント化しています。
 

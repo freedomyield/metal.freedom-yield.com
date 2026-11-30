@@ -164,7 +164,7 @@ origin/main"** step runs before any rsync:
 
 ```sh
 ssh ... "$SSH_USER@$SSH_HOST" \
-  "FY_LIVE=1 FYD_REPO_DIR='$DEPLOY_PATH' FYD_NOTIFY='$DEPLOY_PATH/scripts/notify.sh' bash -s" \
+  "FY_LIVE=1 FYD_REPO_DIR='$DEPLOY_PATH' bash -s" \
   < scripts/advance-host-checkout.sh
 ```
 
@@ -172,13 +172,13 @@ ssh ... "$SSH_USER@$SSH_HOST" \
 this ssh command explicitly: "Both production callers carry it: the cron
 env header (`scripts/install-metal-host-advance-cron.sh`) and deploy.yml's
 'Advance host checkout' ssh command." Without it, this step's own promised
-alerts ("refused", "host is ahead") never reach ntfy: each one downgrades to
+alerts ("refused", "host is ahead") never reach the operator: each one downgrades to
 a `DRY: would notify …` line, printed on the GitHub runner's log and nowhere
 else. The downgrade is loud — it is the *alert* that goes missing, not the
 line — and this step, unlike the cron entry, has no env header to fall back
 on. As with the cron entry, the git mutations themselves are never gated
 either way; the flag only controls whether a genuine "cannot FF" / "host is
-ahead" failure also reaches ntfy, on top of failing the deploy step loudly
+ahead" failure also reaches the operator, on top of failing the deploy step loudly
 regardless.
 
 It pipes the **runner's own checked-out copy** of the script (`bash -s`
@@ -290,7 +290,7 @@ real `/etc/cron.d/` path) and `FYD_REPO_PATH` pointed at this worktree —
 the generated file was exactly those same 11 lines
 (`wc -l` → `11`), and separately passed `scripts/check-cron-file.sh` with
 `Result: 0 violation(s)`. `FY_LIVE=1` is required in the 4-line command
-segment: `advance-host-checkout.sh` calls `alert()` on its anomaly paths
+segment: `advance-host-checkout.sh` calls `fyd_notify` on its anomaly paths
 and is on `check-cron-file.sh` Rule 6's side-effecting allowlist, so this
 file would fail that lint without it (see `docs/CRON_CONVENTIONS.md`'s
 "Alternative form: piping to `logger`" section for what the flag does and
@@ -323,17 +323,17 @@ that are not on `origin/main`, which needs a human read before any
 correction.
 
 This command carries no `FY_LIVE=1` — deliberately, not by oversight. Per
-`advance-host-checkout.sh:143-166`, `FY_LIVE` only gates the `alert()`/ntfy
-channel; the git mutations (fetch, discard, self-heal, `pull --ff-only`)
+`advance-host-checkout.sh:143-166`, `FY_LIVE` only gates the notice
+(`fyd_notify`) channel; the git mutations (fetch, discard, self-heal, `pull --ff-only`)
 that this recovery step exists to run are never gated, so the real FF-pull
 happens regardless. The only effect of the missing flag: if an anomaly path
 fires during this run (self-heal dirt, an `anchor-source.json` conflict, a
-lock timeout), its `alert()` prints `DRY: would notify … (FY_LIVE=<unset>)`
-to this SSH session's own stderr instead of reaching ntfy
+lock timeout), its notice prints `DRY: would notify … (FY_LIVE=<unset>)`
+to this SSH session's own stderr instead of reaching the operator
 (`scripts/lib/side-effects.sh` `fyd_dry_note`). Since the operator is
 already watching this terminal for the expected-output line above, nothing
 is lost — it just is not pushed. Add `FY_LIVE=1` before `bash` in the
-command above only if you also want anomaly alerts pushed to ntfy during
+command above only if you also want anomaly alerts pushed during
 this one-time run.
 
 ### 4.3 Merging this mechanism to `main` (historical — completed 2026-07-10)

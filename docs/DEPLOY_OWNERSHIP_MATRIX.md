@@ -57,7 +57,7 @@ and `scripts/advance-host-checkout.sh` treats them differently by design:
    If the bytes it writes are identical (content **and** mode) to what
    `origin/main` already has at that path, the self-heal absorbs it (if
    one or more files are absorbed in a run, a single batched
-   `default`-priority ntfy notify fires, titled `host-advance:
+   `default`-priority notice (`fyd_notify`) fires, titled `host-advance:
    self-healed N file(s)`, naming every absorbed path) and the pull
    proceeds. If they
    differ — real local edits not yet committed anywhere — the advance
@@ -189,7 +189,7 @@ allowlist. See those scripts' headers for detail.
 
 ## Note — the web host runs one project-scoped cron job (off-host external watch)
 
-Since 2026-09-29 the web host runs one project-scoped cron job: the off-host external watch (`scripts/external-watch.sh`, see `docs/MONITORING_OPS.md` §14). It lives in the site account's crontab as a single marker-delimited block (`# BEGIN metal-fy-external-watch` … `# END metal-fy-external-watch`) with its files under `$HOME/metal-fy-watch/` (including the watch's own ntfy topic, generated there). It is installed by the Mac-run `scripts/install-web-host-external-watch.sh`, **not** by the CI deploy: CI still only rsyncs `public/`, and nothing in this matrix's delivery model changed. No system-wide change is involved (no `/etc/cron.d`, no service, no firewall or web-server configuration); lines outside the markers are verified byte-identical by the installer. The installer never contacts the validator host. When enabled (`WATCH_PUBLIC_STATUS`), the watch also writes one public file, `public/api/watch-status.json`, straight into the site's `api/` directory (row above); that file is excluded from both deploy rsyncs' `--delete` via `deploy/feed-excludes.txt` and is `.gitignore`d, so neither the git advance nor the rsync can delete or overwrite it.
+Since 2026-09-29 the web host runs one project-scoped cron job: the off-host external watch (`scripts/external-watch.sh`, see `docs/MONITORING_OPS.md` §14). It lives in the site account's crontab as a single marker-delimited block (`# BEGIN metal-fy-external-watch` … `# END metal-fy-external-watch`) with its files under `$HOME/metal-fy-watch/` (including the watch's own token and URL files and its spool directory). It is installed by the Mac-run `scripts/install-web-host-external-watch.sh`, **not** by the CI deploy: CI still only rsyncs `public/`, and nothing in this matrix's delivery model changed. No system-wide change is involved (no `/etc/cron.d`, no service, no firewall or web-server configuration); lines outside the markers are verified byte-identical by the installer. The installer never contacts the validator host. When enabled (`WATCH_PUBLIC_STATUS`), the watch also writes one public file, `public/api/watch-status.json`, straight into the site's `api/` directory (row above); that file is excluded from both deploy rsyncs' `--delete` via `deploy/feed-excludes.txt` and is `.gitignore`d, so neither the git advance nor the rsync can delete or overwrite it.
 
 ## Cross-check protocol
 

@@ -897,7 +897,7 @@ the broadcast is composed and signed on the operator Mac.)
 | --- | --- | --- |
 | host role | validator host | Constitution §5: distinct from the web host. Reached via the operator's documented SSH path (see operator's private SSH-access note). |
 | OS user that runs the anchor pipeline | `<deploy_user>` | Matches the convention used by other Phase α / β cron-driven scripts on the validator host (e.g. `metal-watch-validators` uses the same user). |
-| directory | `/etc/freedom-yield/` | Established convention; the existing per-host config files (`/etc/freedom-yield/web-host`, `/etc/freedom-yield/validator-host`, `/etc/freedom-yield/ntfy-topic`, etc.) all live here. |
+| directory | `/etc/freedom-yield/` | Established convention; the existing per-host config files (`/etc/freedom-yield/web-host`, `/etc/freedom-yield/validator-host`, `/etc/freedom-yield/notify-relay/`, etc.) all live here. |
 | key file path | `/etc/freedom-yield/anchor.k1.key` | Active anchor private key (PVT_K1_…). One file, one key, no rotation generations stored side-by-side here. |
 | previous-key archive path | `/etc/freedom-yield/anchor.k1.key.<key_seq>.retired` | After rotation; see B6. |
 | file mode | `0600` | Read+write owner only. |

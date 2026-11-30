@@ -9,7 +9,7 @@ Public website and operational scripts for the **Freedom Yield** Metal Blockchai
 This repository contains:
 
 - **The public website** (`public/`) — landing page, validator status, delegate info, incident history, open data catalog. EN at `/`, JA at `/ja/`. Served by Caddy locally; deployed to the web host via GitHub Actions.
-- **Operational scripts** (`scripts/`) — `node-info.sh` / `peer-validators.sh` / `notify.sh` / `dr-drill.sh` and friends. These run on the validator host to feed the public JSON endpoints, push anomaly alerts, exercise DR. See [TOOLKIT.md](TOOLKIT.md) for what's reusable for other Metal validators.
+- **Operational scripts** (`scripts/`) — `node-info.sh` / `peer-validators.sh` / `notify-flush.sh` / `dr-drill.sh` and friends. These run on the validator host to feed the public JSON endpoints, push anomaly alerts, exercise DR. See [TOOLKIT.md](TOOLKIT.md) for what's reusable for other Metal validators.
 - **Runbooks** (`docs/`) — incident response, key rotation, disaster recovery, validator host setup, mainnet migration, validator renewal, security layers.
 - **Manifest format guides** (`docs/`) — [`EVIDENCE_MANIFEST.md`](docs/EVIDENCE_MANIFEST.md) (live), [`CYCLE_HISTORY.md`](docs/CYCLE_HISTORY.md), [`IDENTITY_VERIFICATION.md`](docs/IDENTITY_VERIFICATION.md) (verifier side), [`OPERATOR_IDENTITY_SETUP.md`](docs/OPERATOR_IDENTITY_SETUP.md) (operator-side teaching reference), [`PHASE5_CHECKLIST.md`](docs/PHASE5_CHECKLIST.md) (operator-side execution checklist for the signed-manifest publish), [`PHASE6_CHECKLIST.md`](docs/PHASE6_CHECKLIST.md) (operator-side execution checklist for the per-cycle chain-anchor embed), and [`TRANSPARENT_VALIDATOR_PLEDGE.md`](docs/TRANSPARENT_VALIDATOR_PLEDGE.md). Schema, generation pipeline, and consumption commands for the public JSON / JSONL surfaces under `/api/`.
 - **A local Tahoe testnet metalgo node** (`docker-compose.metalgo.yml`) for pipeline verification without spending real money.
@@ -82,7 +82,7 @@ make node-down      # stop (data volume kept)
 │   ├── peer-validators.sh       # snapshot full validator set
 │   ├── peer-analytics.py        # gini / fee market / diff time-series
 │   ├── peer-geo.py              # peer IP → country/city (no IPs exposed)
-│   ├── notify.sh                # ntfy.sh push wrapper
+│   ├── notify-report.sh         # notify spool status (read-only)
 │   ├── check-anomalies.sh       # anomaly detector
 │   ├── daily-status.sh          # daily digest composer
 │   ├── uptime-history.sh        # long-horizon uptime ledger
@@ -106,7 +106,7 @@ make node-down      # stop (data volume kept)
 
 ## For other Metal validators
 
-If you're running (or thinking about running) a Metal Blockchain validator, [TOOLKIT.md](TOOLKIT.md) inventories which scripts here are reusable for any Metal validator vs. which assume our specific topology. The short version: most of `scripts/` is generic chain-level operations (validator state, peer-set snapshots, uptime history, anomaly detection, ntfy push, DR drill, renewal calendar). The push / sync / bootstrap scripts are operator-specific reference material.
+If you're running (or thinking about running) a Metal Blockchain validator, [TOOLKIT.md](TOOLKIT.md) inventories which scripts here are reusable for any Metal validator vs. which assume our specific topology. The short version: most of `scripts/` is generic chain-level operations (validator state, peer-set snapshots, uptime history, anomaly detection, notify, DR drill, renewal calendar). The push / sync / bootstrap scripts are operator-specific reference material.
 
 The public catalog at <https://metal.freedom-yield.com/data/> documents every JSON / JSONL feed the site exposes.
 
