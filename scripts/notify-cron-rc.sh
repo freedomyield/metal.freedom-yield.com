@@ -33,11 +33,11 @@ readonly NOTIFY_CRON_RC_JOB_RE='^[a-z0-9][a-z0-9-]{0,63}$'
 readonly NOTIFY_CRON_RC_UTC_RE='[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z'
 readonly NOTIFY_CRON_RC_TEXT_MAX_CHARS=64
 
-utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+cron_rc_utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
-# read_failed_since_utc <state file> — prints the first-failure time when the file holds a well-formed `fail <time>`; prints nothing otherwise
+# cron_rc_read_failed_since_utc <state file> — prints the first-failure time when the file holds a well-formed `fail <time>`; prints nothing otherwise
 # (no file, unreadable, empty, broken all read as "ok": a failure then notifies, a success then rewrites `ok`).
-read_failed_since_utc() {
+cron_rc_read_failed_since_utc() {
 	local line=''
 	[ -r "$1" ] && IFS= read -r line < "$1"
 	if [[ "$line" =~ ^${NOTIFY_CRON_RC_FAIL}\ (${NOTIFY_CRON_RC_UTC_RE})$ ]]; then
@@ -46,40 +46,40 @@ read_failed_since_utc() {
 	return 0
 }
 
-# write_state <state file> <line> — creates the dir and writes the one line, both behind FY_LIVE.
-write_state() {
+# cron_rc_write_state <state file> <line> — creates the dir and writes the one line, both behind FY_LIVE.
+cron_rc_write_state() {
 	fyd_live_run "make the cron-rc state dir" mkdir -p "$(dirname "$1")" || return 0
 	printf '%s\n' "$2" | fyd_live_write "the cron-rc state of one job" "$1" || return 0
 	return 0
 }
 
-# on_failure <job> <rc text> <state file> <failed since or empty>
-on_failure() {
+# cron_rc_on_failure <job> <rc text> <state file> <failed since or empty>
+cron_rc_on_failure() {
 	local job="$1" rc_text="${2:0:NOTIFY_CRON_RC_TEXT_MAX_CHARS}" state_file="$3" failed_since_utc="$4" now_utc
 	[ -z "$failed_since_utc" ] || return 0
-	now_utc="$(utc_now)"
+	now_utc="$(cron_rc_utc_now)"
 	if fyd_notify high "cron failed: ${job}" "${job} exited rc=${rc_text} at ${now_utc}. It stays quiet until it succeeds again."; then
-		write_state "$state_file" "${NOTIFY_CRON_RC_FAIL} ${now_utc}"
+		cron_rc_write_state "$state_file" "${NOTIFY_CRON_RC_FAIL} ${now_utc}"
 	fi
 	return 0
 }
 
-# on_success <job> <state file> <failed since or empty>
-on_success() {
+# cron_rc_on_success <job> <state file> <failed since or empty>
+cron_rc_on_success() {
 	local job="$1" state_file="$2" failed_since_utc="$3" now_utc
-	now_utc="$(utc_now)"
+	now_utc="$(cron_rc_utc_now)"
 	if [ -z "$failed_since_utc" ]; then
 		[ -r "$state_file" ] && [ "$(head -n 1 "$state_file" 2>/dev/null)" = "$NOTIFY_CRON_RC_OK" ] && return 0
-		write_state "$state_file" "$NOTIFY_CRON_RC_OK"
+		cron_rc_write_state "$state_file" "$NOTIFY_CRON_RC_OK"
 		return 0
 	fi
 	if fyd_notify default "cron recovered: ${job}" "${job} succeeded at ${now_utc} after failing since ${failed_since_utc}."; then
-		write_state "$state_file" "$NOTIFY_CRON_RC_OK"
+		cron_rc_write_state "$state_file" "$NOTIFY_CRON_RC_OK"
 	fi
 	return 0
 }
 
-main() {
+cron_rc_main() {
 	local job rc_text state_dir state_file failed_since_utc
 	if [ "$#" -ne 2 ]; then
 		echo "usage: notify-cron-rc.sh <job> <rc>" >&2
@@ -93,14 +93,14 @@ main() {
 	fi
 	state_dir="$(fyd_state_dir)" || return $?
 	state_file="${state_dir}/${NOTIFY_CRON_RC_STATE_SUBDIR}/${job}${NOTIFY_CRON_RC_STATE_SUFFIX}"
-	failed_since_utc="$(read_failed_since_utc "$state_file")"
+	failed_since_utc="$(cron_rc_read_failed_since_utc "$state_file")"
 	if [ "$rc_text" = "0" ]; then
-		on_success "$job" "$state_file" "$failed_since_utc"
+		cron_rc_on_success "$job" "$state_file" "$failed_since_utc"
 	else
-		on_failure "$job" "$rc_text" "$state_file" "$failed_since_utc"
+		cron_rc_on_failure "$job" "$rc_text" "$state_file" "$failed_since_utc"
 	fi
 	return 0
 }
 
-main "$@"
+cron_rc_main "$@"
 exit $?
