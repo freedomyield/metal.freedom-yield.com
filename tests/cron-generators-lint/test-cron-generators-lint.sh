@@ -146,11 +146,10 @@ lint_file_is_clean "install-watch-cron.sh" "$WATCH_OUT"
 
 # ---- install-anchor-watch-alert-only.sh -------------------------------------
 AW_FAKE_REPO="$WORK/anchor-watch-fake-repo"
-mkdir -p "$AW_FAKE_REPO/scripts"
+mkdir -p "$AW_FAKE_REPO/scripts/lib"
 printf '#!/usr/bin/env bash\ntrue\n' > "$AW_FAKE_REPO/scripts/notify-anchor-transition.sh"
-printf '#!/usr/bin/env bash\ntrue\n' > "$AW_FAKE_REPO/scripts/notify.sh"
+printf '#!/usr/bin/env bash\ntrue\n' > "$AW_FAKE_REPO/scripts/lib/notify-send.sh"
 printf '#!/usr/bin/env bash\ntrue\n' > "$AW_FAKE_REPO/scripts/watch-anchor-events.sh"
-chmod +x "$AW_FAKE_REPO/scripts/notify.sh"
 AW_OUT="$WORK/anchor-watch-cron-file"
 REPO="$AW_FAKE_REPO" FYD_ANCHOR_WATCH_CRON="$AW_OUT" \
 	bash "${REPO_ROOT}/scripts/install-anchor-watch-alert-only.sh" >/dev/null 2>&1

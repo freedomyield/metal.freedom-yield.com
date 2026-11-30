@@ -79,7 +79,6 @@ CRON_PATH = '/etc/cron.d/metal-anomalies'
 OLD_LINE = '# */5 * * * * deploy bash /home/deploy/metal.freedom-yield.com/scripts/check-anomalies.sh >> /var/log/anomalies.log 2>&1\n'
 NEW_LINE = '*/5 * * * * deploy bash /home/deploy/metal.freedom-yield.com/scripts/check-anomalies.sh >> /var/log/anomalies.log 2>&1\n'
 ENV_LINE = 'ANOMALY_STATE_DIR=/var/lib/freedom-yield\n'
-NTFY_ENV_LINE = 'NTFY_TOPIC_FILE=/etc/freedom-yield/ntfy-topic\n'
 
 # --- 3 known baselines (= immutable bytes, SHA-asserted at module load) --
 # B0_OLD = v1 paused baseline (= no ANOMALY_STATE_DIR env).
@@ -90,10 +89,9 @@ B0_OLD = (
     b'\n'
     b'# notify.sh uses a sanitized placeholder by default.\n'
     b'# Production topic path must be provided explicitly.\n'
-    b'NTFY_TOPIC_FILE=/etc/freedom-yield/ntfy-topic\n'
     b'# */5 * * * * deploy bash /home/deploy/metal.freedom-yield.com/scripts/check-anomalies.sh >> /var/log/anomalies.log 2>&1\n'
 )
-B0_OLD_SHA = '1d7d6e2f07fc20e77593cb523364503bf3770d0c43cf9c69805bb6e5dae8b74e'
+B0_OLD_SHA = 'b05a0f0d62c29d03756129b6218a3ea68be27b27ec22599bd42ff64f63059a16'
 
 # B0_NEW = post-T1 paused baseline (= +ANOMALY_STATE_DIR env). The only
 # baseline --apply will accept.
@@ -104,11 +102,10 @@ B0_NEW = (
     b'\n'
     b'# notify.sh uses a sanitized placeholder by default.\n'
     b'# Production topic path must be provided explicitly.\n'
-    b'NTFY_TOPIC_FILE=/etc/freedom-yield/ntfy-topic\n'
     b'ANOMALY_STATE_DIR=/var/lib/freedom-yield\n'
     b'# */5 * * * * deploy bash /home/deploy/metal.freedom-yield.com/scripts/check-anomalies.sh >> /var/log/anomalies.log 2>&1\n'
 )
-B0_NEW_SHA = '358ac8d367694fa5a43574e0361f68574765c3559f0fc41959a80f5043c281c7'
+B0_NEW_SHA = 'c0dbec894287e70951bb7326445bf05edb7d6dbe73888395a30cd62cfa74800a'
 
 # ACTIVE = post-T2 active baseline.
 ACTIVE = (
@@ -118,11 +115,10 @@ ACTIVE = (
     b'\n'
     b'# notify.sh uses a sanitized placeholder by default.\n'
     b'# Production topic path must be provided explicitly.\n'
-    b'NTFY_TOPIC_FILE=/etc/freedom-yield/ntfy-topic\n'
     b'ANOMALY_STATE_DIR=/var/lib/freedom-yield\n'
     b'*/5 * * * * deploy bash /home/deploy/metal.freedom-yield.com/scripts/check-anomalies.sh >> /var/log/anomalies.log 2>&1\n'
 )
-ACTIVE_SHA = '3e050b149fca4638ee071902a6ce53d704f0bde1664ea9bf0f99d9eed45ce894'
+ACTIVE_SHA = '0e73c96a9e71374946d5935ca34767f6e680661aa9bc6d021beb57514c06d08d'
 
 # Hard module-load guard: any corrupted embedded baseline must fail loud.
 for _name, _bytes, _expected in (

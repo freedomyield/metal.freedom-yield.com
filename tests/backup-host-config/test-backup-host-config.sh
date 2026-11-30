@@ -110,7 +110,7 @@ PUB="$KEYS/id_ed25519.pub"
 # --- fixture host trees -----------------------------------------------------
 mkfix() { # $1 root, $2 extra file name (optional)
 	mkdir -p "$1/etc/freedom-yield" "$1/deploy"
-	for f in web-host ntfy-topic calendar-token wallet-addresses.json watch-list.json validator-name; do
+	for f in web-host extra-config calendar-token wallet-addresses.json watch-list.json validator-name; do
 		printf '%s %s\n' "$MARKER" "$f" >"$1/etc/freedom-yield/$f"
 	done
 	printf 'OPS_BASIC_AUTH_HASH=%s\n' "$MARKER" >"$1/deploy/.env"
@@ -287,6 +287,9 @@ if want happy; then
 	assert_eq "happy: manifest is an age v1 file" "age-encryption.org/v1" "$(head -1 "$MF" 2>/dev/null)"
 	no_plain_manifest "happy"
 	assert_contains "happy: sha256 printed" "sha256:   $SHA" "$OUT"
+	# the old topic file is gone from the list of known entries: its absence is no WARN, and the name is not in the script
+	assert_not_contains "happy: no WARN about the old topic file (it is not a known entry any more)" "ntfy-topic" "$OUT$ERR"
+	assert_eq "happy: the script no longer names the old topic file" "0" "$(grep -c 'ntfy-topic' "$SCRIPT")"
 	no_plaintext_anywhere "happy"
 	no_prompt "happy"
 	assert_eq "happy: age argv is exactly -R <recipient> -o <partial> (backup, manifest)" \
@@ -322,7 +325,7 @@ if want realage; then
 		assert_eq "realage: exit 0" "0" "$RC"
 		names="$("$REAL_AGE" -d -i "$KEYS/id_ed25519" "$BK" 2>/dev/null | tar -tf - | LC_ALL=C sort | tr '\n' ' ')"
 		assert_contains "realage: decrypts and lists .env" ".env " "$names"
-		assert_contains "realage: decrypts and lists the config entries" "freedom-yield/ntfy-topic " "$names"
+		assert_contains "realage: decrypts and lists the config entries" "freedom-yield/extra-config " "$names"
 		assert_eq "realage: manifest decrypts, .env hash is the real one" "$ENV_HASH  .env" \
 			"$("$REAL_AGE" -d -i "$KEYS/id_ed25519" "$MF" 2>/dev/null | grep '  \.env$')"
 		no_plain_manifest "realage"
@@ -552,12 +555,12 @@ if [ "$DRILL_OK" = 1 ] && want drillmanifest; then
 	echo "== restore drill: manifest and tar disagree (D3 D4) =="
 	BADH="0000000000000000000000000000000000000000000000000000000000000000"
 	drill_reset; std_fixture
-	REALH="$(grep '  freedom-yield/ntfy-topic$' "$DS/manifest.txt" | awk '{print $1}')"
-	sed "s/^[0-9a-f]\{64\}  freedom-yield\/ntfy-topic\$/$BADH  freedom-yield\/ntfy-topic/" "$DS/manifest.txt" >"$DS/m2" && mv "$DS/m2" "$DS/manifest.txt"
+	REALH="$(grep '  freedom-yield/extra-config$' "$DS/manifest.txt" | awk '{print $1}')"
+	sed "s/^[0-9a-f]\{64\}  freedom-yield\/extra-config\$/$BADH  freedom-yield\/extra-config/" "$DS/manifest.txt" >"$DS/m2" && mv "$DS/m2" "$DS/manifest.txt"
 	put_pair 20260101
 	drill_run --restore-drill "$DBK"
 	assert_eq "drillmanifest-hash: exit 1" "1" "$RC"
-	assert_contains "drillmanifest-hash: the file name is shown" "freedom-yield/ntfy-topic" "$OUT$ERR"
+	assert_contains "drillmanifest-hash: the file name is shown" "freedom-yield/extra-config" "$OUT$ERR"
 	assert_not_contains "drillmanifest-hash: no manifest hash on screen" "$BADH" "$OUT$ERR"
 	assert_not_contains "drillmanifest-hash: no real hash on screen" "$REALH" "$OUT$ERR"
 	assert_eq "drillmanifest-hash: log says FAIL mismatch, 6 of 7" "matched=6/7  FAIL mismatch" "$(last_log | sed -E 's/^.*  matched=/matched=/')"

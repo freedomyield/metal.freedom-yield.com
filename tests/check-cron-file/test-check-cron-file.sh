@@ -501,6 +501,39 @@ grep -qF 'GRACE' /tmp/rule6_grace_out.txt \
 	|| bad "Rule 6: grace path is visibly flagged, not silent (out: $(cat /tmp/rule6_grace_out.txt))"
 teardown
 
+# ---- case 13b (Rule 6): the cron resend notify-flush.sh is on the static allowlist --------
+# FYD_CRON_SCRIPTS_DIR points at an EMPTY dir, so the dynamic layer cannot see the script:
+# only the allowlist can demand FY_LIVE=1 for it (the notify.sh name left the list with the script).
+setup
+mkdir -p "$DIR/emptyscripts"
+cat > "$DIR/flush-nolive" <<'EOF'
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+*/15 * * * * cronuser bash /home/cronuser/metal.freedom-yield.com/scripts/notify-flush.sh 2>&1 | logger -t metal-notify-flush
+EOF
+cat > "$DIR/flush-live" <<'EOF'
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+FY_LIVE=1
+*/15 * * * * cronuser bash /home/cronuser/metal.freedom-yield.com/scripts/notify-flush.sh 2>&1 | logger -t metal-notify-flush
+EOF
+FYD_CRON_SCRIPTS_DIR="$DIR/emptyscripts" bash "$CHECKER" "$DIR/flush-nolive" >$DIR/rule6_flush_out.txt 2>&1
+RC=$?
+[ "$RC" -eq 1 ] && grep -qF 'notify-flush.sh' $DIR/rule6_flush_out.txt \
+	&& ok "Rule 6: notify-flush.sh without FY_LIVE=1 fails (allowlist layer)" \
+	|| bad "Rule 6: notify-flush.sh without FY_LIVE=1 fails (allowlist layer) (actual=$RC, out: $(cat $DIR/rule6_flush_out.txt))"
+FYD_CRON_SCRIPTS_DIR="$DIR/emptyscripts" bash "$CHECKER" "$DIR/flush-live" >$DIR/rule6_flush_out.txt 2>&1
+RC=$?
+[ "$RC" -eq 0 ] \
+	&& ok "Rule 6: notify-flush.sh WITH FY_LIVE=1 passes" \
+	|| bad "Rule 6: notify-flush.sh WITH FY_LIVE=1 passes (actual=$RC, out: $(cat $DIR/rule6_flush_out.txt))"
+LISTED="$(grep -m1 '^KNOWN_SIDE_EFFECT_CRON_BASENAMES=' "$CHECKER")"
+case "${LISTED#*=\"}" in
+	'notify.sh '*|*' notify.sh '*) bad "Rule 6: the deleted notify.sh is no longer on the allowlist" ;;
+	*) ok "Rule 6: the deleted notify.sh is no longer on the allowlist" ;;
+esac
+teardown
+
 # ---- case 14: KNOWN_SIDE_EFFECT_CRON_BASENAMES stays in sync across both consumers -----
 # check-cron-file.sh Rule 6 and install-cron-env-headers.sh duplicate this
 # allowlist by design (see both files' comments) — this is the lock-step

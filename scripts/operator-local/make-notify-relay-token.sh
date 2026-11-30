@@ -14,22 +14,22 @@
 #       / 3 generated token has the wrong form (not retried) / 4 environment problem.
 #
 # Where to connect: the JSON line is added to the ops-side token table (notify side, by hand).
-#   The raw token goes to the validator host via P3 --install-secrets on stdin.
+#   The raw token goes to the validator host via install-notify-route.sh --install-secrets on stdin.
 # How to remove: delete this file and its test; nothing else reads it.
 
 # --- definition table
 RELAY_TOKEN_SENDERS='metal-validator metal-external-watch'
 RELAY_TOKEN_RANDOM_BYTES=32
 RELAY_TOKEN_FILE_SUFFIX='.token'
-RELAY_TOKEN_TEXT_LIB_REL='../lib/notify-text.sh'
+RELAY_TOKEN_CONFIG_LIB_REL='../lib/notify-config.sh'
 RELAY_TOKEN_OPERATOR_PATHS_LIB_REL='../lib/operator-paths.sh'
 
 set -uo pipefail
 umask 077
 
-# shellcheck source=scripts/lib/notify-text.sh
+# shellcheck source=scripts/lib/notify-config.sh
 # shellcheck source-path=SCRIPTDIR/../..
-. "$(dirname "$0")/$RELAY_TOKEN_TEXT_LIB_REL" || exit 4
+. "$(dirname "$0")/$RELAY_TOKEN_CONFIG_LIB_REL" || exit 4
 # shellcheck source=scripts/lib/operator-paths.sh
 # shellcheck source-path=SCRIPTDIR/../..
 . "$(dirname "$0")/$RELAY_TOKEN_OPERATOR_PATHS_LIB_REL" || exit 4
@@ -95,7 +95,7 @@ relay_token_main() {
   relay_token_sender_is_known "$sender" || return 1
   dir="$(relay_token_resolve_dir)" || return 4
   token="$(relay_token_generate)"
-  fyd_relay_token_is_valid "$token" || return 3
+  [[ "$token" =~ $FYD_NOTIFY_TOKEN_PATTERN ]] || return 3
   file_name="$sender$RELAY_TOKEN_FILE_SUFFIX"
   relay_token_store "$dir" "$file_name" "$token"; rc=$?
   [ "$rc" -eq 0 ] || return "$rc"

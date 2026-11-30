@@ -34,14 +34,13 @@ bad() { t_fail "$1"; }
 DIR=""
 setup() {
 	DIR="$(mktemp -d -t anchor-watch-cron-test.XXXXXX)"
-	# Stub prerequisites the installer checks for: DRIVER, NOTIFY, and the
+	# Stub prerequisites the installer checks for: DRIVER, the notify-send lib, and the
 	# watcher script itself. Content is irrelevant — the installer only
 	# checks existence / makes them executable, never runs them.
-	mkdir -p "$DIR/repo/scripts"
+	mkdir -p "$DIR/repo/scripts/lib"
 	printf '#!/usr/bin/env bash\ntrue\n' > "$DIR/repo/scripts/notify-anchor-transition.sh"
-	printf '#!/usr/bin/env bash\ntrue\n' > "$DIR/repo/scripts/notify.sh"
+	printf '#!/usr/bin/env bash\ntrue\n' > "$DIR/repo/scripts/lib/notify-send.sh"
 	printf '#!/usr/bin/env bash\ntrue\n' > "$DIR/repo/scripts/watch-anchor-events.sh"
-	chmod +x "$DIR/repo/scripts/notify.sh"
 }
 teardown() { rm -rf "$DIR"; DIR=""; }
 run_installer() {
@@ -113,6 +112,23 @@ RC=$?
 [ -f "$DIR/cron-file" ] \
 	&& bad "missing driver: nothing installed" \
 	|| ok "missing driver: nothing installed"
+teardown
+
+# ---- case 2b: missing notify-send lib → exit 1, nothing written ----------------------
+setup
+rm -f "$DIR/repo/scripts/lib/notify-send.sh"
+OUT="$(run_installer 2>&1)"
+RC=$?
+[ "$RC" -eq 1 ] \
+	&& ok "missing notify lib: exit 1" \
+	|| bad "missing notify lib: exit 1 (actual=$RC)"
+[ -f "$DIR/cron-file" ] \
+	&& bad "missing notify lib: nothing installed" \
+	|| ok "missing notify lib: nothing installed"
+case "$OUT" in
+	*'notify lib missing'*) ok "missing notify lib: the message names the lib" ;;
+	*) bad "missing notify lib: the message names the lib (out: $OUT)" ;;
+esac
 teardown
 
 # ---- case 3: non-root against the real default target → exit 2 ---------------------

@@ -38,20 +38,26 @@ class TestEmbeddedBaselines(unittest.TestCase):
         self.assertEqual(hashlib.sha256(b6.ACTIVE).hexdigest(), b6.ACTIVE_SHA)
 
     def test_b0_old_size(self):
-        self.assertEqual(len(b6.B0_OLD), 420)
+        self.assertEqual(len(b6.B0_OLD), 374)
 
     def test_b0_new_size(self):
-        self.assertEqual(len(b6.B0_NEW), 461)
+        self.assertEqual(len(b6.B0_NEW), 415)
         self.assertEqual(len(b6.B0_NEW) - len(b6.B0_OLD), 41)  # = len('ANOMALY_STATE_DIR=/var/lib/freedom-yield\n')
 
     def test_active_size(self):
-        self.assertEqual(len(b6.ACTIVE), 459)
+        self.assertEqual(len(b6.ACTIVE), 413)
         self.assertEqual(len(b6.ACTIVE) - len(b6.B0_NEW), -2)  # = remove "# "
 
     def test_b0_new_has_exactly_one_env_assignment(self):
         lines = b6.B0_NEW.decode().splitlines(keepends=True)
         self.assertEqual(lines.count(b6.ENV_LINE), 1)
-        self.assertEqual(lines.count(b6.NTFY_ENV_LINE), 1)
+
+    def test_no_baseline_carries_the_old_topic_env_line(self):
+        # the notify route reads no topic: the NTFY_TOPIC_FILE line left every baseline
+        # (install-notify-route.sh --strip-old-env removes it from the host file)
+        for name in ('B0_OLD', 'B0_NEW', 'ACTIVE'):
+            self.assertNotIn(b'NTFY_TOPIC_FILE', getattr(b6, name), name)
+        self.assertFalse(hasattr(b6, 'NTFY_ENV_LINE'))
 
     def test_b0_new_target_still_commented(self):
         lines = b6.B0_NEW.decode().splitlines(keepends=True)

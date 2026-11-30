@@ -3,7 +3,7 @@
 # DETECTION / ALERT-ONLY mode (option a). Run as root on the validator host.
 #
 # Points watch-anchor-events.sh's DRIVER at notify-anchor-transition.sh via the
-# ANCHOR_DRIVER env, so a presence transition fires an ntfy push (run the MANUAL
+# ANCHOR_DRIVER env, so a presence transition fires a notice (run the MANUAL
 # anchor from the Mac) instead of the stranded the validator host auto-broadcast path.
 # BROADCASTS NOTHING. Idempotent. Removes the .disabled-cycle-transition marker.
 #
@@ -18,7 +18,7 @@
 #
 # 2026-08-06: env header now carries FY_LIVE=1. scripts/lib/side-effects.sh
 # (the C3 rollout) gates the production side effects that route THROUGH it —
-# a fyd_notify-wrapped ntfy push, a /var/lib/freedom-yield state write — behind
+# a fyd_notify notice, a /var/lib/freedom-yield state write — behind
 # FY_LIVE=1; anything else is a loud dry no-op. This cron's whole chain is on
 # the library already (measured 2026-08-17): watch-anchor-events.sh writes
 # anchor-watcher-state.json through fyd_live_write / fyd_live_run, and its
@@ -37,7 +37,7 @@
 #
 # Exit codes:
 #   0  installed
-#   1  prerequisite missing (driver/notify script), or generated file failed
+#   1  prerequisite missing (driver/notify lib), or generated file failed
 #      the check-cron-file.sh pre-flight lint
 #   2  not root (and FYD_ANCHOR_WATCH_CRON not overridden)
 set -euo pipefail
@@ -48,8 +48,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="${REPO:-$(dirname "$SCRIPT_DIR")}"
 CRON="${FYD_ANCHOR_WATCH_CRON:-/etc/cron.d/metal-anchor-watch}"
 DRIVER="${REPO}/scripts/notify-anchor-transition.sh"
-NOTIFY="${REPO}/scripts/notify.sh"
-TOPIC=/etc/freedom-yield/ntfy-topic
+NOTIFY_SEND_LIB="${REPO}/scripts/lib/notify-send.sh"
 
 if [ "$CRON" = "/etc/cron.d/metal-anchor-watch" ] && [ "$(id -u)" -ne 0 ]; then
 	echo "ERROR: must run as root to write ${CRON} (usage: sudo bash $0)" >&2
@@ -63,10 +62,7 @@ fi
                       echo "       run  sync-to-validator-host.sh  from the Mac first." >&2; exit 1; }
 chmod +x "$DRIVER" "${REPO}/scripts/watch-anchor-events.sh"
 [ -x "$DRIVER" ] || { echo "ERROR: could not make notify driver executable: $DRIVER" >&2; exit 1; }
-[ -x "$NOTIFY" ] || { echo "ERROR: notify.sh missing/not executable: $NOTIFY" >&2; exit 1; }
-if [ ! -r "$TOPIC" ] || [ ! -s "$TOPIC" ]; then
-	echo "WARN: ntfy topic not configured at $TOPIC — alerts will no-op (non-fatal)." >&2
-fi
+[ -f "$NOTIFY_SEND_LIB" ] || { echo "ERROR: notify lib missing: $NOTIFY_SEND_LIB" >&2; exit 1; }
 
 # --- write the cron in alert-only mode ---
 CRON_USER="$(fyd_cron_user "$REPO")" || {
@@ -80,7 +76,7 @@ cat > "$TMP" <<EOF
 # Phase α anchor watcher — DETECTION / ALERT-ONLY mode (2026-07-04).
 # Polls metalgo for our NodeID validator-presence flag every 5 min. On a
 # transition (cyclestart / cycleend) it dispatches to notify-anchor-transition.sh,
-# which fires an ntfy push telling the operator to run the MANUAL anchor from the
+# which fires a notice telling the operator to run the MANUAL anchor from the
 # Mac. BROADCASTS NOTHING from this host — <anchor-account>@anchor key is Mac-only.
 # State file: /var/lib/freedom-yield/anchor-watcher-state.json
 #
@@ -135,6 +131,6 @@ echo
 echo "── active cron (comments stripped) ──"
 grep -vE '^[[:space:]]*#' "$CRON" | sed 's/^/  /'
 echo
-echo "Re-enabled in ALERT-ONLY mode. Next presence transition → ntfy push (no broadcast)."
+echo "Re-enabled in ALERT-ONLY mode. Next presence transition → notice (no broadcast)."
 echo "Anchors remain Mac-signed + manually broadcast."
 echo "Log:       $LOG_FILE"

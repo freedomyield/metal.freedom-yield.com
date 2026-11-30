@@ -193,11 +193,10 @@ step_daily_status_cron() {
   # audit-visibility wrapper was added.
   cat > /etc/cron.d/metal-daily-status <<EOF
 # Daily status push at 09:00 JST (00:00 UTC). Default priority (quiet).
-# Aligned with the operator's quiet-hours window (notify.sh suppresses
-# non-urgent notifications 22:00–09:00 JST).
+# Aligned with the operator's quiet-hours window.
 # FY_LIVE=1 required: scripts/lib/side-effects.sh (C3 rollout, 2026-08-06)
 # gates the side effects routed through it behind FY_LIVE=1; daily-status.sh
-# sends a real ntfy push. See check-cron-file.sh Rule 6.
+# sends a real notice. See check-cron-file.sh Rule 6.
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
@@ -222,16 +221,14 @@ EOF
 }
 
 step_anomaly_cron() {
-  log "Step 6d/7: install 5-minute anomaly detector cron (ntfy.sh push)"
+  log "Step 6d/7: install 5-minute anomaly detector cron (notices go through the notify put)"
   mkdir -p /var/lib/freedom-yield
   chown "$DEPLOY_USER:$DEPLOY_USER" /var/lib/freedom-yield
-  if [ ! -f /etc/freedom-yield/ntfy-topic ]; then
-    mkdir -p /etc/freedom-yield
-    openssl rand -hex 16 | (echo -n ""; cat) > /etc/freedom-yield/ntfy-topic
-    chown root:"$DEPLOY_USER" /etc/freedom-yield/ntfy-topic
-    chmod 640 /etc/freedom-yield/ntfy-topic
-    echo "Generated new ntfy topic at /etc/freedom-yield/ntfy-topic — read it and subscribe in the ntfy Android app."
-  fi
+  echo "Notices need the token and URL of the notify put, a spool dir and a resend cron."
+  echo "After this bootstrap, as root, one mode at a time:"
+  echo "  bash $DEPLOY_DIR/scripts/install-notify-route.sh --install-secrets   (token line, URL line on stdin)"
+  echo "  bash $DEPLOY_DIR/scripts/install-notify-route.sh --install-spool"
+  echo "  bash $DEPLOY_DIR/scripts/install-notify-route.sh --install-flush-cron"
   # 2026-08-06 (H2): SHELL/PATH headers (Rule 5) and the brace-wrapped
   # start/end markers + rc=$? capture (Rules 2/3) were missing here.
   # Schedule/user/command body/log target below are UNCHANGED; only the
@@ -249,7 +246,7 @@ step_anomaly_cron() {
 #
 # FY_LIVE=1 required: scripts/lib/side-effects.sh (C3 rollout, 2026-08-06)
 # gates the side effects routed through it behind FY_LIVE=1; check-anomalies.sh
-# sends real ntfy pushes and writes into ANOMALY_STATE_DIR. See
+# sends real notices and writes into ANOMALY_STATE_DIR. See
 # check-cron-file.sh Rule 6.
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin

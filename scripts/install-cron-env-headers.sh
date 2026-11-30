@@ -12,14 +12,14 @@
 # 2026-08-06: also closes the equivalent gap for FY_LIVE=1
 # (check-cron-file.sh Rule 6). scripts/lib/side-effects.sh (the C3 rollout)
 # gates the production side effects that route THROUGH it — a
-# fyd_notify-wrapped ntfy push, a /var/lib/freedom-yield state write — behind
-# FY_LIVE=1. It does not reach inside notify.sh or push-to-web-host.sh:
-# neither carries a gate of its own. What covers that gap differs between the
-# two — every call site of notify.sh in this repo goes through the fyd_notify
-# wrapper, so the flag still bites there, while push-to-web-host.sh is
-# invoked directly everywhere and Rule 6 requires the flag on its crons as
-# allowlist POLICY rather than because the script reads it (the settled
-# account is docs/CRON_CONVENTIONS.md's Rule 6 section). The
+# fyd_notify notice (the notify put), a /var/lib/freedom-yield state write —
+# behind FY_LIVE=1. It does not reach inside push-to-web-host.sh: that script
+# carries no gate of its own. Every notice in this repo goes through
+# fyd_notify (and the cron resend notify-flush.sh), so the flag still bites
+# there, while push-to-web-host.sh is invoked directly everywhere and Rule 6
+# requires the flag on its crons as allowlist POLICY rather than because the
+# script reads it (the settled account is docs/CRON_CONVENTIONS.md's Rule 6
+# section). The
 # scripts/install-*-cron.sh generators now write the flag into every NEW
 # install, but a file installed before this landed has no way to pick it up
 # except a full re-run of its (sometimes root-only, sometimes
@@ -127,7 +127,7 @@ FY_LIVE_LINE='FY_LIVE=1'
 # greps both files and fails if the lists diverge, so drift is caught rather
 # than prevented by construction.
 # ---------------------------------------------------------------------------
-KNOWN_SIDE_EFFECT_CRON_BASENAMES="notify.sh push-to-web-host.sh notify-anchor-transition.sh watch-anchor-events.sh check-anchor-publish-health.sh check-host-drift.sh advance-host-checkout.sh check-watch-validators.sh daily-status.sh check-anomalies.sh"
+KNOWN_SIDE_EFFECT_CRON_BASENAMES="notify-flush.sh push-to-web-host.sh notify-anchor-transition.sh watch-anchor-events.sh check-anchor-publish-health.sh check-host-drift.sh advance-host-checkout.sh check-watch-validators.sh daily-status.sh check-anomalies.sh"
 
 CRON_ENV_HEADERS_SCRIPTS_DIR="${FYD_CRON_SCRIPTS_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 

@@ -88,7 +88,7 @@
 			"suffix": " (予定: 未確認)"
 		},
 		{
-			"name": "no observed uptime → no suffix (notify.sh prints no [Uptime] footer at all)",
+			"name": "no observed uptime → no suffix (no [Uptime] footer is printed at all)",
 			"validator": { "startTime": 1788498830, "endTime": 1791349999, "observedAt": "2026-10-03T11:40:00Z", "uptime": { "network": null } },
 			"outages": [],
 			"want": { "status": "no_actual", "expected": null, "diff": null, "drop": false },

@@ -51,9 +51,12 @@ cron | grep -v '^#' | grep -q '\*/4' \
 cron | grep -q 'check-watch-validators.sh' \
 	&& ok "install: invokes the checker" \
 	|| bad "install: invokes the checker"
-cron | grep -q '^NTFY_TOPIC_FILE=/etc/freedom-yield/ntfy-topic$' \
-	&& ok "install: carries the NTFY_TOPIC_FILE env header" \
-	|| bad "install: carries the NTFY_TOPIC_FILE env header"
+cron | grep -qE '^(NTFY_TOPIC_FILE|FYD_NOTIFY)[[:space:]]*=' \
+	&& bad "install: carries no old notify env line (NTFY_TOPIC_FILE, FYD_NOTIFY)" \
+	|| ok "install: carries no old notify env line (NTFY_TOPIC_FILE, FYD_NOTIFY)"
+cron | grep -qxF 'FY_LIVE=1' \
+	&& ok "install: carries the FY_LIVE=1 env header" \
+	|| bad "install: carries the FY_LIVE=1 env header"
 # R3: log-redirect pattern (2026-07-08 rework of the /var/log/ redirect that
 # would have failed check-cron-file.sh — same class as the 2026-06-19 incident).
 cron | grep -qE '>>\s*/var/log/' \

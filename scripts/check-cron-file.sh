@@ -318,7 +318,7 @@ echo ""
 
 # ---- Rule 6: side-effecting cron entries must carry FY_LIVE=1 -------------
 # scripts/lib/side-effects.sh (2026-08-06) makes every production side
-# effect (ntfy notify, web-host push, /var/lib/freedom-yield state writes)
+# effect (notify put, web-host push, /var/lib/freedom-yield state writes)
 # opt-in behind FY_LIVE=1 — anything else is a loud dry no-op. Migrating
 # each side-effecting script's calls onto the lib is a separate task;
 # landing this rule together with the FY_LIVE=1 line scripts/install-*-cron.sh
@@ -335,7 +335,7 @@ echo ""
 #       scripts/lib/side-effects.sh. Needs no maintenance: a script is
 #       picked up automatically the day it migrates onto the lib.
 #   (b) allowlist — scripts already known (2026-08-06 audit) to call
-#       notify.sh / push-to-web-host.sh / a /var/lib/freedom-yield state
+#       notify-flush.sh / push-to-web-host.sh / a /var/lib/freedom-yield state
 #       dir directly, BEFORE their migration onto the lib lands. Extend
 #       this list only when a script GAINS a production side effect, never
 #       to silence this rule. KEPT IN SYNC with the identical list in
@@ -350,7 +350,7 @@ echo ""
 # the rule as new callers appear.
 #
 # Known gap (not closed by either layer): a script that reaches
-# notify.sh/push-to-web-host.sh only INDIRECTLY — via an env-injected
+# notify-flush.sh/push-to-web-host.sh only INDIRECTLY — via an env-injected
 # driver rather than a literal scripts/<name>.sh token in the cron command
 # — is invisible to both the allowlist match (the driver's basename never
 # appears in CRON_LINES) and the dynamic resolve (same reason). Example:
@@ -388,7 +388,7 @@ echo ""
 echo "[6] Side-effecting cron entries must carry FY_LIVE=1"
 
 # See install-cron-env-headers.sh — this list MUST stay identical there.
-KNOWN_SIDE_EFFECT_CRON_BASENAMES="notify.sh push-to-web-host.sh notify-anchor-transition.sh watch-anchor-events.sh check-anchor-publish-health.sh check-host-drift.sh advance-host-checkout.sh check-watch-validators.sh daily-status.sh check-anomalies.sh"
+KNOWN_SIDE_EFFECT_CRON_BASENAMES="notify-flush.sh push-to-web-host.sh notify-anchor-transition.sh watch-anchor-events.sh check-anchor-publish-health.sh check-host-drift.sh advance-host-checkout.sh check-watch-validators.sh daily-status.sh check-anomalies.sh"
 
 CRON_FILE_SCRIPTS_DIR="${FYD_CRON_SCRIPTS_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 

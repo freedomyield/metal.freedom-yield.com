@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests/notify-relay/test-make-notify-relay-token.sh — contract of scripts/operator-local/make-notify-relay-token.sh (P4).
+# tests/install-notify-route/test-make-notify-relay-token.sh — contract of scripts/operator-local/make-notify-relay-token.sh (P4).
 # CHAIN: none.
 # PRIME_DIRECTIVE: TESTNET-FIRST — safe. No network. FYD_RELAY_TOKEN_DIR always points at a temp dir.
 set -uo pipefail
@@ -87,6 +87,18 @@ env -u FYD_RELAY_TOKEN_DIR HOME="$H5" bash "$TOOL_PATH" "$SENDER_A" >"$TMP_ROOT/
 eq "default dir: exits 0" 0 "$rc"
 if [ -f "$H5/$DEFAULT_RELAY_DIR_REL/$SENDER_A.token" ]; then ok "default dir: token under HOME/$DEFAULT_RELAY_DIR_REL"; else fail "default dir: token under HOME/$DEFAULT_RELAY_DIR_REL"; fi
 eq "default dir: nothing else at HOME's top" "$(basename "${DEFAULT_RELAY_DIR_REL%%/*}")" "$(ls -A "$H5" | tr '\n' ' ' | sed 's/ $//')"
+
+# the token form is read from lib/notify-config.sh: a copy of the tool beside a config that wants 44 characters
+# refuses the 43-character token it generates (exit 3, nothing printed). If the form were written into the tool, this would pass.
+TREE="$TMP_ROOT/tree"; mkdir -p "$TREE/scripts/operator-local" "$TREE/scripts/lib"
+cp "$TOOL_PATH" "$TREE/scripts/operator-local/make-notify-relay-token.sh"
+cp "$REPO_ROOT/scripts/lib/operator-paths.sh" "$TREE/scripts/lib/operator-paths.sh"
+sed 's/{43}/{44}/' "$REPO_ROOT/scripts/lib/notify-config.sh" > "$TREE/scripts/lib/notify-config.sh"
+if cmp -s "$REPO_ROOT/scripts/lib/notify-config.sh" "$TREE/scripts/lib/notify-config.sh"; then fail "config copy was not changed"; fi
+FYD_RELAY_TOKEN_DIR="$TMP_ROOT/d8" bash "$TREE/scripts/operator-local/make-notify-relay-token.sh" "$SENDER_A" >"$TMP_ROOT/o8" 2>"$TMP_ROOT/e8"; rc=$?
+eq "token form comes from the config: a 44-character form refuses the 43-character token" 3 "$rc"
+eq "token form: nothing on stdout when refused" 0 "$(wc -c <"$TMP_ROOT/o8" | tr -d ' ')"
+if grep -q 'notify-text' "$TOOL_PATH"; then fail "tool still reads notify-text.sh"; else ok "tool no longer reads notify-text.sh"; fi
 
 echo "SUMMARY: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

@@ -24,7 +24,7 @@
 #
 # 2026-08-06: env header now also carries FY_LIVE=1. scripts/lib/side-effects.sh
 # (the C3 rollout) gates the production side effects that route THROUGH it —
-# a fyd_notify-wrapped ntfy push, a /var/lib/freedom-yield state write — behind
+# a fyd_notify notice, a /var/lib/freedom-yield state write — behind
 # FY_LIVE=1; anything else is a loud dry no-op. check-watch-validators.sh
 # routes its push through the library's fyd_notify and its WATCH_STATE_DIR
 # writes through fyd_live_* (measured 2026-08-17: 1 fyd_notify call site,
@@ -91,7 +91,7 @@ CRON_USER="$(fyd_cron_user "$REPO_DIR")" || {
 CONTENT="$(cat <<EOF
 # Watch monitor for the private host-local validator list
 # (/etc/freedom-yield/watch-list.json, installed by install-watch-list.sh).
-# One batched min/low-priority ntfy per run — intelligence, not alerts.
+# One batched min/low-priority notice per run — intelligence, not alerts.
 #
 # Schedule is JST-daytime only: 0,4,8,12 UTC = 09/13/17/21 JST. Do NOT
 # widen back to */4 — that lands ticks at 01:00/05:00 JST and this feed
@@ -105,7 +105,6 @@ CONTENT="$(cat <<EOF
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
 FY_LIVE=1
-NTFY_TOPIC_FILE=/etc/freedom-yield/ntfy-topic
 0 0,4,8,12 * * * ${CRON_USER} { echo "=== metal-watch-validators start \$(date -u +\%FT\%TZ) ==="; cd ${REPO_DIR} && bash scripts/check-watch-validators.sh; rc=\$?; echo "=== metal-watch-validators end \$(date -u +\%FT\%TZ) rc=\$rc ==="; } >> ${REPO_DIR}/logs/check-watch.log 2>&1
 EOF
 )"

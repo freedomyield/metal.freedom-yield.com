@@ -116,7 +116,7 @@ CONFIG_NAME="freedom-yield"
 # set is whatever the host listed in step 1.
 REQUIRED_NAMES=("${CONFIG_NAME}/" ".env")
 # Known config entries: a missing one is reported as a WARN, not a refusal.
-KNOWN_NAMES=(web-host ntfy-topic calendar-token wallet-addresses.json watch-list.json)
+KNOWN_NAMES=(web-host calendar-token wallet-addresses.json watch-list.json)
 
 usage() { sed -n '2,105p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { local rc="$1"; shift; echo "ERROR: $*" >&2; exit "$rc"; }
