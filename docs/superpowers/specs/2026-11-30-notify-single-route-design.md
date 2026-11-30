@@ -195,6 +195,15 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 - 理由（設計者の判断）: 「次の呼び出し」だけだと、web host の見張りは何週間も知らせを出さないことがあり、溜まりが残る。cron だけだと、ops が戻った直後の知らせで溜まりが一緒に流れない。どちらも同じ関数なので部品は増えない
 - `notify-report.sh`: 溜めの件数・最も古い時刻・`last_failure` の語ごとの数・`dropped_count`・journal の `metal-notify` の行の数（put 204・spooled の語ごと・flushed・dropped）を 1 画面に出す。W7 の確かめと、経営者が host を見る時に使う
 
+### 5.5 builder check の後に決めた細部（設計者の判断）
+
+1. **Mac の上で打つ script**: Mac には札も溜めの dir も置かない。Mac で `FY_LIVE=1` で打った知らせは「溜められない・終了 2」になり、記録に `lost no_spool_dir` の 1 行が出る。今も Mac には topic のファイルが無く（`/etc/freedom-yield` が無い。2026-11-30 に確かめた）、知らせは出ていない（終了 1）ので、届かないことは今と同じ。番号だけが 1 → 2 に替わる（2 を受けた呼ぶ側は 5 秒後に 1 回やり直して、状態を進めない。止まる手は無い）
+2. **送り直しの cron の user と env**: `install-metal-host-drift-cron.sh` の型に倣う。user は host の上の checkout の持ち主（root でない。`<送り手の群>` に入る）、env の頭に `FY_LIVE=1` を置き、`check-cron-file.sh` を通す。root でない user が札（640・群の読み）を読み、溜め（2770・umask 007）に書ける
+3. **同時に置く時の数のずれ**: `repeat_count`・`dropped_count` は読んで書き直すだけで鍵を取らない。同時に同じ物が来た時、数が 1 つ少なく出るか、1 件が 2 件になることがあるのを許す（数は見せるためだけで、送る・消すの判断に使わない）。試験は順に呼ぶので決まった数になる
+4. **長さの切り詰めの所**: 溜めには切る前の本文を残し、**送る直前に毎回**、添え書き・脚・「（遅れ…）」の行を全て組んだ後の文で 2000 字・8192 バイトを測って切る。切り詰めは本文の後ろだけで、添え書きの行と遅れの行は切らない
+5. **溜めの dir の中の数え方**: 数えて送るのは、溜めの dir の直下の `^[0-9]{10}-[0-9a-f]{16}\.json$` の名のファイルだけ。一時のファイルは `.tmp.` で始め、`.flush.lock`・`corrupt/`・`rejected/`・`dropped_count` は数えない
+6. **今の host の札の dir は新しい権限の決まりに合うか**: 旧の installer は dir もファイルも「持ち主 0・群 = topic のファイルの群」で置いたので、新しい決まり（ファイルの群 = dir の群）を満たす。9.2 の手 0 でそれを `stat` で確かめ、合わなければ手 1 へ進まずに止まる
+
 ## 6. coding-design の 7 つの節
 
 ### 6.1 フレームワーク・既存の部品
@@ -277,11 +286,11 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | 型 | 語 | 置かれたか | 溜める | 送り直しで止まるか | 経営者の目に入る所 |
 |---|---|---|---|---|---|
 | 204 | ― | 置かれた | ― | ― | 届く |
-| 400（形の外） | `http_400` | 置かれない | 溜める | 止まる（同じ物は何度でも 400） | 送り手の誤り（Metal の不具合）。次に通った知らせの添え書き・`notify-report.sh`・問い 1 |
+| 400（形の外） | `http_400` | 置かれない | 溜める | その 1 件だけ `rejected/` へ移して次へ進む（同じ物は何度でも 400。先頭で詰まらせない） | 送り手の誤り（Metal の不具合）。次に通った知らせの添え書き・`notify-report.sh`・問い 1 |
 | 401（札が無い・違う） | `http_401` | 置かれない | 溜める | 止まる | 札の誤り。この host の知らせは 1 通も通らないので、添え書きも届かない → 問い 1 |
 | 404（道の名が違う） | `http_404` | 置かれない | 溜める | 止まる | URL の誤り。同上 |
-| 405（方法が違う） | `http_405` | 置かれない | 溜める | 止まる | Metal の不具合。同上 |
-| 413（大きすぎる） | `http_413` | 置かれない | 溜める | 止まる | 送る前に Metal の側で切り詰めるので、出るのは ops の上限が変わった時だけ（6.2 の上限を直す）。添え書き・問い 1 |
+| 405（方法が違う） | `http_405` | 置かれない | 溜める | 止まる（全ての物で同じく 405 になる型） | Metal の不具合。同上 |
+| 413（大きすぎる） | `http_413` | 置かれない | 溜める | その 1 件だけ `rejected/` へ移して次へ進む | 送る前に Metal の側で切り詰めるので、出るのは ops の上限が変わった時だけ（6.2 の上限を直す）。添え書き・問い 1 |
 | 503（今は受けられない） | `http_503` | 置かれない | 溜める | 止まる（後で再び試す） | ops が戻れば自動で届く。添え書きで「◯件遅れ」 |
 | 507（箱に置けない） | `http_507` | 置かれない | 溜める | 止まる（後で再び試す） | 同上 |
 | その他の 3 桁（200・500・502・504 など） | `http_<3 桁>` | 曖昧 | 溜める（`maybe_delivered`） | 止まる | 「重複の恐れ」付きで届く |
@@ -299,6 +308,8 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | live でない（`FY_LIVE` が 1 でない） | ― | ― | 送らない・溜めない | ― | `DRY: would …` の 1 行・終了 0（今の `fyd_notify` の決まりのまま） |
 
 - 溜めても直らない型（400・401・404・405・413 と札・URL の欠け）の見せ方: 401・404・札の欠けは、その host から 1 通も通らないので、Metal の中だけでは経営者に届けられない（直の道を残さない決定の帰結）。Metal の側でできるのは (1) 次に通った知らせへの添え書き（400・413 のように一部だけ落ちる型には効く）(2) `notify-report.sh` (3) 毎日の状態の知らせ（`daily-status.sh`）が届かないことで経営者が気づく、の 3 つ。確実に見せるには notify の側の「送り手から 26 時間 put が無い」の見張りが要る（経営者への問い 1）
+
+- 送り直しで止まる型と進む型（builder check の後の設計者の判断）: その 1 件の中身に依る型（400・413・壊れたファイル）は、その 1 件を `rejected/`・`corrupt/` へ移して次へ進む（消さない。`notify-report.sh` と添え書きの数に入れる）。送り手の全てに効く型（401・404・405・札・URL の欠け・503・507・curl・想定外の番号）は、そこで止まる
 
 ## 8. 古い物を消す一覧（後方互換を残さない）
 
@@ -347,7 +358,7 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 
 | 手 | いつ | 何を | 確かめ |
 |---|---|---|---|
-| 0 | 合流の前 | 読むだけ: `/etc/cron.d` の `FYD_NOTIFY` の行の数・札の dir の権限・`/var/lib/freedom-yield` の有無と群（旧の `notify-relay-count.sh` と `stat`） | 数が 11/25 の記録（18 本）と合う |
+| 0 | 合流の前 | 読むだけ: `/etc/cron.d` の `FYD_NOTIFY` の行の数・札の dir とファイルの持ち主・群・mode・`/var/lib/freedom-yield` の有無と群（旧の `notify-relay-count.sh` と `stat`） | 数が 11/25 の記録（18 本）と合う・札が 5.5 の 6 の決まりを満たす（満たさなければ止まる） |
 | 1 | 合流の直前 | 旧の `install-notify-relay.sh --dry-run --disable-cron` → `--disable-cron`（`FYD_NOTIFY` の行を消す。この間の知らせは旧の `notify.sh` で直の ntfy に出る） | `FYD_NOTIFY` を持つ cron が 0 本・他のバイトは同じ（installer の退避と照合） |
 | 2 | 手 1 の直後 | 経営者が push（統合の担当が束を合流）。CI が checkout を進め、次の cron の tick から新しい `notify.sh` | `git -C <checkout> rev-parse HEAD` が合流のコミット |
 | 3 | 手 2 の直後 | 新の `install-notify-route.sh --dry-run --install-spool` → `--install-spool`（溜めの dir を作る）・`--install-flush-cron`（送り直しの cron を置く） | dir の mode・群・cron のファイルの形（`check-cron-file.sh` を通る） |
@@ -405,7 +416,7 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 | 1 | repo に ntfy への送信と topic が無い | 門: `git grep -n -E "ntfy\.sh/|https://ntfy|NTFY_TOPIC_FILE|ntfy-topic" -- scripts/ bin/ tests/ .github/` が 0（`publish-guard.sh` の A5 の検出の形だけは許しの一覧に 1 行） | `notify.sh` に ntfy の URL を 1 行戻すと門が落ちる |
 | 2 | 204 の時だけ溜めに残らない。204 以外の 7 章の全ての型で 1 件溜まり、終了 0 | 偽の curl で 7 章の行を 1 つずつ | 「503 なら捨てる」に壊すと落ちる |
 | 3 | 溜められない時は終了 2 と記録 1 行 | 溜めの dir 無し・リンク・500 件 | 2 を 0 に壊すと落ちる |
-| 4 | 送り直しは 204 の物だけ消し、最初の失敗で止まる | 3 件溜めて 2 件目で 503 | 失敗でも消すように壊す・止まらないように壊す |
+| 4 | 送り直しは 204 の物だけ消し、送り手の全てに効く型で止まり、1 件の中身に依る型（400・413）はその 1 件を `rejected/` へ移して進む | 3 件溜めて 2 件目で 503／2 件目で 400 | 失敗でも消すように壊す・503 で止まらないように壊す・400 で止まるように壊す |
 | 5 | 同じ物は 1 件に束ねる（脚の違いは同じ物） | 同じ題名・本文を [Uptime] を変えて 3 回 | 鍵に脚を入れると 3 件になって落ちる |
 | 6 | 曖昧な失敗の送り直しに「重複の恐れ」 | curl 28・52 と 500 | 印を外すと落ちる |
 | 7 | 次に通った知らせに「◯件遅れ」・捨てた数 | 2 件溜めて 1 通 204 | 添え書きを外すと落ちる |
@@ -463,6 +474,7 @@ scripts/install-notify-relay.sh:10 scripts/install-web-host-external-watch.sh:21
 10. 憲法の本文・S5・A5・`security-posture`・`commitments` の語は変えない。`continuity` の「ntfy →」と `OPERATING_MODEL.md` 42 行は直す
 11. 札の dir と溜めの dir の群は、host の上の checkout（validator host）と見張りの dir（web host）の群から数で読む（群の名を repo に書かない）
 12. 試し台は Metal で使わない（10 章の A）
+13. 5.5 の 6 つ（Mac・cron の user・数のずれ・切る所・数え方・札の権限）と、7 章の「1 件の中身に依る型は `rejected/` へ移して進む」
 
 ## 16. 実装の担当に任せる所
 
