@@ -15,7 +15,8 @@ set -uo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 SCRIPT="${WATCH_SCRIPT_UNDER_TEST:-$REPO/scripts/external-watch.sh}"
 # the temp dir is named from TMPDIR (macOS mktemp without a template ignores TMPDIR; safe-run gives one)
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/external-watch-test.XXXXXX")"
+TMP_BASE="${TMPDIR:-/tmp}"
+TMP="$(mktemp -d "${TMP_BASE%/}/external-watch-test.XXXXXX")"   # no "//" in the paths (the status file checks its path)
 LISTENER_PID=""
 # shellcheck disable=SC2329  # invoked via trap
 cleanup() { [ -n "$LISTENER_PID" ] && { kill "$LISTENER_PID"; wait "$LISTENER_PID"; } 2>/dev/null; rm -rf "$TMP"; }
