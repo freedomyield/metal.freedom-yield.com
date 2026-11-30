@@ -5,6 +5,7 @@
 #   (a) the definitions of the notice function: exactly one, fyd_notify, in scripts/lib/side-effects.sh (a same-name stub of a test is an
 #       allow pair of one-notify.allow, and the number in scripts/ bin/ stays exactly 1)
 #   (b) alert, notify_or_keep, attempt_notify, retryable_notify_rc are not defined anywhere
+#   (b2) none of the old four is called at a command position (a word inside a message text is not a call)
 #   (c) no word that starts with a dash follows fyd_notify
 #   (d) no place runs a sender CLI directly (a variable that holds a sender, or a bash call of the old sender script)
 #   (e) no place reads or writes the delegate env names (FYD_, WATCH_, ANCHOR_ + NOTIFY, or the bare name with an equal sign); a name that starts
@@ -36,6 +37,7 @@ FN="fyd_notify"
 OLD_FUNCS="alert|notify_or_keep|attempt_notify|retryable_notify_rc"
 DEF_RE="^[[:space:]]*(function[[:space:]]+(${FN}|${OLD_FUNCS})([[:space:]]|\\(|\\{|\$)|(${FN}|${OLD_FUNCS})[[:space:]]*\\(\\))"
 FLAG_RE="${FN}[[:space:]]+-[-A-Za-z0-9]"
+CALL_RE="^[[:space:]]*(if[[:space:]]+|![[:space:]]*|[|&;(]+[[:space:]]*)*(${OLD_FUNCS})([[:space:]]|\$)"
 CLI_RE="^[^#]*\"\\\$${N_NOTIFY}\"|^[^#]*bash[^#]*${N_NOTIFY_LOWER}\\.sh"
 ENV_RE="(^|[^A-Za-z0-9_])(${N_FYD}|${N_WATCH}|${N_ANCHOR})_${N_NOTIFY}([^A-Za-z0-9_]|\$)|(^|[^A-Za-z0-9_])${N_NOTIFY}=|\\\$\\{?${N_NOTIFY}([^A-Za-z0-9_]|\$)"
 SCOPE=(scripts/ bin/ tests/ .github/ ":!$ALLOW_REL" ':!tests/notify-route-gates/no-ntfy.allow')
@@ -71,6 +73,8 @@ t_assert_eq "(a) exactly one definition of ${FN} in scripts/ and bin/" "1" "${n_
 t_assert_eq "(a) that one is in scripts/lib/side-effects.sh" "1" "$(grep -cE "^scripts/lib/side-effects\\.sh:[0-9]+:" "$T/hits-def" || true)"
 t_assert_eq "(b) definitions of the old four anywhere: 0" "0" "${n_old_any:-x}"
 echo "count (b) old four: $(for f in ${OLD_FUNCS//|/ }; do printf '%s=%s ' "$f" "$(grep -cE ":[0-9]+:[[:space:]]*(function[[:space:]]+)?${f}([[:space:]]|\\(|\\{|\$)" "$T/hits-def" || true)"; done)"
+# (b2) calls of the old four
+check_hits call "the old four called at a command position" "$CALL_RE"
 # (c) flags
 check_hits flag "a word that starts with a dash after ${FN}" "$FLAG_RE"
 # (d) CLI

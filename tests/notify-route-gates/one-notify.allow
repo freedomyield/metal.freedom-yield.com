@@ -1,6 +1,6 @@
 # one-notify.allow — what the "one notice function, one call shape" gate (test-one-notify-function.sh) lets stand.
 # One pair per line:  <check id><TAB><file path><TAB><a fixed string the hit line must contain>
-# Check ids: def (a definition), flag (a dash word after the function), cli (a direct sender), env (a delegate env name).
+# Check ids: def (a definition), call (an old name called), flag (a dash word after the function), cli (a direct sender), env (a delegate env name).
 # No whole-file allowance. A pair that matches no hit fails the gate too (an old allowance is not kept).
 # Every pair is a test that PROVES the old shape is gone (a detection regex, a mutant that brings it back, a fixture of an old
 # cron line the installer must strip) or the installer's own list of the old names it removes. A script that really uses the old shape is not allowed here.

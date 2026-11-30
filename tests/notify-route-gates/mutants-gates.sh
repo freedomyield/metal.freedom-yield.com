@@ -108,6 +108,10 @@ m_g15_retry() { append_line scripts/check-watch-validators.sh 'retryable_notify_
 mutant "g15 retryable_notify_rc() comes back" $G_ONE m_g15_retry
 m_g15_fake_alert() { append_line tests/lib/notify-fakes.sh 'alert() { :; }'; }
 mutant "g15 an alert() fake in a test helper" $G_ONE m_g15_fake_alert
+m_g15_call_alert() { append_line scripts/check-host-drift.sh '  alert high "t" "b"'; }
+mutant "g15 an alert call at a command position (no definition added)" $G_ONE m_g15_call_alert
+m_g15_call_keep() { append_line scripts/external-watch.sh 'if notify_or_keep high t b; then :; fi'; }
+mutant "g15 a notify_or_keep call after if (no definition added)" $G_ONE m_g15_call_keep
 m_g15_second_def() { append_line scripts/daily-status.sh "${FN}() { :; }"; }
 mutant "g15 a second definition of the notice function" $G_ONE m_g15_second_def
 m_g15_strict() { append_line scripts/daily-status.sh "${FN} --strict high t b"; }
