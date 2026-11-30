@@ -64,7 +64,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=SCRIPTDIR/lib/host-account.sh
 . "${SCRIPT_DIR}/lib/host-account.sh"
 REPO="${REPO:-$(dirname "$SCRIPT_DIR")}"
-CRON="${FYD_ANCHOR_WATCH_CRON:-/etc/cron.d/metal-anchor-watch}"
+LIVE_CRON=/etc/cron.d/metal-anchor-watch
+CRON="${FYD_ANCHOR_WATCH_CRON:-$LIVE_CRON}"
 # Backups live OUTSIDE cron.d so a *.bak sidecar never sits in /etc/cron.d.
 BACKUP_DIR="${FYD_BACKUP_DIR:-/var/backups/metal-cron}"
 DRIVER="${REPO}/scripts/notify-anchor-transition.sh"
@@ -79,7 +80,7 @@ for arg in "$@"; do
 	esac
 done
 
-if [ "$CRON" = "/etc/cron.d/metal-anchor-watch" ] && [ "$(id -u)" -ne 0 ]; then
+if [ "$CRON" = "$LIVE_CRON" ] && [ "$(id -u)" -ne 0 ]; then
 	echo "ERROR: must run as root to write ${CRON} (usage: sudo bash $0)" >&2
 	exit 2
 fi
@@ -153,7 +154,7 @@ LOG_DIR="${REPO}/logs"
 LOG_FILE="${LOG_DIR}/anchor-watch.log"
 mkdir -p "$LOG_DIR"
 touch "$LOG_FILE"
-if [ "$CRON" = "/etc/cron.d/metal-anchor-watch" ]; then
+if [ "$CRON" = "$LIVE_CRON" ]; then
 	chown "${CRON_USER}:${CRON_USER}" "$LOG_DIR" "$LOG_FILE" 2>/dev/null || true
 fi
 
@@ -170,7 +171,7 @@ else
 		cp -p "$CRON" "$BACKUP_FILE"
 		echo "backed up prior cron to ${BACKUP_FILE}"
 	fi
-	if [ "$CRON" = "/etc/cron.d/metal-anchor-watch" ]; then
+	if [ "$CRON" = "$LIVE_CRON" ]; then
 		install -o root -g root -m 644 "$TMP" "$CRON"
 	else
 		# test harness mode: no root ownership enforcement

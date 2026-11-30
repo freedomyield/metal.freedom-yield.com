@@ -274,7 +274,10 @@ touch "$DIR/marker"
 # installer writes or removes in $DIR now has an mtime newer than the marker.
 find "$DIR" -exec touch -t 200001010000 {} +
 touch -t 200001020000 "$DIR/marker"
-DRIVER_MODE="$(mode_of "$DIR/repo/scripts/notify-anchor-transition.sh")"
+# every file under scripts/ with its mode: a chmod on ANY of them (the driver,
+# the watcher, a lib) must show, since chmod leaves the mtime alone
+modes_under() { (cd "$1" && find scripts -type f | LC_ALL=C sort | while read -r f; do printf '%s %s\n' "$(mode_of "$f")" "$f"; done); }
+SCRIPT_MODES="$(modes_under "$DIR/repo")"
 OUTF="$(mktemp "${TMPDIR:-/tmp}/anchor-watch-dry-out.XXXXXX")" || exit 1
 run_installer --dry-run > "$OUTF" 2>&1
 RC=$?
@@ -287,9 +290,9 @@ RC=$?
 [ -e "$DIR/repo/logs" ] \
 	&& bad "dry-run: no logs/ directory is made in the checkout" \
 	|| ok "dry-run: no logs/ directory is made in the checkout"
-[ "$(mode_of "$DIR/repo/scripts/notify-anchor-transition.sh")" = "$DRIVER_MODE" ] \
-	&& ok "dry-run: the driver mode is untouched" \
-	|| bad "dry-run: the driver mode is untouched"
+[ "$(modes_under "$DIR/repo")" = "$SCRIPT_MODES" ] \
+	&& ok "dry-run: no file under scripts/ changes mode" \
+	|| bad "dry-run: no file under scripts/ changes mode"
 cmp -s "$DIR/cron-file" "$DIR/old-copy" \
 	&& ok "dry-run: the cron file is untouched" \
 	|| bad "dry-run: the cron file is untouched"
