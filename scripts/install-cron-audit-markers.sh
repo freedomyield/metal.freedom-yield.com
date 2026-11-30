@@ -346,7 +346,7 @@ process_file() {
 	fi
 
 	local tmp
-	tmp="$(mktemp)"
+	tmp="$(mktemp "${TMPDIR:-/tmp}/cron-audit-markers.XXXXXX")"
 	printf '%s\n' "${OUT_LINES[@]}" > "$tmp"
 
 	if [ "$DRY_RUN" -eq 1 ]; then
