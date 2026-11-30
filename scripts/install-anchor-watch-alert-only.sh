@@ -115,7 +115,8 @@ ANCHOR_DRIVER=${DRIVER}
 EOF
 )"
 
-TMP="$(mktemp)"
+# Name the template: a bare mktemp on macOS ignores TMPDIR (and so cannot run in a sandbox).
+TMP="$(mktemp "${TMPDIR:-/tmp}/anchor-watch-cron.XXXXXX")"
 printf '%s\n' "$CONTENT" > "$TMP"
 
 CHECKER="${FYD_CRON_CHECKER:-$(cd "$(dirname "$0")" && pwd)/check-cron-file.sh}"

@@ -33,7 +33,10 @@ bad() { t_fail "$1"; }
 
 DIR=""
 setup() {
-	DIR="$(mktemp -d -t anchor-watch-cron-test.XXXXXX)"
+	# ${TMPDIR} (not mktemp -t): under safe-run only ${TMPDIR} is writable. An
+	# empty DIR would aim every later path at /, so a failed mktemp stops the suite.
+	DIR="$(mktemp -d "${TMPDIR:-/tmp}/anchor-watch-cron-test.XXXXXX")" \
+		|| { echo "FATAL: mktemp failed" >&2; exit 1; }
 	# Stub prerequisites the installer checks for: DRIVER, the notify-send lib, and the
 	# watcher script itself. Content is irrelevant — the installer only
 	# checks existence / makes them executable, never runs them.
@@ -250,7 +253,7 @@ touch "$DIR/marker"
 find "$DIR" -exec touch -t 200001010000 {} +
 touch -t 200001020000 "$DIR/marker"
 DRIVER_MODE="$(mode_of "$DIR/repo/scripts/notify-anchor-transition.sh")"
-OUTF="$(mktemp -t anchor-watch-dry-out.XXXXXX)"
+OUTF="$(mktemp "${TMPDIR:-/tmp}/anchor-watch-dry-out.XXXXXX")" || exit 1
 run_installer --dry-run > "$OUTF" 2>&1
 RC=$?
 [ "$RC" -eq 0 ] \
@@ -279,7 +282,7 @@ teardown
 
 # ---- case 10 (P5): the dry-run body equals the file a real run writes ----------------
 setup
-OUTF="$(mktemp -t anchor-watch-dry-out.XXXXXX)"
+OUTF="$(mktemp "${TMPDIR:-/tmp}/anchor-watch-dry-out.XXXXXX")" || exit 1
 run_installer --dry-run > "$OUTF" 2>/dev/null
 RC=$?
 [ "$RC" -eq 0 ] \
