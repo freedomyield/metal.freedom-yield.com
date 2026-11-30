@@ -188,6 +188,19 @@ ssh -i ~/.ssh/<your_validator_host_key> "root@${VALIDATOR_HOST:?set VALIDATOR_HO
 
 新期間に入ると `check-anomalies.sh` が `DAYS_LEFT > 14` を検知して period_alert_sent flags を全 false にリセットするため、次サイクルの T-7 / T-1 / T-0 / T-10min alert が自動的に再武装される。手動操作不要。
 
+### 3.5 カレンダー(.ics)の入れ替えと外からの確認
+
+転換のたびに、カレンダー(.ics)を新しい登録の日付へ入れ替え、外から確かめる(理由: 2026-11-30 に、.ics の送りが 11/7〜11/30 に毎朝落ちていて、カレンダーが旧い推定の日付のままだった。web host の受け取りが CRLF の末尾を拒んでいた)。
+
+1. 新しい登録が公開の validator.json に出た後、validator host で `/etc/cron.d/metal-renewal-ics` と同じ命令を deploy で 1 回打つ(host の手なので operator の承認を 1 行で取る)。`/var/log/gen-renewal-ics.log` の末尾が `rc=0` で、`OK: wrote <token>.ics` と `OK: wrote schedule.ics` が出ること。
+2. 外から次を取り、次の `Validator Renewal #<N>` の DTSTART が「新しい endTime − 5 分」(Asia/Tokyo)であること。
+
+   ```sh
+   curl -s https://metal.freedom-yield.com/calendar/schedule.ics | tr -d '\r' | grep -E '^(SUMMARY|DTSTART)'
+   ```
+
+3. Google カレンダーへの反映は数時間〜1 日後。次の朝に operator のカレンダーの日付を見てもらう。
+
 ---
 
 ## 失敗ケースと復旧
