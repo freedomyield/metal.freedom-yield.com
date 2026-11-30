@@ -25,6 +25,19 @@
 # driver notify-anchor-transition.sh pushes through fyd_notify — so without
 # the flag on this cron both go dry. Enforced by check-cron-file.sh Rule 6.
 #
+# Idempotent: identical content -> no change, no backup. A differing existing
+# file is backed up OUTSIDE cron.d — under ${FYD_BACKUP_DIR:-/var/backups/metal-cron}
+# as <name>.bak-<UTC ts> — before it is overwritten (a *.bak sidecar left in
+# /etc/cron.d is clutter at best and a stray executable cron at worst). If the
+# backup cannot be taken the cron is NOT written.
+#
+# Usage (validator host, as root):
+#   sudo bash scripts/install-anchor-watch-alert-only.sh [--dry-run]
+#   --dry-run  run the prerequisite, account and lint checks, print
+#              "DRY-RUN: would write <cron>:" followed by the exact file
+#              content, and write NOTHING (no logs/, chmod, chown, backup,
+#              cron file or marker removal).
+#
 # Env overrides (test-time):
 #   FYD_ANCHOR_WATCH_CRON  target cron path (default /etc/cron.d/metal-anchor-watch).
 #                          When overridden, the root requirement and root/deploy
@@ -34,12 +47,17 @@
 #                          logs/anchor-watch.log is created.
 #   FYD_CRON_CHECKER       path to check-cron-file.sh used for the pre-flight
 #                          lint (default: the copy next to this script).
+#   FYD_BACKUP_DIR         where a differing prior cron is backed up, OUTSIDE
+#                          cron.d (default /var/backups/metal-cron).
 #
 # Exit codes:
-#   0  installed
-#   1  prerequisite missing (driver/notify lib), or generated file failed
-#      the check-cron-file.sh pre-flight lint
+#   0  installed / already up to date / dry-run
+#   1  prerequisite missing (driver/notify lib), generated file failed the
+#      check-cron-file.sh pre-flight lint, or unknown argument
 #   2  not root (and FYD_ANCHOR_WATCH_CRON not overridden)
+#   5  cannot name the cron account
+#   other non-zero  the backup could not be taken (nothing is written)
+
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -47,8 +65,19 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}/lib/host-account.sh"
 REPO="${REPO:-$(dirname "$SCRIPT_DIR")}"
 CRON="${FYD_ANCHOR_WATCH_CRON:-/etc/cron.d/metal-anchor-watch}"
+# Backups live OUTSIDE cron.d so a *.bak sidecar never sits in /etc/cron.d.
+BACKUP_DIR="${FYD_BACKUP_DIR:-/var/backups/metal-cron}"
 DRIVER="${REPO}/scripts/notify-anchor-transition.sh"
 NOTIFY_SEND_LIB="${REPO}/scripts/lib/notify-send.sh"
+
+DRY_RUN=0
+for arg in "$@"; do
+	case "$arg" in
+		--dry-run) DRY_RUN=1 ;;
+		-h|--help) sed -n '2,59p' "$0" | sed 's/^# \?//'; exit 0 ;;
+		*)         echo "ERROR: unknown arg: $arg" >&2; exit 1 ;;
+	esac
+done
 
 if [ "$CRON" = "/etc/cron.d/metal-anchor-watch" ] && [ "$(id -u)" -ne 0 ]; then
 	echo "ERROR: must run as root to write ${CRON} (usage: sudo bash $0)" >&2
@@ -56,23 +85,18 @@ if [ "$CRON" = "/etc/cron.d/metal-anchor-watch" ] && [ "$(id -u)" -ne 0 ]; then
 fi
 
 # --- prerequisites (fail closed if the alert-only driver is not deployed) ---
-# sync-to-validator-host.sh does not preserve the +x bit, so ensure it here
-# (watch-anchor-events.sh execs the driver directly and requires it executable).
 [ -f "$DRIVER" ] || { echo "ERROR: notify driver missing: $DRIVER" >&2
                       echo "       run  sync-to-validator-host.sh  from the Mac first." >&2; exit 1; }
-chmod +x "$DRIVER" "${REPO}/scripts/watch-anchor-events.sh"
-[ -x "$DRIVER" ] || { echo "ERROR: could not make notify driver executable: $DRIVER" >&2; exit 1; }
 [ -f "$NOTIFY_SEND_LIB" ] || { echo "ERROR: notify lib missing: $NOTIFY_SEND_LIB" >&2; exit 1; }
 
-# --- write the cron in alert-only mode ---
+# --- build the cron in alert-only mode ---
 CRON_USER="$(fyd_cron_user "$REPO")" || {
 	echo "ERROR: cannot name the cron account: the owner of ${REPO} is root or unknown" >&2
 	echo "       set FYD_CRON_USER=<deploy_user> to name it explicitly" >&2
 	exit 5
 }
 
-TMP="$(mktemp)"
-cat > "$TMP" <<EOF
+CONTENT="$(cat <<EOF
 # Phase α anchor watcher — DETECTION / ALERT-ONLY mode (2026-07-04).
 # Polls metalgo for our NodeID validator-presence flag every 5 min. On a
 # transition (cyclestart / cycleend) it dispatches to notify-anchor-transition.sh,
@@ -89,6 +113,10 @@ FY_LIVE=1
 ANCHOR_DRIVER=${DRIVER}
 */5 * * * * ${CRON_USER} { echo "=== metal-anchor-watch start \$(date -u +\%FT\%TZ) ==="; cd ${REPO} && bash scripts/watch-anchor-events.sh; rc=\$?; echo "=== metal-anchor-watch end \$(date -u +\%FT\%TZ) rc=\$rc ==="; bash ${REPO}/scripts/notify-cron-rc.sh metal-anchor-watch "\$rc"; } >> ${REPO}/logs/anchor-watch.log 2>&1
 EOF
+)"
+
+TMP="$(mktemp)"
+printf '%s\n' "$CONTENT" > "$TMP"
 
 CHECKER="${FYD_CRON_CHECKER:-$(cd "$(dirname "$0")" && pwd)/check-cron-file.sh}"
 if [ -x "$CHECKER" ]; then
@@ -98,6 +126,21 @@ if [ -x "$CHECKER" ]; then
 		exit 1
 	fi
 fi
+
+# --dry-run stops here: nothing below (chmod, logs/, backup, install, marker
+# removal) runs, so a rehearsal can never leave a root-owned file in the checkout.
+if [ "$DRY_RUN" -eq 1 ]; then
+	echo "DRY-RUN: would write ${CRON}:"
+	printf '%s\n' "$CONTENT"
+	rm -f "$TMP"
+	exit 0
+fi
+
+# sync-to-validator-host.sh does not preserve the +x bit, so ensure it here
+# (watch-anchor-events.sh execs the driver directly and requires it executable).
+chmod +x "$DRIVER" "${REPO}/scripts/watch-anchor-events.sh"
+[ -x "$DRIVER" ] || { echo "ERROR: could not make notify driver executable: $DRIVER" >&2
+                      rm -f "$TMP"; exit 1; }
 
 # Ensure the project-local log directory + file exist ahead of the first
 # firing — an absent logs/ dir would make the cron's redirect fail before
@@ -111,14 +154,30 @@ mkdir -p "$LOG_DIR"
 touch "$LOG_FILE"
 if [ "$CRON" = "/etc/cron.d/metal-anchor-watch" ]; then
 	chown "${CRON_USER}:${CRON_USER}" "$LOG_DIR" "$LOG_FILE" 2>/dev/null || true
-	install -o root -g root -m 644 "$TMP" "$CRON"
+fi
+
+# --- write (or leave) the cron ---
+if [ -f "$CRON" ] && cmp -s "$TMP" "$CRON"; then
+	echo "ok: ${CRON} already up to date (no change)"
 	rm -f "$TMP"
 else
-	# test harness mode: no root ownership enforcement
-	install -m 644 "$TMP" "$CRON"
+	if [ -f "$CRON" ]; then
+		# set -e: a backup that cannot be taken stops here, before the cron is written.
+		STAMP="$(date -u +%Y%m%d-%H%M%S)"
+		mkdir -p "$BACKUP_DIR"
+		BACKUP_FILE="${BACKUP_DIR}/$(basename "$CRON").bak-${STAMP}"
+		cp -p "$CRON" "$BACKUP_FILE"
+		echo "backed up prior cron to ${BACKUP_FILE}"
+	fi
+	if [ "$CRON" = "/etc/cron.d/metal-anchor-watch" ]; then
+		install -o root -g root -m 644 "$TMP" "$CRON"
+	else
+		# test harness mode: no root ownership enforcement
+		install -m 644 "$TMP" "$CRON"
+	fi
 	rm -f "$TMP"
+	echo "✓ wrote $CRON (alert-only, ANCHOR_DRIVER=notify-anchor-transition.sh)"
 fi
-echo "✓ wrote $CRON (alert-only, ANCHOR_DRIVER=notify-anchor-transition.sh)"
 
 # --- remove disabled marker(s) left by the transition ---
 shopt -s nullglob

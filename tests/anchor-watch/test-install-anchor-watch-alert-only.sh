@@ -44,8 +44,11 @@ setup() {
 }
 teardown() { rm -rf "$DIR"; DIR=""; }
 run_installer() {
-	REPO="$DIR/repo" FYD_ANCHOR_WATCH_CRON="$DIR/cron-file" bash "$INSTALLER" "$@"
+	REPO="$DIR/repo" FYD_ANCHOR_WATCH_CRON="$DIR/cron-file" FYD_BACKUP_DIR="$DIR/backups" \
+		bash "$INSTALLER" "$@"
 }
+# The mode string of a file (e.g. -rw-r--r--), portable across macOS and Linux.
+mode_of() { ls -l "$1" | cut -c1-10; }
 cron() { cat "$DIR/cron-file" 2>/dev/null; }
 
 # ---- case 1: fresh install — alert-only content + project-local logging ------------
@@ -168,6 +171,157 @@ echo "$OUT" | grep -q 'removed disabled marker' \
 [ -f "${DIR}/cron-file.disabled-cycle-transition-20260704T000000Z" ] \
 	&& bad "disabled marker: file actually gone" \
 	|| ok "disabled marker: file actually gone"
+teardown
+
+# ---- case 6 (P1): a differing cron is backed up before it is overwritten ------------
+setup
+printf '# old cron content\n' > "$DIR/cron-file"
+cp "$DIR/cron-file" "$DIR/old-copy"
+OUT="$(run_installer 2>&1)"
+RC=$?
+[ "$RC" -eq 0 ] \
+	&& ok "backup: exit 0 over a differing cron" \
+	|| bad "backup: exit 0 over a differing cron (actual=$RC, out: $OUT)"
+N="$(find "$DIR/backups" -maxdepth 1 -name 'cron-file.bak-*' 2>/dev/null | wc -l | tr -d ' ')"
+[ "$N" = "1" ] \
+	&& ok "backup: exactly one backup under FYD_BACKUP_DIR" \
+	|| bad "backup: exactly one backup under FYD_BACKUP_DIR (n=$N)"
+BAK="$(find "$DIR/backups" -maxdepth 1 -name 'cron-file.bak-*' 2>/dev/null | head -n 1)"
+[ -n "$BAK" ] && cmp -s "$BAK" "$DIR/old-copy" \
+	&& ok "backup: the backup is byte-equal to the prior cron" \
+	|| bad "backup: the backup is byte-equal to the prior cron"
+cron | grep -q 'ANCHOR_DRIVER=' \
+	&& ok "backup: the cron now holds the new content" \
+	|| bad "backup: the cron now holds the new content"
+case "$OUT" in
+	*'backed up prior cron to '*) ok "backup: the message names the backup" ;;
+	*) bad "backup: the message names the backup (out: $OUT)" ;;
+esac
+teardown
+
+# ---- case 7 (P2): a backup that cannot be taken stops the write ----------------------
+setup
+printf '# old cron content\n' > "$DIR/cron-file"
+cp "$DIR/cron-file" "$DIR/old-copy"
+printf 'not a directory\n' > "$DIR/backups"
+OUT="$(run_installer 2>&1)"
+RC=$?
+[ "$RC" -ne 0 ] \
+	&& ok "backup failure: non-zero exit" \
+	|| bad "backup failure: non-zero exit (actual=$RC, out: $OUT)"
+cmp -s "$DIR/cron-file" "$DIR/old-copy" \
+	&& ok "backup failure: the cron is left as it was" \
+	|| bad "backup failure: the cron is left as it was"
+teardown
+
+# ---- case 8 (P3): identical content writes nothing and takes no backup --------------
+setup
+run_installer >/dev/null 2>&1
+touch -t 200001010000 "$DIR/cron-file"
+touch -t 200001020000 "$DIR/ref"
+OUT="$(run_installer 2>&1)"
+RC=$?
+[ "$RC" -eq 0 ] \
+	&& ok "unchanged: exit 0" \
+	|| bad "unchanged: exit 0 (actual=$RC, out: $OUT)"
+case "$OUT" in
+	*'already up to date'*) ok "unchanged: reports already up to date" ;;
+	*) bad "unchanged: reports already up to date (out: $OUT)" ;;
+esac
+[ -e "$DIR/backups" ] \
+	&& bad "unchanged: no backup directory or backup is created" \
+	|| ok "unchanged: no backup directory or backup is created"
+[ -z "$(find "$DIR/cron-file" -newer "$DIR/ref")" ] \
+	&& ok "unchanged: the cron file is not rewritten (mtime kept)" \
+	|| bad "unchanged: the cron file is not rewritten (mtime kept)"
+echo "$OUT" | grep -q 'active cron' \
+	&& ok "unchanged: still prints the active cron" \
+	|| bad "unchanged: still prints the active cron (out: $OUT)"
+teardown
+
+# ---- case 9 (P4): --dry-run writes nothing at all ------------------------------------
+setup
+printf '# old cron content\n' > "$DIR/cron-file"
+cp "$DIR/cron-file" "$DIR/old-copy"
+touch "$DIR/cron-file.disabled-cycle-transition-20260704T000000Z"
+touch "$DIR/marker"
+# Age every existing path, then date the marker after them: anything the
+# installer writes or removes in $DIR now has an mtime newer than the marker.
+find "$DIR" -exec touch -t 200001010000 {} +
+touch -t 200001020000 "$DIR/marker"
+DRIVER_MODE="$(mode_of "$DIR/repo/scripts/notify-anchor-transition.sh")"
+OUTF="$(mktemp -t anchor-watch-dry-out.XXXXXX)"
+run_installer --dry-run > "$OUTF" 2>&1
+RC=$?
+[ "$RC" -eq 0 ] \
+	&& ok "dry-run: exit 0" \
+	|| bad "dry-run: exit 0 (actual=$RC, out: $(cat "$OUTF"))"
+[ "$(find "$DIR" -newer "$DIR/marker" | wc -l | tr -d ' ')" = "0" ] \
+	&& ok "dry-run: nothing in the tree is created or changed" \
+	|| bad "dry-run: nothing in the tree is created or changed ($(find "$DIR" -newer "$DIR/marker" | tr '\n' ' '))"
+[ -e "$DIR/repo/logs" ] \
+	&& bad "dry-run: no logs/ directory is made in the checkout" \
+	|| ok "dry-run: no logs/ directory is made in the checkout"
+[ "$(mode_of "$DIR/repo/scripts/notify-anchor-transition.sh")" = "$DRIVER_MODE" ] \
+	&& ok "dry-run: the driver mode is untouched" \
+	|| bad "dry-run: the driver mode is untouched"
+cmp -s "$DIR/cron-file" "$DIR/old-copy" \
+	&& ok "dry-run: the cron file is untouched" \
+	|| bad "dry-run: the cron file is untouched"
+[ -e "$DIR/backups" ] \
+	&& bad "dry-run: no backup directory is made" \
+	|| ok "dry-run: no backup directory is made"
+[ -e "$DIR/cron-file.disabled-cycle-transition-20260704T000000Z" ] \
+	&& ok "dry-run: the disabled marker is kept" \
+	|| bad "dry-run: the disabled marker is kept"
+rm -f "$OUTF"
+teardown
+
+# ---- case 10 (P5): the dry-run body equals the file a real run writes ----------------
+setup
+OUTF="$(mktemp -t anchor-watch-dry-out.XXXXXX)"
+run_installer --dry-run > "$OUTF" 2>/dev/null
+RC=$?
+[ "$RC" -eq 0 ] \
+	&& ok "dry-run body: exit 0" \
+	|| bad "dry-run body: exit 0 (actual=$RC)"
+# (the pre-flight lint prints its own lines before the heading; the reader
+# takes everything AFTER the heading, so only the heading's presence matters)
+grep -qxF "DRY-RUN: would write ${DIR}/cron-file:" "$OUTF" \
+	&& ok "dry-run body: the heading line is 'DRY-RUN: would write <cron>:'" \
+	|| bad "dry-run body: the heading line is 'DRY-RUN: would write <cron>:'"
+run_installer >/dev/null 2>&1
+awk 'f{print} /^DRY-RUN: would write/{f=1}' "$OUTF" > "$OUTF.body"
+diff "$OUTF.body" "$DIR/cron-file" >/dev/null 2>&1 \
+	&& ok "dry-run body: every line after the heading is byte-equal to the written file" \
+	|| bad "dry-run body: every line after the heading is byte-equal to the written file"
+rm -f "$OUTF" "$OUTF.body"
+teardown
+
+# ---- case 11 (P6): an unknown argument writes nothing --------------------------------
+setup
+OUT="$(run_installer --dryrun 2>&1)"
+RC=$?
+[ "$RC" -eq 1 ] \
+	&& ok "unknown arg: exit 1" \
+	|| bad "unknown arg: exit 1 (actual=$RC, out: $OUT)"
+[ -f "$DIR/cron-file" ] \
+	&& bad "unknown arg: nothing installed" \
+	|| ok "unknown arg: nothing installed"
+case "$OUT" in
+	*'unknown arg: --dryrun'*) ok "unknown arg: the message names the argument" ;;
+	*) bad "unknown arg: the message names the argument (out: $OUT)" ;;
+esac
+teardown
+
+# ---- case 12 (P7): --dry-run still fails on a missing prerequisite -------------------
+setup
+rm -f "$DIR/repo/scripts/notify-anchor-transition.sh"
+OUT="$(run_installer --dry-run 2>&1)"
+RC=$?
+[ "$RC" -eq 1 ] \
+	&& ok "dry-run missing driver: exit 1" \
+	|| bad "dry-run missing driver: exit 1 (actual=$RC, out: $OUT)"
 teardown
 
 # ---- summary --------------------------------------------------------------------------
