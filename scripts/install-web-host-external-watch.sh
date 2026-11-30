@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install-web-host-external-watch.sh — place the off-host validator watchdog
-# ("外部見張り", scripts/external-watch.sh) on the web host and arm it in the
-# site account's crontab.
+# ("外部見張り", scripts/external-watch.sh) and the single notify route's sender on
+# the web host, and arm both in the site account's crontab.
 #
 # CHAIN: none. PRIME_DIRECTIVE: safe (no broadcast-capable command).
 # BROADCASTS NOTHING.
@@ -10,16 +10,25 @@
 # host is blind to that host losing connectivity — a ~100 h outage delivered
 # no alert. The watchdog therefore runs on a different machine, the web host,
 # as the site account, every 5 minutes. This installer is the only supported
-# way to put it there.
+# way to put it there. Its notices go through the one notify route (spec
+# docs/superpowers/specs/2026-11-30-notify-single-route-design.md 5.2, 9.4):
+# fyd_notify -> one put to ops; what cannot be sent waits in a spool and a
+# second cron line sends it again.
 #
 # What it changes on the web host (and nothing else):
 #   ~WATCH_ACCOUNT/metal-fy-watch/            dir 700, owner WATCH_ACCOUNT
-#     bin/external-watch.sh  bin/notify.sh    700
-#     etc/watch.env  etc/ntfy-topic           600  (ntfy-topic: the watch's OWN topic)
-#     state/ log/ backup/                     700
+#     bin/external-watch.sh  bin/notify-flush.sh                                700
+#     bin/lib/side-effects.sh  bin/lib/notify-{config,text,put,spool,send}.sh   600 (bin/lib 700)
+#     etc/watch.env                                                             600
+#     etc/notify-relay/{token,url}   only with --relay-secrets (dir 750, files 640, owner root)
+#     state/notify-spool/   dir 700 (waiting notices)
+#     state/ log/ backup/                                                       700
 #   WATCH_ACCOUNT's crontab, strictly between the lines
 #     # BEGIN metal-fy-external-watch
 #     # END metal-fy-external-watch
+#   The block is exactly 2 lines: the watch (every 5 minutes) and the flush
+#   (the definition table's schedule), both with FY_LIVE=1 and the two place
+#   env FYD_NOTIFY_CONF_DIR / FYD_NOTIFY_SPOOL_DIR pointing into metal-fy-watch/.
 #   Every crontab line outside those markers is verified identical before
 #   and after the write (co-tenant projects share this crontab); on any
 #   mismatch the backed-up crontab is restored and the installer fails.
@@ -31,18 +40,9 @@
 # own TCP reachability probe.
 #
 # Secrets handling:
-#   - The watch has its OWN ntfy topic, never the validator host's: a
-#     compromise of the shared web host can then read or forge only the
-#     watch's channel, and it can be rotated on its own. On the first install
-#     it is generated ON THE WEB HOST, as the account, from /dev/urandom
-#     (fy-metal-<32 hex>; the prefix keeps publish-guard rule A5 effective),
-#     written umask 077 / mode 600. An existing valid topic is kept (never
-#     rotated silently); an existing file of any other shape is refused.
-#   - Hand-over to the operator never displays it: --copy-topic (run
-#     automatically after a first install) streams it from the web host over
-#     ssh stdout straight into the Mac clipboard (pbcopy). It never lands on
-#     the Mac's disk, never appears in any argv, and is never printed. Without
-#     pbcopy the installer refuses (it never falls back to printing).
+#   - The route's token and URL (the sender's own credentials) are placed only by
+#     --relay-secrets; they travel on the remote session's stdin and are never
+#     printed, never in argv. The watch has no other credential and no other place to send to.
 #   - The validator host address is delivered on the remote session's stdin,
 #     not in argv, and is never printed: output shows `<validator host>`.
 #     Web host address and key path are masked the same way.
@@ -52,57 +52,47 @@
 #
 # Steps (install):
 #   1. ssh pre-check of the web host (BatchMode; no password prompts).
-#   2. topic: keep the existing dedicated topic, or generate one on the web
-#      host (--dry-run only reports which).
-#   3. detect VALIDATOR_JSON from the push wrapper's `__fy_root='<dir>'`
+#   2. detect VALIDATOR_JSON from the push wrapper's `__fy_root='<dir>'`
 #      line (~WATCH_ACCOUNT/bin/receive-metal-push), or FY_WEB_API_DIR.
-#   4. install bin/ + etc/watch.env (existing files backed up to backup/).
-#   5. self-test: run the watch once WITHOUT WATCH_LIVE as the account and
-#      print its log line. A non-zero exit stops here, BEFORE the crontab is
-#      armed, so a watch that cannot even read its config never goes to cron.
-#   6. crontab block (backup to backup/crontab.bak-<ts>, write, verify,
-#      restore on failure). The armed line is:
-#      */5 * * * * WATCH_LIVE=1 /bin/bash $HOME/metal-fy-watch/bin/external-watch.sh >>$HOME/metal-fy-watch/log/cron.err 2>&1
-#   7. only if step 2 generated a new topic: --copy-topic (see above), then
-#      the operator saves it in the password manager and subscribes to it in
-#      the ntfy app.
+#   3. install bin/ (the 8 files of the route) + etc/watch.env + the spool dir
+#      (existing files backed up to backup/).
+#   4. self-test: run the watch once WITHOUT FY_LIVE as the account (with the two
+#      place env, like cron) and print its log line. A non-zero exit stops here,
+#      BEFORE the crontab is armed, so a watch that cannot even read its config
+#      or load its libs never goes to cron.
+#   5. crontab block (backup to backup/crontab.bak-<ts>, write, verify,
+#      restore on failure).
+#
+# --relay-secrets: place the token and URL (a separate step, after the install).
 #
 # --uninstall: remove the crontab block (same verification, crontab backed up
 # to ~WATCH_ACCOUNT/metal-fy-watch-crontab.bak-<ts> first; only the newest 3
 # files of exactly that name are kept, nothing else is touched), then remove
-# ~WATCH_ACCOUNT/metal-fy-watch/ (including the watch's topic: a later
-# install generates a new one, to be saved and subscribed to again).
+# ~WATCH_ACCOUNT/metal-fy-watch/ (including the route's token and URL and any
+# notices still waiting in the spool).
 # Needs only the WEB_HOST_* variables and WATCH_ACCOUNT.
 #
 # Usage (operator, from the Mac):
 #   WEB_HOST=<addr> WEB_HOST_KEY=<key> WATCH_ACCOUNT=<web host account> VALIDATOR_HOST=<addr> \
 #     bash scripts/install-web-host-external-watch.sh [--dry-run]
-#   WEB_HOST=<addr> WEB_HOST_KEY=<key> WATCH_ACCOUNT=<web host account> \
-#     bash scripts/install-web-host-external-watch.sh --copy-topic
+#   WEB_HOST=<addr> WEB_HOST_KEY=<key> WATCH_ACCOUNT=<web host account> RELAY_TOKEN_FILE=<file> RELAY_URL_FILE=<file> \
+#     bash scripts/install-web-host-external-watch.sh --relay-secrets [--dry-run]
 #   WEB_HOST=<addr> WEB_HOST_KEY=<key> WATCH_ACCOUNT=<web host account> \
 #     bash scripts/install-web-host-external-watch.sh --uninstall [--dry-run]
 #
 # Options:
-#   --dry-run        Connect + inspect + print what would change. Writes
-#                    nothing; no topic is generated, read or copied.
+#   --dry-run        Connect + inspect + print what would change. Writes nothing.
 #   --print-remote   Print the remote script and exit. No SSH, no env needed,
 #                    no host values embedded (they travel on stdin at run time).
-#   --copy-topic     Copy the watch's installed topic into the Mac clipboard
-#                    (pbcopy) without displaying it. Needs only WEB_HOST_* and WATCH_ACCOUNT.
 #   --uninstall      Remove the crontab block and ~WATCH_ACCOUNT/metal-fy-watch.
-#   --notify-relay   (install) also place the relay delegate (scripts/notify-relay-put.sh,
-#                    scripts/lib/notify-text.sh) under bin/ and arm the cron line with
-#                    WATCH_NOTIFY pointing at it. The delegate sends each notice to ops once
-#                    and, on anything but a 204, runs bin/notify.sh unchanged (the watch's own
-#                    topic stays the fallback). To switch it off: re-run install WITHOUT this
-#                    flag (the cron line returns to the plain one; the files stay, unused).
-#   --relay-secrets  place the relay token and URL in ~WATCH_ACCOUNT/metal-fy-watch/etc/notify-relay/
+#   --relay-secrets  place the route's token and URL in ~WATCH_ACCOUNT/metal-fy-watch/etc/notify-relay/
 #                    (dir 750, files 640; the SITE account writes them, root only hands over
-#                    ownership: owner root, group = the topic file's group, done on open file
+#                    ownership: owner root, group = the group of the watch dir, done on open file
 #                    descriptors, opened with O_NOFOLLOW|O_NONBLOCK by perl — needed on the web
-#                    host — after checking the opened objects). Needs RELAY_TOKEN_FILE and
-#                    RELAY_URL_FILE (Mac paths of the two files; the values travel on stdin only
-#                    and are never printed). Add --dry-run to check without writing.
+#                    host — after checking the opened objects). A watch dir in group 0 is refused.
+#                    Needs RELAY_TOKEN_FILE and RELAY_URL_FILE (Mac paths of the two files; the
+#                    values travel on stdin only and are never printed). Add --dry-run to check
+#                    without writing.
 #
 # Env (none is ever echoed):
 #   WEB_HOST             required
@@ -111,8 +101,8 @@
 #   WATCH_ACCOUNT        required, no default (WATCH_ACCOUNT=<web host account>)
 #   VALIDATOR_HOST       required for install (written to watch.env only;
 #                        never contacted)
-#   RELAY_TOKEN_FILE     --relay-secrets only: Mac file holding the relay token (one line)
-#   RELAY_URL_FILE       --relay-secrets only: Mac file holding the relay put URL (one line)
+#   RELAY_TOKEN_FILE     --relay-secrets only: Mac file holding the token (one line)
+#   RELAY_URL_FILE       --relay-secrets only: Mac file holding the put URL (one line)
 #   FY_WEB_API_DIR       web host api/ dir holding validator.json; skips
 #                        auto-detection from the push wrapper
 #   WATCH_PUBLIC_STATUS  public status file for the phone status page
@@ -127,71 +117,57 @@
 # Test mode: SKIP_SSH=1 runs both remote halves locally with `bash -c` (no
 # host contacted). Only then are these honoured: SKIP_SSH_HOME (fake account
 # home), SKIP_SSH_SELFTEST_PATH (PATH for the self-test, e.g. with stubs),
-# SKIP_SSH_WATCH_SRC (substitute watch script). Tests put a fake `crontab`,
-# `pbcopy` and `pbpaste` on PATH.
+# SKIP_SSH_WATCH_SRC (substitute watch script). Tests put a fake `crontab`
+# on PATH.
 #
 # Exit codes:
 #   0  installed / already up to date / uninstalled / dry-run / print done
-#   2  local precondition failed (env, key unreadable, bad arg, bad source,
-#      pbcopy/pbpaste missing)
+#   2  local precondition failed (env, key unreadable, bad arg, bad source)
 #   3  ssh pre-check failed
-#   4  account, its home, or runuser not usable on the web host
-#   5  topic: generation failed, an existing topic file is not a dedicated
-#      watch topic (refused, left as is), or none installed (--copy-topic)
+#   4  account, its home, or runuser not usable on the web host (--relay-secrets: token/URL malformed)
+#   5  a symlink under the watch dir, or the spool path is not a plain dir
+#      (--relay-secrets: no watch dir yet, or its group is root's)
 #   6  VALIDATOR_JSON dir undeterminable (pass FY_WEB_API_DIR) or invalid
 #   7  crontab verification failed — original crontab RESTORED
 #   8  watch self-test failed (crontab not armed)
 #   9  crontab unreadable or its markers malformed — nothing written
 #   10 CRITICAL: crontab restore could not be verified (backup path printed)
 #   11 installed layout failed mode/owner verification
-#   12 topic hand-over to the clipboard failed (nothing printed; re-run
-#      --copy-topic)
-# --relay-secrets also uses 4 (account/home unusable; token/URL malformed), 5 (no
-# watch topic installed, or a symlink under etc/notify-relay) and 11 (a placed
-# entry failed the open-descriptor check or the final owner/mode check).
+#      (--relay-secrets: a placed entry failed the open-descriptor check or the final owner/mode check)
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
+# --- definition table (Mac side). The remote half checks every name it is sent against its own shape.
+# The files placed under metal-fy-watch/bin/ (spec 5.2), in the order their bodies travel on stdin:
+ROUTE_FILES='external-watch.sh notify-flush.sh lib/side-effects.sh lib/notify-config.sh lib/notify-text.sh lib/notify-put.sh lib/notify-spool.sh lib/notify-send.sh'
+ROUTE_CONFIG_REL='lib/notify-config.sh'
+
 MODE=install
 DRY_RUN=0
 PRINT_REMOTE=0
-COPY_ONLY=0
-RELAY=0
 SECRETS_ONLY=0
 for arg in "$@"; do
 	case "$arg" in
 		--dry-run)      DRY_RUN=1 ;;
 		--print-remote) PRINT_REMOTE=1 ;;
 		--uninstall)    MODE=uninstall ;;
-		--copy-topic)   COPY_ONLY=1 ;;
-		--notify-relay) RELAY=1 ;;
 		--relay-secrets) SECRETS_ONLY=1 ;;
 		-h|--help)      sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*)              echo "ERROR (2): unknown arg: $arg" >&2; exit 2 ;;
 	esac
 done
-if [ "$COPY_ONLY" = 1 ]; then
-	if [ "$MODE" != install ] || [ "$DRY_RUN" = 1 ]; then
-		echo "ERROR (2): --copy-topic cannot be combined with --uninstall or --dry-run" >&2; exit 2
-	fi
-	MODE=copy-topic
-fi
 if [ "$SECRETS_ONLY" = 1 ]; then
-	if [ "$MODE" != install ] || [ "$COPY_ONLY" = 1 ] || [ "$RELAY" = 1 ]; then
-		echo "ERROR (2): --relay-secrets cannot be combined with --uninstall, --copy-topic or --notify-relay" >&2; exit 2
+	if [ "$MODE" != install ]; then
+		echo "ERROR (2): --relay-secrets cannot be combined with --uninstall" >&2; exit 2
 	fi
 	MODE=relay-secrets
 fi
-if [ "$RELAY" = 1 ] && [ "$MODE" != install ]; then
-	echo "ERROR (2): --notify-relay is for install only" >&2; exit 2
-fi
 
 # The remote half. Runs as WEB_HOST_USER (root) on the web host via
-# `bash -c <script> _ <args>`; data (validator host, file contents, or the
-# topic) arrives on stdin, never in argv. Kept in one place so --print-remote
-# shows exactly what runs.
+# `bash -c <script> _ <args>`; data (validator host, file contents) arrives on
+# stdin, never in argv. Kept in one place so --print-remote shows exactly what runs.
 read -r -d '' REMOTE_SCRIPT <<'REMOTE_EOF' || true
 # shellcheck disable=SC2016  # child-bash "$1".. and the cron line's literal $HOME are intended
 set -euo pipefail
@@ -208,15 +184,24 @@ HOME_OVERRIDE="${5:-}"
 SELFTEST_PATH="${6:-}"
 # $7: WATCH_PUBLIC_STATUS request ("" keep | auto | off | /abs/path.json).
 PUBSTAT_REQ="${7:-}"
-# $8: 1 = relay delegate requested (install: --notify-relay), else 0.
-RELAY="${8:-0}"
+# $8: the files to place under bin/ (install): space-separated, each shape-checked below.
+ROUTE_FILES="${8:-}"
 [ -n "$SELFTEST_PATH" ] || SELFTEST_PATH=/usr/bin:/bin
 
+# --- definition table (web host side). The route's own names and values (modes, schedule, file names,
+# token and URL patterns) are read from the received lib/notify-config.sh, never repeated here.
 BEGIN_MARK='# BEGIN metal-fy-external-watch'
 END_MARK='# END metal-fy-external-watch'
-CRON_LINE='*/5 * * * * WATCH_LIVE=1 /bin/bash $HOME/metal-fy-watch/bin/external-watch.sh >>$HOME/metal-fy-watch/log/cron.err 2>&1'
-CRON_LINE_RELAY='*/5 * * * * WATCH_LIVE=1 WATCH_NOTIFY=$HOME/metal-fy-watch/bin/notify-relay-put.sh /bin/bash $HOME/metal-fy-watch/bin/external-watch.sh >>$HOME/metal-fy-watch/log/cron.err 2>&1'
-if [ "$RELAY" = 1 ]; then CRON_LINE="$CRON_LINE_RELAY"; fi
+WATCH_DIR_NAME='metal-fy-watch'
+CONF_REL='etc/notify-relay'
+SPOOL_REL='state/notify-spool'
+CONFIG_REL='lib/notify-config.sh'
+ROUTE_FILE_SHAPE_RE='^(external-watch|notify-flush)[.]sh$|^lib/[a-z][a-z-]*[.]sh$'
+# The cron lines keep a literal $HOME (cron expands it); the pieces below are plain strings, expanded once here.
+CRON_WATCH_HOME='$HOME/'"$WATCH_DIR_NAME"
+CRON_ENV="FY_LIVE=1 FYD_NOTIFY_CONF_DIR=${CRON_WATCH_HOME}/${CONF_REL} FYD_NOTIFY_SPOOL_DIR=${CRON_WATCH_HOME}/${SPOOL_REL}"
+CRON_LOG_REDIRECT=">>${CRON_WATCH_HOME}/log/cron.err 2>&1"
+WATCH_CRON_LINE="*/5 * * * * ${CRON_ENV} /bin/bash ${CRON_WATCH_HOME}/bin/external-watch.sh ${CRON_LOG_REDIRECT}"
 TS="$(date +%Y%m%d-%H%M%S)"
 SAFE_PATH_RE='^/[A-Za-z0-9._/-]+$'
 
@@ -237,8 +222,8 @@ ACCT_HOME="${ACCT_HOME%/}"
 if ! printf '%s' "$ACCT_HOME" | grep -qE "$SAFE_PATH_RE" || [ ! -d "$ACCT_HOME" ]; then
 	echo "ERROR (4): home of $ACCT not found or unusable" >&2; exit 4
 fi
-W="$ACCT_HOME/metal-fy-watch"
-SHOW="~$ACCT/metal-fy-watch"
+W="$ACCT_HOME/$WATCH_DIR_NAME"
+SHOW="~$ACCT/$WATCH_DIR_NAME"
 
 if [ "$(id -u)" != "$ACCT_UID" ] && ! command -v runuser >/dev/null 2>&1; then
 	echo "ERROR (4): runuser missing — cannot act as $ACCT" >&2; exit 4
@@ -256,106 +241,36 @@ if [ "$home_owner" != "$ACCT_UID" ]; then
 	echo "ERROR (4): home of $ACCT is not owned by $ACCT — refusing" >&2; exit 4
 fi
 
-TMP="$(mktemp -d)"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/fy-watch-installer.XXXXXX")"  # explicit: BSD mktemp ignores TMPDIR without a template
 trap 'rm -rf "$TMP"' EXIT
 
-# A symlink at the watch dir or etc/ could steer the topic (or any file) to a
-# place of the account's choosing — refuse instead of following it.
+# A symlink at the watch dir, etc/, bin/, state/ or the spool dir could steer a write (or the
+# spool) to a place of the account's choosing — refuse instead of following it. The spool path
+# must also be a plain directory when it exists.
 refuse_symlinks() {
 	local rel
-	for rel in "" /etc /bin /bin/lib; do
+	for rel in "" /etc /bin /bin/lib /state "/$SPOOL_REL"; do
 		if as_account test -L "$W$rel"; then
 			echo "ERROR (5): $SHOW$rel is a symlink — refusing, nothing written" >&2; exit 5
 		fi
 	done
+	if as_account test -e "$W/$SPOOL_REL" && ! as_account test -d "$W/$SPOOL_REL"; then
+		echo "ERROR (5): $SHOW/$SPOOL_REL is not a directory — refusing, nothing written" >&2; exit 5
+	fi
 }
+# route_file_mode <name under bin/> -> the mode the file gets: lib files are only sourced (600), the two scripts run (700)
+route_file_mode() { case "$1" in lib/*) echo 600 ;; *) echo 700 ;; esac; }
 ensure_layout() {
 	refuse_symlinks
-	as_account mkdir -p "$W/bin" "$W/etc" "$W/state" "$W/log" "$W/backup"
-	as_account chmod 700 "$W" "$W/bin" "$W/etc" "$W/state" "$W/log" "$W/backup"
-	if [ "$RELAY" = 1 ]; then
-		as_account mkdir -p "$W/bin/lib"
-		as_account chmod 700 "$W/bin/lib"
-	fi
+	as_account mkdir -p "$W/bin/lib" "$W/etc" "$W/state" "$W/log" "$W/backup" "$W/$SPOOL_REL"
+	as_account chmod 700 "$W" "$W/bin" "$W/bin/lib" "$W/etc" "$W/state" "$W/log" "$W/backup"
+	as_account chmod "$FYD_NOTIFY_SPOOL_DIR_MODE_WEB_HOST" "$W/$SPOOL_REL"
 }
 
-# ---- mode: topic (keep the existing dedicated topic, or generate one) -------
-# The value never leaves the web host here: it is generated file-to-file
-# (od | tr into the file; printf is a builtin, so it is in no argv) and only
-# ever checked by shape. It is never echoed.
-TF="$W/etc/ntfy-topic"
-TOPIC_RE='^fy-metal-[0-9a-f]{32}$'
-topic_shape_ok() { # file -> 0 if it holds exactly one dedicated watch topic
-	as_account bash -c 'v="$(tr -d "[:space:]" < "$1")"; [[ "$v" =~ $2 ]]' _ "$1" "$TOPIC_RE"
-}
-if [ "$MODE" = topic ]; then
-	if [ "$DRY_RUN" = 1 ]; then
-		if as_account test -L "$W" || as_account test -L "$W/etc" || as_account test -L "$TF"; then
-			echo "ERROR (5): a symlink under $SHOW — refusing" >&2; exit 5
-		fi
-		if ! as_account test -e "$TF"; then
-			echo "topic: none yet — would generate a new dedicated watch topic on the web host (DRY-RUN: nothing generated)"
-		elif as_account test -f "$TF" && topic_shape_ok "$TF"; then
-			echo "topic: existing dedicated watch topic — would keep it (value not shown)"
-		else
-			echo "ERROR (5): existing etc/ntfy-topic is not a dedicated watch topic (fy-metal-<32 hex>) — the installer would refuse" >&2; exit 5
-		fi
-		exit 0
-	fi
-	ensure_layout
-	if as_account test -L "$TF"; then
-		echo "ERROR (5): $SHOW/etc/ntfy-topic is a symlink — refusing, nothing written" >&2; exit 5
-	fi
-	if as_account test -e "$TF"; then
-		# Never rotate silently, and never adopt a topic of another shape (for
-		# example the validator host's): the operator decides by hand.
-		if ! as_account test -f "$TF" || ! topic_shape_ok "$TF"; then
-			echo "ERROR (5): existing etc/ntfy-topic is not a dedicated watch topic (fy-metal-<32 hex>) — refusing to use or replace it." >&2
-			echo "           Inspect $SHOW/etc/ntfy-topic by hand (or --uninstall), then re-run." >&2
-			exit 5
-		fi
-		as_account chmod 600 "$TF"
-		STATE=kept
-	else
-		T="$(as_account mktemp "$W/etc/.ntfy-topic.XXXXXX")"
-		as_account bash -c 'umask 077; { printf "fy-metal-"; od -An -N16 -tx1 /dev/urandom | tr -d " \n"; printf "\n"; } > "$1"' _ "$T"
-		if ! topic_shape_ok "$T"; then
-			as_account rm -f "$T"
-			echo "ERROR (5): topic generation failed — nothing written" >&2; exit 5
-		fi
-		as_account chmod 600 "$T"
-		# -n: a topic that appeared meanwhile is never overwritten.
-		as_account mv -n "$T" "$TF"
-		if as_account test -e "$T"; then
-			as_account rm -f "$T"
-			echo "ERROR (5): a topic file appeared while generating — left as is; re-run" >&2; exit 5
-		fi
-		STATE=generated
-	fi
-	if ! as_account test -s "$TF" || [ "$(file_meta "$TF")" != "600 $ACCT_UID" ]; then
-		echo "ERROR (5): topic file verification failed (non-empty / 600 / owner)" >&2; exit 5
-	fi
-	echo "topic: $STATE — dedicated watch topic, mode 600, owner $ACCT (value not shown)"
-	exit 0
-fi
-
-# ---- mode: copy-topic (stdout = the topic, and nothing else) ----------------
-# The Mac side pipes this session's stdout straight into pbcopy.
-if [ "$MODE" = copy-topic ]; then
-	if as_account test -L "$W" || as_account test -L "$W/etc" || as_account test -L "$TF" \
-		|| ! as_account test -f "$TF"; then
-		echo "ERROR (5): no watch topic installed under $SHOW/etc" >&2; exit 5
-	fi
-	if ! as_account bash -c 'v="$(tr -d "[:space:]" < "$1")"; [[ "$v" =~ $2 ]] || exit 1; printf "%s" "$v"' _ "$TF" "$TOPIC_RE"; then
-		echo "ERROR (5): installed etc/ntfy-topic is not a dedicated watch topic — not copied" >&2; exit 5
-	fi
-	exit 0
-fi
-
-# ---- mode: relay-secrets (stdin: token, URL, then notify-text.sh base64) ----
+# ---- mode: relay-secrets (stdin: token, URL, then lib/notify-config.sh base64) ----
 # Who touches what: the SITE account (as_account) creates etc/notify-relay/ and
 # writes token and url with their final modes (dir 750, files 640). Root only
-# hands ownership over (chown 0:<topic file's group>) and never writes, chmods
+# hands ownership over (chown 0:<group of the watch dir>) and never writes, chmods
 # or removes anything inside the site's tree. The path of a site-owned tree can
 # be swapped for a symlink at any moment, so root works on OPEN FILE
 # DESCRIPTORS: it opens the three entries, checks the opened object itself
@@ -363,43 +278,45 @@ fi
 # owner = the site account, the inode seen just before), and
 # chowns through /dev/fd/N, which always reaches the checked object. Any
 # mismatch stops (exit 11) and leaves everything as it is (root never deletes
-# there). Last, the three paths are checked the way the delegate checks them.
+# there). Last, the three paths are checked the way the sender checks them.
 if [ "$MODE" = relay-secrets ]; then
 	IFS= read -r RS_TOKEN || true
 	IFS= read -r RS_URL || true
-	IFS= read -r TEXT_B64 || true
-	for rel in "" /etc /etc/notify-relay; do
+	IFS= read -r CONFIG_B64 || true
+	for rel in "" /etc "/$CONF_REL"; do
 		if as_account test -L "$W$rel"; then
 			echo "ERROR (5): $SHOW$rel is a symlink — refusing, nothing written" >&2; exit 5
 		fi
 	done
-	if ! as_account test -f "$TF"; then
-		echo "ERROR (5): no watch topic installed under $SHOW/etc — run the install first" >&2; exit 5
+	if ! as_account test -d "$W"; then
+		echo "ERROR (5): no watch dir $SHOW — run the install first" >&2; exit 5
 	fi
 	mkdir -p "$TMP/lib"
-	printf '%s' "$TEXT_B64" | base64 -d > "$TMP/lib/notify-text.sh" 2>/dev/null || true
-	if [ ! -s "$TMP/lib/notify-text.sh" ] || ! bash -n "$TMP/lib/notify-text.sh" 2>/dev/null; then
-		echo "ERROR (2): received notify-text.sh is empty or fails bash -n" >&2; exit 2
+	printf '%s' "$CONFIG_B64" | base64 -d > "$TMP/$CONFIG_REL" 2>/dev/null || true
+	if [ ! -s "$TMP/$CONFIG_REL" ] || ! bash -n "$TMP/$CONFIG_REL" 2>/dev/null; then
+		echo "ERROR (2): received notify-config.sh is empty or fails bash -n" >&2; exit 2
 	fi
-	# shellcheck disable=SC1091  # decoded into $TMP just above
-	. "$TMP/lib/notify-text.sh"
-	fyd_relay_token_is_valid "$RS_TOKEN" || { echo "ERROR (4): line 1 is not a valid token — nothing written" >&2; exit 4; }
-	fyd_relay_url_is_valid "$RS_URL" || { echo "ERROR (4): line 2 is not a valid URL — nothing written" >&2; exit 4; }
-	RS_GID="$(stat -c '%g' "$TF" 2>/dev/null || stat -f '%g' "$TF" 2>/dev/null || true)"
+	# shellcheck disable=SC1090  # decoded into $TMP just above
+	. "$TMP/$CONFIG_REL"
+	[[ "$RS_TOKEN" =~ $FYD_NOTIFY_TOKEN_PATTERN ]] || { echo "ERROR (4): line 1 is not a valid token — nothing written" >&2; exit 4; }
+	[[ "$RS_URL" =~ $FYD_NOTIFY_URL_PATTERN ]] || { echo "ERROR (4): line 2 is not a valid URL — nothing written" >&2; exit 4; }
+	# The group of the files is the group of the watch dir (the site account's own group): the sender reads them as the site account.
+	RS_GID="$(stat -c '%g' "$W" 2>/dev/null || stat -f '%g' "$W" 2>/dev/null || true)"
 	if ! [[ "$RS_GID" =~ ^[0-9]+$ ]] || [ "$RS_GID" = 0 ]; then
-		echo "ERROR (5): topic file group unusable — nothing written" >&2; exit 5
+		echo "ERROR (5): the group of the watch dir is unusable (missing or root) — nothing written" >&2; exit 5
 	fi
 	RS_OWNER_UID=0
 	# Test mode only (a fake home is passed only under SKIP_SSH): a non-root test user cannot become owner 0.
 	if [ -n "$HOME_OVERRIDE" ]; then RS_OWNER_UID="$(id -u)"; fi
-	RD="$W/etc/notify-relay"
+	RD="$W/$CONF_REL"
+	TOKEN_NAME="$FYD_NOTIFY_TOKEN_FILE_NAME"; URL_NAME="$FYD_NOTIFY_URL_FILE_NAME"
 	if [ "$DRY_RUN" = 1 ]; then
-		echo "would install: token (640) and url (640) in etc/notify-relay (750), owner $RS_OWNER_UID, group $RS_GID"
+		echo "would install: $TOKEN_NAME ($FYD_NOTIFY_CONF_FILE_MODE) and $URL_NAME ($FYD_NOTIFY_CONF_FILE_MODE) in $CONF_REL ($FYD_NOTIFY_CONF_DIR_MODE), owner $RS_OWNER_UID, group $RS_GID"
 		exit 0
 	fi
-	as_account bash -c 'umask 077; mkdir -p "$1" && chmod 750 "$1"' _ "$RD"
-	printf '%s\n' "$RS_TOKEN" | as_account bash -c 'umask 077; t="$(mktemp "$1/.inst.XXXXXX")" && cat > "$t" && chmod 640 "$t" && mv -f "$t" "$1/token"' _ "$RD"
-	printf '%s\n' "$RS_URL" | as_account bash -c 'umask 077; t="$(mktemp "$1/.inst.XXXXXX")" && cat > "$t" && chmod 640 "$t" && mv -f "$t" "$1/url"' _ "$RD"
+	as_account bash -c 'umask 077; mkdir -p "$1" && chmod "$2" "$1"' _ "$RD" "$FYD_NOTIFY_CONF_DIR_MODE"
+	printf '%s\n' "$RS_TOKEN" | as_account bash -c 'umask 077; t="$(mktemp "$1/.inst.XXXXXX")" && cat > "$t" && chmod "$2" "$t" && mv -f "$t" "$1/$3"' _ "$RD" "$FYD_NOTIFY_CONF_FILE_MODE" "$TOKEN_NAME"
+	printf '%s\n' "$RS_URL" | as_account bash -c 'umask 077; t="$(mktemp "$1/.inst.XXXXXX")" && cat > "$t" && chmod "$2" "$t" && mv -f "$t" "$1/$3"' _ "$RD" "$FYD_NOTIFY_CONF_FILE_MODE" "$URL_NAME"
 	state_of() { # [-L] path -> "type|links|inode|uid|gid|mode", lower case
 		local follow=""
 		if [ "$1" = -L ]; then follow=-L; shift; fi
@@ -408,8 +325,8 @@ if [ "$MODE" = relay-secrets ]; then
 	field_of() { printf '%s' "$1" | cut -d'|' -f"$2"; }
 	rs_stop() { echo "ERROR (11): $1 — stopped, nothing removed or changed further" >&2; exit 11; }
 	INO_DIR="$(field_of "$(state_of "$RD")" 3)"
-	INO_TOKEN="$(field_of "$(state_of "$RD/token")" 3)"
-	INO_URL="$(field_of "$(state_of "$RD/url")" 3)"
+	INO_TOKEN="$(field_of "$(state_of "$RD/$TOKEN_NAME")" 3)"
+	INO_URL="$(field_of "$(state_of "$RD/$URL_NAME")" 3)"
 	# (The mode is not read from the descriptor: some systems report the open mode there. It is checked on the paths at the end.)
 	fd_check() { # fd type inode: the OPENED object, not the path
 		local st
@@ -421,8 +338,8 @@ if [ "$MODE" = relay-secrets ]; then
 	# symlink, a FIFO or a device put there after the look at the path is refused at the open and never waited on or
 	# opened. perl does the open (bash cannot pass these flags) and hands them on as fds 7, 8, 9 to the check below.
 	command -v perl >/dev/null 2>&1 || rs_stop "perl is missing — nothing opened"
-	read -r -d '' RS_PERL_OPEN <<'PERL_EOF' || true
-use strict; use Fcntl; use POSIX ();
+	# (Plain quoted strings, not here-documents: a here-document needs a temp file, which the mutation sandbox refuses after the `cd /` above.)
+	RS_PERL_OPEN='use strict; use Fcntl; use POSIX ();
 $^F = 255;
 my @want = ([7, $ARGV[0], O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_NOCTTY],
             [8, $ARGV[1], O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_NOCTTY],
@@ -436,20 +353,17 @@ for my $w (@want) {
 	close $h;
 }
 splice(@ARGV, 0, 3);
-exec { $ARGV[0] } @ARGV or exit 11;
-PERL_EOF
-	read -r -d '' RS_AFTER_OPEN <<'AFTER_EOF' || true
-fd_check 7 "regular file" "$INO_TOKEN" || rs_stop "token is not the regular, single-link, site-owned file just written"
+exec { $ARGV[0] } @ARGV or exit 11;'
+	RS_AFTER_OPEN='fd_check 7 "regular file" "$INO_TOKEN" || rs_stop "token is not the regular, single-link, site-owned file just written"
 fd_check 8 "regular file" "$INO_URL" || rs_stop "url is not the regular, single-link, site-owned file just written"
-fd_check 9 directory "$INO_DIR" || rs_stop "etc/notify-relay is not the site-owned directory just made"
+fd_check 9 directory "$INO_DIR" || rs_stop "the secret directory is not the site-owned directory just made"
 for fd in 7 8 9; do
 	chown "0:$RS_GID" "/dev/fd/$fd" || rs_stop "chown failed"
-done
-AFTER_EOF
+done'
 	export ACCT_UID INO_DIR INO_TOKEN INO_URL RS_GID
-	perl -e "$RS_PERL_OPEN" "$RD/token" "$RD/url" "$RD" bash -c "$(declare -f state_of field_of rs_stop fd_check); $RS_AFTER_OPEN" \
+	perl -e "$RS_PERL_OPEN" "$RD/$TOKEN_NAME" "$RD/$URL_NAME" "$RD" bash -c "$(declare -f state_of field_of rs_stop fd_check); $RS_AFTER_OPEN" \
 		|| rs_stop "a relay entry could not be opened safely, or failed the check on the opened object"
-	for spec in "etc/notify-relay:directory:750:$INO_DIR" "etc/notify-relay/token:regular file:640:$INO_TOKEN" "etc/notify-relay/url:regular file:640:$INO_URL"; do
+	for spec in "$CONF_REL:directory:$FYD_NOTIFY_CONF_DIR_MODE:$INO_DIR" "$CONF_REL/$TOKEN_NAME:regular file:$FYD_NOTIFY_CONF_FILE_MODE:$INO_TOKEN" "$CONF_REL/$URL_NAME:regular file:$FYD_NOTIFY_CONF_FILE_MODE:$INO_URL"; do
 		st="$(state_of "$W/${spec%%:*}")" || rs_stop "cannot stat ${spec%%:*}"
 		rest="${spec#*:}"; want_type="${rest%%:*}"; rest="${rest#*:}"; want_mode="${rest%%:*}"; want_ino="${rest#*:}"
 		if [ "$(field_of "$st" 1)" != "$want_type" ] || [ "$(field_of "$st" 4)" != "$RS_OWNER_UID" ] \
@@ -458,7 +372,7 @@ AFTER_EOF
 			rs_stop "${spec%%:*} is not owner $RS_OWNER_UID group $RS_GID mode $want_mode as placed"
 		fi
 	done
-	echo "installed: token (640), url (640) in etc/notify-relay (750); owner root, group of the topic file (values not shown)"
+	echo "installed: $TOKEN_NAME ($FYD_NOTIFY_CONF_FILE_MODE), $URL_NAME ($FYD_NOTIFY_CONF_FILE_MODE) in $CONF_REL ($FYD_NOTIFY_CONF_DIR_MODE); owner root, group of the watch dir (values not shown)"
 	exit 0
 fi
 
@@ -497,7 +411,6 @@ check_markers() { # $1 file -> sets NB; exits 9 on malformed
 		echo "ERROR (9): crontab END marker precedes BEGIN — nothing written" >&2; exit 9
 	fi
 }
-printf '%s\n' "$BEGIN_MARK" "$CRON_LINE" "$END_MARK" > "$TMP/block"
 
 # Only changed lines, never co-tenant context lines.
 show_crontab_diff() { diff -U0 "$1" "$2" | grep -vE '^(---|\+\+\+) ' || true; }
@@ -607,31 +520,38 @@ fi
 
 [ "$MODE" = install ] || { echo "ERROR: unknown mode" >&2; exit 2; }
 
-# ---- mode: install (stdin: validator host, watch b64, notify b64) ----------
+# ---- mode: install (stdin: validator host, then one base64 line per file of ROUTE_FILES) ----
 IFS= read -r VHOST || true
-IFS= read -r WATCH_B64 || true
-IFS= read -r NOTIFY_B64 || true
-if [ "$RELAY" = 1 ]; then
-	IFS= read -r RELAY_P1_B64 || true
-	IFS= read -r RELAY_P2_B64 || true
-fi
 if ! printf '%s' "$VHOST" | grep -qE '^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$'; then
 	echo "ERROR (2): validator host value missing or malformed" >&2; exit 2
 fi
-printf '%s' "$WATCH_B64" | base64 -d > "$TMP/external-watch.sh" 2>/dev/null || true
-printf '%s' "$NOTIFY_B64" | base64 -d > "$TMP/notify.sh" 2>/dev/null || true
-RELAY_FILES=""
-if [ "$RELAY" = 1 ]; then
-	mkdir -p "$TMP/lib"
-	printf '%s' "$RELAY_P1_B64" | base64 -d > "$TMP/notify-relay-put.sh" 2>/dev/null || true
-	printf '%s' "$RELAY_P2_B64" | base64 -d > "$TMP/lib/notify-text.sh" 2>/dev/null || true
-	RELAY_FILES="notify-relay-put.sh lib/notify-text.sh"
-fi
-for f in external-watch.sh notify.sh $RELAY_FILES; do
-	if [ ! -s "$TMP/$f" ] || ! bash -n "$TMP/$f" 2>/dev/null; then
-		echo "ERROR (2): received $f is empty or fails bash -n" >&2; exit 2
+# Every name is shape-checked before it is used as a path; a repeated name or a missing config is refused.
+[ -n "$ROUTE_FILES" ] || { echo "ERROR (2): no route files named" >&2; exit 2; }
+SEEN_FILES=" "
+HAS_CONFIG=0
+for rel in $ROUTE_FILES; do
+	if ! printf '%s' "$rel" | grep -qE "$ROUTE_FILE_SHAPE_RE"; then
+		echo "ERROR (2): route file name malformed" >&2; exit 2
+	fi
+	case "$SEEN_FILES" in *" $rel "*) echo "ERROR (2): route file named twice" >&2; exit 2 ;; esac
+	SEEN_FILES="$SEEN_FILES$rel "
+	[ "$rel" != "$CONFIG_REL" ] || HAS_CONFIG=1
+done
+[ "$HAS_CONFIG" = 1 ] || { echo "ERROR (2): $CONFIG_REL is not among the route files" >&2; exit 2; }
+mkdir -p "$TMP/lib"
+for rel in $ROUTE_FILES; do
+	IFS= read -r FILE_B64 || true
+	printf '%s' "$FILE_B64" | base64 -d > "$TMP/$rel" 2>/dev/null || true
+	if [ ! -s "$TMP/$rel" ] || ! bash -n "$TMP/$rel" 2>/dev/null; then
+		echo "ERROR (2): received $rel is empty or fails bash -n" >&2; exit 2
 	fi
 done
+# The route's values (spool mode, flush schedule) come from the received definition table.
+# shellcheck disable=SC1090  # decoded into $TMP just above
+. "$TMP/$CONFIG_REL"
+FLUSH_CRON_LINE="${FYD_NOTIFY_FLUSH_CRON_SCHEDULE} ${CRON_ENV} /bin/bash ${CRON_WATCH_HOME}/bin/notify-flush.sh ${CRON_LOG_REDIRECT}"
+printf '%s\n' "$BEGIN_MARK" "$WATCH_CRON_LINE" "$FLUSH_CRON_LINE" "$END_MARK" > "$TMP/block"
+refuse_symlinks
 
 echo "--- validator.json location ---"
 if [ -n "$API_DIR_OVERRIDE" ]; then
@@ -695,7 +615,6 @@ fi
 	echo "# Strict KEY=VALUE, never sourced. Host-specific: never commit. Mode 600."
 	echo "VALIDATOR_HOST=$VHOST"
 	echo "VALIDATOR_JSON=$VJSON"
-	echo "NTFY_TOPIC_FILE=$W/etc/ntfy-topic"
 	[ -z "$PUBSTAT" ] || echo "WATCH_PUBLIC_STATUS=$PUBSTAT"
 } > "$TMP/watch.env"
 
@@ -712,21 +631,22 @@ plan_file() { # rel src
 		CHANGED="$CHANGED $rel"
 		if [ "$rel" = etc/watch.env ]; then
 			# Names of changed keys only: values are host-specific.
-			echo "$rel: update (changed keys: $(as_account cat "$W/$rel" | diff - "$src" \
+			as_account cat "$W/$rel" > "$TMP/installed.cur"
+			echo "$rel: update (changed keys: $(diff "$TMP/installed.cur" "$src" \
 				| sed -nE 's/^[<>] ([A-Z_][A-Z0-9_]*)=.*/\1/p' | sort -u | tr '\n' ' '))"
 		else
 			echo "$rel: update"
-			as_account diff -u --label "$rel (installed)" --label "$rel (repo)" "$W/$rel" - < "$src" || true
+			as_account cat "$W/$rel" > "$TMP/installed.cur"
+			diff -u --label "$rel (installed)" --label "$rel (repo)" "$TMP/installed.cur" "$src" || true
 		fi
 	fi
 }
-plan_file bin/external-watch.sh "$TMP/external-watch.sh"
-plan_file bin/notify.sh "$TMP/notify.sh"
-if [ "$RELAY" = 1 ]; then
-	plan_file bin/notify-relay-put.sh "$TMP/notify-relay-put.sh"
-	plan_file bin/lib/notify-text.sh "$TMP/lib/notify-text.sh"
-fi
+# etc/watch.env goes FIRST: the new watch rejects a key it no longer knows, so the config written here (only the
+# keys this installer knows) must be in place before the new scripts are. A key of an older install is dropped
+# because watch.env is written whole from the values above, never edited line by line.
 plan_file etc/watch.env "$TMP/watch.env"
+for rel in $ROUTE_FILES; do plan_file "bin/$rel" "$TMP/$rel"; done
+if as_account test -d "$W/$SPOOL_REL"; then echo "$SPOOL_REL: exists"; else echo "$SPOOL_REL: new"; fi
 
 # plan_crontab: snapshot the crontab ("before") and build the new one. Called
 # as late as possible (after the self-test) so the window in which a co-tenant
@@ -738,9 +658,6 @@ plan_crontab() {
 	if [ "$NB" = 1 ]; then
 		the_block "$TMP/before" > "$TMP/block.before"
 		if cmp -s "$TMP/block" "$TMP/block.before"; then CRON_UP_TO_DATE=1; fi
-		if [ "$RELAY" != 1 ] && grep -q 'WATCH_NOTIFY=' "$TMP/block.before"; then
-			echo "relay off (cron line returns to the plain one)"
-		fi
 		LC_ALL=C awk -v b="$BEGIN_MARK" -v e="$END_MARK" -v blk="$TMP/block" '
 			inb==0 && $0==b { while ((getline l < blk) > 0) print l; inb=1; next }
 			inb==1 { if ($0==e) inb=0; next }
@@ -773,8 +690,7 @@ echo "--- installing ---"
 ensure_layout
 for rel in $CHANGED; do
 	case "$rel" in
-		bin/lib/*) mode=600; src="$TMP/${rel#bin/}" ;;
-		bin/*) mode=700; src="$TMP/${rel#bin/}" ;;
+		bin/*) mode="$(route_file_mode "${rel#bin/}")"; src="$TMP/${rel#bin/}" ;;
 		*)     mode=600; src="$TMP/watch.env" ;;
 	esac
 	if as_account test -e "$W/$rel"; then
@@ -784,17 +700,13 @@ for rel in $CHANGED; do
 		_ "$(dirname "$W/$rel")" "$mode" "$W/$rel" < "$src"
 	echo "wrote $rel ($mode)"
 done
-if ! as_account test -s "$W/etc/ntfy-topic"; then
-	echo "ERROR (5): etc/ntfy-topic missing — the topic step must run first" >&2; exit 5
-fi
 
 echo
 echo "--- layout verification ---"
 BAD=0
-RELAY_SPECS=""
-if [ "$RELAY" = 1 ]; then RELAY_SPECS="bin/lib:700 bin/notify-relay-put.sh:700 bin/lib/notify-text.sh:600"; fi
-for spec in ".:700" "bin:700" "etc:700" "state:700" "log:700" "backup:700" \
-	"bin/external-watch.sh:700" "bin/notify.sh:700" "etc/watch.env:600" "etc/ntfy-topic:600" $RELAY_SPECS; do
+LAYOUT_SPECS=".:700 bin:700 bin/lib:700 etc:700 state:700 log:700 backup:700 $SPOOL_REL:$FYD_NOTIFY_SPOOL_DIR_MODE_WEB_HOST etc/watch.env:600"
+for rel in $ROUTE_FILES; do LAYOUT_SPECS="$LAYOUT_SPECS bin/$rel:$(route_file_mode "$rel")"; done
+for spec in $LAYOUT_SPECS; do
 	rel="${spec%%:*}"; want="${spec##*:}"
 	[ "$rel" = . ] && p="$W" || p="$W/$rel"
 	got="$(file_meta "$p" || true)"
@@ -803,12 +715,13 @@ for spec in ".:700" "bin:700" "etc:700" "state:700" "log:700" "backup:700" \
 	fi
 done
 if [ "$BAD" = 1 ]; then echo "ERROR (11): layout verification failed" >&2; exit 11; fi
-echo "modes/owner OK (dirs 700, scripts 700, etc/* 600, owner $ACCT)"
+echo "modes/owner OK (dirs 700, scripts 700, lib 600, etc/watch.env 600, spool $FYD_NOTIFY_SPOOL_DIR_MODE_WEB_HOST, owner $ACCT)"
 
 echo
-echo "--- self-test (one run, WATCH_LIVE unset: nothing is sent) ---"
+echo "--- self-test (one run, FY_LIVE unset: nothing is sent) ---"
 set +e
 as_account env -i HOME="$ACCT_HOME" PATH="$SELFTEST_PATH" LANG=C.UTF-8 \
+	FYD_NOTIFY_CONF_DIR="$W/$CONF_REL" FYD_NOTIFY_SPOOL_DIR="$W/$SPOOL_REL" \
 	/bin/bash "$W/bin/external-watch.sh" > "$TMP/st.out" 2> "$TMP/st.err"
 ST_RC=$?
 set -e
@@ -837,7 +750,7 @@ else
 	as_account bash -c 'umask 077; cat > "$1"' _ "$CRONTAB_BAK" < "$TMP/before"
 	echo "backup: $CRONTAB_BAK_SHOW"
 	write_and_verify "$TMP/new" present
-	echo "armed: */5 as $ACCT"
+	echo "armed: watch */5 and notify flush ($FYD_NOTIFY_FLUSH_CRON_SCHEDULE) as $ACCT"
 fi
 
 echo
@@ -858,9 +771,6 @@ VALIDATOR_HOST="${VALIDATOR_HOST:-}"
 FY_WEB_API_DIR="${FY_WEB_API_DIR:-}"
 WATCH_PUBLIC_STATUS="${WATCH_PUBLIC_STATUS:-}"
 WATCH_SRC="${REPO_ROOT}/scripts/external-watch.sh"
-NOTIFY_SRC="${REPO_ROOT}/scripts/notify.sh"
-RELAY_P1_SRC="${REPO_ROOT}/scripts/notify-relay-put.sh"
-RELAY_P2_SRC="${REPO_ROOT}/scripts/lib/notify-text.sh"
 RELAY_TOKEN_FILE="${RELAY_TOKEN_FILE:-}"
 RELAY_URL_FILE="${RELAY_URL_FILE:-}"
 T_HOME="" T_PATH=""
@@ -871,6 +781,15 @@ if [ "$SKIP_SSH" = 1 ]; then
 fi
 
 die2() { echo "ERROR (2): $*" >&2; exit 2; }
+
+# route_src <name under bin/> -> the Mac path of that file (the watch may be replaced in test mode).
+route_src() { if [ "$1" = external-watch.sh ]; then printf '%s' "$WATCH_SRC"; else printf '%s' "$REPO_ROOT/scripts/$1"; fi; }
+# check_source <path> <label>: present, non-empty, parses.
+check_source() {
+	if [ ! -s "$1" ] || ! bash -n "$1" 2>/dev/null; then
+		die2 "source script missing or fails bash -n: $2"
+	fi
+}
 
 # ---- local preconditions (values checked, never printed) -------------------
 if [ -z "$WATCH_ACCOUNT" ]; then
@@ -895,33 +814,13 @@ if [ "$SKIP_SSH" != 1 ]; then
 	[ -r "$WEB_HOST_KEY" ] || die2 "WEB_HOST_KEY not readable"
 	printf '%s' "$WEB_HOST_USER" | grep -qE '^[a-z_][a-z0-9_-]{0,31}$' || die2 "WEB_HOST_USER malformed"
 fi
-if [ -n "${VALIDATOR_SSH_USER:-}${VALIDATOR_SSH_KEY:-}${VALIDATOR_TOPIC_FILE:-}" ]; then
-	echo "note: VALIDATOR_SSH_USER / VALIDATOR_SSH_KEY / VALIDATOR_TOPIC_FILE are no longer used (the validator host is never contacted) — ignored" >&2
-fi
-# The topic is handed over only through the Mac clipboard; there is no
-# printing fallback, so refuse before touching any host.
-if [ "$MODE" = copy-topic ] || { [ "$MODE" = install ] && [ "$DRY_RUN" != 1 ]; }; then
-	if ! command -v pbcopy >/dev/null 2>&1 || ! command -v pbpaste >/dev/null 2>&1; then
-		die2 "pbcopy/pbpaste not found — the watch topic is handed over only through the Mac clipboard and is never printed; run this on the Mac"
-	fi
-fi
 if [ "$MODE" = install ]; then
 	printf '%s' "$VALIDATOR_HOST" | grep -qE '^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$' \
 		|| die2 "VALIDATOR_HOST missing or malformed"
-	for f in "$WATCH_SRC" "$NOTIFY_SRC"; do
-		if [ ! -s "$f" ] || ! bash -n "$f" 2>/dev/null; then
-			die2 "source script missing or fails bash -n: $(basename "$f")"
-		fi
-	done
-fi
-if [ "$RELAY" = 1 ] || [ "$MODE" = relay-secrets ]; then
-	for f in "$RELAY_P1_SRC" "$RELAY_P2_SRC"; do
-		if [ ! -s "$f" ] || ! bash -n "$f" 2>/dev/null; then
-			die2 "relay source script missing or fails bash -n: $(basename "$f")"
-		fi
-	done
+	for rel in $ROUTE_FILES; do check_source "$(route_src "$rel")" "$rel"; done
 fi
 if [ "$MODE" = relay-secrets ]; then
+	check_source "$(route_src "$ROUTE_CONFIG_REL")" "$ROUTE_CONFIG_REL"
 	if [ ! -f "$RELAY_TOKEN_FILE" ] || [ ! -r "$RELAY_TOKEN_FILE" ] || [ ! -f "$RELAY_URL_FILE" ] || [ ! -r "$RELAY_URL_FILE" ]; then
 		die2 "RELAY_TOKEN_FILE and RELAY_URL_FILE required: readable files holding the relay token and the relay put URL (values are never printed)"
 	fi
@@ -966,7 +865,7 @@ SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o LogLevel=ERROR
 # web_run <mode>: run the remote half on the web host; stdin is passed through.
 web_run() {
 	local args
-	args="$(shq "$1") $(shq "$DRY_RUN") $(shq "$WATCH_ACCOUNT") $(shq "$FY_WEB_API_DIR") $(shq "$T_HOME") $(shq "$T_PATH") $(shq "$WATCH_PUBLIC_STATUS") $(shq "$RELAY")"
+	args="$(shq "$1") $(shq "$DRY_RUN") $(shq "$WATCH_ACCOUNT") $(shq "$FY_WEB_API_DIR") $(shq "$T_HOME") $(shq "$T_PATH") $(shq "$WATCH_PUBLIC_STATUS") $(shq "$ROUTE_FILES")"
 	if [ "$SKIP_SSH" = 1 ]; then
 		eval "set -- $args"
 		bash -c "$REMOTE_SCRIPT" _ "$@"
@@ -974,29 +873,6 @@ web_run() {
 		ssh -i "$WEB_HOST_KEY" "${SSH_OPTS[@]}" "${WEB_HOST_USER}@${WEB_HOST}" \
 			"bash -c $(shq "$REMOTE_SCRIPT") _ ${args}"
 	fi
-}
-
-# copy_topic: web host stdout -> pbcopy, never displayed, never on disk. The
-# clipboard is then checked by shape only (pbpaste | grep -q), not shown.
-copy_topic() {
-	local rcs
-	set +e
-	web_run copy-topic < /dev/null 2> >(mask >&2) | pbcopy
-	rcs=("${PIPESTATUS[@]}")
-	set -e
-	if [ "${rcs[0]}" -ne 0 ] || [ "${rcs[1]}" -ne 0 ]; then
-		echo "ERROR (12): topic not copied (web host rc=${rcs[0]}, pbcopy rc=${rcs[1]}) — nothing printed; fix and re-run --copy-topic" >&2
-		exit 12
-	fi
-	if ! pbpaste | LC_ALL=C grep -Eqx 'fy-metal-[0-9a-f]{32}'; then
-		echo "ERROR (12): the clipboard does not hold a watch topic after copying — re-run --copy-topic" >&2
-		exit 12
-	fi
-	echo "topic copied to clipboard (not shown)"
-	echo "次の手順 (topic は画面にもファイルにも出していません):"
-	echo "  1. password manager に「新しい項目」として貼り付けて保存する (validator host の topic とは別の項目)"
-	echo "  2. スマートフォンの ntfy アプリで、この topic を購読する (Subscribe to topic に貼り付け)"
-	echo "  3. 保存と購読が済んだら、クリップボードを別の文字列で上書きする"
 }
 
 echo "==> web host:       <web host> (account $WATCH_ACCOUNT)"
@@ -1015,16 +891,11 @@ if [ "$SKIP_SSH" != 1 ]; then
 	echo "==> ssh pre-check OK"
 fi
 
-if [ "$MODE" = copy-topic ]; then
-	copy_topic
-	exit 0
-fi
-
 if [ "$MODE" = relay-secrets ]; then
 	echo "==> relay secrets (token and URL go on stdin only; never shown)"
 	set +e
 	{ printf '%s\n%s\n' "$(cat "$RELAY_TOKEN_FILE")" "$(cat "$RELAY_URL_FILE")"
-	  base64 < "$RELAY_P2_SRC" | tr -d '\n'; printf '\n'
+	  base64 < "$(route_src "$ROUTE_CONFIG_REL")" | tr -d '\n'; printf '\n'
 	} | web_run relay-secrets 2>&1 | mask
 	RC="${PIPESTATUS[1]}"
 	set -e
@@ -1033,36 +904,14 @@ if [ "$MODE" = relay-secrets ]; then
 	exit 0
 fi
 
-TOPIC_STATE=""
 if [ "$MODE" = install ]; then
-	echo "==> watch topic (dedicated to the watch; never the validator host's)"
+	# stdin: the validator host, then one base64 line per route file (the order of ROUTE_FILES)
 	set +e
-	TOPIC_OUT="$(web_run topic < /dev/null 2>&1 | mask)"
-	rcs=("${PIPESTATUS[@]}")
-	set -e
-	printf '%s\n' "$TOPIC_OUT"
-	if [ "${rcs[0]}" -ne 0 ]; then echo "ERROR (5): watch topic step failed (rc=${rcs[0]}) — nothing else written" >&2; exit "${rcs[0]}"; fi
-	case "$TOPIC_OUT" in *"topic: generated "*) TOPIC_STATE=generated ;; *"topic: kept "*) TOPIC_STATE=kept ;; esac
-	echo
-	WATCH_B64="$(base64 < "$WATCH_SRC" | tr -d '\n')"
-	NOTIFY_B64="$(base64 < "$NOTIFY_SRC" | tr -d '\n')"
-	RELAY_LINES=""
-	if [ "$RELAY" = 1 ]; then
-		RELAY_LINES="$(printf '%s\n%s' "$(base64 < "$RELAY_P1_SRC" | tr -d '\n')" "$(base64 < "$RELAY_P2_SRC" | tr -d '\n')")"
-	fi
-	set +e
-	{ printf '%s\n%s\n%s\n' "$VALIDATOR_HOST" "$WATCH_B64" "$NOTIFY_B64"; [ -z "$RELAY_LINES" ] || printf '%s\n' "$RELAY_LINES"; } | web_run install 2>&1 | mask
+	{ printf '%s\n' "$VALIDATOR_HOST"
+	  for rel in $ROUTE_FILES; do base64 < "$(route_src "$rel")" | tr -d '\n'; printf '\n'; done
+	} | web_run install 2>&1 | mask
 	RC="${PIPESTATUS[1]}"
 	set -e
-	# A topic generated in this run must reach the operator even if a later
-	# step failed: the next run keeps it and would not copy it again.
-	if [ "$TOPIC_STATE" = generated ]; then
-		echo
-		echo "==> new watch topic: copying it to the clipboard"
-		copy_topic
-	elif [ "$TOPIC_STATE" = kept ]; then
-		echo "==> existing watch topic kept (run --copy-topic to hand it over again)"
-	fi
 else
 	set +e
 	web_run uninstall < /dev/null 2>&1 | mask

@@ -2,28 +2,32 @@
 # tests/install-web-host-external-watch/test-install-web-host-external-watch.sh
 #
 # scripts/install-web-host-external-watch.sh — the Mac-run installer that puts
-# the off-host watchdog on the (multi-tenant) web host.
+# the off-host watchdog and the single notify route's sender on the (multi-tenant)
+# web host.
 #
 # CHAIN: none — no network, no real SSH. Both remote halves run locally under
 # SKIP_SSH=1 against a fake account home and a fake `crontab` on PATH; the
 # real-mode argv/stdin discipline is checked with a recording `ssh` stub.
-# pbcopy/pbpaste are ALWAYS stubbed (a file under $T), so the real Mac
-# clipboard is never touched. The self-test runs the real
-# scripts/external-watch.sh with curl / timeout / flock stubbed, WATCH_LIVE
-# never set. Addresses are RFC5737; every topic is generated at run time.
+# The watch itself is a fixture (SKIP_SSH_WATCH_SRC): this suite does not depend on
+# what scripts/external-watch.sh does inside; it checks what the INSTALLER places and
+# what env the self-test gives. The fixture loads the installed libs as a set and
+# calls fyd_notify (dry), so a missing lib fails the self-test.
+# Addresses are RFC5737; the relay token is generated at run time; the URL is an
+# .invalid name.
 # PRIME_DIRECTIVE: safe.
 #
-# What must never regress (each is shown to fail under a mutation, G9 —
-# see the task report):
+# What must never regress (each is shown to fail under a mutation — see
+# mutants-install-web-host-external-watch.sh, run inside safe-run):
 #   - co-tenant crontab lines outside the markers stay byte-identical
 #   - a failed post-write verification restores the original crontab
 #   - re-run is a no-op; a changed block is replaced, never duplicated
-#   - --uninstall removes only the block
-#   - the validator host value and the topic never reach stdout/stderr/argv
+#   - the block is exactly 2 lines (watch + flush), both with FY_LIVE=1 and the two place env
+#   - bin/ holds exactly the 8 files of the route, lib 600 / scripts 700; the spool dir is 700
+#   - --uninstall removes only the block (and the watch dir)
+#   - the validator host value, the relay token and URL never reach stdout/stderr/argv
 #   - the validator host is never contacted (no ssh to it at all)
-#   - the watch gets its own topic, generated on the web host, kept on
-#     re-run, never adopted from another shape; handed over only via pbcopy
-#   - modes: dirs 700, scripts 700, etc/* 600
+#   - no ntfy / topic word in the output, watch.env or the crontab; --copy-topic and --notify-relay are unknown flags
+#   - --relay-secrets: owner 0, group = the watch dir's group (root group refused), open-descriptor chown
 #   - --dry-run writes nothing
 #   - the self-test never runs LIVE
 #
@@ -39,8 +43,10 @@ set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 INSTALLER="${INSTALLER_UNDER_TEST:-$REPO/scripts/install-web-host-external-watch.sh}"
-WATCH_SRC="$REPO/scripts/external-watch.sh"
-NOTIFY_SRC="$REPO/scripts/notify.sh"
+# The route's 8 files the installer must place under bin/ (spec 5.2; the order is the installer's).
+ROUTE_FILES="external-watch.sh notify-flush.sh lib/side-effects.sh lib/notify-config.sh lib/notify-text.sh lib/notify-put.sh lib/notify-spool.sh lib/notify-send.sh"
+# shellcheck source=../../scripts/lib/notify-config.sh
+. "$REPO/scripts/lib/notify-config.sh"
 
 # A SKIP must never read as green in CI (GitHub sets CI=true).
 skip_or_fail() {
@@ -54,7 +60,10 @@ if [ "$(id -u)" = 0 ]; then
 	skip_or_fail "must not run as root (the installer refuses a root watch account)"
 fi
 
-T="$(mktemp -d -t ew-installer-test.XXXXXX)"
+# TMPDIR first: under safe-run only that dir is writable (BSD `mktemp -t` ignores it)
+# (no trailing slash: the installer refuses a status path with "//")
+TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
+T="$(mktemp -d "$TMP_BASE/ew-installer-test.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
 
 # shellcheck source=../lib/assert.sh
@@ -65,22 +74,36 @@ check() { if eval "$2"; then ok "$1"; else bad "$1${3:+ — $3}"; fi; }
 
 ME="$(id -un)"
 VH="203.0.113.57"
-# Dedicated-shape fake topic for the ssh stub, assembled at run time.
-STUB_TOPIC="$(printf 'fy-metal-%s' "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')")"
-TOPIC_RE='^fy-metal-[0-9a-f]{32}$'
 JQ_DIR="$(dirname "$(command -v jq)")"
-CLIP="$T/clipboard"
 
 meta() { stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"; }
 
 # ---- stubs -------------------------------------------------------------------
-CRONBIN="$T/cronbin"; STUB="$T/stub"; SSHBIN="$T/sshbin"; CLIPBIN="$T/clipbin"
-mkdir -p "$CRONBIN" "$STUB" "$SSHBIN" "$CLIPBIN"
-# Clipboard stubs: the real pbcopy is never reached (CLIPBIN is first on PATH).
-# FAKE_PBCOPY_BROKEN=1: pbcopy "succeeds" but stores nothing.
-printf '#!/bin/sh\nif [ "${FAKE_PBCOPY_BROKEN:-0}" = 1 ]; then cat >/dev/null; : > "$FAKE_CLIPBOARD"; else cat > "$FAKE_CLIPBOARD"; fi\n' > "$CLIPBIN/pbcopy"
-printf '#!/bin/sh\ncat "$FAKE_CLIPBOARD" 2>/dev/null\n' > "$CLIPBIN/pbpaste"
-chmod +x "$CLIPBIN"/*
+CRONBIN="$T/cronbin"; STUB="$T/stub"; SSHBIN="$T/sshbin"
+mkdir -p "$CRONBIN" "$STUB" "$SSHBIN"
+# The watch fixture (SKIP_SSH_WATCH_SRC): stands in for external-watch.sh. It records the env the
+# installer's self-test gave it (no paths on the terminal: the installer prints its log line), loads
+# the INSTALLED libs as a set and calls fyd_notify (dry unless the self-test were live), writes a log
+# line like the real watch, and writes the public status file when watch.env asks for it.
+WATCH_STUB="$T/stub-watch.sh"
+cat > "$WATCH_STUB" <<'STUBWATCH'
+#!/usr/bin/env bash
+set -u
+here="$(cd "$(dirname "$0")" && pwd -P)"
+W="$(dirname "$here")"
+mkdir -p "$W/log" "$W/state"
+{ echo "live=${FY_LIVE:-unset}"; echo "conf=${FYD_NOTIFY_CONF_DIR:-unset}"; echo "spool=${FYD_NOTIFY_SPOOL_DIR:-unset}"; } > "$W/state/selftest.env"
+. "$here/lib/side-effects.sh" || exit 1
+[ "$FYD_NOTIFY_LIB_LOADED" = 1 ] || { echo "stub-watch: the notify libs did not load" >&2; exit 1; }
+fyd_notify high "stub title" "stub body" || true
+result=PASS; [ -e "$W/state/stub-fail" ] && result=FAIL
+printf 'fresh=%s p2p=PASS chain=PASS\n' "$result" >> "$W/log/watch.log"
+ps="$(sed -n 's/^WATCH_PUBLIC_STATUS=//p' "$W/etc/watch.env" | tail -n 1)"
+if [ -n "$ps" ]; then printf '{"schema":2}\n' > "$ps"; chmod 644 "$ps"; fi
+exit 0
+STUBWATCH
+chmod +x "$WATCH_STUB"
+WATCH_SRC="$WATCH_STUB"
 cat > "$CRONBIN/crontab" <<'EOF'
 #!/usr/bin/env bash
 # Fake crontab: -u U -l | -u U -r | -u U <file>. FAKE_CRON_MANGLE_ONCE=1 makes
@@ -116,8 +139,7 @@ case "$1" in
 	    fi ;;
 esac
 EOF
-# Self-test curl: logs its argv (a notify attempt carries "Title:") and
-# answers like the RPC.
+# Self-test curl: any call is logged; the self-test is dry, so the log must never appear.
 cat > "$STUB/curl" <<EOF
 #!/bin/sh
 printf '%s\\n' "\$*" >> "$T/selftest-curl.log"
@@ -148,8 +170,6 @@ if [ "${STUB_SSH_NOISE:-0}" = 1 ]; then
 fi
 case "$last" in
 	'exit 0') exit 0 ;;
-	*"_ 'copy-topic' "*) printf '%s' "$STUB_TOPIC"; exit 0 ;;
-	*"_ 'topic' "*) echo "topic: generated — dedicated watch topic, mode 600, owner x (value not shown)"; exit 0 ;;
 	*) cat > "$SSH_STDIN_DIR/$n"
 	   # A remote that (wrongly) echoed the validator host from its stdin.
 	   [ "${STUB_SSH_NOISE:-0}" = 1 ] && echo "debug: remote read $(head -n 1 "$SSH_STDIN_DIR/$n")" >&2
@@ -166,33 +186,44 @@ fresh_fixture() {
 	chmod 755 "$H"
 	printf '#!/bin/bash\n# wrapper fixture\n__fy_root='"'"'%s'"'"'\n' "$T/fx/webroot/api" > "$H/bin/receive-metal-push"
 	printf '{"observedAt":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$T/fx/webroot/api/validator.json"
-	: > "$WRITES"; rm -f "$WRITES.lists" "$CLIP" "$T/selftest-curl.log"
+	: > "$WRITES"; rm -f "$WRITES.lists" "$T/selftest-curl.log"
 }
 cotenant_crontab() { # two co-tenant jobs, comments, blank lines, trailing spaces
 	printf '# co-tenant project A\nMAILTO=""\n*/10 * * * * /srv/cotenant-a/run.sh  \n\n# co-tenant B\n0 3 * * * /srv/cotenant-b/nightly.sh >/dev/null 2>&1\n' > "$STORE"
 }
 BEGIN_MARK='# BEGIN metal-fy-external-watch'
 END_MARK='# END metal-fy-external-watch'
-# shellcheck disable=SC2016  # literal $HOME is the armed cron line
-CRON_LINE='*/5 * * * * WATCH_LIVE=1 /bin/bash $HOME/metal-fy-watch/bin/external-watch.sh >>$HOME/metal-fy-watch/log/cron.err 2>&1'
+# The two armed lines (literal $HOME: cron expands it). The flush schedule is the definition table's.
+# shellcheck disable=SC2016
+CRON_ENV='FY_LIVE=1 FYD_NOTIFY_CONF_DIR=$HOME/metal-fy-watch/etc/notify-relay FYD_NOTIFY_SPOOL_DIR=$HOME/metal-fy-watch/state/notify-spool'
+# shellcheck disable=SC2016
+WATCH_LINE='*/5 * * * * '"$CRON_ENV"' /bin/bash $HOME/metal-fy-watch/bin/external-watch.sh >>$HOME/metal-fy-watch/log/cron.err 2>&1'
+# shellcheck disable=SC2016
+FLUSH_LINE="$FYD_NOTIFY_FLUSH_CRON_SCHEDULE $CRON_ENV"' /bin/bash $HOME/metal-fy-watch/bin/notify-flush.sh >>$HOME/metal-fy-watch/log/cron.err 2>&1'
+block_lines() { printf '%s\n' "$BEGIN_MARK" "$WATCH_LINE" "$FLUSH_LINE" "$END_MARK"; }
 outside() { awk -v b="$BEGIN_MARK" -v e="$END_MARK" 'i==0&&$0==b{i=1;next} i==1&&$0==e{i=0;next} i==0{print}' "$1"; }
 nbegin() { grep -cxF "$BEGIN_MARK" "$1" 2>/dev/null || true; }
+# files_ok <watch dir>: every route file is in bin/ identical to its source (the watch fixture for external-watch.sh), right mode.
+files_ok() {
+	local w="$1" rel src want
+	for rel in $ROUTE_FILES; do
+		src="$REPO/scripts/$rel"; [ "$rel" = external-watch.sh ] && src="$WATCH_SRC"
+		case "$rel" in lib/*) want=600 ;; *) want=700 ;; esac
+		cmp -s "$src" "$w/bin/$rel" && [ "$(meta "$w/bin/$rel")" = "$want" ] || return 1
+	done
+	[ "$(meta "$w/bin/lib")" = 700 ]
+}
 
 ALL_OUT="$T/all-output"; : > "$ALL_OUT"
-SEEN="$T/topics.seen"; : > "$SEEN"   # every topic that ever existed (never printed)
 OUT=""; RC=0
-remember_topic() { # $1 file: add its value to $SEEN (for the never-printed check)
-	[ -f "$1" ] && tr -d '[:space:]' < "$1" >> "$SEEN" && printf '\n' >> "$SEEN"; return 0
-}
 run() { # run the installer in SKIP_SSH mode
-	OUT="$(env SKIP_SSH=1 SKIP_SSH_HOME="$H" \
+	OUT="$(env SKIP_SSH=1 SKIP_SSH_HOME="$H" SKIP_SSH_WATCH_SRC="$WATCH_STUB" \
 		SKIP_SSH_SELFTEST_PATH="$STUB:/usr/bin:/bin:$JQ_DIR" \
 		WATCH_ACCOUNT="$ME" VALIDATOR_HOST="$VH" \
-		FAKE_CRON_STORE="$STORE" FAKE_CRON_WRITES="$WRITES" FAKE_CLIPBOARD="$CLIP" \
-		PATH="$CLIPBIN:$CRONBIN:$PATH" ${EXTRA_ENV:-} bash "$INSTALLER" "$@" 2>&1 </dev/null)"
+		FAKE_CRON_STORE="$STORE" FAKE_CRON_WRITES="$WRITES" \
+		PATH="$CRONBIN:$PATH" ${EXTRA_ENV:-} bash "$INSTALLER" "$@" 2>&1 </dev/null)"
 	RC=$?
 	printf '%s\n' "$OUT" >> "$ALL_OUT"
-	remember_topic "$H/metal-fy-watch/etc/ntfy-topic"; remember_topic "$CLIP"
 }
 nwrites() { wc -l < "$WRITES" | tr -d ' '; }
 
@@ -206,10 +237,15 @@ check "--print-remote exits 0 with no host" '[ "$PR_RC" -eq 0 ] && [ -s "$REMOTE
 check "--print-remote output passes bash -n" 'bash -n "$REMOTE"'
 check "--print-remote embeds no host value" '! grep -qF "$VH" "$REMOTE" && ! grep -qF 198.51.100.23 "$REMOTE"'
 check "remote carries the exact markers" 'grep -qxF "BEGIN_MARK='"'"'$BEGIN_MARK'"'"'" "$REMOTE" && grep -qxF "END_MARK='"'"'$END_MARK'"'"'" "$REMOTE"'
-check "remote carries the exact cron line" 'grep -qxF "CRON_LINE='"'"'$CRON_LINE'"'"'" "$REMOTE"'
+check "remote arms FY_LIVE (the one live knob), never the old live knob" 'grep -q "FY_LIVE=1" "$REMOTE" && ! grep -qE "WATCH_[L]IVE" "$REMOTE"'
 check "SSH_OPTS is hardened (LogLevel, IdentitiesOnly, no agent/forwarding)" \
 	'grep -A1 "^SSH_OPTS=(" "$INSTALLER" | tr "\n" " " | grep -qE "BatchMode=yes.*LogLevel=ERROR.*IdentitiesOnly=yes.*ForwardAgent=no.*ClearAllForwardings=yes"'
 check "installer never enables xtrace" '! grep -nE "^[^#]*(set -[a-wyz]*x|set -o xtrace|bash -x)" "$INSTALLER"'
+check "the installer file has no ntfy or topic word (no place to send there)" '! grep -qiE "ntfy|topic" "$INSTALLER"'
+for gone in --copy-topic --notify-relay; do
+	run "$gone"
+	check "removed flag $gone: exit 2, unknown arg, nothing written" '[ "$RC" -eq 2 ] && printf "%s" "$OUT" | grep -q "unknown arg" && [ ! -e "$H/metal-fy-watch" ]' "rc=$RC"
+done
 
 # ==============================================================================
 # fresh install onto a crontab with co-tenants
@@ -220,56 +256,99 @@ W="$H/metal-fy-watch"
 check "fresh install exits 0" '[ "$RC" -eq 0 ]' "rc=$RC: $(printf '%s' "$OUT" | tail -5)"
 check "crontab: exactly one block" '[ "$(nbegin "$STORE")" = 1 ]'
 check "crontab: co-tenant lines byte-identical" 'outside "$STORE" | cmp -s - "$T/orig"'
-check "crontab: block is exactly markers + line, at the end" \
-	'tail -n 3 "$STORE" | cmp -s - <(printf "%s\n" "$BEGIN_MARK" "$CRON_LINE" "$END_MARK")'
+check "crontab: block is exactly markers + the watch line + the flush line, at the end" \
+	'tail -n 4 "$STORE" | cmp -s - <(block_lines)'
+check "crontab: the block has exactly 2 job lines, both FY_LIVE=1 with both place env" \
+	'[ "$(awk -v b="$BEGIN_MARK" -v e="$END_MARK" "\$0==b{i=1;next} \$0==e{i=0} i" "$STORE" | grep -c .)" = 2 ] && [ "$(grep -c "FY_LIVE=1 FYD_NOTIFY_CONF_DIR=" "$STORE")" = 2 ]'
 check "crontab: backup taken before the write" 'cmp -s "$T/orig" "$(ls "$W"/backup/crontab.bak-* | head -1)"'
-check "bin/external-watch.sh identical to repo" 'cmp -s "$WATCH_SRC" "$W/bin/external-watch.sh"'
-check "bin/notify.sh identical to repo" 'cmp -s "$NOTIFY_SRC" "$W/bin/notify.sh"'
-check "topic generated on the web host, dedicated shape fy-metal-<32 hex>" \
-	'[[ "$(tr -d "[:space:]" < "$W/etc/ntfy-topic")" =~ $TOPIC_RE ]]'
-check "output: topic generated, value not shown" 'printf "%s" "$OUT" | grep -q "topic: generated — dedicated watch topic, mode 600"'
-check "first install: topic handed to the clipboard, exactly the installed value" \
-	'[ "$(cat "$CLIP")" = "$(tr -d "[:space:]" < "$W/etc/ntfy-topic")" ]'
-check "first install: says copied (not shown)" 'printf "%s" "$OUT" | grep -qx "topic copied to clipboard (not shown)"'
-check "first install: tells the operator to save it and subscribe" \
-	'printf "%s" "$OUT" | grep -q "password manager" && printf "%s" "$OUT" | grep -q "ntfy アプリ"'
-check "no validator topic path or validator ssh involved" '! printf "%s" "$OUT" | grep -qiE "validator host -> web host|streaming"'
-cp "$W/etc/ntfy-topic" "$T/topic.first"
+check "bin/ holds the 8 route files, identical to the repo, scripts 700 / lib 600 / lib dir 700" 'files_ok "$W"'
+check "bin/ holds nothing else (no notify.sh, no relay delegate)" \
+	'[ "$(cd "$W/bin" && find . -type f | LC_ALL=C sort | tr "\n" " ")" = "$(for r in $ROUTE_FILES; do echo "./$r"; done | LC_ALL=C sort | tr "\n" " ")" ]'
+check "spool dir state/notify-spool exists, a plain dir, mode $FYD_NOTIFY_SPOOL_DIR_MODE_WEB_HOST, empty" \
+	'[ -d "$W/state/notify-spool" ] && [ ! -L "$W/state/notify-spool" ] && [ "$(meta "$W/state/notify-spool")" = "$FYD_NOTIFY_SPOOL_DIR_MODE_WEB_HOST" ] && [ -z "$(ls -A "$W/state/notify-spool")" ]'
+check "no ntfy / topic word in the output, watch.env or the crontab" \
+	'! printf "%s" "$OUT" | grep -qiE "ntfy|topic" && ! grep -qiE "ntfy|topic" "$W/etc/watch.env" "$STORE"'
+check "no clipboard step: the output has no clipboard or subscribe text" '! printf "%s" "$OUT" | grep -qiE "clipboard|pbcopy|subscribe|ntfy アプリ"'
 check "watch.env: VALIDATOR_HOST" 'grep -qxF "VALIDATOR_HOST=$VH" "$W/etc/watch.env"'
 check "watch.env: VALIDATOR_JSON from __fy_root" 'grep -qxF "VALIDATOR_JSON=$T/fx/webroot/api/validator.json" "$W/etc/watch.env"'
-check "watch.env: NTFY_TOPIC_FILE" 'grep -qxF "NTFY_TOPIC_FILE=$W/etc/ntfy-topic" "$W/etc/watch.env"'
+check "watch.env: exactly the two keys of a first install" '[ "$(grep -c "^[A-Z_]*=" "$W/etc/watch.env")" = 2 ]'
 MODES_OK=1
-for d in "" /bin /etc /state /log /backup; do [ "$(meta "$W$d")" = 700 ] || MODES_OK=0; done
-for f in bin/external-watch.sh bin/notify.sh; do [ "$(meta "$W/$f")" = 700 ] || MODES_OK=0; done
-for f in etc/watch.env etc/ntfy-topic; do [ "$(meta "$W/$f")" = 600 ] || MODES_OK=0; done
-check "modes: dirs 700, scripts 700, etc/* 600" '[ "$MODES_OK" = 1 ]'
+for d in "" /bin /bin/lib /etc /state /log /backup; do [ "$(meta "$W$d")" = 700 ] || MODES_OK=0; done
+[ "$(meta "$W/etc/watch.env")" = 600 ] || MODES_OK=0
+check "modes: dirs 700, etc/watch.env 600" '[ "$MODES_OK" = 1 ]'
 check "self-test ran and its log line was printed" 'printf "%s" "$OUT" | grep -qE "log: .*fresh=PASS"'
-check "self-test did not put any check into alerting (WATCH_LIVE unset)" \
-	'[ ! -e "$W/state/state.json" ] || ! grep -q alerting "$W/state/state.json"'
-
+check "self-test is not live and carries the two place env of the cron lines" \
+	'[ "$(sed -n 1p "$W/state/selftest.env")" = "live=unset" ] && [ "$(sed -n 2p "$W/state/selftest.env")" = "conf=$W/etc/notify-relay" ] && [ "$(sed -n 3p "$W/state/selftest.env")" = "spool=$W/state/notify-spool" ]'
+check "self-test reached fyd_notify through the installed libs, in the dry form" 'printf "%s" "$OUT" | grep -q "watch: DRY: would notify prio=high"'
+check "  nothing was sent (the fake curl was never called)" '[ ! -e "$T/selftest-curl.log" ]'
+check "  nothing was spooled by the self-test" '[ -z "$(ls -A "$W/state/notify-spool")" ]'
 
 # ---- re-run is a no-op --------------------------------------------------------
-cp "$STORE" "$T/after1"; W1="$(nwrites)"; rm -f "$CLIP"
+cp "$STORE" "$T/after1"; W1="$(nwrites)"
 run
 check "re-run exits 0" '[ "$RC" -eq 0 ]' "rc=$RC"
-check "re-run: existing topic kept byte-for-byte (never rotated)" 'cmp -s "$T/topic.first" "$W/etc/ntfy-topic"'
-check "re-run: kept topic is not copied again" '[ ! -e "$CLIP" ] && printf "%s" "$OUT" | grep -q "existing watch topic kept"'
-
 check "re-run: already up to date" 'printf "%s" "$OUT" | grep -q "already up to date"'
 check "re-run: crontab not rewritten" '[ "$(nwrites)" = "$W1" ] && cmp -s "$STORE" "$T/after1"'
-check "re-run: files unchanged" 'printf "%s" "$OUT" | grep -q "bin/external-watch.sh: unchanged"'
-# ---- --copy-topic -------------------------------------------------------------
-rm -f "$CLIP"
-run --copy-topic
-check "--copy-topic: exit 0" '[ "$RC" -eq 0 ]' "rc=$RC"
-check "--copy-topic: clipboard = installed topic" '[ "$(cat "$CLIP")" = "$(tr -d "[:space:]" < "$W/etc/ntfy-topic")" ]'
-check "--copy-topic: only the not-shown line, no value" 'printf "%s" "$OUT" | grep -qx "topic copied to clipboard (not shown)"'
-check "--copy-topic: crontab untouched" '[ "$(nwrites)" = "$W1" ]'
-run --copy-topic --dry-run
-check "--copy-topic --dry-run refused: exit 2" '[ "$RC" -eq 2 ]' "rc=$RC"
-EXTRA_ENV="FAKE_PBCOPY_BROKEN=1" run --copy-topic
-check "--copy-topic with a clipboard that stayed empty: exit 12, no false success" \
-	'[ "$RC" -eq 12 ] && ! printf "%s" "$OUT" | grep -q "topic copied to clipboard"' "rc=$RC"
+check "re-run: every route file unchanged" '[ "$(printf "%s" "$OUT" | grep -c "^bin/.*: unchanged")" = 8 ]'
+check "re-run: spool dir kept, says so" 'printf "%s" "$OUT" | grep -q "state/notify-spool: exists" && [ "$(meta "$W/state/notify-spool")" = "$FYD_NOTIFY_SPOOL_DIR_MODE_WEB_HOST" ]'
+
+# ---- an older install's watch.env: the keys the new watch no longer knows are gone, the other lines keep their bytes
+# (the old key names are put together at run time: no old name may stand in this repo as a literal)
+OLD_KEY_A="$(printf '%s_%s' NTFY TOPIC_FILE)"; OLD_KEY_B="$(printf '%s_%s' WATCH NOTIFY)"; OLD_KEY_C="$(printf '%s_%s' WATCH LIVE)"
+fresh_fixture; cotenant_crontab
+run
+W="$H/metal-fy-watch"
+cp "$W/etc/watch.env" "$T/watch.env.clean"
+{ head -n 3 "$T/watch.env.clean"; printf '%s=%s\n' "$OLD_KEY_A" "$W/etc/old-file"; tail -n +4 "$T/watch.env.clean"; printf '%s=1\n%s=1\n' "$OLD_KEY_B" "$OLD_KEY_C"; } > "$T/watch.env.old"
+cp "$T/watch.env.old" "$W/etc/watch.env"
+run
+check "older watch.env with removed keys: install exits 0" '[ "$RC" -eq 0 ]' "rc=$RC"
+check "  every removed key is gone, every other line is byte-identical to before" \
+	'! grep -qE "^($OLD_KEY_A|$OLD_KEY_B|$OLD_KEY_C)=" "$W/etc/watch.env" && cmp -s "$T/watch.env.clean" "$W/etc/watch.env"'
+check "  the removed keys are reported by name only (no value)" \
+	'printf "%s" "$OUT" | grep -qF "etc/watch.env: update (changed keys: $OLD_KEY_A $OLD_KEY_C $OLD_KEY_B )" && ! printf "%s" "$OUT" | grep -qF "$W/etc/old-file"'
+# the order of writing: the config first, then the scripts (the new watch rejects a key it does not know)
+fresh_fixture; cotenant_crontab
+run
+check "fresh install writes etc/watch.env before any script" \
+	'[ "$(printf "%s" "$OUT" | grep "^wrote " | head -n 1)" = "wrote etc/watch.env (600)" ]'
+fresh_fixture; cotenant_crontab
+run
+W="$H/metal-fy-watch"
+cp "$T/watch.env.old" "$W/etc/watch.env"; printf '# changed\n' >> "$W/bin/external-watch.sh"
+run
+check "re-install over an older watch.env and a changed script: the config is written before the script" \
+	'w="$(printf "%s" "$OUT" | grep "^wrote " | tr "\n" "|")"; case "$w" in "wrote etc/watch.env (600)|wrote bin/external-watch.sh (700)|") true ;; *) false ;; esac' "wrote lines: $(printf "%s" "$OUT" | grep "^wrote " | tr "\n" "|")"
+
+# ---- spool dir refusals: a symlink or a plain file in its place ----------------
+fresh_fixture; cotenant_crontab; mkdir -p "$H/metal-fy-watch/state" "$T/fx/elsewhere"
+ln -s "$T/fx/elsewhere" "$H/metal-fy-watch/state/notify-spool"
+run
+check "spool dir is a symlink: exit 5, nothing written through it, crontab untouched" \
+	'[ "$RC" -eq 5 ] && [ -z "$(ls -A "$T/fx/elsewhere")" ] && [ "$(nwrites)" = 0 ] && [ ! -e "$H/metal-fy-watch/bin/external-watch.sh" ]' "rc=$RC"
+fresh_fixture; cotenant_crontab; mkdir -p "$H/metal-fy-watch/state"; printf 'x\n' > "$H/metal-fy-watch/state/notify-spool"
+run
+check "spool path is a plain file: exit 5, left as is, crontab untouched" \
+	'[ "$RC" -eq 5 ] && [ "$(cat "$H/metal-fy-watch/state/notify-spool")" = x ] && [ "$(nwrites)" = 0 ]' "rc=$RC"
+fresh_fixture; cotenant_crontab; mkdir -p "$H/metal-fy-watch/state/notify-spool"; chmod 755 "$H/metal-fy-watch/state/notify-spool"
+run
+check "spool dir with a loose mode: install sets it to $FYD_NOTIFY_SPOOL_DIR_MODE_WEB_HOST" \
+	'[ "$RC" -eq 0 ] && [ "$(meta "$H/metal-fy-watch/state/notify-spool")" = "$FYD_NOTIFY_SPOOL_DIR_MODE_WEB_HOST" ]' "rc=$RC"
+
+# ---- a source file missing on the Mac side stops before any host is touched -----
+# (a copy of the installer in a tree where one lib is absent; everything else is linked to the real files)
+fresh_fixture; cotenant_crontab
+MT="$T/missing-tree"; rm -rf "$MT"; mkdir -p "$MT/scripts/lib"
+cp "$INSTALLER" "$MT/scripts/install-web-host-external-watch.sh"
+for rel in $ROUTE_FILES; do
+	case "$rel" in lib/notify-spool.sh) continue ;; esac
+	mkdir -p "$(dirname "$MT/scripts/$rel")"; ln -s "$REPO/scripts/$rel" "$MT/scripts/$rel"
+done
+OUT="$(env SKIP_SSH=1 SKIP_SSH_HOME="$H" SKIP_SSH_WATCH_SRC="$WATCH_STUB" WATCH_ACCOUNT="$ME" VALIDATOR_HOST="$VH" \
+	FAKE_CRON_STORE="$STORE" FAKE_CRON_WRITES="$WRITES" PATH="$CRONBIN:$PATH" bash "$MT/scripts/install-web-host-external-watch.sh" 2>&1 </dev/null)"; RC=$?
+printf '%s\n' "$OUT" >> "$ALL_OUT"
+check "one lib missing in the repo: exit 2, names it, nothing created on the web host" \
+	'[ "$RC" -eq 2 ] && printf "%s" "$OUT" | grep -q "notify-spool.sh" && [ ! -e "$H/metal-fy-watch" ] && [ "$(nwrites)" = 0 ]' "rc=$RC"
 
 # ---- changed block is replaced in place, not duplicated -------------------------
 fresh_fixture
@@ -279,7 +358,7 @@ cp "$STORE" "$T/orig"
 run
 check "changed block: exit 0" '[ "$RC" -eq 0 ]' "rc=$RC"
 check "changed block: still exactly one block" '[ "$(nbegin "$STORE")" = 1 ]'
-check "changed block: old line gone, new line present" '! grep -qF "old line" "$STORE" && grep -qxF "$CRON_LINE" "$STORE"'
+check "changed block: old line gone, new line present" '! grep -qF "old line" "$STORE" && grep -qxF "$WATCH_LINE" "$STORE" && grep -qxF "$FLUSH_LINE" "$STORE"'
 check "changed block: lines before/after identical and in place" \
 	'outside "$STORE" | cmp -s - <(outside "$T/orig") && [ "$(sed -n 3p "$STORE")" = "$BEGIN_MARK" ] && [ "$(tail -n 1 "$STORE")" = "2 2 * * * /srv/cotenant-b/y" ]'
 
@@ -295,7 +374,7 @@ check "no trailing newline: co-tenant bytes kept (only the missing newline added
 fresh_fixture
 run
 check "no crontab: exit 0" '[ "$RC" -eq 0 ]' "rc=$RC"
-check "no crontab: crontab is exactly the block" 'cmp -s "$STORE" <(printf "%s\n" "$BEGIN_MARK" "$CRON_LINE" "$END_MARK")'
+check "no crontab: crontab is exactly the block" 'cmp -s "$STORE" <(block_lines)'
 
 # ---- verification failure restores ----------------------------------------------
 fresh_fixture; cotenant_crontab; cp "$STORE" "$T/orig"
@@ -346,7 +425,7 @@ check "watch dir is a symlink: exit 5, nothing written through it" \
 fresh_fixture; mkdir -p "$T/fx/elsewhere" "$H/metal-fy-watch"
 ln -s "$T/fx/elsewhere" "$H/metal-fy-watch/etc"
 run
-check "etc/ is a symlink: exit 5, topic not written through it" \
+check "etc/ is a symlink: exit 5, nothing written through it" \
 	'[ "$RC" -eq 5 ] && [ -z "$(ls -A "$T/fx/elsewhere")" ]' "rc=$RC"
 
 # ---- malformed markers: nothing written -----------------------------------------
@@ -360,11 +439,11 @@ check "two BEGIN markers: crontab untouched" '[ "$(nwrites)" = 0 ] && cmp -s "$S
 fresh_fixture; cotenant_crontab; cp "$STORE" "$T/orig"
 run --dry-run
 check "dry-run: exit 0" '[ "$RC" -eq 0 ]' "rc=$RC"
-check "dry-run: no metal-fy-watch dir created (no topic generated)" '[ ! -e "$H/metal-fy-watch" ]'
-check "dry-run: says a topic would be generated, nothing copied" 'printf "%s" "$OUT" | grep -q "would generate a new dedicated watch topic" && [ ! -e "$CLIP" ]'
+check "dry-run: no metal-fy-watch dir created" '[ ! -e "$H/metal-fy-watch" ]'
+check "dry-run: lists the 8 route files and the spool dir as new" '[ "$(printf "%s" "$OUT" | grep -c "^bin/.*: new")" = 8 ] && printf "%s" "$OUT" | grep -q "state/notify-spool: new"'
 check "dry-run: crontab untouched" '[ "$(nwrites)" = 0 ] && cmp -s "$STORE" "$T/orig"'
-check "dry-run: shows the block lines only (no co-tenant context)" \
-	'printf "%s" "$OUT" | grep -qF "+$CRON_LINE" && ! printf "%s" "$OUT" | grep -qF "cotenant-a"'
+check "dry-run: shows the two block lines only (no co-tenant context)" \
+	'printf "%s" "$OUT" | grep -qF "+$WATCH_LINE" && printf "%s" "$OUT" | grep -qF "+$FLUSH_LINE" && ! printf "%s" "$OUT" | grep -qF "cotenant-a"'
 
 # ---- api dir detection ----------------------------------------------------------
 fresh_fixture
@@ -377,39 +456,6 @@ check "FY_WEB_API_DIR override wins" '[ "$RC" -eq 0 ] && grep -qxF "VALIDATOR_JS
 fresh_fixture; rm "$H/bin/receive-metal-push"
 run
 check "no push wrapper and no override: exit 6" '[ "$RC" -eq 6 ]' "rc=$RC"
-
-# ---- an existing topic of another shape is refused, never adopted/replaced ---
-for bad_topic in "" "faketopic-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')" \
-	"$(printf 'fy-metal-%s' "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n' | tr 'a-f' 'A-F')")"; do
-	fresh_fixture; cotenant_crontab; cp "$STORE" "$T/orig"
-	mkdir -p "$H/metal-fy-watch/etc"; printf '%s\n' "$bad_topic" > "$H/metal-fy-watch/etc/ntfy-topic"
-	chmod 600 "$H/metal-fy-watch/etc/ntfy-topic"; cp "$H/metal-fy-watch/etc/ntfy-topic" "$T/badtopic"
-	run
-	check "foreign-shaped existing topic (${#bad_topic} chars): exit 5" '[ "$RC" -eq 5 ]' "rc=$RC"
-	check "  file left byte-identical, crontab untouched, nothing copied" \
-		'cmp -s "$T/badtopic" "$H/metal-fy-watch/etc/ntfy-topic" && [ "$(nwrites)" = 0 ] && [ ! -e "$CLIP" ] && [ ! -e "$H/metal-fy-watch/bin/external-watch.sh" ]'
-done
-fresh_fixture; mkdir -p "$H/metal-fy-watch/etc" "$T/fx/elsewhere"
-printf '%s\n' "$STUB_TOPIC" > "$T/fx/elsewhere/t"; ln -s "$T/fx/elsewhere/t" "$H/metal-fy-watch/etc/ntfy-topic"
-run
-check "topic file is a symlink: exit 5, not followed" '[ "$RC" -eq 5 ] && [ "$(cat "$T/fx/elsewhere/t")" = "$STUB_TOPIC" ] && [ ! -e "$CLIP" ]' "rc=$RC"
-fresh_fixture
-run --copy-topic
-check "--copy-topic with no topic installed: exit 12, nothing in the clipboard" '[ "$RC" -eq 12 ] && [ ! -s "$CLIP" ]' "rc=$RC"
-
-# ---- pbcopy missing: refuse before touching any host, never print --------------
-fresh_fixture; cotenant_crontab
-NOPB="$T/nopb"; rm -rf "$NOPB"; mkdir -p "$NOPB"
-for t in bash env dirname grep sed cat tr awk od base64 mktemp rm head; do
-	src="$(command -v "$t")" && ln -s "$src" "$NOPB/$t"
-done
-for args in "" "--copy-topic"; do
-	OUT="$(env -i HOME="$HOME" PATH="$NOPB" SKIP_SSH=1 SKIP_SSH_HOME="$H" WATCH_ACCOUNT="$ME" VALIDATOR_HOST="$VH" \
-		"$(command -v bash)" "$INSTALLER" $args 2>&1 </dev/null)"; RC=$?
-	printf '%s\n' "$OUT" >> "$ALL_OUT"
-	check "no pbcopy (${args:-install}): exit 2, refused with a reason" '[ "$RC" -eq 2 ] && printf "%s" "$OUT" | grep -q "pbcopy/pbpaste not found"' "rc=$RC"
-	check "  nothing created on the (fake) web host" '[ ! -e "$H/metal-fy-watch" ]'
-done
 
 # ---- self-test failure blocks arming --------------------------------------------
 fresh_fixture; cotenant_crontab; cp "$STORE" "$T/orig"
@@ -460,20 +506,22 @@ EXTRA_ENV="VALIDATOR_HOST=bad;host" run
 check "malformed VALIDATOR_HOST: exit 2" '[ "$RC" -eq 2 ]' "rc=$RC"
 
 # ---- the self-test never runs LIVE (B3 / I8) -----------------------------------
-# A check that is one failure away from alerting: stale validator.json and a
-# seeded fresh fails=1. A LIVE self-test would push; a DRY one only says so.
+# The fixture watch records FY_LIVE as the self-test gave it and calls fyd_notify through the installed libs.
+# A LIVE self-test would put (or spool) a real notice; a dry one only says so. The cron lines DO carry FY_LIVE=1.
 fresh_fixture; cotenant_crontab
-printf '{"observedAt":"2020-01-01T00:00:00Z"}\n' > "$T/fx/webroot/api/validator.json"
-mkdir -p "$H/metal-fy-watch/state"
-echo '{"fresh":{"status":"ok","fails":1,"first_fail_at":1},"p2p":{"status":"ok","fails":0,"first_fail_at":null},"chain":{"status":"ok","fails":0,"first_fail_at":null}}' \
-	> "$H/metal-fy-watch/state/state.json"
+mkdir -p "$H/metal-fy-watch/state"; : > "$H/metal-fy-watch/state/stub-fail"
 run
-check "stale feed + fails=1: install still exits 0" '[ "$RC" -eq 0 ]' "rc=$RC"
-check "  self-test reached the alert path in DRY form" 'printf "%s" "$OUT" | grep -q "watch: DRY: would notify high"'
-check "  no notify attempt was made (no curl call with a Title header)" \
-	'[ -s "$T/selftest-curl.log" ] && ! grep -q "Title:" "$T/selftest-curl.log"'
-check "  status not moved to alerting" '! grep -q alerting "$H/metal-fy-watch/state/state.json"'
+check "self-test with a FAILing check: install still exits 0" '[ "$RC" -eq 0 ]' "rc=$RC"
+check "  the self-test did not get FY_LIVE (dry), though the armed lines carry FY_LIVE=1" \
+	'[ "$(sed -n 1p "$H/metal-fy-watch/state/selftest.env")" = "live=unset" ] && grep -qF "FY_LIVE=1" "$STORE"'
+check "  fyd_notify ran in its dry form: DRY line, no curl, nothing spooled" \
+	'printf "%s" "$OUT" | grep -q "watch: DRY: would notify prio=high" && [ ! -e "$T/selftest-curl.log" ] && [ -z "$(ls -A "$H/metal-fy-watch/state/notify-spool")" ]'
 check "  a FAILing self-test check is flagged to the operator" 'printf "%s" "$OUT" | grep -q "WARNING: a check FAILed in the self-test"'
+# A self-test that itself fails (here: a watch that cannot load the installed libs) blocks the arming.
+fresh_fixture; cotenant_crontab; cp "$STORE" "$T/orig"
+printf '#!/usr/bin/env bash\n. "$(dirname "$0")/lib/does-not-exist.sh" || exit 1\n' > "$T/nolib-watch.sh"
+EXTRA_ENV="SKIP_SSH_WATCH_SRC=$T/nolib-watch.sh" run
+check "a watch that cannot load its libs: exit 8, crontab not armed" '[ "$RC" -eq 8 ] && [ "$(nwrites)" = 0 ] && cmp -s "$STORE" "$T/orig"' "rc=$RC"
 
 # ---- self-test output: control characters never reach the terminal ----------
 fresh_fixture
@@ -575,27 +623,24 @@ for a in "\$@"; do case "\$a" in */.inst.*) exec "$REAL_CHMOD" 644 "\$a" ;; esac
 exec "$REAL_CHMOD" "\$@"
 EOF
 chmod +x "$BADCHMOD/chmod"
-OUT="$(env SKIP_SSH=1 SKIP_SSH_HOME="$H" SKIP_SSH_SELFTEST_PATH="$STUB:/usr/bin:/bin:$JQ_DIR" \
-	WATCH_ACCOUNT="$ME" VALIDATOR_HOST="$VH" FAKE_CRON_STORE="$STORE" FAKE_CRON_WRITES="$WRITES" FAKE_CLIPBOARD="$CLIP" \
-	PATH="$BADCHMOD:$CLIPBIN:$CRONBIN:$PATH" bash "$INSTALLER" 2>&1 </dev/null)"; RC=$?
-printf '%s\n' "$OUT" >> "$ALL_OUT"; remember_topic "$H/metal-fy-watch/etc/ntfy-topic"
+OUT="$(env SKIP_SSH=1 SKIP_SSH_HOME="$H" SKIP_SSH_WATCH_SRC="$WATCH_STUB" SKIP_SSH_SELFTEST_PATH="$STUB:/usr/bin:/bin:$JQ_DIR" \
+	WATCH_ACCOUNT="$ME" VALIDATOR_HOST="$VH" FAKE_CRON_STORE="$STORE" FAKE_CRON_WRITES="$WRITES" \
+	PATH="$BADCHMOD:$CRONBIN:$PATH" bash "$INSTALLER" 2>&1 </dev/null)"; RC=$?
+printf '%s\n' "$OUT" >> "$ALL_OUT"
 check "files left 644: exit 11" '[ "$RC" -eq 11 ]' "rc=$RC"
-check "  names the bad entries, crontab not armed" 'printf "%s" "$OUT" | grep -q "BAD etc/watch.env" && [ "$(nwrites)" = 0 ] && cmp -s "$STORE" "$T/orig"'
-check "  the topic generated before the failure was still handed over" '[ -s "$CLIP" ]'
+check "  names the bad entries (watch.env, a script, a lib), crontab not armed" \
+	'printf "%s" "$OUT" | grep -q "BAD etc/watch.env" && printf "%s" "$OUT" | grep -q "BAD bin/notify-flush.sh" && printf "%s" "$OUT" | grep -q "BAD bin/lib/notify-send.sh" && [ "$(nwrites)" = 0 ] && cmp -s "$STORE" "$T/orig"'
 
 # ---- the remote half itself never prints the host (the Mac-side mask is only
 # a second layer, so it is bypassed here by running the printed remote raw) ----
 fresh_fixture; cotenant_crontab
-FAKE_CRON_STORE="$STORE" FAKE_CRON_WRITES="$WRITES" PATH="$CRONBIN:$PATH" \
-	bash "$REMOTE" topic 0 "$ME" "" "$H" "" > "$T/raw.out" 2>&1 </dev/null
-remember_topic "$H/metal-fy-watch/etc/ntfy-topic"
-{ printf '%s\n' "$VH"; base64 < "$WATCH_SRC" | tr -d '\n'; echo; base64 < "$NOTIFY_SRC" | tr -d '\n'; echo; } \
+{ printf '%s\n' "$VH"; for rel in $ROUTE_FILES; do src="$REPO/scripts/$rel"; [ "$rel" = external-watch.sh ] && src="$WATCH_SRC"; base64 < "$src" | tr -d '\n'; echo; done; } \
 	| FAKE_CRON_STORE="$STORE" FAKE_CRON_WRITES="$WRITES" PATH="$CRONBIN:$PATH" \
-	bash "$REMOTE" install 0 "$ME" "" "$H" "$STUB:/usr/bin:/bin:$JQ_DIR" >> "$T/raw.out" 2>&1
+	bash "$REMOTE" install 0 "$ME" "" "$H" "$STUB:/usr/bin:/bin:$JQ_DIR" "" "$ROUTE_FILES" > "$T/raw.out" 2>&1
 RAW_RC=$?
-check "raw remote install: exit 0" '[ "$RAW_RC" -eq 0 ]' "rc=$RAW_RC"
-check "raw remote output (unmasked) has no validator host and no topic" \
-	'! grep -qF "$VH" "$T/raw.out" && ! grep -qF "$(tr -d "[:space:]" < "$H/metal-fy-watch/etc/ntfy-topic")" "$T/raw.out"'
+check "raw remote install: exit 0" '[ "$RAW_RC" -eq 0 ]' "rc=$RAW_RC: $(tail -3 "$T/raw.out")"
+check "raw remote output (unmasked) has no validator host and no ntfy / topic word" \
+	'! grep -qF "$VH" "$T/raw.out" && ! grep -qiE "ntfy|topic" "$T/raw.out"'
 check "raw remote output names no on-host absolute path" '! grep -qF "$T/fx" "$T/raw.out"'
 
 # ==============================================================================
@@ -605,9 +650,9 @@ printf 'dummy\n' > "$T/key"
 SSH_LOG="$T/ssh.log"; SSH_STDIN_DIR="$T/sshin"; mkdir -p "$SSH_STDIN_DIR"
 WH=198.51.100.23
 real() {
-	: > "$SSH_LOG"; rm -f "$SSH_STDIN_DIR"/* "$CLIP"
-	OUT="$(env PATH="$CLIPBIN:$SSHBIN:$PATH" SSH_LOG="$SSH_LOG" SSH_STDIN_DIR="$SSH_STDIN_DIR" STUB_TOPIC="$STUB_TOPIC" \
-		FAKE_CLIPBOARD="$CLIP" WATCH_ACCOUNT=webacct WEB_HOST="$WH" WEB_HOST_KEY="$T/key" VALIDATOR_HOST="$VH" ${EXTRA_ENV:-} \
+	: > "$SSH_LOG"; rm -f "$SSH_STDIN_DIR"/*
+	OUT="$(env PATH="$SSHBIN:$PATH" SSH_LOG="$SSH_LOG" SSH_STDIN_DIR="$SSH_STDIN_DIR" \
+		WATCH_ACCOUNT=webacct WEB_HOST="$WH" WEB_HOST_KEY="$T/key" VALIDATOR_HOST="$VH" ${EXTRA_ENV:-} \
 		bash "$INSTALLER" "$@" 2>&1 </dev/null)"
 	RC=$?
 	printf '%s\n' "$OUT" >> "$ALL_OUT"
@@ -615,18 +660,17 @@ real() {
 real
 check "real mode (stub ssh): exit 0" '[ "$RC" -eq 0 ]' "rc=$RC: $OUT"
 check "real mode: every ssh call goes to the web host, none to the validator host" \
-	'[ "$(grep -c . "$SSH_LOG")" -ge 3 ] && [ "$(grep -c -- "root@$WH " "$SSH_LOG")" = "$(grep -c . "$SSH_LOG")" ] && ! grep -qF -- "@$VH" "$SSH_LOG"'
-check "real mode: topic never in any ssh argv" '! grep -qF "$STUB_TOPIC" "$SSH_LOG"'
+	'[ "$(grep -c . "$SSH_LOG")" = 2 ] && [ "$(grep -c -- "root@$WH " "$SSH_LOG")" = "$(grep -c . "$SSH_LOG")" ] && ! grep -qF -- "@$VH" "$SSH_LOG"'
+check "real mode: the install is ONE session after the pre-check (no topic step, no copy step)" '[ "$(grep -c "_ .install. " "$SSH_LOG")" = 1 ]'
 check "real mode: validator host never in any ssh argv" '! grep -qF "$VH" "$SSH_LOG"'
 check "real mode: every ssh call is BatchMode with the web host key" '! grep -v -- "-o BatchMode=yes" "$SSH_LOG" | grep -q . && ! grep -v -- "-i $T/key" "$SSH_LOG" | grep -q .'
-check "real mode: new topic went from the copy-topic session stdout into the clipboard" '[ "$(cat "$CLIP")" = "$STUB_TOPIC" ]'
-check "real mode: validator host travelled on stdin, not argv" 'grep -lxF "$VH" "$SSH_STDIN_DIR"/* >/dev/null 2>&1'
-EXTRA_ENV="VALIDATOR_SSH_USER=opuser VALIDATOR_SSH_KEY=$T/key VALIDATOR_TOPIC_FILE=/fake/topic" real
-check "old validator ssh variables: ignored with a note, still no validator ssh" \
-	'[ "$RC" -eq 0 ] && printf "%s" "$OUT" | grep -q "no longer used" && ! grep -qE -- "opuser@|@$VH" "$SSH_LOG"' "rc=$RC"
-real --copy-topic
-check "real --copy-topic: one ssh session to the web host, clipboard filled" \
-	'[ "$RC" -eq 0 ] && [ "$(grep -c "copy-topic" "$SSH_LOG")" = 1 ] && [ "$(cat "$CLIP")" = "$STUB_TOPIC" ]' "rc=$RC"
+check "real mode: validator host travelled on stdin line 1, then one base64 line per route file" \
+	'f="$(ls "$SSH_STDIN_DIR"/* | tail -1)"; [ "$(sed -n 1p "$f")" = "$VH" ] && [ "$(grep -c . "$f")" = 9 ]'
+check "real mode: the file list travels in argv (names only), the file bodies on stdin" \
+	'grep -qF "lib/notify-send.sh" "$SSH_LOG" && ! grep -qF "#!/" "$SSH_LOG"'
+EXTRA_ENV="VALIDATOR_SSH_USER=opuser VALIDATOR_SSH_KEY=$T/key" real
+check "validator ssh variables are never used: still no validator ssh" \
+	'[ "$RC" -eq 0 ] && ! grep -qE -- "opuser@|@$VH" "$SSH_LOG"' "rc=$RC"
 check "real mode: every ssh call carries the hardening options" \
 	'! grep -vE -- "-o LogLevel=ERROR.*-o IdentitiesOnly=yes -o ForwardAgent=no -o ClearAllForwardings=yes" "$SSH_LOG" | grep -q .'
 EXTRA_ENV="STUB_SSH_NOISE=1" real
@@ -636,9 +680,9 @@ check "noisy ssh: resolved IP, user@host and IPv6 never reach the output" \
 # Name-style hosts and the key path: only the literal masks can hide them.
 HN_WEB="web-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n').example.test"
 HN_VAL="val-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n').example.test"
-: > "$SSH_LOG"; rm -f "$SSH_STDIN_DIR"/* "$CLIP"
-OUT="$(env PATH="$CLIPBIN:$SSHBIN:$PATH" SSH_LOG="$SSH_LOG" SSH_STDIN_DIR="$SSH_STDIN_DIR" STUB_TOPIC="$STUB_TOPIC" \
-	FAKE_CLIPBOARD="$CLIP" STUB_SSH_NOISE=1 WATCH_ACCOUNT=webacct WEB_HOST="$HN_WEB" WEB_HOST_KEY="$T/key" VALIDATOR_HOST="$HN_VAL" \
+: > "$SSH_LOG"; rm -f "$SSH_STDIN_DIR"/*
+OUT="$(env PATH="$SSHBIN:$PATH" SSH_LOG="$SSH_LOG" SSH_STDIN_DIR="$SSH_STDIN_DIR" \
+	STUB_SSH_NOISE=1 WATCH_ACCOUNT=webacct WEB_HOST="$HN_WEB" WEB_HOST_KEY="$T/key" VALIDATOR_HOST="$HN_VAL" \
 	bash "$INSTALLER" 2>&1 </dev/null)"; RC=$?
 printf '%s\n' "$OUT" >> "$ALL_OUT"
 check "noisy ssh, name-style hosts: exit 0" '[ "$RC" -eq 0 ]' "rc=$RC"
@@ -657,12 +701,8 @@ check "static: the installer has no validator-side ssh at all" \
 	'! grep -nE "VALIDATOR_SSH_KEY\"|VALIDATOR_SSH_USER\}@|validator_run|@\\$\\{?VALIDATOR_HOST" "$INSTALLER"'
 
 # ==============================================================================
-# notify relay for the watch (--notify-relay, --relay-secrets)
+# the relay secrets (--relay-secrets): the token and URL of the single notify route
 # ==============================================================================
-P1_SRC="$REPO/scripts/notify-relay-put.sh"
-P2_SRC="$REPO/scripts/lib/notify-text.sh"
-# shellcheck disable=SC2016  # literal $HOME is the armed cron line
-CRON_LINE_RELAY='*/5 * * * * WATCH_LIVE=1 WATCH_NOTIFY=$HOME/metal-fy-watch/bin/notify-relay-put.sh /bin/bash $HOME/metal-fy-watch/bin/external-watch.sh >>$HOME/metal-fy-watch/log/cron.err 2>&1'
 CHOWN_LOG="$T/chown.log"
 # Fake chown (a non-root test user cannot chown to 0): logs its argv. FAKE_CHOWN_SWAP=dir|file: on its FIRST call
 # the site swaps etc/notify-relay (or token in it) for a symlink to FAKE_SWAP_TARGET. A path argument (not /dev/fd/N)
@@ -685,10 +725,15 @@ esac
 exit 0
 FAKECHOWN
 chmod +x "$CRONBIN/chown"
-# Fake stat: the real one, but when asked about FAKE_STAT_SWAP_PATH (once) the site swaps that path for a symlink to
-# FAKE_SWAP_TARGET right after: the swap lands between root's look at the path and root's open of it.
+# Fake stat: the real one, with two test hooks.
+#  FAKE_STAT_SWAP_PATH (once): the site swaps that path for a symlink to FAKE_SWAP_TARGET right after the look:
+#    the swap lands between root's look at the path and root's open of it.
+#  FAKE_STAT_ROOT_GROUP_PATH: a group question (%g) about that path is answered 0 (root), to try the refusal.
 cat > "$CRONBIN/stat" <<FAKESTAT
 #!/bin/bash
+if [ -n "\${FAKE_STAT_ROOT_GROUP_PATH:-}" ] && [ "\${!#}" = "\$FAKE_STAT_ROOT_GROUP_PATH" ]; then
+	case " \$* " in *'%g'*) echo 0; exit 0 ;; esac
+fi
 /usr/bin/stat "\$@"; rc=\$?
 if [ -n "\${FAKE_STAT_SWAP_PATH:-}" ] && [ "\${!#}" = "\$FAKE_STAT_SWAP_PATH" ] && [ ! -e "$T/statswap.done" ]; then
 	: > "$T/statswap.done"; rm -rf "\$FAKE_STAT_SWAP_PATH"
@@ -698,60 +743,42 @@ exit \$rc
 FAKESTAT
 chmod +x "$CRONBIN/stat"
 
-fresh_fixture; cotenant_crontab; cp "$STORE" "$T/orig"
-run --notify-relay --dry-run
-check "relay dry-run: exit 0, nothing written" '[ "$RC" -eq 0 ] && [ ! -e "$H/metal-fy-watch/bin/notify-relay-put.sh" ] && [ "$(nwrites)" = 0 ]' "rc=$RC"
-run --notify-relay
-W="$H/metal-fy-watch"
-check "relay install exits 0" '[ "$RC" -eq 0 ]' "rc=$RC: $(printf '%s' "$OUT" | tail -5)"
-check "relay: bin/notify-relay-put.sh identical to repo, mode 700" 'cmp -s "$P1_SRC" "$W/bin/notify-relay-put.sh" && [ "$(meta "$W/bin/notify-relay-put.sh")" = 700 ]'
-check "relay: bin/lib/notify-text.sh identical to repo, mode 600, dir 700" 'cmp -s "$P2_SRC" "$W/bin/lib/notify-text.sh" && [ "$(meta "$W/bin/lib/notify-text.sh")" = 600 ] && [ "$(meta "$W/bin/lib")" = 700 ]'
-check "relay: bin/notify.sh and external-watch.sh untouched (still the repo's)" 'cmp -s "$NOTIFY_SRC" "$W/bin/notify.sh" && cmp -s "$WATCH_SRC" "$W/bin/external-watch.sh"'
-check "relay: block is markers + the WATCH_NOTIFY line" 'tail -n 3 "$STORE" | cmp -s - <(printf "%s\n" "$BEGIN_MARK" "$CRON_LINE_RELAY" "$END_MARK")'
-check "relay: co-tenant lines byte-identical" 'outside "$STORE" | cmp -s - "$T/orig"'
-W1="$(nwrites)"; cp "$STORE" "$T/after-relay"
-run --notify-relay
-check "relay re-run: up to date, crontab not rewritten" '[ "$RC" -eq 0 ] && [ "$(nwrites)" = "$W1" ] && printf "%s" "$OUT" | grep -q "already up to date"' "rc=$RC"
-
-# the delegate really falls back to the watch's own notify.sh with the watch's own topic
-RB="$T/rb"; mkdir -p "$RB"
-cat > "$RB/curl" <<'STUBEOF'
-#!/bin/bash
-prev=''; for a in "$@"; do [ "$prev" = -K ] && cat "$a" >> "$RB_LOG"; prev="$a"; done
-printf '%s' "${RB_CODE:-200}"
-exit 0
-STUBEOF
-printf '#!/bin/sh\nexit 0\n' > "$RB/logger"; chmod +x "$RB/curl" "$RB/logger"
-watch_call() { # same shape as external-watch.sh attempt_notify; $1 = delegate, rest = extra env
-	local d="$1"; shift
-	: > "$T/rb.log"
-	env PATH="$RB:$PATH" RB_LOG="$T/rb.log" "$@" NTFY_TOPIC_FILE="$W/etc/ntfy-topic" NOTIFY_STRICT_EXIT=1 "$d" high title body >/dev/null 2>&1
-}
-watch_call "$W/bin/notify-relay-put.sh" X=1; RC=$?
-check "fallback: no relay secrets -> exit 0 via notify.sh" '[ "$RC" -eq 0 ]' "rc=$RC"
-check "fallback: notify.sh got the watch's own topic file (env kept)" 'grep -qF "$(tr -d "[:space:]" < "$W/etc/ntfy-topic")" "$T/rb.log"'
-watch_call "$W/bin/notify-relay-put.sh" RB_CODE=503; RC=$?
-check "fallback: notify.sh's exit code (5 for a 503) comes through unchanged" '[ "$RC" -eq 5 ]' "rc=$RC"
-
-# --relay-secrets: the token and URL placed through install-notify-relay.sh (P3)
+fresh_fixture; cotenant_crontab
 RS_TOKEN="$T/rs-token"; RS_URL="$T/rs-url"
 LC_ALL=C tr -dc 'A-Za-z0-9_-' < /dev/urandom | head -c 43 > "$RS_TOKEN"
-printf 'https://relay.example.invalid/notify-relay/put\n' > "$RS_URL"
+printf 'https://ops.example.invalid/notify-relay/put\n' > "$RS_URL"
 RS_ENV="RELAY_TOKEN_FILE=$RS_TOKEN RELAY_URL_FILE=$RS_URL"
-TOPIC_GID="$(stat -c '%g' "$W/etc/ntfy-topic" 2>/dev/null || stat -f '%g' "$W/etc/ntfy-topic")"
+W="$H/metal-fy-watch"
 RD="$W/etc/notify-relay"
+TOKEN_NAME="$FYD_NOTIFY_TOKEN_FILE_NAME"; URL_NAME="$FYD_NOTIFY_URL_FILE_NAME"
+EXTRA_ENV="$RS_ENV" run --relay-secrets
+check "relay-secrets before the install: exit 5 (no watch dir), nothing created" '[ "$RC" -eq 5 ] && [ ! -e "$W" ]' "rc=$RC"
+run
+check "setup: the install passes" '[ "$RC" -eq 0 ]' "rc=$RC"
+cp "$STORE" "$T/after-install"
+WATCH_GID="$(stat -c '%g' "$W" 2>/dev/null || stat -f '%g' "$W")"
+# A second group of this user: the HOME gets it, so "the group of the watch dir" is told apart from "the group of the home".
+ALT_GID=""
+for g in $(id -G); do if [ "$g" != "$WATCH_GID" ] && [ "$g" != 0 ]; then ALT_GID="$g"; break; fi; done
+GROUP_DISCRIMINATES=0
+if [ -n "$ALT_GID" ] && chgrp "$ALT_GID" "$H" 2>/dev/null; then GROUP_DISCRIMINATES=1; fi
+[ "$GROUP_DISCRIMINATES" = 1 ] || echo "SKIP-NOTE: this user has no second group — the watch-dir-group check cannot tell the group of the home apart"
 EXTRA_ENV="$RS_ENV" run --relay-secrets --dry-run
 check "relay-secrets dry-run: nothing written" '[ "$RC" -eq 0 ] && [ ! -e "$RD" ]' "rc=$RC"
 run --relay-secrets
 check "relay-secrets without the file variables: exit 2" '[ "$RC" -eq 2 ] && [ ! -e "$RD" ]' "rc=$RC"
+EXTRA_ENV="$RS_ENV FAKE_STAT_ROOT_GROUP_PATH=$W" run --relay-secrets
+check "relay-secrets with the watch dir in group 0: exit 5, nothing written" '[ "$RC" -eq 5 ] && [ ! -e "$RD" ]' "rc=$RC"
 : > "$CHOWN_LOG"
 EXTRA_ENV="$RS_ENV" run --relay-secrets
 check "relay-secrets exits 0" '[ "$RC" -eq 0 ]' "rc=$RC: $(printf '%s' "$OUT" | tail -5)"
-check "relay-secrets: dir 750, token and url 640 with the right content" '[ "$(meta "$RD")" = 750 ] && [ "$(meta "$RD/token")" = 640 ] && [ "$(meta "$RD/url")" = 640 ] && [ "$(cat "$RD/token")" = "$(cat "$RS_TOKEN")" ] && [ "$(cat "$RD/url")" = "$(cat "$RS_URL")" ]'
-check "relay-secrets: owner 0 and the topic file's group given to dir, token, url" '[ "$(grep -c "^0:$TOPIC_GID " "$CHOWN_LOG")" = 3 ]'
-check "relay-secrets: output never shows the token or the URL" '! printf "%s" "$OUT" | grep -qF "$(cat "$RS_TOKEN")" && ! printf "%s" "$OUT" | grep -qF "relay.example.invalid"'
-check "relay-secrets: nothing but token and url left in the dir" '[ "$(ls -A "$RD" | tr "\n" " ")" = "token url " ]'
-check "relay-secrets: the rest of the watch dir untouched" 'cmp -s "$STORE" "$T/after-relay" && [ "$(meta "$W/etc/ntfy-topic")" = 600 ]'
+check "relay-secrets: dir $FYD_NOTIFY_CONF_DIR_MODE, token and url $FYD_NOTIFY_CONF_FILE_MODE with the right content" \
+	'[ "$(meta "$RD")" = "$FYD_NOTIFY_CONF_DIR_MODE" ] && [ "$(meta "$RD/$TOKEN_NAME")" = "$FYD_NOTIFY_CONF_FILE_MODE" ] && [ "$(meta "$RD/$URL_NAME")" = "$FYD_NOTIFY_CONF_FILE_MODE" ] && [ "$(cat "$RD/$TOKEN_NAME")" = "$(cat "$RS_TOKEN")" ] && [ "$(cat "$RD/$URL_NAME")" = "$(cat "$RS_URL")" ]'
+check "relay-secrets: owner 0 and the WATCH DIR's group given to dir, token, url (through open descriptors)" \
+	'[ "$(grep -c "^0:$WATCH_GID /dev/fd/" "$CHOWN_LOG")" = 3 ]' "log=$(sed 's#/dev/fd/[0-9]#fd#' "$CHOWN_LOG" | tr '\n' ' ') want=$WATCH_GID"
+check "relay-secrets: output never shows the token or the URL" '! printf "%s" "$OUT" | grep -qF "$(cat "$RS_TOKEN")" && ! printf "%s" "$OUT" | grep -qF "ops.example.invalid"'
+check "relay-secrets: nothing but token and url left in the dir" '[ "$(ls -A "$RD" | tr "\n" " ")" = "$TOKEN_NAME $URL_NAME " ]'
+check "relay-secrets: the rest of the watch dir untouched (crontab, bin, spool)" 'cmp -s "$STORE" "$T/after-install" && files_ok "$W" && [ -z "$(ls -A "$W/state/notify-spool")" ]'
 # root never writes, chmods or follows paths in the site's tree: swap the dir or the token for a symlink while root chowns
 for KIND in dir file; do
 	rm -rf "$RD" "$RD.moved" "$T/swap.done" "$T/target"
@@ -766,7 +793,7 @@ rm -rf "$RD" "$RD.moved" "$T/swap.done" "$T/target"
 # the site swaps the token for a symlink after root looked at the path and before root opens it: nothing is chowned
 rm -rf "$RD" "$T/statswap.done" "$T/target"; printf 'keep\n' > "$T/target"; chmod 600 "$T/target"
 : > "$CHOWN_LOG"
-EXTRA_ENV="$RS_ENV FAKE_STAT_SWAP_PATH=$RD/token FAKE_SWAP_TARGET=$T/target" run --relay-secrets
+EXTRA_ENV="$RS_ENV FAKE_STAT_SWAP_PATH=$RD/$TOKEN_NAME FAKE_SWAP_TARGET=$T/target" run --relay-secrets
 check "swap between look and open: exit 11, no chown at all, target untouched" '[ "$RC" -eq 11 ] && [ ! -s "$CHOWN_LOG" ] && [ "$(cat "$T/target")" = keep ] && [ "$(meta "$T/target")" = 600 ]' "rc=$RC"
 rm -rf "$RD" "$T/statswap.done" "$T/target"
 # a FIFO (or a symlink to one) put where root is about to open must never be waited on: bounded run, no chown
@@ -774,58 +801,60 @@ for KIND in token-fifo dir-fifo token-realfifo; do
 	rm -rf "$RD" "$T/statswap.done" "$T/fifo"; mkfifo "$T/fifo"; : > "$CHOWN_LOG"
 	SWAP_TARGET="$T/fifo"
 	case "$KIND" in
-		token-fifo) SWAP_PATH="$RD/token" ;;
+		token-fifo) SWAP_PATH="$RD/$TOKEN_NAME" ;;
 		dir-fifo) SWAP_PATH="$RD" ;;
-		token-realfifo) SWAP_PATH="$RD/token"; SWAP_TARGET=MKFIFO ;;  # a real FIFO, not a symlink: only O_NONBLOCK saves the open
+		token-realfifo) SWAP_PATH="$RD/$TOKEN_NAME"; SWAP_TARGET=MKFIFO ;;  # a real FIFO, not a symlink: only O_NONBLOCK saves the open
 	esac
 	T0="$(date +%s)"
-	OUT="$(env SKIP_SSH=1 SKIP_SSH_HOME="$H" SKIP_SSH_SELFTEST_PATH="$STUB:/usr/bin:/bin:$JQ_DIR" \
-		WATCH_ACCOUNT="$ME" VALIDATOR_HOST="$VH" FAKE_CRON_STORE="$STORE" FAKE_CRON_WRITES="$WRITES" FAKE_CLIPBOARD="$CLIP" \
-		PATH="$CLIPBIN:$CRONBIN:$PATH" $RS_ENV FAKE_STAT_SWAP_PATH="$SWAP_PATH" FAKE_SWAP_TARGET="$SWAP_TARGET" \
+	OUT="$(env SKIP_SSH=1 SKIP_SSH_HOME="$H" SKIP_SSH_WATCH_SRC="$WATCH_STUB" SKIP_SSH_SELFTEST_PATH="$STUB:/usr/bin:/bin:$JQ_DIR" \
+		WATCH_ACCOUNT="$ME" VALIDATOR_HOST="$VH" FAKE_CRON_STORE="$STORE" FAKE_CRON_WRITES="$WRITES" \
+		PATH="$CRONBIN:$PATH" $RS_ENV FAKE_STAT_SWAP_PATH="$SWAP_PATH" FAKE_SWAP_TARGET="$SWAP_TARGET" \
 		timeout 20 bash "$INSTALLER" --relay-secrets 2>&1 </dev/null)"; RC=$?
 	printf '%s\n' "$OUT" >> "$ALL_OUT"
 	check "$KIND swapped in before the open: ends within 20 s with exit 11, no chown" '[ "$RC" -eq 11 ] && [ ! -s "$CHOWN_LOG" ] && [ "$(( $(date +%s) - T0 ))" -lt 20 ]' "rc=$RC"
 done
 rm -rf "$RD" "$T/statswap.done" "$T/fifo"
 # a token that is already a symlink to a site file: it is replaced, the target is not written or changed
-mkdir -p "$RD"; printf 'keep\n' > "$T/target"; chmod 600 "$T/target"; ln -s "$T/target" "$RD/token"
+mkdir -p "$RD"; printf 'keep\n' > "$T/target"; chmod 600 "$T/target"; ln -s "$T/target" "$RD/$TOKEN_NAME"
 EXTRA_ENV="$RS_ENV" run --relay-secrets
-check "pre-planted token symlink: replaced, target untouched, exit 0" '[ "$RC" -eq 0 ] && [ ! -L "$RD/token" ] && [ "$(cat "$T/target")" = keep ] && [ "$(meta "$T/target")" = 600 ] && [ "$(cat "$RD/token")" = "$(cat "$RS_TOKEN")" ]' "rc=$RC"
+check "pre-planted token symlink: replaced, target untouched, exit 0" '[ "$RC" -eq 0 ] && [ ! -L "$RD/$TOKEN_NAME" ] && [ "$(cat "$T/target")" = keep ] && [ "$(meta "$T/target")" = 600 ] && [ "$(cat "$RD/$TOKEN_NAME")" = "$(cat "$RS_TOKEN")" ]' "rc=$RC"
 rm -rf "$RD" "$T/target"
 printf 'short\n' > "$T/rs-bad"
 EXTRA_ENV="RELAY_TOKEN_FILE=$T/rs-bad RELAY_URL_FILE=$RS_URL" run --relay-secrets
 check "relay-secrets: malformed token -> exit 4, nothing written" '[ "$RC" -eq 4 ] && [ ! -e "$RD" ]' "rc=$RC"
+printf 'http://ops.example.invalid/notify-relay/put\n' > "$T/rs-bad-url"
+EXTRA_ENV="RELAY_TOKEN_FILE=$RS_TOKEN RELAY_URL_FILE=$T/rs-bad-url" run --relay-secrets
+check "relay-secrets: malformed URL (not https) -> exit 4, nothing written" '[ "$RC" -eq 4 ] && [ ! -e "$RD" ]' "rc=$RC"
 mkdir -p "$T/elsewhere"; ln -s "$T/elsewhere" "$RD"
 EXTRA_ENV="$RS_ENV" run --relay-secrets
 check "relay-secrets: symlink at the secret dir -> exit 5, target untouched" '[ "$RC" -eq 5 ] && [ -z "$(ls -A "$T/elsewhere")" ]' "rc=$RC"
 rm -f "$RD"
 run --relay-secrets --uninstall
 check "--relay-secrets with --uninstall: exit 2" '[ "$RC" -eq 2 ]' "rc=$RC"
-run --notify-relay --uninstall
-check "--notify-relay with --uninstall: exit 2" '[ "$RC" -eq 2 ]' "rc=$RC"
 
 # real mode: the token and the URL travel on stdin, never in argv
-real --notify-relay
-check "real mode --notify-relay: exit 0" '[ "$RC" -eq 0 ]' "rc=$RC: $OUT"
 EXTRA_ENV="$RS_ENV" real --relay-secrets
 check "real mode --relay-secrets: exit 0, one remote call" '[ "$RC" -eq 0 ] && [ "$(grep -c "relay-secrets" "$SSH_LOG")" = 1 ]' "rc=$RC: $OUT"
-check "real mode --relay-secrets: token and URL never in an ssh argv" '! grep -qF "$(cat "$RS_TOKEN")" "$SSH_LOG" && ! grep -qF "relay.example.invalid" "$SSH_LOG"'
-check "real mode --relay-secrets: token is on stdin line 1, URL on line 2" 'f="$(ls "$SSH_STDIN_DIR"/* | tail -1)"; [ "$(sed -n 1p "$f")" = "$(cat "$RS_TOKEN")" ] && [ "$(sed -n 2p "$f")" = "$(cat "$RS_URL")" ]'
-check "real mode --relay-secrets: no clipboard, no validator host" '[ ! -e "$CLIP" ] && ! grep -qF "$VH" "$SSH_LOG"'
+check "real mode --relay-secrets: token and URL never in an ssh argv" '! grep -qF "$(cat "$RS_TOKEN")" "$SSH_LOG" && ! grep -qF "ops.example.invalid" "$SSH_LOG"'
+check "real mode --relay-secrets: token is on stdin line 1, URL on line 2, the config on line 3" 'f="$(ls "$SSH_STDIN_DIR"/* | tail -1)"; [ "$(sed -n 1p "$f")" = "$(cat "$RS_TOKEN")" ] && [ "$(sed -n 2p "$f")" = "$(cat "$RS_URL")" ] && [ "$(sed -n 3p "$f" | base64 -d 2>/dev/null | cmp -s - "$REPO/scripts/lib/notify-config.sh"; echo $?)" = 0 ]'
+check "real mode --relay-secrets: no validator host in argv or stdin" '! grep -qF "$VH" "$SSH_LOG" && ! grep -qF "$VH" "$SSH_STDIN_DIR"/*'
 
-# switching it off: install without the flag returns the block (and only the block) to the original
+# uninstall takes the whole watch dir (bin, secrets, spool) and only the block of the crontab
 fresh_fixture; cotenant_crontab; cp "$STORE" "$T/orig"
-run --notify-relay
-run
-check "relay off: the notice says so" 'printf "%s" "$OUT" | grep -qF "relay off (cron line returns to the plain one)"'
-check "relay off: re-run without the flag restores the original cron line" '[ "$RC" -eq 0 ] && tail -n 3 "$STORE" | cmp -s - <(printf "%s\n" "$BEGIN_MARK" "$CRON_LINE" "$END_MARK") && outside "$STORE" | cmp -s - "$T/orig"' "rc=$RC"
+run; EXTRA_ENV="$RS_ENV" run --relay-secrets
+check "setup: installed with secrets" '[ "$RC" -eq 0 ] && [ -f "$H/metal-fy-watch/etc/notify-relay/$TOKEN_NAME" ]' "rc=$RC"
+run --uninstall
+check "uninstall after secrets: watch dir (secrets and spool included) gone, crontab back to the co-tenant lines" \
+	'[ "$RC" -eq 0 ] && [ ! -e "$H/metal-fy-watch" ] && cmp -s "$STORE" "$T/orig"' "rc=$RC"
 
 # ==============================================================================
 # secrets never printed, across every run above
 # ==============================================================================
 check "no run printed the validator host" '! grep -qF "$VH" "$ALL_OUT"'
-check "at least one generated topic was tracked" '[ "$(grep -c . "$SEEN")" -ge 3 ]'
-check "no run printed any topic (stub or generated)" '! grep -qF "$STUB_TOPIC" "$ALL_OUT" && ! grep -qF -f <(grep . "$SEEN") "$ALL_OUT"'
+check "no run printed the relay token or the URL" '! grep -qF "$(cat "$RS_TOKEN")" "$ALL_OUT" && ! grep -qF "ops.example.invalid" "$ALL_OUT"'
+# (the refusal of a removed flag echoes the flag the operator typed: that one line is the only allowed mention)
+# (two lines may name an old key on purpose: the refusal of a removed flag, and the report of a removed key in an older watch.env)
+check "no run printed an ntfy or topic word" '! grep -v "^ERROR (2): unknown arg: " "$ALL_OUT" | grep -v "^etc/watch.env: update (changed keys: " | grep -qiE "ntfy|topic"'
 check "no run printed the web host or key path" '! grep -qF 198.51.100.23 "$ALL_OUT" && ! grep -qF "$T/key" "$ALL_OUT"'
 
 echo
