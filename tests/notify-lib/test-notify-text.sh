@@ -69,7 +69,7 @@ notify_text_format_jst '' >/dev/null 2>&1; t_assert_eq "format_jst: empty -> rc 
 GNU_DIR="$TMP_ROOT/gnu-date"; mkdir -p "$GNU_DIR"
 cat > "$GNU_DIR/date" <<'FAKE'
 #!/bin/bash
-if [ "$1" = -d ]; then echo used >> "$GNU_DATE_MARK"; e="${2#@}"; shift 2; exec /bin/date -r "$e" "$@"; fi
+if [ "$1" = -d ]; then echo used >> "$GNU_DATE_MARK"; e="${2#@}"; shift 2; /bin/date -d "@$e" "$@" 2>/dev/null || exec /bin/date -r "$e" "$@"; exit; fi
 echo "bsd-only-flag-used" >> "$GNU_DATE_MARK"; exit 1
 FAKE
 chmod +x "$GNU_DIR/date"
