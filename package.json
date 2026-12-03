@@ -1,7 +1,6 @@
 {
   "name": "metal-freedom-yield-site",
   "private": true,
-  "type": "module",
   "scripts": {
     "build": "eleventy",
     "check:build": "eleventy && git diff --exit-code -- public"

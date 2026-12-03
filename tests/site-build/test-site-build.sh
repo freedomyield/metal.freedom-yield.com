@@ -10,6 +10,11 @@
 # file appears). The same judgement must say "dirty" for both. A case that
 # expects FAIL and gets FAIL counts as PASS.
 #
+# Module scope: ESM is declared for site/ only (site/package.json). The root
+# package.json must not set "type", or the root CommonJS files (scripts/lib/*.js,
+# public/status/status-calc.js) stop loading. Node's syntax detection would let
+# site/ work without the declaration, so the declaration is checked directly.
+#
 # CHAIN: none — no broadcast. Touches only this repo's working tree.
 
 set -uo pipefail
@@ -37,6 +42,18 @@ trap cleanup EXIT
 public_changes() {
   git -C "$1" status --porcelain -- public
 }
+
+# Case 0: module scope. Safe side: a missing/unreadable file or any other value
+# fails (only site/ = "module" and root = no "type" passes).
+module_type() {
+  node -e 'try { process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).type)); } catch { process.stdout.write("unreadable"); }' "$1"
+}
+if [ "$(module_type site/package.json)" = "module" ] \
+  && [ "$(module_type package.json)" = "undefined" ]; then
+  ok "ESM is scoped to site/ (site/package.json type=module, root has no type)"
+else
+  bad "module scope wrong: site/package.json must be type=module and the root package.json must have no type"
+fi
 
 # Case 1: real build leaves public/ byte-for-byte as committed.
 if npm ci --prefer-offline --no-audit --no-fund >/dev/null 2>&1 \
