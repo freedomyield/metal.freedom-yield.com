@@ -95,6 +95,20 @@ ignored, and then the real finding is ignored with it.
     findings) and treating them as readers would invent findings. --include-tests
     scans them anyway, for manual review.
 
+  * Site JS pointers (site/assets/js/): the rebuilt site names a feed with
+    fetchFeed("<name>") and reads it by RFC 6901 JSON Pointer string
+    (`readPointer(doc, "/stake/self")`, `data-source-pointer`). Every
+    string literal of pointer shape in that directory is a read; each
+    non-numeric segment is a field name that must exist in the vocabulary of
+    some feed that the same directory names (a "/api/<file>.json" literal,
+    i.e. feed-urls.js). Pointer reads cannot be tied to ONE feed by name, so
+    the vocabulary is the union of the named feeds — an over-approximation
+    that can only suppress findings. A pointer with no feed named at all is
+    flagged (safe side). Page paths ("/journal/"), "/api/…json" URLs and
+    commented-out text are not pointers. Pointers assembled at run time
+    (template strings, concatenation) and plain dot-access on already-fetched
+    objects (`validator.startTime`) are NOT analyzed.
+
 `--coverage` prints every artifact, its vocabulary sources, and how many read
 sites were skipped and why, so the blind spots stay visible rather than
 implicit.
@@ -144,6 +158,15 @@ VAR_DIR_PATH_RE = re.compile(
     r"([A-Za-z0-9][A-Za-z0-9._]*-[A-Za-z0-9._-]*\.jsonl?)\b")
 
 
+# The browser JS of the rebuilt site. `public/` is still read too: the live
+# pages are served from it until the rebuild replaces them.
+SITE_JS_DIR_PARTS = ("site", "assets", "js")
+
+
+def site_js_root(repo):
+    return os.path.join(repo, *SITE_JS_DIR_PARTS)
+
+
 def walk_files(root, exts):
     out = []
     if not os.path.isdir(root):
@@ -169,6 +192,7 @@ def collect_sources(repo, include_tests):
     if include_tests:
         shell += walk_files(os.path.join(repo, "tests"), (".sh",))
     js = walk_files(os.path.join(repo, "public"), (".js",))
+    js += walk_files(site_js_root(repo), (".js",))
     js = [p for p in js if not os.path.basename(p).endswith(".min.js")]
     return shell, python, js
 
@@ -948,6 +972,65 @@ def find_js_reads(text, artifacts):
 
 
 # ---------------------------------------------------------------------------
+# JSON Pointer reads in the rebuilt site's JS (site/assets/js/)
+# ---------------------------------------------------------------------------
+
+# A string literal that is exactly an RFC 6901 pointer: "/stake/self",
+# "/list/0/gamma". Characters outside [A-Za-z0-9_~] (a "." in "/api/x.json", a
+# trailing "/" in "/journal/", "$" of a template) mean it is not a pointer.
+POINTER_LITERAL_RE = re.compile(r"""(["'`])(/[A-Za-z0-9_~]+(?:/[A-Za-z0-9_~]+)*)\1""")
+FEED_URL_LITERAL_RE = re.compile(
+    r"""["'`][^"'`\s]*/api/([A-Za-z0-9][A-Za-z0-9._-]*\.jsonl?)["'`]""")
+INDEX_SEGMENT_RE = re.compile(r"^[0-9]+$")
+
+
+def decode_pointer_segment(segment):
+    return segment.replace("~1", "/").replace("~0", "~")
+
+
+def find_pointer_reads(text):
+    """Yield (offset, pointer, [field names]) for every pointer literal.
+
+    Numeric segments are array indexes, not field names, and are dropped.
+    """
+    for m in POINTER_LITERAL_RE.finditer(text):
+        pointer = m.group(2)
+        names = [decode_pointer_segment(seg) for seg in pointer[1:].split("/")]
+        yield m.start(), pointer, [n for n in names if not INDEX_SEGMENT_RE.match(n)]
+
+
+def feeds_named_in(texts, artifacts):
+    """Artifacts whose /api/<file> URL appears as a literal in any of `texts`."""
+    named = set()
+    for text in texts:
+        for m in FEED_URL_LITERAL_RE.finditer(text):
+            if m.group(1) in artifacts:
+                named.add(m.group(1))
+    return named
+
+
+def pointer_findings(site_js_text, artifacts, vocab, waived):
+    """(analyzed_count, [(path, offset, pointer, key, feeds)]) for the site JS.
+
+    Safe side: a key is excused only if it is in the vocabulary (or waived) of a
+    feed the directory names. No feed named -> nothing is excused.
+    """
+    feeds = feeds_named_in(site_js_text.values(), artifacts)
+    known = set()
+    for aid in feeds:
+        known |= vocab.get(aid, set())
+    analyzed, found = 0, []
+    for path, text in site_js_text.items():
+        for offset, pointer, names in find_pointer_reads(text):
+            analyzed += 1
+            for key in names:
+                if key in known or any((aid, key) in waived for aid in feeds):
+                    continue
+                found.append((path, offset, pointer, key, feeds))
+    return analyzed, found
+
+
+# ---------------------------------------------------------------------------
 # Waivers
 # ---------------------------------------------------------------------------
 
@@ -978,8 +1061,12 @@ def load_waivers(repo):
 # Main
 # ---------------------------------------------------------------------------
 
-SEVERITY_OF = {"first_guarded": "CRITICAL", "bare": "HIGH", "alternative": "LOW"}
+SEVERITY_OF = {"pointer": "CRITICAL", "first_guarded": "CRITICAL",
+               "bare": "HIGH", "alternative": "LOW"}
 RATIONALE_OF = {
+    "pointer": ("JSON Pointer segment matches no writer key of any feed the site "
+                "names — readPointer() answers undefined without an error, the "
+                "2026-08-04 disguise"),
     "first_guarded": ("primary key of a fallback chain matches no writer key — "
                       "the default silently substitutes forever, exactly as in "
                       "the 2026-08-04 near-miss"),
@@ -1175,6 +1262,17 @@ def main(argv):
                 line = line_of(text, read_off if read_off >= 0 else offset)
                 record(aid, key, cls, rel, line,
                        "read off the fetch('%s') response" % aid, "js")
+
+    site_root = site_js_root(repo) + os.sep
+    site_js_text = {p: t for p, t in js_text.items() if p.startswith(site_root)}
+    pointer_sites, pointer_misses = pointer_findings(
+        site_js_text, artifacts, vocab, waived)
+    analyzed += pointer_sites
+    for path, offset, pointer, key, feeds in pointer_misses:
+        label = ", ".join(sorted(feeds)) or "(no feed named in site/assets/js)"
+        record(label, key, "pointer", os.path.relpath(path, repo),
+               line_of(site_js_text[path], offset),
+               "JSON Pointer %s" % pointer, "js")
 
     # One line of code that reads one bad key is ONE finding. The same
     # property often appears twice at a site under different guard contexts

@@ -44,7 +44,8 @@ fi
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
-BASE="$(mktemp -d -t field-contracts-test.XXXXXX)"
+# macOS `mktemp -t` ignores TMPDIR (it asks the OS), which a safe-run sandbox denies.
+BASE="$(mktemp -d "${TMPDIR:?TMPDIR must be set}/field-contracts-test.XXXXXX")"
 cleanup() { rm -rf "$BASE"; }
 trap cleanup EXIT
 
@@ -280,6 +281,107 @@ EOF
 done
 
 # ---------------------------------------------------------------------------
+# A'. The rebuilt site's JS (site/assets/js/) — JSON Pointer reads
+# ---------------------------------------------------------------------------
+# The new site reads a feed through a name (fetchFeed("thing")) and then by
+# JSON Pointer strings ("/list/0/gamma", readPointer(doc, "/alpha")), not by
+# fetch() + property access. So the checker must (1) read site/assets/js/ at
+# all, and (2) take every non-numeric pointer segment as a field name. The
+# feeds a pointer may belong to are the /api/*.json paths named in that same
+# directory (feed-urls.js), so nothing is listed twice.
+add_site_js() {
+	local t="$1" pointer="$2"
+	mkdir -p "$t/site/assets/js"
+	cat > "$t/site/assets/js/feed-urls.js" <<'EOF'
+export const FEED_URLS = Object.freeze({
+  thing: "/api/thing.json",
+});
+EOF
+	cat > "$t/site/assets/js/reader.js" <<EOF
+import { readPointer } from "./feed-client.js";
+export const INPUTS = Object.freeze(["/alpha", "/list/0/gamma"]);
+export function readValue(doc) {
+  return readPointer(doc, "${pointer}");
+}
+EOF
+}
+
+# ---- A15: unknown pointer segment in site/assets/js -> CRITICAL -------------
+new_fixture "$T"
+add_site_js "$T" "/alfa"
+run "$T"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "^CRITICAL" \
+	&& echo "$OUT" | grep -q "site/assets/js/reader.js:4" && echo "$OUT" | grep -q "\.alfa" \
+	&& ok "A15 unknown JSON Pointer segment in site/assets/js -> CRITICAL + exit 1" \
+	|| bad "A15 unknown pointer (rc=$RC): $OUT"
+
+# ---- A16: known pointers (nested, numeric index) pass ----------------------
+new_fixture "$T"
+add_site_js "$T" "/list/0/gamma"
+run "$T" --strict
+[ "$RC" -eq 0 ] && echo "$OUT" | grep -q "CRITICAL=0 HIGH=0 LOW=0" \
+	&& ok "A16 known pointers pass; a numeric segment is an index, not a name" \
+	|| bad "A16 known pointers (rc=$RC): $OUT"
+
+# ---- A17: the wrong NESTED segment is caught, the right ones around it not ---
+new_fixture "$T"
+add_site_js "$T" "/list/0/gama"
+run "$T"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "\.gama" && ! echo "$OUT" | grep -q "\.list " \
+	&& ok "A17 each pointer segment is checked (/list/0/gama flags gama only)" \
+	|| bad "A17 nested segment (rc=$RC): $OUT"
+
+# ---- A18: URLs, trailing-slash paths and comments are not pointers ---------
+new_fixture "$T"
+add_site_js "$T" "/alpha"
+cat >> "$T/site/assets/js/reader.js" <<'EOF'
+export const PAGE = "/journal/";
+export const FILE = "/api/thing.json";
+// readPointer(doc, "/alfa") used to sit here
+/* "/alfa" */
+EOF
+run "$T" --strict
+[ "$RC" -eq 0 ] \
+	&& ok "A18 page paths, /api/ URLs and commented-out pointers are not read as pointers" \
+	|| bad "A18 non-pointer strings (rc=$RC): $OUT"
+
+# ---- A19: no feed named in site/assets/js -> nothing to bind to -> stop -----
+# Safe side (§5.3): a pointer that cannot be tied to any feed is a finding,
+# not a pass.
+new_fixture "$T"
+add_site_js "$T" "/alpha"
+rm "$T/site/assets/js/feed-urls.js"
+run "$T"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "^CRITICAL" \
+	&& ok "A19 pointers with no feed named in site/assets/js are not passed silently" \
+	|| bad "A19 unbound pointers (rc=$RC): $OUT"
+
+# ---- A20: a waiver for the feed excuses the pointer segment ----------------
+new_fixture "$T"
+add_site_js "$T" "/alfa"
+mkdir -p "$T/tests/field-contracts"
+echo 'thing.json alfa  # test waiver: defined outside this repo' > "$T/tests/field-contracts/waivers.txt"
+run "$T" --strict
+[ "$RC" -eq 0 ] \
+	&& ok "A20 a justified waiver excuses a pointer segment" \
+	|| bad "A20 pointer waiver (rc=$RC): $OUT"
+
+# ---- A21: fetch()-style property reads in site/assets/js are read too -------
+new_fixture "$T"
+add_site_js "$T" "/alpha"
+cat > "$T/site/assets/js/legacy-shape.js" <<'EOF'
+async function load() {
+	var res = await fetch("/api/thing.json", { cache: "no-store" });
+	var data = await res.json();
+	document.title = (data.alfa || "-");
+}
+EOF
+run "$T"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "site/assets/js/legacy-shape.js" && echo "$OUT" | grep -q "\.alfa" \
+	&& ok "A21 site/assets/js is a place the fetch()-callback reader scans" \
+	|| bad "A21 site/assets/js fetch reader (rc=$RC): $OUT"
+
+# ---------------------------------------------------------------------------
 # B. Mutation tests against a copy of THIS repo
 # ---------------------------------------------------------------------------
 MIRROR="$BASE/mirror"
@@ -290,11 +392,14 @@ mkdir -p "$MIRROR/public/assets"
 # .js only, and never the vendored bundles (huge, and not our contract).
 find "${REPO_ROOT}/public/assets" -maxdepth 1 -name '*.js' ! -name '*.min.js' \
 	-exec cp {} "$MIRROR/public/assets/" \;
+mkdir -p "$MIRROR/site/assets"
+cp -R "${REPO_ROOT}/site/assets/js" "$MIRROR/site/assets/js"
 
 restore_mirror() {
 	cp "${REPO_ROOT}/scripts/gen-anchor-source.sh" "$MIRROR/scripts/gen-anchor-source.sh"
 	cp "${REPO_ROOT}/scripts/gen-cycle-history.sh" "$MIRROR/scripts/gen-cycle-history.sh"
 	cp "${REPO_ROOT}/public/assets/incidents.js"   "$MIRROR/public/assets/incidents.js"
+	cp "${REPO_ROOT}/site/assets/js/derived-values.js" "$MIRROR/site/assets/js/derived-values.js"
 }
 
 # ---- B1: the repo as it stands is clean ------------------------------------
@@ -335,6 +440,14 @@ run "$MIRROR"
 [ "$RC" -eq 1 ] && echo "$OUT" | grep -q "\[js\]" \
 	&& ok "B4 incidents.js detectionDate -> date regression is caught" \
 	|| bad "B4 incidents.js mutation (rc=$RC): $OUT"
+
+# ---- B5: a misspelled pointer in the real derived-values.js is caught ------
+restore_mirror
+sed -i.bak 's|"/endTime"|"/endTimee"|' "$MIRROR/site/assets/js/derived-values.js"
+run "$MIRROR"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "site/assets/js/derived-values.js" && echo "$OUT" | grep -q "\.endTimee" \
+	&& ok "B5 a misspelled JSON Pointer in site/assets/js/derived-values.js is caught" \
+	|| bad "B5 derived-values pointer mutation (rc=$RC): $OUT"
 
 restore_mirror
 
