@@ -9,6 +9,7 @@ import {
   STRIP_WINDOW_DAYS,
   FIRST_ANCHORED_CYCLE,
   classifyDay,
+  countSeriousDays,
   buildStripModel,
 } from "../../site/assets/js/record-strip-model.js";
 
@@ -209,4 +210,31 @@ test("buildStripModel: 入力が欠けても落ちず、安全な側（nodata・
 
 test("buildStripModel: nowUnix が数でなければ投げる", () => {
   assert.throws(() => buildStripModel(loadInputs(), "now"), TypeError);
+});
+
+// --- countSeriousDays・seriousDayCount（直近 90 日の重い日の数） ---
+test("seriousDayCount: 実データで 4（09-25〜09-28）", () => {
+  const model = buildStripModel(loadInputs(), NOW_UNIX);
+  assert.equal(model.seriousDayCount, 4);
+  assert.equal(countSeriousDays(model.days), 4);
+});
+test("countSeriousDays: 空の配列は 0", () => {
+  assert.equal(countSeriousDays([]), 0);
+});
+test("countSeriousDays: nodata と unknown と good は数えない", () => {
+  const days = ["nodata", "unknown", "good", "serious", "nodata"].map((state) => ({ state }));
+  assert.equal(countSeriousDays(days), 1);
+});
+test("countSeriousDays: 配列でない入力で throw", () => {
+  for (const bad of [undefined, null, "serious", 4, {}]) {
+    assert.throws(() => countSeriousDays(bad), TypeError);
+  }
+});
+test("seriousDayCount: 90 日の窓の外の重い日は数えない・入力が空なら 0", () => {
+  const inputs = loadInputs();
+  const shifted = Date.UTC(2026, 11, 1, 12, 0, 0) / 1000; // 窓は 09-03〜12-01 でも 09-25〜28 は窓の中
+  assert.equal(buildStripModel(inputs, shifted).seriousDayCount, 4);
+  const later = Date.UTC(2027, 0, 20, 12, 0, 0) / 1000; // 窓の始まりが 09-28 より後
+  assert.equal(buildStripModel(inputs, later).seriousDayCount, 0);
+  assert.equal(buildStripModel({}, NOW_UNIX).seriousDayCount, 0);
 });
