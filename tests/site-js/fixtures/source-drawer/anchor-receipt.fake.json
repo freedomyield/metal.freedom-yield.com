@@ -1,0 +1,23 @@
+{
+  "schema_version": 3,
+  "cycle_number": 7,
+  "observedAt": "2026-12-03T10:00:00Z",
+  "generated_at": "2026-12-03T09:59:00Z",
+  "signing_actor": "fakeacct1234",
+  "signing_permission": "anchor",
+  "anchor": {
+    "inscribe_action": {
+      "account": "fakecontract",
+      "from": "fakesender12",
+      "to": "fakerecipient",
+      "permission": { "actor": "fakeacct1234", "permission": "anchor" },
+      "authorization": [
+        { "actor": "fakeacct1234", "permission": "anchor" },
+        { "actor": "fakeco-signer", "permission": "active" }
+      ]
+    },
+    "tx_id": "3333333333333333333333333333333333333333333333333333333333333333"
+  },
+  "empty_list": [],
+  "empty_object": {}
+}
