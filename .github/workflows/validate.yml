@@ -148,6 +148,21 @@ jobs:
       - name: Run gitleaks against full history
         run: gitleaks detect --source . --config .gitleaks.toml --redact --exit-code 1 --no-banner
 
+  site-build:
+    name: site build matches public/
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: build leaves public/ unchanged
+        run: bash tests/site-build/test-site-build.sh
+
   tests:
     name: repo test suites
     runs-on: ubuntu-26.04  # 2026-10-16: a runner-like docker run confirmed no suite fails only on 26.04; this job is the real-runner check. deploy stays on 24.04 so a red here cannot block deploys. Revert = this one line

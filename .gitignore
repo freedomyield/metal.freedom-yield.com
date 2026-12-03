@@ -134,3 +134,4 @@ tests/cycle-gate/fixtures/test-identity-key.pub
 # Per-cycle renewal state files (operator-local; contain host paths / key names)
 docs/tasks/
 .metadata_never_index
+node_modules/
