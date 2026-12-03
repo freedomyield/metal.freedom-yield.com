@@ -39,6 +39,12 @@ export function classifyDay(entry) {
   return DAY_STATES.GOOD;
 }
 
+// buildStripModel の days の中で、state が serious の日の数。それ以外（nodata・unknown を含む）は数えない。
+export function countSeriousDays(days) {
+  if (!Array.isArray(days)) throw new TypeError("days must be an array");
+  return days.filter((day) => isPlainObject(day) && day.state === DAY_STATES.SERIOUS).length;
+}
+
 // 今日（UTC）から遡る日付を、古い順に返す。
 function listWindowDatesUtc(nowUnix) {
   const todayStartUnix = Math.floor(nowUnix / SECONDS_PER_DAY) * SECONDS_PER_DAY;
@@ -131,9 +137,11 @@ export function buildStripModel(
 ) {
   if (!isFiniteNumber(nowUnix)) throw new TypeError("nowUnix must be a finite number (unix seconds)");
   const windowDatesUtc = listWindowDatesUtc(nowUnix);
+  const days = buildDays(nodeHealthRecent, windowDatesUtc);
   return {
     cycles: buildCycles(uptimeCycles, anchorHistory),
-    days: buildDays(nodeHealthRecent, windowDatesUtc),
+    days,
+    seriousDayCount: countSeriousDays(days),
     cumulative: buildCumulative(uptimeRecent, windowDatesUtc),
     current: buildCurrent(validator),
   };
