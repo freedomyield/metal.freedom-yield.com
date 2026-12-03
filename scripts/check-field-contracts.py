@@ -128,6 +128,7 @@ unjustified waiver is itself an error (exit 2). Waivers are for genuinely
 dynamic or externally-defined names, not for "we'll fix it later".
 """
 
+import collections
 import json
 import os
 import re
@@ -1081,6 +1082,84 @@ def line_of(text, offset):
     return text.count("\n", 0, offset) + 1
 
 
+Inputs = collections.namedtuple(
+    "Inputs", "shell_text py_text js_text artifacts programs bindings stats")
+
+
+def load_inputs(repo, include_tests):
+    """Read the repository's code once: what the vocabulary and the readers share."""
+    shell_files, py_files, js_files = collect_sources(repo, include_tests)
+    shell_raw = {p: read_text(p) for p in shell_files}
+    shell_text = {p: strip_full_line_comments(t) for p, t in shell_raw.items()}
+    py_text = {p: read_text(p) for p in py_files}
+    js_raw = {p: read_text(p) for p in js_files}
+    js_text = {p: strip_js_comments(t) for p, t in js_raw.items()}
+
+    # Discovery reads RAW text (comments included): a state-file path that only
+    # ever appears in a comment still proves the artifact exists, and losing it
+    # would silently shrink coverage. Analysis below uses the stripped text.
+    artifacts = discover_artifacts(
+        repo, list(shell_raw.values()) + list(py_text.values()) + list(js_raw.values()))
+
+    stats = {}
+    programs = {p: [c[1] for c in find_jq_calls(t, stats)]
+                for p, t in shell_text.items()}
+    bindings = {p: bind_variables(t, artifacts) for p, t in shell_text.items()}
+    return Inputs(shell_text, py_text, js_text, artifacts, programs, bindings, stats)
+
+
+def build_field_vocabulary(inputs):
+    """(vocab, sources, writers), each keyed by artifact (feed).
+
+    vocab    {feed: set of field names}: example, live and schema files, the
+             shell writers' jq programs and quoted keys, the python writers'
+             quoted keys. Only ever widens: a source that cannot be read adds
+             nothing and the other sources stay.
+    sources  {feed: set of where a name came from}: example, live, schema,
+             writer-script, writer-python.
+    writers  {feed: list of writer script paths}.
+    """
+    artifacts = inputs.artifacts
+    vocab = {aid: set() for aid in artifacts}
+    sources = {aid: set() for aid in artifacts}
+
+    def absorb(aid, fn, arg, label):
+        before = len(vocab[aid])
+        fn(arg, vocab[aid])
+        if len(vocab[aid]) > before:
+            sources[aid].add(label)
+
+    for aid, meta in artifacts.items():
+        for path in meta["samples"]:
+            absorb(aid, keys_from_sample_file, path, "example")
+        for path in meta["live"]:
+            absorb(aid, keys_from_sample_file, path, "live")
+        for path in meta["schemas"]:
+            absorb(aid, keys_from_schema_file, path, "schema")
+
+    writers = {aid: [] for aid in artifacts}
+    for path, text in inputs.shell_text.items():
+        for aid in writer_artifacts(text, inputs.bindings[path], artifacts):
+            writers[aid].append(path)
+            before = len(vocab[aid])
+            keys_from_writer_text(text, inputs.programs[path], vocab[aid])
+            if len(vocab[aid]) > before:
+                sources[aid].add("writer-script")
+    # Python emitters (peer-geo.py, peer-analytics.py, embedded python3 -c):
+    # attribute by mention, since they write through open()/json.dump rather
+    # than a shell redirect. Over-attribution only widens vocabulary.
+    for path, text in inputs.py_text.items():
+        for aid in artifact_hits(text, artifacts):
+            if aid not in writers:
+                continue
+            writers[aid].append(path)
+            before = len(vocab[aid])
+            keys_from_writer_text(text, [], vocab[aid])
+            if len(vocab[aid]) > before:
+                sources[aid].add("writer-python")
+    return vocab, sources, writers
+
+
 def main(argv):
     here = os.path.dirname(os.path.abspath(__file__))
     repo = os.path.abspath(os.path.join(here, ".."))
@@ -1110,62 +1189,11 @@ def main(argv):
         sys.stderr.write("ERROR: no scripts/ under repo root: %s\n" % repo)
         return 2
 
-    shell_files, py_files, js_files = collect_sources(repo, include_tests)
-    shell_raw = {p: read_text(p) for p in shell_files}
-    shell_text = {p: strip_full_line_comments(t) for p, t in shell_raw.items()}
-    py_text = {p: read_text(p) for p in py_files}
-    js_raw = {p: read_text(p) for p in js_files}
-    js_text = {p: strip_js_comments(t) for p, t in js_raw.items()}
-
-    # Discovery reads RAW text (comments included): a state-file path that only
-    # ever appears in a comment still proves the artifact exists, and losing it
-    # would silently shrink coverage. Analysis below uses the stripped text.
-    artifacts = discover_artifacts(
-        repo, list(shell_raw.values()) + list(py_text.values()) + list(js_raw.values()))
-
-    stats = {}
-    programs = {p: [c[1] for c in find_jq_calls(t, stats)]
-                for p, t in shell_text.items()}
-    bindings = {p: bind_variables(t, artifacts) for p, t in shell_text.items()}
-
-    # ---- vocabulary --------------------------------------------------------
-    vocab = {aid: set() for aid in artifacts}
-    sources = {aid: set() for aid in artifacts}
-
-    def absorb(aid, fn, arg, label):
-        before = len(vocab[aid])
-        fn(arg, vocab[aid])
-        if len(vocab[aid]) > before:
-            sources[aid].add(label)
-
-    for aid, meta in artifacts.items():
-        for path in meta["samples"]:
-            absorb(aid, keys_from_sample_file, path, "example")
-        for path in meta["live"]:
-            absorb(aid, keys_from_sample_file, path, "live")
-        for path in meta["schemas"]:
-            absorb(aid, keys_from_schema_file, path, "schema")
-
-    writers = {aid: [] for aid in artifacts}
-    for path, text in shell_text.items():
-        for aid in writer_artifacts(text, bindings[path], artifacts):
-            writers[aid].append(path)
-            before = len(vocab[aid])
-            keys_from_writer_text(text, programs[path], vocab[aid])
-            if len(vocab[aid]) > before:
-                sources[aid].add("writer-script")
-    # Python emitters (peer-geo.py, peer-analytics.py, embedded python3 -c):
-    # attribute by mention, since they write through open()/json.dump rather
-    # than a shell redirect. Over-attribution only widens vocabulary.
-    for path, text in py_text.items():
-        for aid in artifact_hits(text, artifacts):
-            if aid not in writers:
-                continue
-            writers[aid].append(path)
-            before = len(vocab[aid])
-            keys_from_writer_text(text, [], vocab[aid])
-            if len(vocab[aid]) > before:
-                sources[aid].add("writer-python")
+    inputs = load_inputs(repo, include_tests)
+    shell_text, js_text = inputs.shell_text, inputs.js_text
+    artifacts, programs, bindings = inputs.artifacts, inputs.programs, inputs.bindings
+    stats = inputs.stats
+    vocab, sources, writers = build_field_vocabulary(inputs)
 
     waived, waiver_errors = load_waivers(repo)
     if waiver_errors:
