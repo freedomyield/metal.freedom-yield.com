@@ -125,4 +125,19 @@ sed -i.bak 's#/a/b#/0#' "$WORK/emptyvocab/site/index.html" && rm -f "$WORK/empty
 run_checker emptyvocab "$WORK/emptyvocab/site" "--repo=$WORK/emptyvocab/repo"
 t_assert_eq "feed with an empty vocabulary (exit)" "1" "$RC"
 
+# RFC 6901 escapes are decoded before the vocabulary is consulted: ~0 is "~",
+# ~1 is "/", and any other "~x" is invalid even when the raw text is a field name.
+make_escape_repo() { # make_escape_repo NAME POINTER
+	make_repo "$1" '{"type": "object"}'
+	printf '{"a~2": 1, "a~b": 2, "a/b": 3}\n' >"$WORK/$1/repo/public/api/foo.example.json"
+	sed -i.bak "s#/a/b#$2#" "$WORK/$1/site/index.html" && rm -f "$WORK/$1/site/index.html.bak"
+	run_checker "$1" "$WORK/$1/site" "--repo=$WORK/$1/repo"
+}
+make_escape_repo esc-tilde '/a~0b'
+t_assert_eq "~0 decodes to ~ (exit)" "0" "$RC"
+make_escape_repo esc-slash '/a~1b'
+t_assert_eq "~1 decodes to / (exit)" "0" "$RC"
+make_escape_repo esc-invalid '/a~2'
+t_assert_eq "~2 is invalid even if a field is named a~2 (exit)" "1" "$RC"
+
 t_summary site-pointers
