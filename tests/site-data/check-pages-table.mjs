@@ -8,7 +8,6 @@ const TYPES = ["home", "guide", "record", "hub", "scorecard", "policy", "ledger"
 const THEMES = ["instrument", "paper"];
 const GROUPS = ["evidence", "commitments", "risk", "contact", null];
 const NEW_SLUGS = ["institutions"];
-const DATED_TYPES = ["policy", "ledger", "scorecard", "changelog"];
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const SKIP_DIRS = ["api", "status", ".well-known"];
 
@@ -63,15 +62,8 @@ function isCalendarDate(value) {
 }
 
 function checkPublishedOn(pages) {
-  const errors = [];
-  const warnings = [];
-  for (const row of pages) {
-    if (!("publishedOn" in row)) errors.push(`publishedOn missing: ${row.slug}`);
-    else if (row.publishedOn === null) {
-      if (DATED_TYPES.includes(row.type)) warnings.push(`warn: publishedOn is null: ${row.slug}`);
-    } else if (!isCalendarDate(row.publishedOn)) errors.push(`bad publishedOn: ${row.slug}`);
-  }
-  return { errors, warnings };
+  const bad = (row) => row.publishedOn !== null && !isCalendarDate(row.publishedOn);
+  return pages.filter(bad).map((row) => `bad or missing publishedOn: ${row.slug}`);
 }
 
 function checkUrls(pages, publicDir) {
@@ -97,9 +89,7 @@ async function main() {
   if (!existsSync(opt.publicDir)) throw new Error("public dir not found");
   const pages = (await import(pathToFileURL(opt.pages))).default;
   const nav = (await import(pathToFileURL(opt.nav))).default;
-  const published = checkPublishedOn(pages);
-  const errors = [...checkRows(pages), ...published.errors, ...checkUrls(pages, opt.publicDir), ...checkNav(nav, pages)];
-  for (const message of published.warnings) console.log(message);
+  const errors = [...checkRows(pages), ...checkPublishedOn(pages), ...checkUrls(pages, opt.publicDir), ...checkNav(nav, pages)];
   for (const message of errors) console.error(message);
   if (errors.length) process.exit(1);
   console.log(`OK: ${pages.length} rows`);

@@ -1,5 +1,5 @@
 // ページの表（正本。設計書 5.4）。URL は既存を変えない。
-// publishedOn は今のページに書かれた最初の公開の日（YYYY-MM-DD）。書かれていなければ null（推して埋めない）。
+// publishedOn は経営者が決めるまで null（git の最初の commit の日は履歴を 1 本にまとめた日なので使わない）。決まった日は YYYY-MM-DD で書く。
 export default [
   { slug: "home", type: "home", theme: "instrument", group: null, urlEn: "/", urlJa: "/ja/", publishedOn: null },
   { slug: "delegate", type: "guide", theme: "instrument", group: null, urlEn: "/delegate/", urlJa: "/ja/delegate/", publishedOn: null },
