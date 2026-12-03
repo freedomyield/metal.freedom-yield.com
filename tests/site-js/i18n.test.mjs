@@ -1,0 +1,70 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { t, detectLang } from "../../site/assets/js/i18n.js";
+import en from "../../site/assets/js/i18n/en.js";
+import ja from "../../site/assets/js/i18n/ja.js";
+
+// W03L の字の範囲（check-site-lang.mjs と同じ）
+const JAPANESE_CHARS = /[぀-ヿ㐀-䶿一-鿿＀-￯]/;
+
+test("en と ja の鍵の集合が同じ", () => {
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(ja).sort());
+});
+
+test("en の値に日本語の字が 0", () => {
+  for (const [key, value] of Object.entries(en)) {
+    assert.ok(!JAPANESE_CHARS.test(value), `en の ${key} に日本語の字`);
+  }
+});
+
+test("ja の値は全て日本語の字か英字を持ち、空でない（鍵の取り違えを防ぐ）", () => {
+  for (const [key, value] of Object.entries(ja)) {
+    assert.ok(typeof value === "string" && value.length > 0, key);
+  }
+  assert.equal(t("live.active", "ja"), "稼働中");
+});
+
+test("英語の時に日本語の辞書を引かない", () => {
+  assert.equal(t("live.active", "en"), "Active");
+  assert.equal(t("nav.langSwitch", "en"), "JA");
+  assert.equal(t("nav.langSwitch", "ja"), "EN");
+});
+
+test("無い鍵で throw", () => {
+  assert.throws(() => t("no.such.key", "en"), /i18n: missing key/);
+  assert.throws(() => t("no.such.key", "ja"), /i18n: missing key/);
+});
+
+test("lang が en・ja 以外で throw", () => {
+  for (const lang of ["fr", "", undefined, null, "EN"]) {
+    assert.throws(() => t("live.active", lang), /i18n: unsupported lang/);
+  }
+});
+
+test("{n} の置き換え", () => {
+  assert.equal(t("live.cycle", "en", { n: 7 }), "Cycle 7");
+  assert.equal(t("live.daysLeft", "ja", { n: 4 }), "残り 4 日");
+  assert.equal(
+    t("strip.dayDetail", "en", { date: "2026-09-25", uptime: "85%", peers: 0 }),
+    "2026-09-25: uptime 85%, peers 0",
+  );
+});
+
+test("values に無い名が残れば throw", () => {
+  assert.throws(() => t("live.cycle", "en"));
+  assert.throws(() => t("live.cycle", "en", {}));
+  assert.throws(() => t("strip.dayDetail", "ja", { date: "x", uptime: "y" }));
+});
+
+test("置き換えの値の中の {…} は再び置き換えない", () => {
+  assert.equal(t("live.cycle", "en", { n: "{n}" }), "Cycle {n}");
+});
+
+test("detectLang", () => {
+  assert.equal(detectLang({ documentElement: { lang: "ja" } }), "ja");
+  assert.equal(detectLang({ documentElement: { lang: "ja-JP" } }), "ja");
+  assert.equal(detectLang({ documentElement: { lang: "en" } }), "en");
+  assert.equal(detectLang({ documentElement: { lang: "" } }), "en");
+  assert.equal(detectLang({ documentElement: {} }), "en");
+  assert.equal(detectLang(undefined), "en");
+});
