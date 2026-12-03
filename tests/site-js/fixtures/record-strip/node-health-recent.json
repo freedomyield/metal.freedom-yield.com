@@ -1,0 +1,279 @@
+{
+  "generated_at": "2026-12-03T00:35:01Z",
+  "window_days": 90,
+  "entries": [
+    {
+      "date": "2026-09-20",
+      "observed_at": "2026-09-20T00:35:01Z",
+      "peer_count": 260,
+      "p_chain_height": 137130,
+      "c_chain_height": 68984,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-09-21",
+      "observed_at": "2026-09-21T00:35:01Z",
+      "peer_count": 259,
+      "p_chain_height": 137280,
+      "c_chain_height": 69033,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-09-22",
+      "observed_at": "2026-09-22T00:35:01Z",
+      "peer_count": 258,
+      "p_chain_height": 137457,
+      "c_chain_height": 69098,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-09-23",
+      "observed_at": "2026-09-23T00:35:01Z",
+      "peer_count": 258,
+      "p_chain_height": 137527,
+      "c_chain_height": 69147,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-09-24",
+      "observed_at": "2026-09-24T00:35:01Z",
+      "peer_count": 258,
+      "p_chain_height": 137609,
+      "c_chain_height": 69207,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-09-25",
+      "observed_at": "2026-09-25T00:35:01Z",
+      "peer_count": 0,
+      "p_chain_height": 137642,
+      "c_chain_height": 69230,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-09-26",
+      "observed_at": "2026-09-26T00:35:01Z",
+      "peer_count": 0,
+      "p_chain_height": 137642,
+      "c_chain_height": 69230,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-09-27",
+      "observed_at": "2026-09-27T00:35:01Z",
+      "peer_count": 0,
+      "p_chain_height": 137642,
+      "c_chain_height": 69230,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-09-28",
+      "observed_at": "2026-09-28T00:35:01Z",
+      "peer_count": 0,
+      "p_chain_height": 137642,
+      "c_chain_height": 69230,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-09-29",
+      "observed_at": "2026-09-29T00:35:01Z",
+      "peer_count": 265,
+      "p_chain_height": 138227,
+      "c_chain_height": 69545,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-09-30",
+      "observed_at": "2026-09-30T00:35:01Z",
+      "peer_count": 265,
+      "p_chain_height": 138420,
+      "c_chain_height": 69611,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-10-01",
+      "observed_at": "2026-10-01T00:35:01Z",
+      "peer_count": 265,
+      "p_chain_height": 139034,
+      "c_chain_height": 69701,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-10-02",
+      "observed_at": "2026-10-02T00:35:01Z",
+      "peer_count": 265,
+      "p_chain_height": 139290,
+      "c_chain_height": 69765,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-10-03",
+      "observed_at": "2026-10-03T00:35:01Z",
+      "peer_count": 265,
+      "p_chain_height": 139381,
+      "c_chain_height": 69824,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-10-04",
+      "observed_at": "2026-10-04T00:35:01Z",
+      "peer_count": 265,
+      "p_chain_height": 139496,
+      "c_chain_height": 69879,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-10-05",
+      "observed_at": "2026-10-05T00:35:01Z",
+      "peer_count": 265,
+      "p_chain_height": 139676,
+      "c_chain_height": 69959,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-10-06",
+      "observed_at": "2026-10-06T00:35:01Z",
+      "peer_count": 264,
+      "p_chain_height": 139789,
+      "c_chain_height": 70026,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-10-07",
+      "observed_at": "2026-10-07T00:35:01Z",
+      "peer_count": 265,
+      "p_chain_height": 139881,
+      "c_chain_height": 70070,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-10-08",
+      "observed_at": "2026-10-08T00:35:01Z",
+      "peer_count": 265,
+      "p_chain_height": 139998,
+      "c_chain_height": 70128,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-10-09",
+      "observed_at": "2026-10-09T00:35:01Z",
+      "peer_count": 267,
+      "p_chain_height": 140130,
+      "c_chain_height": 70248,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    },
+    {
+      "date": "2026-10-10",
+      "observed_at": "2026-10-10T00:35:01Z",
+      "peer_count": 265,
+      "p_chain_height": 140238,
+      "c_chain_height": 70316,
+      "container_status": "running",
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,402 @@
+{
+  "generated_at": "2026-12-03T00:30:02Z",
+  "window_days": 90,
+  "entries": [
+    {
+      "date": "2026-09-20",
+      "observed_at": "2026-09-20T00:25:02Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 99.997,
+      "peer_count": 260,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 210
+    },
+    {
+      "date": "2026-09-21",
+      "observed_at": "2026-09-21T00:25:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 99.9972,
+      "peer_count": 259,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 211
+    },
+    {
+      "date": "2026-09-22",
+      "observed_at": "2026-09-22T00:25:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 99.9973,
+      "peer_count": 258,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 208
+    },
+    {
+      "date": "2026-09-23",
+      "observed_at": "2026-09-23T00:25:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 99.9975,
+      "peer_count": 258,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 209
+    },
+    {
+      "date": "2026-09-24",
+      "observed_at": "2026-09-24T00:25:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 99.9976,
+      "peer_count": 258,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 209
+    },
+    {
+      "date": "2026-09-25",
+      "observed_at": "2026-09-25T00:25:07Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 100,
+      "peer_count": 0,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 209
+    },
+    {
+      "date": "2026-09-26",
+      "observed_at": "2026-09-26T00:25:06Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 100,
+      "peer_count": 0,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 209
+    },
+    {
+      "date": "2026-09-27",
+      "observed_at": "2026-09-27T00:25:07Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 100,
+      "peer_count": 0,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 209
+    },
+    {
+      "date": "2026-09-28",
+      "observed_at": "2026-09-28T00:25:07Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 100,
+      "peer_count": 0,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 209
+    },
+    {
+      "date": "2026-09-29",
+      "observed_at": "2026-09-29T00:25:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 85.195,
+      "peer_count": 265,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 206
+    },
+    {
+      "date": "2026-09-30",
+      "observed_at": "2026-09-30T00:25:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 85.7644,
+      "peer_count": 265,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 206
+    },
+    {
+      "date": "2026-10-01",
+      "observed_at": "2026-10-01T00:25:02Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 86.2984,
+      "peer_count": 264,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 203
+    },
+    {
+      "date": "2026-10-02",
+      "observed_at": "2026-10-02T00:25:02Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 86.7891,
+      "peer_count": 265,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 202
+    },
+    {
+      "date": "2026-10-03",
+      "observed_at": "2026-10-03T00:25:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 85.5397,
+      "peer_count": 265,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 203
+    },
+    {
+      "date": "2026-10-04",
+      "observed_at": "2026-10-04T00:25:02Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 86.0302,
+      "peer_count": 265,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 95000,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 203
+    },
+    {
+      "date": "2026-10-05",
+      "observed_at": "2026-10-05T00:25:02Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 86.4809,
+      "peer_count": 265,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 12374.3369,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 202
+    },
+    {
+      "date": "2026-10-06",
+      "observed_at": "2026-10-06T00:25:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 86.9106,
+      "peer_count": 264,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 12374.3369,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 201
+    },
+    {
+      "date": "2026-10-07",
+      "observed_at": "2026-10-07T00:25:02Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1788498830,
+      "period_end_unix": 1791347408,
+      "uptime_pct": 87.3124,
+      "peer_count": 266,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 23750,
+      "total_delegated_metal": 12091.3369,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 202
+    },
+    {
+      "date": "2026-10-07",
+      "observed_at": "2026-10-07T04:59:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1791348695,
+      "period_end_unix": 1793937625,
+      "uptime_pct": 93.7198,
+      "peer_count": 265,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 26023,
+      "total_delegated_metal": 0,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 202
+    },
+    {
+      "date": "2026-10-08",
+      "observed_at": "2026-10-08T00:25:02Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1791348695,
+      "period_end_unix": 1793937625,
+      "uptime_pct": 99.9811,
+      "peer_count": 265,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 26023,
+      "total_delegated_metal": 49191.4222,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 202
+    },
+    {
+      "date": "2026-10-09",
+      "observed_at": "2026-10-09T00:25:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1791348695,
+      "period_end_unix": 1793937625,
+      "uptime_pct": 99.982,
+      "peer_count": 267,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 26023,
+      "total_delegated_metal": 56591.389,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 201
+    },
+    {
+      "date": "2026-10-10",
+      "observed_at": "2026-10-10T00:25:01Z",
+      "node_id": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+      "period_start_unix": 1791348695,
+      "period_end_unix": 1793937625,
+      "uptime_pct": 99.9946,
+      "peer_count": 265,
+      "bootstrap": {
+        "p": true,
+        "x": true,
+        "c": true
+      },
+      "self_stake_metal": 26023,
+      "total_delegated_metal": 104092,
+      "delegation_fee_pct": 3,
+      "network_total_validators": 202
+    }
+  ]
+}
