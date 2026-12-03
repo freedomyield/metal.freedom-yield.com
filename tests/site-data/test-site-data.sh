@@ -42,5 +42,24 @@ expect_fail "nav slug not in table" "$P" "$work/nav-ghost.js"
 sed 's#/ja/pledge/#/ja/pledge-x/#' "$P" > "$work/ghost-url.js"
 expect_fail "table url not in public" "$work/ghost-url.js" "$N"
 
+# publishedOn（設計書 5.4・6.8）: 欠け・形の悪い日付・暦に無い日付で FAIL。policy 等の null は警告だけで exit 0
+sed '/slug: "pledge"/s/publishedOn: null/publishedOn: "2026-13-01"/' "$P" > "$work/bad-date.js"
+expect_fail "publishedOn month 13" "$work/bad-date.js" "$N"
+sed '/slug: "pledge"/s/publishedOn: null/publishedOn: "2026-02-30"/' "$P" > "$work/bad-day.js"
+expect_fail "publishedOn day not in calendar" "$work/bad-day.js" "$N"
+sed '/slug: "pledge"/s/publishedOn: null/publishedOn: "2026-1-5"/' "$P" > "$work/bad-shape.js"
+expect_fail "publishedOn wrong shape" "$work/bad-shape.js" "$N"
+sed '/slug: "pledge"/s/publishedOn: null/publishedOn: 20261201/' "$P" > "$work/bad-type-date.js"
+expect_fail "publishedOn not a string" "$work/bad-type-date.js" "$N"
+sed '/slug: "pledge"/s/, publishedOn: null//' "$P" > "$work/no-field.js"
+expect_fail "publishedOn field missing (pledge)" "$work/no-field.js" "$N"
+sed '/slug: "home"/s/, publishedOn: null//' "$P" > "$work/no-field-home.js"
+expect_fail "publishedOn field missing (home)" "$work/no-field-home.js" "$N"
+sed '/slug: "pledge"/s/publishedOn: null/publishedOn: "2026-12-01"/' "$P" > "$work/good-date.js"
+expect_pass "publishedOn valid date" "$work/good-date.js" "$N"
+if node "$check" --pages "$work/good-date.js" --nav "$N" 2>&1 | grep -q '^warn: publishedOn is null: pledge$'; then ng "no warning after date set (pledge)"; else ok "no warning after date set (pledge)"; fi
+if node "$check" --pages "$P" --nav "$N" 2>&1 | grep -q '^warn: publishedOn is null: pledge$'; then ok "warn line for policy row with null"; else ng "warn line for policy row with null"; fi
+if node "$check" --pages "$P" --nav "$N" 2>&1 | grep -q 'warn: publishedOn is null: home'; then ng "no warn for home (type home)"; else ok "no warn for home (type home)"; fi
+
 echo "pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]
