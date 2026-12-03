@@ -1,0 +1,13 @@
+{
+  "name": "metal-freedom-yield-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "eleventy",
+    "check:build": "eleventy && git diff --exit-code -- public"
+  },
+  "devDependencies": {
+    "@11ty/eleventy": "3.1.8",
+    "subset-font": "2.10.0"
+  }
+}
