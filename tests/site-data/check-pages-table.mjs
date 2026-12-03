@@ -8,7 +8,6 @@ const TYPES = ["home", "guide", "record", "hub", "scorecard", "policy", "ledger"
 const THEMES = ["instrument", "paper"];
 const GROUPS = ["evidence", "commitments", "risk", "contact", null];
 const NEW_SLUGS = ["institutions"];
-const DATED_TYPES = ["policy", "ledger", "scorecard", "changelog"];
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const SKIP_DIRS = ["api", "status", ".well-known"];
 
@@ -43,6 +42,10 @@ function fileToUrl(rel) {
   return "/" + rel.replace(/index\.html$/, "");
 }
 
+function urlToFile(url) {
+  return url.endsWith("/") ? `${url.slice(1)}index.html` : url.slice(1);
+}
+
 function checkRows(pages) {
   const errors = [];
   const seen = new Set();
@@ -62,16 +65,14 @@ function isCalendarDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function checkPublishedOn(pages) {
+function checkPublishedOn(pages, publicDir) {
   const errors = [];
-  const warnings = [];
   for (const row of pages) {
-    if (!("publishedOn" in row)) errors.push(`publishedOn missing: ${row.slug}`);
-    else if (row.publishedOn === null) {
-      if (DATED_TYPES.includes(row.type)) warnings.push(`warn: publishedOn is null: ${row.slug}`);
-    } else if (!isCalendarDate(row.publishedOn)) errors.push(`bad publishedOn: ${row.slug}`);
+    if (row.publishedOn === null) {
+      if (existsSync(join(publicDir, urlToFile(row.urlEn)))) errors.push(`publishedOn is null but the English file exists: ${row.slug}`);
+    } else if (!isCalendarDate(row.publishedOn)) errors.push(`bad or missing publishedOn: ${row.slug}`);
   }
-  return { errors, warnings };
+  return errors;
 }
 
 function checkUrls(pages, publicDir) {
@@ -97,9 +98,7 @@ async function main() {
   if (!existsSync(opt.publicDir)) throw new Error("public dir not found");
   const pages = (await import(pathToFileURL(opt.pages))).default;
   const nav = (await import(pathToFileURL(opt.nav))).default;
-  const published = checkPublishedOn(pages);
-  const errors = [...checkRows(pages), ...published.errors, ...checkUrls(pages, opt.publicDir), ...checkNav(nav, pages)];
-  for (const message of published.warnings) console.log(message);
+  const errors = [...checkRows(pages), ...checkPublishedOn(pages, opt.publicDir), ...checkUrls(pages, opt.publicDir), ...checkNav(nav, pages)];
   for (const message of errors) console.error(message);
   if (errors.length) process.exit(1);
   console.log(`OK: ${pages.length} rows`);
