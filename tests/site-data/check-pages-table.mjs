@@ -42,10 +42,6 @@ function fileToUrl(rel) {
   return "/" + rel.replace(/index\.html$/, "");
 }
 
-function urlToFile(url) {
-  return url.endsWith("/") ? `${url.slice(1)}index.html` : url.slice(1);
-}
-
 function checkRows(pages) {
   const errors = [];
   const seen = new Set();
@@ -65,14 +61,9 @@ function isCalendarDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function checkPublishedOn(pages, publicDir) {
-  const errors = [];
-  for (const row of pages) {
-    if (row.publishedOn === null) {
-      if (existsSync(join(publicDir, urlToFile(row.urlEn)))) errors.push(`publishedOn is null but the English file exists: ${row.slug}`);
-    } else if (!isCalendarDate(row.publishedOn)) errors.push(`bad or missing publishedOn: ${row.slug}`);
-  }
-  return errors;
+function checkPublishedOn(pages) {
+  const bad = (row) => row.publishedOn !== null && !isCalendarDate(row.publishedOn);
+  return pages.filter(bad).map((row) => `bad or missing publishedOn: ${row.slug}`);
 }
 
 function checkUrls(pages, publicDir) {
@@ -98,7 +89,7 @@ async function main() {
   if (!existsSync(opt.publicDir)) throw new Error("public dir not found");
   const pages = (await import(pathToFileURL(opt.pages))).default;
   const nav = (await import(pathToFileURL(opt.nav))).default;
-  const errors = [...checkRows(pages), ...checkPublishedOn(pages, opt.publicDir), ...checkUrls(pages, opt.publicDir), ...checkNav(nav, pages)];
+  const errors = [...checkRows(pages), ...checkPublishedOn(pages), ...checkUrls(pages, opt.publicDir), ...checkNav(nav, pages)];
   for (const message of errors) console.error(message);
   if (errors.length) process.exit(1);
   console.log(`OK: ${pages.length} rows`);

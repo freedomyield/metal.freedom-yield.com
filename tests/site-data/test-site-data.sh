@@ -42,7 +42,7 @@ expect_fail "nav slug not in table" "$P" "$work/nav-ghost.js"
 sed 's#/ja/pledge/#/ja/pledge-x/#' "$P" > "$work/ghost-url.js"
 expect_fail "table url not in public" "$work/ghost-url.js" "$N"
 
-# publishedOn（設計書 5.4・6.8）: 全行に在る・正しい暦の日付か null。null は英語のファイルが public/ に無い時だけ（git は読まない）
+# publishedOn（設計書 5.4・6.8）: 全行に在る・正しい暦の日付か null。null は常に許す（公開日は経営者が決めるまで null）
 setdate() { # 名前 slug 値(JSのリテラル)  — 指定行の publishedOn を差し替えた写しを作る
   sed -E "/slug: \"$2\"/s/publishedOn: (\"[^\"]*\"|null|[0-9]+)/publishedOn: $3/" "$P" > "$work/$1.js"
 }
@@ -54,20 +54,13 @@ setdate bad-shape pledge '"2026-1-5"'
 expect_fail "publishedOn wrong shape" "$work/bad-shape.js" "$N"
 setdate bad-type-date pledge '20261201'
 expect_fail "publishedOn not a string" "$work/bad-type-date.js" "$N"
-sed -E '/slug: "pledge"/s/, publishedOn: "[^"]*"//' "$P" > "$work/no-field.js"
+sed -E '/slug: "pledge"/s/, publishedOn: null//' "$P" > "$work/no-field.js"
 expect_fail "publishedOn field missing (pledge)" "$work/no-field.js" "$N"
-sed -E '/slug: "home"/s/, publishedOn: "[^"]*"//' "$P" > "$work/no-field-home.js"
+sed -E '/slug: "home"/s/, publishedOn: null//' "$P" > "$work/no-field-home.js"
 expect_fail "publishedOn field missing (home)" "$work/no-field-home.js" "$N"
 setdate good-date pledge '"2026-12-01"'
 expect_pass "publishedOn valid date" "$work/good-date.js" "$N"
-# null は英語のファイルが在る時は許さない（在る行の全て: policy・home・guide・404 を代表で）
-for slug in pledge home delegate 404 incidents; do
-  setdate "null-$slug" "$slug" null
-  expect_fail "null while the English file exists ($slug)" "$work/null-$slug.js" "$N"
-done
-# 英語のファイルが無い行（institutions）の null は通る（今の表）。警告の行は出さない
-if node "$check" --pages "$P" --nav "$N" 2>&1 | grep -q '^warn:'; then ng "no warn lines"; else ok "no warn lines"; fi
-if node "$check" --pages "$P" --nav "$N" 2>&1 | grep -q 'institutions'; then ng "institutions null passes quietly"; else ok "institutions null passes quietly"; fi
+if node "$check" --pages "$P" --nav "$N" 2>&1 | grep -q 'publishedOn'; then ng "all null passes quietly"; else ok "all null passes quietly"; fi
 
 echo "pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]
