@@ -55,7 +55,7 @@ done
 # --- PASS cases ---------------------------------------------------------------
 run_checker pass "$FIX/pass"
 t_assert_eq "pass: right pairs (exit)" "0" "$RC"
-t_assert_eq "pass: pair count" "2 pairs" "$(printf '%s\n' "$OUT" | tail -1)"
+t_assert_eq "pass: pair count" "3 pairs" "$(printf '%s\n' "$OUT" | tail -1)"
 
 run_checker no-pairs "$FIX/no-pairs"
 t_assert_eq "no pairs (exit)" "0" "$RC"
