@@ -1,0 +1,140 @@
+// 記録の帯のデータの形（純関数。DOM に触らない・他の部品を import しない）。
+// 描く部品は別のファイル。ここは JSON から「帯が描く値」を作るところまで。
+// 設計書 6.5（日の色は観測で決める）・7.2（日の状態の決め方）。
+
+export const DAY_STATES = Object.freeze({
+  GOOD: "good",
+  SERIOUS: "serious",
+  NODATA: "nodata",
+  UNKNOWN: "unknown",
+});
+
+export const STRIP_WINDOW_DAYS = 90;
+export const FIRST_ANCHORED_CYCLE = 3;
+
+const SECONDS_PER_DAY = 86400;
+const RUNNING_STATUS = "running";
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const TX_ID_PATTERN = /^[0-9a-f]{64}$/;
+const CYCLE_START_EVENT = "cyclestart";
+
+const isPlainObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const isNonNegativeInteger = (value) => Number.isInteger(value) && value >= 0;
+const isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
+const listOf = (value) => (Array.isArray(value) ? value : []);
+
+// 欠けの表の順に判定する。欠け・null は nodata、型の想定外は unknown、
+// 良い日は「running かつ peer > 0」が明示的に揃った時だけ。
+export function classifyDay(entry) {
+  if (entry === undefined || entry === null) return DAY_STATES.NODATA;
+  if (!isPlainObject(entry)) return DAY_STATES.UNKNOWN;
+  const status = entry.container_status;
+  const peers = entry.peer_count;
+  if (status === undefined || status === null || peers === undefined || peers === null) {
+    return DAY_STATES.NODATA;
+  }
+  if (typeof status !== "string" || !isNonNegativeInteger(peers)) return DAY_STATES.UNKNOWN;
+  if (peers === 0) return DAY_STATES.SERIOUS;
+  if (status !== RUNNING_STATUS) return DAY_STATES.SERIOUS;
+  return DAY_STATES.GOOD;
+}
+
+// 今日（UTC）から遡る日付を、古い順に返す。
+function listWindowDatesUtc(nowUnix) {
+  const todayStartUnix = Math.floor(nowUnix / SECONDS_PER_DAY) * SECONDS_PER_DAY;
+  const dates = [];
+  for (let back = STRIP_WINDOW_DAYS - 1; back >= 0; back -= 1) {
+    dates.push(new Date((todayStartUnix - back * SECONDS_PER_DAY) * 1000).toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
+function indexRowsByDate(rows) {
+  const byDate = new Map();
+  for (const row of listOf(rows)) {
+    if (isPlainObject(row) && typeof row.date === "string" && DATE_PATTERN.test(row.date)) {
+      byDate.set(row.date, row);
+    }
+  }
+  return byDate;
+}
+
+function buildDays(nodeHealthRecent, windowDatesUtc) {
+  const rowByDate = indexRowsByDate(isPlainObject(nodeHealthRecent) ? nodeHealthRecent.entries : []);
+  return windowDatesUtc.map((dateUtc) => {
+    const row = rowByDate.get(dateUtc);
+    const state = classifyDay(row);
+    const hasRow = isPlainObject(row);
+    return {
+      dateUtc,
+      state,
+      peerCount: hasRow && isFiniteNumber(row.peer_count) ? row.peer_count : null,
+      containerStatus: hasRow && typeof row.container_status === "string" ? row.container_status : null,
+    };
+  });
+}
+
+// uptime_pct は cycle の始まりからの累積の値。period_start_unix が変わる所で segment を変えて線を切る。
+function buildCumulative(uptimeRecent, windowDatesUtc) {
+  const inWindow = new Set(windowDatesUtc);
+  const rows = listOf(isPlainObject(uptimeRecent) ? uptimeRecent.entries : [])
+    .filter((row) => isPlainObject(row) && inWindow.has(row.date)
+      && isFiniteNumber(row.uptime_pct) && Number.isInteger(row.period_start_unix))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  let segment = -1;
+  let previousStartUnix = null;
+  return rows.map((row) => {
+    if (row.period_start_unix !== previousStartUnix) {
+      segment += 1;
+      previousStartUnix = row.period_start_unix;
+    }
+    return {
+      dateUtc: row.date,
+      uptimePct: row.uptime_pct,
+      periodStartUnix: row.period_start_unix,
+      segment,
+    };
+  });
+}
+
+// 刻印は cycle 3 から。アカウント名は持ち込まず、tx のハッシュだけを返す。
+function findAnchorTxId(anchorHistory, cycleN) {
+  if (cycleN < FIRST_ANCHORED_CYCLE) return null;
+  const row = listOf(anchorHistory).find((item) => isPlainObject(item)
+    && item.event_type === CYCLE_START_EVENT && item.cycle_number === cycleN);
+  return row && typeof row.tx_id === "string" && TX_ID_PATTERN.test(row.tx_id) ? row.tx_id : null;
+}
+
+function buildCycles(uptimeCycles, anchorHistory) {
+  return listOf(isPlainObject(uptimeCycles) ? uptimeCycles.cycles : [])
+    .filter((cycle) => isPlainObject(cycle) && Number.isInteger(cycle.cycle_n))
+    .map((cycle) => ({
+      cycleN: cycle.cycle_n,
+      startUnix: Number.isInteger(cycle.start_unix) ? cycle.start_unix : null,
+      endUnix: Number.isInteger(cycle.end_unix) ? cycle.end_unix : null,
+      finalUptimePct: isFiniteNumber(cycle.final_uptime_pct) ? cycle.final_uptime_pct : null,
+      anchor: findAnchorTxId(anchorHistory, cycle.cycle_n),
+    }));
+}
+
+function buildCurrent(validator) {
+  const source = isPlainObject(validator) ? validator : {};
+  return {
+    startUnix: Number.isInteger(source.startTime) ? source.startTime : null,
+    endUnix: Number.isInteger(source.endTime) ? source.endTime : null,
+  };
+}
+
+export function buildStripModel(
+  { uptimeCycles, uptimeRecent, nodeHealthRecent, anchorHistory, validator } = {},
+  nowUnix,
+) {
+  if (!isFiniteNumber(nowUnix)) throw new TypeError("nowUnix must be a finite number (unix seconds)");
+  const windowDatesUtc = listWindowDatesUtc(nowUnix);
+  return {
+    cycles: buildCycles(uptimeCycles, anchorHistory),
+    days: buildDays(nodeHealthRecent, windowDatesUtc),
+    cumulative: buildCumulative(uptimeRecent, windowDatesUtc),
+    current: buildCurrent(validator),
+  };
+}

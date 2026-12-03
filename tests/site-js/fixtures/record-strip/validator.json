@@ -1,0 +1,47 @@
+{
+	"_comment": "Phase 1 — mainnet operation. NodeID is the live validator identity. NodeID etc. are live from local metalgo. stake は P-Chain platform.getCurrentValidators から、登録後にのみ値が入る。Updated by scripts/node-info.sh.",
+	"schema_version": 1,
+	"phase": 1,
+	"mode": "mainnet",
+	"network": "metal-mainnet",
+	"nodeId": "NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v",
+	"bootstrap": {
+		"pChain": true,
+		"xChain": true,
+		"cChain": true
+	},
+	"stake": {
+		"self": 33835,
+		"totalReceived": 105634.9328,
+		"delegatorCount": 3,
+		"unit": "METAL",
+		"_note": "self = 自己 stake、totalReceived = 委任受入合計、max_weight = 5 × self。mainnet 最小 2,000 METAL"
+	},
+	"uptime": {
+		"network": 99.9910,
+		"self": 100.0000,
+		"source": "external-median",
+		"sampleSize": 1,
+		"samples": [
+  {
+    "endpoint": "https://api.metalblockchain.org/ext/bc/P",
+    "value": 99.9910
+  }
+],
+		"cacheAgeSec": 1201,
+		"cacheTtlSec": 1800,
+		"_note": "network = 外部 RPC からの uptime 評価値の中央値(ピア観測の真値)。self = 自ノード自身に問い合わせた値(プロトコル仕様で常に ~100% を返すため参考のみ)。報酬閾値は 80%。"
+	},
+	"delegationFee": {
+		"percent": 3.0000,
+		"_note": "プロトコル下限 2%、超過分は operator-chosen"
+	},
+	"networkSize": {
+		"totalValidators": 185,
+		"_note": "ローカル metalgo の platform.getCurrentValidators から取得した primary network validator 数。閲覧者ブラウザから外部 RPC を叩かない代替"
+	},
+	"startTime": 1793938080,
+	"endTime": 1796616021,
+	"explorer": "https://explorer.metalblockchain.org/",
+	"observedAt": "2026-12-03T10:15:02Z"
+}
