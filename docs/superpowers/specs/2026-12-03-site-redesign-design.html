@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>見える化: [metal.freedom-yield.com] 公開サイトの作り直し</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16171d; color: #e6e6eb; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
+  main { max-width: 1400px; margin: 0 auto; padding: 40px 32px 80px; }
+  .project { display: inline-block; background: #e8d36a; color: #16171d; font-size: 14px; padding: 2px 12px; border-radius: 999px; margin-bottom: 12px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .meta { color: #9a9aa6; font-size: 14px; margin-bottom: 24px; }
+  .why { background: #1f2a24; border: 1px solid #2f4a3a; border-radius: 12px; padding: 8px 24px 16px; margin-bottom: 24px; }
+  .why h2 { border: none; margin-top: 16px; font-size: 18px; }
+  .scope { background: #23242d; border-left: 4px solid #e8d36a; padding: 12px 16px; margin-bottom: 40px; }
+  h2 { font-size: 22px; border-bottom: 1px solid #33343f; padding-bottom: 8px; margin-top: 48px; }
+  p { margin: 12px 0; }
+  code { background: #2a2b36; padding: 1px 6px; border-radius: 4px; }
+  .figure { background: #1c1d25; border: 1px solid #33343f; border-radius: 12px; padding: 24px; overflow-x: auto; }
+  .pair { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .pair h3 { font-size: 16px; margin: 0 0 8px; color: #9a9aa6; }
+</style>
+</head>
+<body>
+<main>
+  <div class="project">プロジェクト: <strong>metal.freedom-yield.com</strong></div>
+  <h1>公開サイトの作り直し（サイトマップ・デザイン・UI を一から）</h1>
+  <div class="meta">設計書: <code>docs/superpowers/specs/2026-12-03-site-redesign-design.md</code> ／ 2026-12-03</div>
+  <div class="why">
+    <h2>何に使うか</h2>
+    <p>Metal を預けたいユーザーと、審査をする信用組合・銀行の方が読む公開サイトです。トップで「今も毎日動いている記録」を触って確かめ、そこから 2 つの入口に分かれます。</p>
+    <h2>なんのための工程か</h2>
+    <p>今のサイトは見た目が古く重く、機関向けのページがどれも同じ形で、ページの並びも散らかっています。毎日の運用の実データが奥に埋もれているので、それを主役にして、先進的で触って確かめられる画面にします。銀行向けの公開データ（JSON など）は、中身も出し方も今のまま続けます。</p>
+    <h2>今、何をしようとしているか</h2>
+    <p>設計の段です。この設計書で、ページの並び（サイトマップ）・画面の決まり（色・文字・動き）・作り方（ページを 1 か所の素から組み立てる道具 Eleventy）を決めます。承認の後に実装の計画を書き、まずプレビューの画像を作ってお見せします。</p>
+  </div>
+  <div class="scope"><strong>この図が見せている範囲:</strong> 公開サイトのページの並び、ページを組み立てて届ける流れ、トップで数字を確かめる時の動き。公開データを作るサーバの仕組みは変えないので描いていません。</div>
+
+  <h2>ページの並び（今と変えた後）</h2>
+  <p>今はナビが「状態・概要・機関向け・委任者向け・技術者向け」の 3 つの読み手で混ざっています。変えた後は、トップから「Metal を預けたい方」と「機関の方」の 2 つに分け、機関向けのページは新しい案内のページ <code>/institutions/</code> の下に 4 つのまとまりで並べます。今の URL は 1 つも変えません（新しいのは案内のページだけ）。</p>
+  <div class="pair">
+    <div class="figure"><h3>今</h3>
+<pre class="mermaid">
+flowchart TD
+  H[トップ<br/>縦に約 13,800px・9 つの塊]
+  H --> N1[状態]
+  H --> N2[概要]
+  H --> N3[機関向け<br/>13 ページが同じ形]
+  H --> N4[委任者向け]
+  H --> N5[技術者向け]
+  N3 --> P[写真 + 白い箱の題 + 左の一覧<br/>どのページも同じ]
+</pre>
+    </div>
+    <div class="figure"><h3>変えた後</h3>
+<pre class="mermaid">
+flowchart TD
+  H[トップ・暗い画面<br/>今の状態 → 毎日の記録 → 2 つの入口]
+  H --> U[Metal を預けたい方]
+  H --> I[機関の方へ<br/>/institutions/ 明るい画面]
+  U --> U1[委任する<br/>手順と計算機]
+  U --> U2[運用の記録<br/>記録の帯・日誌]
+  U --> U3[ネットワーク]
+  I --> I1[選定の根拠]
+  I --> I2[約束と方針]
+  I --> I3[リスクと安全]
+  I --> I4[問い合わせ]
+  H -.-> D[データと検証<br/>ナビから]
+</pre>
+    </div>
+  </div>
+
+  <h2>機関向けのページの 4 つの型</h2>
+  <p>今は全部同じ形のページを、中身の種類で 4 つの見た目に分けます。点数表は「満たした項目の数」、規程は「条の番号と施行日」、証拠の台帳は「1 行 1 証拠の帳簿」、変更の履歴は「日付の縦の流れ」で、ひと目で何の文書か分かるようにします。</p>
+  <div class="figure">
+<pre class="mermaid">
+flowchart LR
+  I[機関の方へ<br/>/institutions/] --> S[点数表<br/>subnet-readiness]
+  I --> R[規程<br/>pledge・commitments・decommission<br/>continuity・jurisdiction・risk-disclosure<br/>security-posture・subnet-pilot<br/>reference-architecture]
+  I --> L[証拠の台帳<br/>selection-evidence]
+  I --> C[変更の履歴<br/>incidents]
+</pre>
+  </div>
+
+  <h2>ページを組み立てて届ける流れ</h2>
+  <p>ナビ・型・文字の辞書を 1 か所（<code>site/</code>）に置き、Eleventy（ページを組み立てる道具）が 42 ページの HTML を <code>public/</code> に作ります。CI（GitHub の自動の検査）は「素から作った結果と <code>public/</code> が同じか」を確かめ、違えば止めます。届け方（rsync でサーバへ写す）は今のままです。公開データ（<code>public/api/</code>）はサーバの cron が作るもので、この流れでは一切触りません。</p>
+  <div class="figure">
+<pre class="mermaid">
+sequenceDiagram
+  actor A as AI（実装の担当）
+  participant S as site/（素: ナビ・型・文字の辞書）
+  participant E as Eleventy（組み立ての道具）
+  participant P as public/（届けるファイル）
+  participant CI as CI（自動の検査）
+  participant W as 公開のサーバ
+  A->>S: ページ・型を直す
+  A->>E: 組み立てる
+  E->>P: 42 ページの HTML を作る（api/ には触らない）
+  A->>CI: push（経営者の承認の後）
+  CI->>E: もう一度組み立てる
+  Note over CI: 素の結果と public/ が同じか<br/>英語のページに日本語が無いか<br/>リンク切れ・項目名の一致
+  CI->>W: public/ を写す（今と同じ）
+</pre>
+  </div>
+
+  <h2>トップで数字を確かめる時の動き</h2>
+  <p>画面の数字は全て、どの JSON のどの項目から来たか（<code>data-source-file</code> と <code>data-source-pointer</code>）を持ちます。数字を押すと、横から引き出しが開き、その JSON を今取り直して、該当の行に光を当てて見せます。取り直せなかった時は、古い値を新しく見せず、ファイルの URL だけを出します。</p>
+  <div class="figure">
+<pre class="mermaid">
+sequenceDiagram
+  actor U as 見る人
+  participant Pg as トップのページ
+  participant F as feed-client.js（JSON を取る部品）
+  participant J as /api/validator.json など
+  participant D as source-drawer.js（出所の引き出し）
+  Pg->>F: 開いた時に JSON を取る
+  F->>J: GET（60 秒ごとに取り直す）
+  J-->>F: JSON
+  F-->>Pg: 値を渡す → 数字と記録の帯を描く
+  U->>Pg: 数字を押す
+  Pg->>D: 開く（ファイル名と項目の場所）
+  D->>J: 今取り直す
+  J-->>D: JSON
+  Note over D: 整形して該当の行に光<br/>測った時刻を出す
+  D-->>U: 元のデータを見せる
+</pre>
+  </div>
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+</body>
+</html>
