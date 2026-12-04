@@ -57,6 +57,12 @@ run_checker pass "$FIX/pass"
 t_assert_eq "pass: right pairs (exit)" "0" "$RC"
 t_assert_eq "pass: pair count" "3 pairs" "$(printf '%s\n' "$OUT" | tail -1)"
 
+# A feed whose only source is the writer script (uptime-recent.json has no example,
+# schema or live file): the names the writer emits are in the vocabulary.
+run_checker writer-pass "$FIX/writer-pass"
+t_assert_eq "writer-script-only feeds: right pairs (exit)" "0" "$RC"
+t_assert_eq "writer-script-only feeds: pair count" "3 pairs" "$(printf '%s\n' "$OUT" | tail -1)"
+
 run_checker no-pairs "$FIX/no-pairs"
 t_assert_eq "no pairs (exit)" "0" "$RC"
 t_assert_eq "no pairs: prints 0 pairs" "0 pairs" "$(printf '%s\n' "$OUT" | tail -1)"
@@ -87,6 +93,13 @@ t_assert_eq "nested dir typo (exit)" "1" "$RC"
 case "$OUT" in
 *"index.html:4 validator.json /stake/selff"*) t_pass "nested: line number is the element's line" ;;
 *) t_fail "nested: line number is the element's line" "got: $OUT" ;;
+esac
+
+run_checker writer-typo "$FIX/writer-typo"
+t_assert_eq "writer-script-only feed, one letter off (exit)" "1" "$RC"
+case "$OUT" in
+*"index.html:3 uptime-recent.json /window_dayz"*) t_pass "writer-typo: names file:line, file, pointer" ;;
+*) t_fail "writer-typo: names file:line, file, pointer" "got: $OUT" ;;
 esac
 
 expect_case "file without pointer" 1 "$FIX/missing-pointer"

@@ -33,8 +33,9 @@ For every element carrying either attribute:
 
 The writer vocabulary is the one check-field-contracts.py builds: the field
 names of the feed's example file, its checked-in live file and its JSON
-schema. The functions are imported from that script, which is not changed. The
-vocabulary is a set of NAMES (check-field-contracts matches by name, not by
+schema, plus the names the feed's writer scripts and writer python emit (a
+feed made only by a writer script has no other source). The function is
+imported from that script. The vocabulary is a set of NAMES (check-field-contracts matches by name, not by
 full path), so a segment is accepted when its name is in the set; an array
 index (digits only) names no field and is accepted.
 
@@ -94,23 +95,19 @@ def is_readable_json(contract, path):
 
 
 def build_vocabulary(contract, repo):
-    """({feed: set of field names}, set of feeds with an unreadable source file)."""
-    shell, python, js = contract.collect_sources(repo, False)
-    texts = [contract.read_text(p) for p in shell + python + js]
-    artifacts = contract.discover_artifacts(repo, texts)
-    vocabulary = {}
+    """({feed: set of field names}, set of feeds with an unreadable source file).
+
+    The names are the ones check-field-contracts.py builds: example, live and
+    schema files plus what the feed's writer scripts and writer python emit.
+    A writer that cannot be read adds nothing (the other sources stay).
+    """
+    inputs = contract.load_inputs(repo, False)
+    vocabulary, _sources, _writers = contract.build_field_vocabulary(inputs)
     unreadable = set()
-    for feed, meta in artifacts.items():
-        names = set()
-        for path in meta["samples"] + meta["live"]:
-            contract.keys_from_sample_file(path, names)
+    for feed, meta in inputs.artifacts.items():
+        for path in meta["samples"] + meta["live"] + meta["schemas"]:
             if not is_readable_json(contract, path):
                 unreadable.add(feed)
-        for path in meta["schemas"]:
-            contract.keys_from_schema_file(path, names)
-            if not is_readable_json(contract, path):
-                unreadable.add(feed)
-        vocabulary[feed] = names
     return vocabulary, unreadable
 
 
