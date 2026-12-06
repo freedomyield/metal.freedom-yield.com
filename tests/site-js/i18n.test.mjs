@@ -68,3 +68,19 @@ test("detectLang", () => {
   assert.equal(detectLang({ documentElement: {} }), "en");
   assert.equal(detectLang(undefined), "en");
 });
+
+// W05K: 水晶と記録の帯の新しい鍵（設計書 6.4・6.5）
+const PRISM_STRIP_KEYS = [
+  "prism.canvasLabel", "prism.tabsLabel", "prism.tab", "prism.card.title",
+  "prism.card.finalUptime", "prism.card.currentUptime", "prism.card.inProgress",
+  "prism.card.startAnchor", "prism.card.beforeAnchoring", "prism.card.period",
+  "strip.seriousDays90", "strip.today", "strip.remainingDays",
+];
+
+test("水晶と記録の帯の新しい鍵が両言語にある", () => {
+  for (const key of PRISM_STRIP_KEYS) {
+    assert.ok(key in en && key in ja, key);
+  }
+  assert.equal(t("prism.tab", "en", { n: 7 }), "Cycle 7");
+  assert.equal(t("strip.seriousDays90", "ja", { n: 3 }), "直近 90 日で重い日 3 日");
+});
