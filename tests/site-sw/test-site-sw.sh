@@ -41,8 +41,11 @@ SW="$RUN/sw.js"
 if [ $rc -eq 0 ] && [ -f "$SW" ] \
   && grep -q '"/assets/css/site.aaaaaaaa.css"' "$SW" && grep -q '"/assets/js/i18n/en.dddddddd.js"' "$SW" \
   && grep -q '"/assets/fonts/mplus1.eeeeeeee.woff2"' "$SW" && grep -q '"/manifest.json"' "$SW" \
-  && grep -q '"/ja/institutions/"' "$SW" && grep -q '"/404.html"' "$SW" && grep -q '"/"' "$SW" \
+  && grep -q '"/ja/institutions/"' "$SW" && grep -q '"/"' "$SW" \
   && ! grep -q 'vendor' "$SW"; then pass "sw.js lists hashed assets and every page"; else fail "sw.js lists hashed assets and every page"; fi
+
+# (F) 404 のページは一覧に入らない
+grep -q '404.html' "$SW" && fail "404 pages not precached" || pass "404 pages not precached"
 
 # (B) 2 回流して同じ出力
 cp "$SW" "$RUN/../.tmp-first.js"; run; cmp -s "$SW" "$RUN/../.tmp-first.js" && pass "same input gives same output" || fail "same input gives same output"

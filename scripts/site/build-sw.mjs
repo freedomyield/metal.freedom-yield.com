@@ -1,6 +1,6 @@
 // build-sw.mjs <dir>
 // build（hash-assets の後）の出力 <dir> を読み、事前に読む一覧と CACHE_VERSION を持つ <dir>/sw.js を作る。
-// 一覧: site/_data/pages.js の全ページ・assets/css と assets/js（i18n/ 含む）のハッシュの名のファイル・
+// 一覧: site/_data/pages.js の全ページ（404 は host の返す状態しだいで addAll を落とすので除く）・assets/css と assets/js（i18n/ 含む）のハッシュの名のファイル・
 //       assets/fonts の woff2・固定の物（logo・icon・manifest）。1 つでも無ければ exit 1。
 // CACHE_VERSION: 一覧の（URL と中身の sha256）を URL の順に並べた物の sha256 の頭 12 字。同じ入力で同じ出力。
 import { createHash } from 'node:crypto';
@@ -26,6 +26,7 @@ const FIXED_URLS = [
   '/manifest.json',
 ];
 const NETWORK_ONLY_API = ['/api/watch-status.json', '/api/known-outages.json'];
+const NOT_FOUND_SLUG = '404';
 const NETWORK_FIRST_URL = '/api/validator.json';
 
 function urlToFile(url) {
@@ -45,7 +46,7 @@ function listFiles(root) {
 
 async function pageUrls() {
   const pages = (await import(pathToFileURL(PAGES_MODULE).href)).default;
-  return pages.flatMap((page) => [page.urlEn, page.urlJa]);
+  return pages.filter((page) => page.slug !== NOT_FOUND_SLUG).flatMap((page) => [page.urlEn, page.urlJa]);
 }
 
 function hashedAssetUrls(rootDir) {
