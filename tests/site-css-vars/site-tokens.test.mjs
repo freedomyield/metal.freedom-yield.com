@@ -53,6 +53,11 @@ const EXACT_TOKENS = {
   "--enter-step": "100ms",
   "--focus-ring-width": "2px",
   "--focus-ring-offset": "3px",
+  "--nav-height": "3.25rem",
+  "--color-nav-bg": "rgb(255 255 255 / 0.78)",
+  "--nav-blur": "saturate(180%) blur(20px)",
+  "--color-nav-bg-solid": "#FFFFFF",
+  "--nav-open-duration": "240ms",
 };
 const CLAMPED_TOKENS = {
   "--text-lead": [19, 24],
@@ -152,6 +157,7 @@ test("base.css: 地・字・本文・焦点・skip-link・動きの止めが書�
   assert.match(base, /\.figure\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
   assert.match(base, /:focus-visible\s*\{[^}]*outline:\s*var\(--focus-ring-width\)\s+solid\s+var\(--color-accent-text\)[^}]*outline-offset:\s*var\(--focus-ring-offset\)/);
   assert.match(base, /\.skip-link/);
+  assert.match(base, /(^|\})\s*html\s*\{[^}]*scroll-padding-block-start:\s*var\(--nav-height\)/);
   assert.match(base, /@media \(prefers-reduced-motion: reduce\)[\s\S]*scroll-behavior:\s*auto/);
   assert.match(base, /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation-duration:\s*0\.01ms/);
 });

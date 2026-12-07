@@ -41,6 +41,13 @@
   --focus-ring-width: 2px;
   --focus-ring-offset: 3px;
 
+  /* head bar (5.1a): height, frosted ground, the solid ground where blur is not available, open time */
+  --nav-height: 3.25rem;
+  --color-nav-bg: rgb(255 255 255 / 0.78);
+  --nav-blur: saturate(180%) blur(20px);
+  --color-nav-bg-solid: #FFFFFF;
+  --nav-open-duration: 240ms;
+
   --measure: 40em;
   --gutter: clamp(20px, 4.4vw, 64px);
 }

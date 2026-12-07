@@ -3,7 +3,10 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-block-start: var(--nav-height); /* a focused item does not hide under the fixed head bar */
+}
 
 body {
   margin: 0;
