@@ -1,0 +1,95 @@
+/* ホームの絵 2〜5（日の目盛り・cycle の棒・届かなかった網・validator の点）。設計書 6.4・6.4a。
+   色は字の黒（--color-text-primary）・棒の灰（--color-bar）・線の灰（--color-line）・添えの灰（--color-text-secondary）だけ。強い色（青）は使わない。
+   動きは「見えた時に 1 回だけ描く」: JS が絵の外側の [data-draw] に .is-waiting を付け、見えたら .is-drawn に替える。
+   印が無い時（JS が無い）・「動きを減らす」設定の時は、最初から描き終えた形（待ちの規則は全て no-preference の中だけ）。 */
+
+/* この部品だけが使う動きの長さ（他の部品と共有しない値） */
+:root {
+  --art-record-reveal-duration: 1400ms;
+  --art-record-bar-duration: 900ms;
+  --art-record-bar-step: 60ms;
+  --art-record-net-duration: 2600ms;
+  --art-record-net-delay: 200ms;
+  --art-record-halo-duration: 900ms;
+}
+
+/* ---- 2. 日の目盛り ---- */
+.art-day-ticks__tick { stroke: var(--color-bar); stroke-width: 2; stroke-linecap: round; }
+.art-day-ticks__tick--cycle { stroke: var(--color-text-primary); stroke-width: 2.5; }
+.art-day-ticks__tick--gap { stroke: var(--color-text-primary); stroke-width: 2; }
+.art-day-ticks__base { stroke: var(--color-text-secondary); stroke-width: 1; }
+.art-day-ticks__cycle { fill: var(--color-text-primary); font-family: var(--font-sans); font-size: 15px; font-weight: 600; }
+.art-day-ticks__reveal { transform-box: fill-box; transform-origin: 0 50%; }
+
+/* ---- 3. cycle の棒 ---- */
+.art-cycle-bars__bar { fill: var(--color-bar); transform-box: fill-box; transform-origin: 50% 100%; }
+.art-cycle-bars__bar--low { fill: var(--color-text-primary); }
+.art-cycle-bars__bar--open { fill: none; stroke: var(--color-text-secondary); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.art-cycle-bars__rule { stroke: var(--color-text-secondary); stroke-width: 1; }
+.art-cycle-bars__axis,
+.art-cycle-bars__cycle { fill: var(--color-text-secondary); font-family: var(--font-sans); font-size: 15px; }
+.art-cycle-bars__value { fill: var(--color-text-primary); font-family: var(--font-sans); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.art-cycle-bars__value--low { font-size: 22px; }
+
+/* ---- 4. 届かなかった網 ---- */
+.art-outage-net__edge { stroke: var(--color-line); stroke-width: 1.5; }
+.art-outage-net__link { stroke: var(--color-text-primary); stroke-width: 1.5; }
+.art-outage-net__dot { fill: var(--color-bar); }
+.art-outage-net__ours { fill: var(--color-text-primary); }
+.art-outage-week__base { stroke: var(--color-line); stroke-width: 2; }
+.art-outage-week__day { stroke: var(--color-text-secondary); stroke-width: 1; }
+.art-outage-week__gap { fill: var(--color-text-primary); }
+
+/* ---- 5. validator の点 ---- */
+.art-validator-field__dot { fill: var(--color-bar); }
+.art-validator-field__dot--ours { fill: var(--color-text-primary); }
+.art-validator-field__halo { fill: none; stroke: var(--color-text-primary); stroke-width: 1.5; transform-box: fill-box; transform-origin: 50% 50%; }
+
+/* ---- 狭い幅: 図は幅 100% に縮むので、字は図の中の大きさを上げて読める大きさに保つ ---- */
+@media (max-width: 40rem) {
+  .art-day-ticks__cycle { font-size: 36px; }
+  .art-cycle-bars__axis,
+  .art-cycle-bars__cycle { font-size: 22px; }
+  .art-cycle-bars__value { font-size: 24px; }
+  .art-cycle-bars__value--low { font-size: 28px; }
+}
+
+/* ---- 動き（動きを減らさない設定の時だけ）---- */
+@media (prefers-reduced-motion: no-preference) {
+  /* 2. 目盛りの帯が左から 1 回立ち上がる */
+  .art-day-ticks__reveal { transition: scale var(--art-record-reveal-duration) var(--ease-standard); }
+  .is-waiting .art-day-ticks__reveal { scale: 0 1; }
+
+  /* 3. 棒が見えた時に 1 回だけ下から伸びる（棒ごとに少しずつ遅らせる。12 本まで） */
+  .art-cycle-bars__bar { transition: scale var(--art-record-bar-duration) var(--ease-standard); }
+  .is-waiting .art-cycle-bars__bar { scale: 1 0; }
+  .art-cycle-bars__bar:nth-of-type(2) { transition-delay: calc(var(--art-record-bar-step) * 1); }
+  .art-cycle-bars__bar:nth-of-type(3) { transition-delay: calc(var(--art-record-bar-step) * 2); }
+  .art-cycle-bars__bar:nth-of-type(4) { transition-delay: calc(var(--art-record-bar-step) * 3); }
+  .art-cycle-bars__bar:nth-of-type(5) { transition-delay: calc(var(--art-record-bar-step) * 4); }
+  .art-cycle-bars__bar:nth-of-type(6) { transition-delay: calc(var(--art-record-bar-step) * 5); }
+  .art-cycle-bars__bar:nth-of-type(7) { transition-delay: calc(var(--art-record-bar-step) * 6); }
+  .art-cycle-bars__bar:nth-of-type(8) { transition-delay: calc(var(--art-record-bar-step) * 7); }
+  .art-cycle-bars__bar:nth-of-type(9) { transition-delay: calc(var(--art-record-bar-step) * 8); }
+  .art-cycle-bars__bar:nth-of-type(10) { transition-delay: calc(var(--art-record-bar-step) * 9); }
+  .art-cycle-bars__bar:nth-of-type(11) { transition-delay: calc(var(--art-record-bar-step) * 10); }
+  .art-cycle-bars__bar:nth-of-type(12) { transition-delay: calc(var(--art-record-bar-step) * 11); }
+
+  /* 4. 真ん中の点の線が 1 回だけ点線に薄れ、点が白抜きになり、また繋がる */
+  .is-drawn .art-outage-net__links { animation: art-outage-cut var(--art-record-net-duration) var(--ease-standard) var(--art-record-net-delay) 1 both; }
+  .is-drawn .art-outage-net__ours { animation: art-outage-ours var(--art-record-net-duration) var(--ease-standard) var(--art-record-net-delay) 1 both; }
+  @keyframes art-outage-cut {
+    0%, 12% { opacity: 1; stroke-dasharray: none; }
+    22%, 70% { opacity: 0.35; stroke-dasharray: 3 6; }
+    85%, 100% { opacity: 1; stroke-dasharray: none; }
+  }
+  @keyframes art-outage-ours {
+    0%, 12% { fill: var(--color-text-primary); }
+    22%, 70% { fill: var(--color-bg-page); stroke: var(--color-text-primary); stroke-width: 2; }
+    85%, 100% { fill: var(--color-text-primary); }
+  }
+
+  /* 5. 輪が 1 回縮んで止まる */
+  .art-validator-field__halo { transition: scale var(--art-record-halo-duration) var(--ease-standard), opacity var(--art-record-halo-duration) var(--ease-standard); }
+  .is-waiting .art-validator-field__halo { scale: 3; opacity: 0; }
+}
