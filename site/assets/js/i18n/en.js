@@ -109,6 +109,7 @@ export default {
   "journal.noUptime": "No uptime recorded",
   "journal.empty": "No closed cycles yet.",
   "journal.noteRecorded": "Notes recorded",
+  "journal.explorerLink": "View on the explorer",
   "journal.noteMissing": "No notes",
   "network.map.statusOne": "{n} validator located on the map. Updated {updated}.",
   "network.map.statusMany": "{n} validators located on the map. Updated {updated}.",

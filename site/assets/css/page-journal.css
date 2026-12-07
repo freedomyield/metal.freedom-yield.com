@@ -67,3 +67,14 @@
 	border-block-start: 1px solid var(--hairline);
 	color: var(--ink-soft);
 }
+
+/* cycle の鎖の外へのリンク（explorer）: 期間の下・左の列。 */
+.cycle-chain__explorer {
+	grid-column: 1;
+	grid-row: 3;
+	font-size: var(--step-0);
+}
+
+@media (max-width: 30rem) {
+	.cycle-chain__explorer { grid-row: auto; }
+}

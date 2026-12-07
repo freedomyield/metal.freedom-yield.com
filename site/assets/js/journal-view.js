@@ -6,6 +6,7 @@ import {
 } from "./journal-model.js";
 
 const SOURCE_FILE = "uptime-cycles.json";
+const EXPLORER_URL_PREFIX = "https://";
 const SIDE_ABOVE = "above";
 const SIDE_BELOW = "below";
 const SIDE_UNKNOWN = "unknown";
@@ -59,6 +60,17 @@ function createVerdict(doc, cycle, { lang, t }) {
 	return { side, verdict };
 }
 
+// 外へのリンクは https で始まる文字列の時だけ（無い・null・http・javascript: などは出さない）。
+function createExplorerLink(doc, cycle, { lang, t }) {
+	const url = cycle.explorer_url;
+	if (typeof url !== "string" || !url.startsWith(EXPLORER_URL_PREFIX)) return null;
+	const link = createNode(doc, "a", "cycle-chain__explorer", t("journal.explorerLink", lang));
+	link.setAttribute("href", url);
+	link.setAttribute("target", "_blank");
+	link.setAttribute("rel", "noopener noreferrer");
+	return link;
+}
+
 function createChainItem(doc, { cycle, sourceIndex }, ctx) {
 	const { lang, t } = ctx;
 	const { side, verdict } = createVerdict(doc, cycle, ctx);
@@ -69,7 +81,8 @@ function createChainItem(doc, { cycle, sourceIndex }, ctx) {
 	const period = createNode(doc, "p", "cycle-chain__period",
 		`${formatDateRange(cycle.start_iso, cycle.end_iso)} · ${formatDuration(cycle.duration_days, lang)}`);
 	const label = createNode(doc, "span", "cycle-chain__label", t("journal.uptimeLabel", lang));
-	item.append(head, period, label, createUptimeButton(doc, cycle, sourceIndex), verdict);
+	const explorer = createExplorerLink(doc, cycle, ctx);
+	item.append(head, period, label, createUptimeButton(doc, cycle, sourceIndex), verdict, ...(explorer ? [explorer] : []));
 	return item;
 }
 

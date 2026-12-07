@@ -109,6 +109,7 @@ export default {
   "journal.noUptime": "稼働の記録なし",
   "journal.empty": "閉じた cycle はまだありません。",
   "journal.noteRecorded": "記録あり",
+  "journal.explorerLink": "エクスプローラで見る",
   "journal.noteMissing": "記録なし",
   "network.map.statusOne": "地図上の validator は {n} 件です。更新 {updated}。",
   "network.map.statusMany": "地図上の validator は {n} 件です。更新 {updated}。",
