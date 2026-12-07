@@ -10,6 +10,6 @@
       {% include "figures/anchor-chain.njk" %}
     </div>
     <p class="home-source"><a href="{{ 'verify' | pageUrl }}">{{ "home.chain.verifyLink" | t }}</a></p>
-    {% set sourceFile = "anchor-history.jsonl" %}{% set sourcePointer = "" %}{% set sourceDerived = "" %}{% include "home/source-line.njk" %}
+    {% set sourceFile = "anchor-history.jsonl" %}{% set sourcePointer = "/1/prev_anchor_tx_id" %}{% set sourceDerived = "" %}{% include "home/source-line.njk" %}
   </div>
 </section>

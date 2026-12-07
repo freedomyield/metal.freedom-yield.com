@@ -6,6 +6,6 @@
       <p class="home-section__lede" data-home-text="home.anchor.lede">{{ "home.anchor.lede" | t | replace("{n}", "—") | replace("{first}", "—") }}</p>
     </div>
     {% include "figures/anchor-tree.njk" %}
-    {% set sourceFile = "anchor-history.jsonl" %}{% set sourcePointer = "" %}{% set sourceDerived = "anchorCount" %}{% include "home/source-line.njk" %}
+    {% set sourceFile = "anchor-history.jsonl" %}{% set sourcePointer = "/0/dag_root_hash" %}{% set sourceDerived = "anchorCount" %}{% include "home/source-line.njk" %}
   </div>
 </section>

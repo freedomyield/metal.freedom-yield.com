@@ -7,6 +7,6 @@
     </div>
     {% include "figures/outage-net.njk" %}
     <p class="home-source">{{ "home.outage.source" | t }} <a href="{{ 'incidents' | pageUrl }}">{{ "home.outage.sourceLink" | t }}</a>{{ "home.outage.sourceAfter" | t }}</p>
-    {% set sourceFile = "known-outages.json" %}{% set sourcePointer = "" %}{% set sourceDerived = "" %}{% include "home/source-line.njk" %}
+    {% set sourceFile = "known-outages.json" %}{% set sourcePointer = "/0/start" %}{% set sourceDerived = "" %}{% include "home/source-line.njk" %}
   </div>
 </section>
