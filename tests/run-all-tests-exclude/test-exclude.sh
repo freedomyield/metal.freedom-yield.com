@@ -108,5 +108,39 @@ if [ -n "${BASELINE_RUNNER:-}" ]; then
 	[ "$NEW_RC" -eq "$TOY_RC" ] && [ "$NEW_OUT" = "$TOY_OUT" ] && ok "C3 byte-identical to the baseline runner" || bad "C3 differs from the baseline runner"
 fi
 
+echo "== D: a run in which no suite ran never reads as PASS (W02Z) =="
+cp "$REAL_RUNNER" "$TOY/tests/run-all-tests.sh"  # case C may have swapped in the baseline copy
+ALL_EXCLUDES=(--exclude=tests/alpha/test-alpha.sh --exclude=tests/beta/test-beta.sh --exclude=tests/gamma/test-gamma.sh
+	--exclude=tests/cycle-gate/run-tests.sh --exclude=scripts/operator-local/test-commit-anchor-source.sh
+	--exclude=tests/ops/test_b6_enable_cron.py)
+[ "$(uname)" = "Linux" ] && ALL_EXCLUDES+=(--exclude=tests/anomalies/integration-linux.sh)
+run_toy "${ALL_EXCLUDES[@]}"
+[ "$TOY_RC" -eq 1 ] && ok "D1 excluding every suite exits 1" || bad "D1 exit $TOY_RC (want 1)"
+printf '%s\n' "$TOY_OUT" | grep -qxF "RESULT: FAIL (no suite ran)" && ok "D2 names the no-suite failure" || bad "D2 RESULT: FAIL (no suite ran) missing"
+printf '%s\n' "$TOY_OUT" | grep -qxF "RESULT: ALL PASS" && bad "D3 ALL PASS printed over zero suites" || ok "D3 no ALL PASS"
+
+echo "== E: a pattern that matches nothing never reads as PASS =="
+run_toy --pattern=test-nothing-matches-*.sh
+[ "$TOY_RC" -ne 0 ] && ok "E1 exits non-zero (exit $TOY_RC)" || bad "E1 exit 0 over a pattern that matches nothing"
+printf '%s\n' "$TOY_OUT" | grep -qxF "RESULT: ALL PASS" && bad "E2 ALL PASS printed" || ok "E2 no ALL PASS"
+
+echo "== F: one suite running keeps today's output; --preflight-only is untouched =="
+if [ -n "${BASELINE_RUNNER:-}" ]; then
+	run_toy --pattern=test-alpha.sh
+	NEW_OUT="$TOY_OUT"; NEW_RC=$TOY_RC
+	printf '%s\n' "$NEW_OUT" | grep -qxF "RESULT: ALL PASS" && ok "F1 one suite: ALL PASS" || bad "F1 no ALL PASS for one suite"
+	run_toy --preflight-only
+	NEW_PRE_OUT="$TOY_OUT"; NEW_PRE_RC=$TOY_RC
+	cp "$BASELINE_RUNNER" "$TOY/tests/run-all-tests.sh"
+	run_toy --pattern=test-alpha.sh
+	[ "$NEW_RC" -eq "$TOY_RC" ] && [ "$NEW_OUT" = "$TOY_OUT" ] && ok "F2 one suite: byte-identical to the baseline" || bad "F2 one suite differs from the baseline"
+	run_toy --preflight-only
+	[ "$NEW_PRE_RC" -eq "$TOY_RC" ] && [ "$NEW_PRE_OUT" = "$TOY_OUT" ] && ok "F3 --preflight-only byte-identical to the baseline" || bad "F3 --preflight-only differs from the baseline"
+	[ "$NEW_PRE_RC" -eq 0 ] && ok "F4 --preflight-only exit 0" || bad "F4 --preflight-only exit $NEW_PRE_RC"
+else
+	run_toy --preflight-only
+	[ "$TOY_RC" -eq 0 ] && ok "F4 --preflight-only exit 0 (no baseline given)" || bad "F4 exit $TOY_RC"
+fi
+
 echo "test-exclude.sh summary: $PASS PASS / $FAIL FAIL"
 [ "$FAIL" -eq 0 ]
