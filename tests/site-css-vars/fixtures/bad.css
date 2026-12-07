@@ -1,0 +1,4 @@
+.a { color: var(--ink); }
+.b {
+  color: var(--no-such-name);
+}
