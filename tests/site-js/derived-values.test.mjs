@@ -1,10 +1,12 @@
 // derived-values.js の試験。欠けの表の全行を試す（欠け・想定外は unconfirmed / null に倒れる）。
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   deriveLiveState,
   deriveCycleNumber,
   deriveDaysLeft,
+  deriveOperatingDays,
   DERIVED_FORMULAS,
 } from "../../site/assets/js/derived-values.js";
 import {
@@ -193,8 +195,8 @@ test("deriveDaysLeft: 切り捨て・0 で止める・読めない -> null", () 
   assert.equal(deriveDaysLeft(makeValidator(), undefined), null);
 });
 
-test("DERIVED_FORMULAS: 3 つの式・入力は JSON Pointer・ASCII だけ・凍結", () => {
-  assert.deepEqual(Object.keys(DERIVED_FORMULAS).sort(), ["cycleNumber", "daysLeft", "liveState"]);
+test("DERIVED_FORMULAS: 4 つの式・入力は JSON Pointer・ASCII だけ・凍結", () => {
+  assert.deepEqual(Object.keys(DERIVED_FORMULAS).sort(), ["cycleNumber", "daysLeft", "liveState", "operatingDays"]);
   assert.ok(Object.isFrozen(DERIVED_FORMULAS));
   assert.deepEqual(DERIVED_FORMULAS.daysLeft.inputs, ["/endTime"]);
   assert.equal(DERIVED_FORMULAS.daysLeft.formula, "floor((endTime - now) / 86400)");
@@ -203,4 +205,34 @@ test("DERIVED_FORMULAS: 3 つの式・入力は JSON Pointer・ASCII だけ・�
     for (const p of inputs) assert.match(p, /^\/[\x20-\x7e]*$/);
     assert.match(formula, /^[\x20-\x7e]+$/);
   }
+});
+
+// ---- 稼働の日数（水晶のホームの数字。W06P）----
+const OPERATING_CYCLES = JSON.parse(
+  readFileSync(new URL("./fixtures/record-strip/uptime-cycles.json", import.meta.url), "utf8"),
+).cycles;
+
+test("deriveOperatingDays: 実データで 1 以上の整数、切り捨て", () => {
+  const firstStart = OPERATING_CYCLES[0].start_unix;
+  assert.equal(deriveOperatingDays(OPERATING_CYCLES, firstStart + 3 * SECONDS_PER_DAY + 86399), 3);
+  const days = deriveOperatingDays(OPERATING_CYCLES, firstStart + 202 * SECONDS_PER_DAY + 5);
+  assert.ok(Number.isInteger(days) && days >= 1);
+});
+
+test("deriveOperatingDays: 欠け・未来・型違いは null", () => {
+  const firstStart = OPERATING_CYCLES[0].start_unix;
+  assert.equal(deriveOperatingDays([], firstStart + SECONDS_PER_DAY), null);
+  assert.equal(deriveOperatingDays(null, firstStart + SECONDS_PER_DAY), null);
+  assert.equal(deriveOperatingDays([{ cycle_n: 1 }], firstStart + SECONDS_PER_DAY), null);
+  assert.equal(deriveOperatingDays([{ start_unix: "1779174614" }], firstStart + SECONDS_PER_DAY), null);
+  assert.equal(deriveOperatingDays(OPERATING_CYCLES, firstStart - 1), null);
+  assert.equal(deriveOperatingDays(OPERATING_CYCLES, "x"), null);
+  assert.equal(deriveOperatingDays(OPERATING_CYCLES, NaN), null);
+  assert.equal(deriveOperatingDays(OPERATING_CYCLES, undefined), null);
+});
+
+test("DERIVED_FORMULAS: operatingDays は JSON Pointer の入力と ASCII の式", () => {
+  const entry = DERIVED_FORMULAS.operatingDays;
+  assert.deepEqual([...entry.inputs], ["/cycles/0/start_unix"]);
+  assert.match(entry.formula, /^[\x20-\x7e]+$/);
 });

@@ -1,6 +1,8 @@
-// 記録の帯のデータの形（純関数。DOM に触らない・他の部品を import しない）。
+// 記録の帯のデータの形（純関数。DOM に触らない。刻印の行の判定だけ prism-model.js の isAnchorRow を使う）。
 // 描く部品は別のファイル。ここは JSON から「帯が描く値」を作るところまで。
 // 設計書 6.5（日の色は観測で決める）・7.2（日の状態の決め方）。
+
+import { isAnchorRow } from "./prism-model.js";
 
 export const DAY_STATES = Object.freeze({
   GOOD: "good",
@@ -15,8 +17,6 @@ export const FIRST_ANCHORED_CYCLE = 3;
 const SECONDS_PER_DAY = 86400;
 const RUNNING_STATUS = "running";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const TX_ID_PATTERN = /^[0-9a-f]{64}$/;
-const CYCLE_START_EVENT = "cyclestart";
 
 const isPlainObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const isNonNegativeInteger = (value) => Number.isInteger(value) && value >= 0;
@@ -106,9 +106,8 @@ function buildCumulative(uptimeRecent, windowDatesUtc) {
 // 刻印は cycle 3 から。アカウント名は持ち込まず、tx のハッシュだけを返す。
 function findAnchorTxId(anchorHistory, cycleN) {
   if (cycleN < FIRST_ANCHORED_CYCLE) return null;
-  const row = listOf(anchorHistory).find((item) => isPlainObject(item)
-    && item.event_type === CYCLE_START_EVENT && item.cycle_number === cycleN);
-  return row && typeof row.tx_id === "string" && TX_ID_PATTERN.test(row.tx_id) ? row.tx_id : null;
+  const row = listOf(anchorHistory).find((item) => isAnchorRow(item) && item.cycle_number === cycleN);
+  return row ? row.tx_id : null;
 }
 
 function buildCycles(uptimeCycles, anchorHistory) {

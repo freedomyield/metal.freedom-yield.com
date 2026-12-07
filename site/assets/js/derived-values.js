@@ -17,6 +17,10 @@ export const DERIVED_FORMULAS = Object.freeze({
     inputs: Object.freeze(["/startTime"]),
     formula: "last cycle_n + 1, only when last end_unix < startTime (uptime-cycles.json)",
   }),
+  operatingDays: Object.freeze({
+    inputs: Object.freeze(["/cycles/0/start_unix"]),
+    formula: "floor((now - cycles[0].start_unix) / 86400)",
+  }),
   liveState: Object.freeze({
     inputs: Object.freeze([
       "/bootstrap/pChain",
@@ -93,4 +97,12 @@ export function deriveDaysLeft(validator, nowUnix) {
   const endUnix = readUnixSeconds(validator.endTime);
   if (endUnix === null) return null;
   return Math.max(0, Math.floor((endUnix - nowUnix) / SECONDS_PER_DAY));
+}
+
+// 最初の cycle の開始から今までの日数（切り捨て）。欠け・型違い・未来は null。
+export function deriveOperatingDays(cycles, nowUnix) {
+  if (!Array.isArray(cycles) || cycles.length === 0 || !isFiniteNumber(nowUnix)) return null;
+  const first = cycles[0];
+  if (!isObject(first) || !isFiniteNumber(first.start_unix) || nowUnix < first.start_unix) return null;
+  return Math.floor((nowUnix - first.start_unix) / SECONDS_PER_DAY);
 }

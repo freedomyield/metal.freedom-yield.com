@@ -175,6 +175,21 @@ test("buildStripModel: cycle 1・2 に anchor-history の行があっても anch
   assert.equal(buildStripModel(inputs, NOW_UNIX).cycles[0].anchor, null);
 });
 
+test("buildStripModel: tx_id が 63 字・大文字の行は刻印なし", () => {
+  const inputs = loadInputs();
+  const row = inputs.anchorHistory.find((a) => a.cycle_number === 4);
+  inputs.anchorHistory = [
+    ...inputs.anchorHistory.filter((a) => a.cycle_number !== 4),
+    { ...row, tx_id: row.tx_id.slice(0, 63) },
+  ];
+  assert.equal(buildStripModel(inputs, NOW_UNIX).cycles.find((c) => c.cycleN === 4).anchor, null);
+  inputs.anchorHistory = [
+    ...inputs.anchorHistory.filter((a) => a.cycle_number !== 4),
+    { ...row, tx_id: row.tx_id.toUpperCase() },
+  ];
+  assert.equal(buildStripModel(inputs, NOW_UNIX).cycles.find((c) => c.cycleN === 4).anchor, null);
+});
+
 test("buildStripModel: current は validator の startTime・endTime", () => {
   const inputs = loadInputs();
   const model = buildStripModel(inputs, NOW_UNIX);
