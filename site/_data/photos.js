@@ -40,8 +40,8 @@ const PHOTO_ROWS = [
   },
   {
     name: "calm-morning", widthPx: 1600, heightPx: 900,
-    altEn: "A woman smiling at her phone in a morning kitchen while a man cooks", altJa: "朝の台所で、男性が料理をする横で、スマホを手に微笑む女性",
-    sourceUrl: "https://unsplash.com/photos/fgjuVSoM4Kc", license: "Unsplash License", retrievedOn: "2026-12-07",
+    altEn: "An older couple laughing together at a smartphone on a sofa at home", altJa: "自宅のソファで、年配の夫婦がスマホを見て一緒に笑っている",
+    sourceUrl: "https://unsplash.com/photos/rYRn_WzGpIk", license: "Unsplash License", retrievedOn: "2026-12-07",
   },
   {
     name: "community-outdoors", widthPx: 1600, heightPx: 900,
