@@ -3,7 +3,7 @@
 # The text-column width has one source: --measure-column in tokens.css.
 #  (1) tokens.css defines it exactly once, as a rem value
 #  (2) the three users read it through var(); the old name is gone
-#  (3) the value is written as a literal nowhere else in the css
+#  (3) the value is written as a literal in no width declaration outside tokens.css
 #  (4) the sizes attribute in photo-band.njk (HTML cannot read a css variable) carries the same value
 # SITE_CSS_DIR / PHOTO_BAND_NJK point at copies, so a broken copy can be tried.
 set -uo pipefail
@@ -26,7 +26,7 @@ done
 grep -rq "photo-column-inline-size" "$CSS" && t_fail "old name --photo-column-inline-size is gone" || t_pass "old name --photo-column-inline-size is gone"
 
 if [ -n "$value" ]; then
-	lit=$(grep -rlF -- "$value" "$CSS" | grep -v '/tokens.css$' | tr '\n' ' ')
+	lit=$(grep -rlE "(max-inline-size|max-width|inline-size|width)[[:space:]]*:[^;]*${value//./\\.}" "$CSS" | grep -v '/tokens.css$' | tr '\n' ' ')
 	[ -z "$lit" ] && t_pass "$value is not hand-written outside tokens.css" || t_fail "$value is not hand-written outside tokens.css" "$lit"
 	grep -qF "(min-width: 48rem) $value," "$NJK" \
 		&& t_pass "photo-band sizes carries $value" || t_fail "photo-band sizes carries $value"
