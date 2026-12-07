@@ -1,7 +1,7 @@
 // build-brand-assets.mjs <出力の dir（ふつうは public）>
 // ロゴのマークの正本（paths.brandMarkSvg・paths.brandMarkSmallSvg）から、公開の物を作り直す:
 //   logo.svg（favicon の SVG・manifest の SVG のアイコン）・favicon.ico（16・32・48）・apple-touch-icon.png（180）・
-//   icon-192.png・icon-512.png（manifest の icons）・og.svg（1200×630）。
+//   icon-192.png・icon-512.png（manifest の icons。白の地に紫のマーク）・og.svg（1200×630）。
 // 色は site/assets/css/tokens.css の値を読む。出力の URL は site.js と manifest.json の値を読む（URL はここで決めない）。
 // PNG と ico は magick で作る。日付の塊を入れないので、2 回流しても同じバイトになる。
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -76,7 +76,7 @@ function writeFavicon(marks, colors, outFile, workDir) {
 }
 
 function writeAppIcon(mark, colors, sizePx, outFile, workDir) {
-  const svgText = squareSvg(mark, { sizePx, markBoxPx: ICON_MARK_BOX_PX[sizePx], fillColor: colors.page, groundColor: colors.mark });
+  const svgText = squareSvg(mark, { sizePx, markBoxPx: ICON_MARK_BOX_PX[sizePx], fillColor: colors.mark, groundColor: colors.page });
   rasterizeSvg(svgText, outFile, workDir);
 }
 

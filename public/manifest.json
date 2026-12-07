@@ -1,13 +1,13 @@
 {
 	"name": "Metal Freedom Yield",
-	"short_name": "FY Metal",
+	"short_name": "Metal Freedom Yield",
 	"description": "Metal Blockchain validator status — stake, uptime, period countdown",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
 	"orientation": "portrait-primary",
-	"background_color": "#07080c",
-	"theme_color": "#07080c",
+	"background_color": "#ffffff",
+	"theme_color": "#ffffff",
 	"lang": "en",
 	"icons": [
 		{
