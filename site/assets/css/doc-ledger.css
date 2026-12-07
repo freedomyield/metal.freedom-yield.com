@@ -19,7 +19,15 @@
 }
 .ledger__stat { padding: 1rem 1.25rem; border-inline-start: 1px solid var(--color-line); }
 .ledger__stat:first-child { border-inline-start: 0; }
-.ledger__stat-num { display: block; font-size: var(--text-section-title); font-weight: 200; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.ledger__stat-num {
+  display: block;
+  font-size: var(--figure-side);
+  font-weight: var(--weight-figure);
+  letter-spacing: var(--tracking-figure);
+  line-height: var(--line-heading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
 .ledger__stat-label { display: block; font-size: var(--text-label); color: var(--color-text-secondary); }
 .ledger__stat--total .ledger__stat-num { color: var(--color-accent-text); }
 
@@ -28,14 +36,14 @@
   border-block-start: 1px solid var(--color-line);
   scroll-margin-block-start: 1.5rem;
 }
-.ledger__section-title { font-size: var(--text-lead); font-weight: 400; margin-block: 0 0.75rem; }
+.ledger__section-title { font-size: var(--text-lead); font-weight: var(--weight-heading); margin-block: 0 0.75rem; }
 .ledger__lead { color: var(--color-text-secondary); max-inline-size: var(--measure); }
 
 /* 章の札: 飾り。画像は持たず、罫と文字だけ */
 .ledger__chapter { margin-block: 3rem 0; padding-block-start: 1.25rem; border-block-start: 3px solid var(--color-text-primary); }
 .ledger__chapter-overline { display: flex; gap: 0.75rem; align-items: center; font-size: var(--text-label); color: var(--color-text-secondary); }
 .ledger__chapter-rule { flex: 0 0 2rem; block-size: 1px; background: var(--color-text-secondary); }
-.ledger__chapter-title { margin-block: 0.4rem 0; font-size: var(--text-lead); color: var(--color-text-primary); }
+.ledger__chapter-title { margin-block: 0.4rem 0; font-size: var(--text-lead); font-weight: var(--weight-heading); color: var(--color-text-primary); }
 .ledger__chapter-lede { margin: 0.25rem 0 0; color: var(--color-text-secondary); }
 
 /* 帳簿の行 */
@@ -47,7 +55,7 @@
   border-block-start: 1px solid var(--color-line);
 }
 .ledger__entry-head { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: baseline; }
-.ledger__entry h3 { margin: 0; font-size: var(--text-body); font-weight: 600; color: var(--color-text-primary); }
+.ledger__entry h3 { margin: 0; font-size: var(--text-body); font-weight: var(--weight-heading); color: var(--color-text-primary); }
 .ledger__entry > p { margin: 0; }
 .ledger__tag {
   padding: 0.1rem 0.55rem;
@@ -63,9 +71,11 @@
   .ledger__entry > :not(.ledger__entry-head) { grid-column: 2; }
 }
 
-.ledger__meta { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1.25rem; font-size: var(--text-label); }
+/* 証拠のファイルの欄: 名の列は固定の幅にして、行をまたいで値の縁を揃える。リンクは下線で文字と見分ける */
+.ledger__meta { margin: 0; display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 0.35rem 1.25rem; font-size: var(--text-label); }
 .ledger__meta dt { color: var(--color-text-secondary); }
-.ledger__meta dd { margin: 0; overflow-wrap: anywhere; }
+.ledger__meta dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ledger__meta a { text-decoration-line: underline; text-decoration-thickness: from-font; text-underline-offset: 0.2em; }
 .ledger__body code { padding: 0.1em 0.35em; border-radius: 3px; background: var(--color-bg-quiet); overflow-wrap: anywhere; }
 
 /* 状態の札: 言葉が意味を持つ。線の形でも分ける */
