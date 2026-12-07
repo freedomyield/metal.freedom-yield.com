@@ -46,3 +46,32 @@
     --glyph-field-height: 14rem;
   }
 }
+
+/* 「表で見る」の表（glyph-field-table.js）。色は変数だけ。印刷でも読めるよう枠線は罫線のみ。 */
+.glyph-field-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.glyph-field-table caption {
+  padding-bottom: 0.5rem;
+  text-align: left;
+  color: var(--ink-soft);
+}
+
+.glyph-field-table th,
+.glyph-field-table td {
+  padding: 0.35rem 0.75rem 0.35rem 0;
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+}
+
+.glyph-field-table thead th {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.glyph-field-table tbody th {
+  font-weight: 400;
+}
