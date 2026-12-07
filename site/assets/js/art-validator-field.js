@@ -1,6 +1,6 @@
 // ホームの絵 5「N 台のうちの 1 台」（設計書 6.4 の 5）。validator の数だけ点を黄金角（ひまわり）に並べ、1 つだけ黒くして輪を 1 つ付ける。
 // 点の位置は個数だけで決まる（毎回同じ）。輪が 1 回縮んで止まる動きは CSS（home-art-record.css）。model だけを読む。
-import { beginArt, clearArt, createSvgElement, isCountInRange } from "./day-strip.js";
+import { labelSvgImage, clearSvg, createSvgElement, isCountInRange } from "./svg-element.js";
 
 const ID_PREFIX = "art-validator-field";
 const VIEW_SIZE = 520;
@@ -41,8 +41,8 @@ function buildDots(svg, count) {
 }
 
 export function renderValidatorField(svg, model) {
-  if (!model || !isCountInRange(model.validatorCount, VALIDATOR_COUNT_MAX)) return clearArt(svg);
+  if (!model || !isCountInRange(model.validatorCount, VALIDATOR_COUNT_MAX)) return clearSvg(svg);
   const { dots, own } = buildDots(svg, model.validatorCount);
   const halo = createSvgElement(svg, "circle", { class: "art-pop art-validator-field__halo", cx: fixed(own.x), cy: fixed(own.y), r: HALO_RADIUS });
-  svg.replaceChildren(...beginArt(svg, ID_PREFIX, `0 0 ${VIEW_SIZE} ${VIEW_SIZE}`, model), ...dots, halo, own.element);
+  svg.replaceChildren(...labelSvgImage(svg, { idBase: ID_PREFIX, viewBox: `0 0 ${VIEW_SIZE} ${VIEW_SIZE}`, label: model.label, description: model.description }), ...dots, halo, own.element);
 }

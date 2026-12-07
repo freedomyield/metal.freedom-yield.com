@@ -104,9 +104,18 @@ test('5.1a: 入口のページは aria-current="page"、その下のページ（
   }
 });
 
-test('5.1a: pledge（規程）の下では「機関の方へ」に印が付き、verify・home には付かない', () => {
+test('5.1a: pledge（規程）の下では「機関の方へ」に印が付き、home には付かない', () => {
   const has = (slug) => render('site-nav.njk', 'en', slug).includes('data-current-section');
   assert.equal(has('pledge'), true);
-  assert.equal(has('verify'), false);
   assert.equal(has('home'), false);
+});
+
+test('P1（W14G）: /verify/（en・ja）は「データと検証」だけに data-current-section。/data/ は aria-current="page" のまま印なし', () => {
+  for (const lang of ['en', 'ja']) {
+    const marked = (slug) => linksIn(render('site-nav.njk', lang, slug), 'site-nav__link').filter((a) => a.includes('data-current-section')).map(hrefOf);
+    assert.deepEqual(marked('verify'), [urlOf('data', lang)], `${lang}/verify`);
+    assert.deepEqual(marked('data'), [], `${lang}/data`);
+    const dataLink = linksIn(render('site-nav.njk', lang, 'data'), 'site-nav__link').find((a) => hrefOf(a) === urlOf('data', lang));
+    assert.ok(dataLink.includes('aria-current="page"'), `${lang}/data`);
+  }
 });

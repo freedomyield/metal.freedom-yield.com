@@ -54,12 +54,18 @@ check "A12 aria-live sits on the inner span, not the root p" test "$(grep -cE '<
 
 # --- (B) css
 css_has() { grep -qE -- "$1" "$CSS" 2>/dev/null; }
+not_css_has() { test -s "$CSS" && ! grep -qE -- "$1" "$CSS" 2>/dev/null; }
 check "B0 css exists" test -s "$CSS"
 check "B1 no hex colors" test "$(grep -cE '#[0-9A-Fa-f]{3,8}\b' "$CSS" 2>/dev/null)" = "0"
 check "B2 no rgba(" test "$(grep -cE 'rgba?\(' "$CSS" 2>/dev/null)" = "0"
-for v in live live-dot unconfirmed; do
+# design 6.7 / 6.2: the state is words only; the live-status CSS reads no state-color variable.
+# (--unconfirmed is no longer used by this CSS; the palette gate keeps its definition in tokens.css.)
+for v in color-text-secondary; do
   check "B3 uses var(--$v)" css_has "var\(--${v}\)"
   check "B4 tokens.css defines --$v" grep -qE -- "^\s*--${v}:" "$TOKENS"
+done
+for v in live live-dot unconfirmed glow glow-hot glow-cold ember nodata; do
+  check "B3 does not use var(--$v)" not_css_has "var\(--${v}\)"
 done
 # B5-B7 (state selectors) removed in W14L: the state is words only, so the CSS has no state selector.
 check "B8 class names are live-status or live-status__x" test "$(grep -oE '\.live-status[A-Za-z_-]*' "$CSS" 2>/dev/null | grep -vcE '^\.live-status(__[a-z-]+)?$')" = "0"

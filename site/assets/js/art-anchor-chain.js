@@ -1,7 +1,7 @@
 // 刻印の鎖（ホームの絵 7）。箱 1 つ = 刻印 1 つ（古い順）。前の刻印がある箱は、前の箱へ線を引く。
 // 並びは svg の data-layout="row"（横）か "column"（縦）で決まる（ページの入口が幅で決めて付ける。"column" 以外は横）。
 // model だけを読んで描く（取得しない・色の値を書かない）。刻印のアカウント名は model に無く、描かない。
-import { createSvgNode, clearSvg, paintImage, MISSING_TEXT } from "./art-anchor-tree.js";
+import { createSvgElement, clearSvg, labelSvgImage, MISSING_TEXT } from "./svg-element.js";
 
 const PART_NAME = "art-anchor-chain";
 const COLUMN_LAYOUT_NAME = "column";
@@ -44,11 +44,11 @@ function linkPath(layout, origin) {
 
 function buildBox(svg, layout, anchor, origin) {
   const centerX = origin.x + layout.boxWidth / 2;
-  const textAt = (kind, text) => createSvgNode(svg, "text", { class: `${PART_NAME}__${kind}`, x: centerX, y: origin.y + TEXT_BASELINE_Y[kind], "text-anchor": "middle" }, text);
+  const textAt = (kind, text) => createSvgElement(svg, "text", { class: `${PART_NAME}__${kind}`, x: centerX, y: origin.y + TEXT_BASELINE_Y[kind], "text-anchor": "middle" }, text);
   const cycleText = Number.isFinite(anchor?.cycleNumber) ? `cycle ${anchor.cycleNumber}` : `cycle ${MISSING_TEXT}`;
-  const group = createSvgNode(svg, "g", { class: `${PART_NAME}__item` });
+  const group = createSvgElement(svg, "g", { class: `${PART_NAME}__item` });
   group.append(
-    createSvgNode(svg, "rect", { class: `${PART_NAME}__box`, x: origin.x, y: origin.y, width: layout.boxWidth, height: layout.boxHeight, rx: BOX_RADIUS }),
+    createSvgElement(svg, "rect", { class: `${PART_NAME}__box`, x: origin.x, y: origin.y, width: layout.boxWidth, height: layout.boxHeight, rx: BOX_RADIUS }),
     textAt("cycle", cycleText),
     textAt("tx", textOrMissing(anchor?.txHead)),
     textAt("date", textOrMissing(anchor?.dateText)),
@@ -58,12 +58,12 @@ function buildBox(svg, layout, anchor, origin) {
 
 function buildBoxesAndLinks(svg, layout, anchors) {
   const margin = startMargin(layout, anchors);
-  const boxes = createSvgNode(svg, "g", { class: `${PART_NAME}__boxes` });
-  const links = createSvgNode(svg, "g", { class: `${PART_NAME}__links` });
+  const boxes = createSvgElement(svg, "g", { class: `${PART_NAME}__boxes` });
+  const links = createSvgElement(svg, "g", { class: `${PART_NAME}__links` });
   anchors.forEach((anchor, index) => {
     const origin = boxOrigin(layout, index, margin);
     boxes.append(buildBox(svg, layout, anchor, origin));
-    if (hasPreviousAnchor(anchor)) links.append(createSvgNode(svg, "path", { class: `art-line ${PART_NAME}__link`, d: linkPath(layout, origin), pathLength: 1 }));
+    if (hasPreviousAnchor(anchor)) links.append(createSvgElement(svg, "path", { class: `art-line ${PART_NAME}__link`, d: linkPath(layout, origin), pathLength: 1 }));
   });
   return [links, boxes];
 }
@@ -75,7 +75,8 @@ export function renderAnchorChain(svg, model) {
     return;
   }
   const layout = pickLayout(svg);
-  const root = createSvgNode(svg, "g", { class: PART_NAME });
+  const root = createSvgElement(svg, "g", { class: PART_NAME });
   root.append(...buildBoxesAndLinks(svg, layout, anchors));
-  paintImage(svg, { partName: PART_NAME, viewBox: buildViewBox(layout, anchors), label, description, root });
+  const idBase = svg.getAttribute("id") || PART_NAME;
+  svg.replaceChildren(...labelSvgImage(svg, { idBase, viewBox: buildViewBox(layout, anchors), label, description, describeSeparately: true }), root);
 }

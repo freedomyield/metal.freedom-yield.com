@@ -15,6 +15,7 @@ function makeElement(tag, ownerDocument) {
     tag, ownerDocument, attrs: {}, children: [], textContent: "",
     setAttribute(name, value) { this.attrs[name] = String(value); },
     getAttribute(name) { return this.attrs[name] ?? null; },
+    removeAttribute(name) { delete this.attrs[name]; },
     append(...nodes) { this.children.push(...nodes); },
     replaceChildren(...nodes) { this.children = nodes; },
   };
