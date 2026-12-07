@@ -45,7 +45,9 @@ function checkOne(root, { slug, lang }) {
   if (/<[^>]*\sstyle=/i.test(html)) fail(where, 'インラインの style= がある');
   if (/<style\b/i.test(html)) fail(where, '<style> がある');
   if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) fail(where, '属性の無い（src の無い）<script> がある');
-  if (!/<details class="site-nav__menu">\s*<summary/.test(html)) fail(where, '<details> の直後が <summary> でない');
+  if (!/<button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu">/.test(html)) fail(where, '「メニュー」のボタンが無い');
+  if (!/<nav class="site-nav__menu" id="site-nav-menu"/.test(html)) fail(where, 'ナビの一覧（#site-nav-menu）が無い');
+  if (!html.includes('<script src="/assets/js/site-nav.js"></script>')) fail(where, 'site-nav.js の読み込みが無い');
   if (!/<link rel="stylesheet" href="\/assets\/css\/theme-/.test(html)) fail(where, 'theme の CSS が無い');
   if ((html.match(/aria-current="page"/g) ?? []).length === 0 && nav.global.includes(slug)) fail(where, 'aria-current が無い');
 }
