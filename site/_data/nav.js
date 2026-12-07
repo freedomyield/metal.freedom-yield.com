@@ -6,12 +6,11 @@ export default {
   sections: { institutions: ["evidence", "commitments", "risk", "contact"], data: ["data-verify"] },
   footer: [
     { group: "metal-users", slugs: ["delegate", "journal", "network", "about-metal"] },
-    { group: "institutions", slugs: ["institutions"] },
     { group: "evidence", slugs: ["selection-evidence", "subnet-readiness", "subnet-pilot", "reference-architecture"] },
     { group: "commitments", slugs: ["pledge", "commitments", "decommission", "continuity", "jurisdiction"] },
     { group: "risk", slugs: ["risk-disclosure", "security-posture", "incidents"] },
-    { group: "contact", slugs: ["inquiry"] },
     { group: "data-verify", slugs: ["data", "verify"] },
-    { group: "sitemap", slugs: ["sitemap"] },
   ],
+  // 見出しの無い 1 行のリンクの並び（組の下）。並びの正本はこの表。
+  footerRow: ["institutions", "inquiry", "sitemap"],
 };
