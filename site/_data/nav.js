@@ -3,7 +3,7 @@ export default {
   global: ["delegate", "journal", "network", "institutions", "data"],
   // 今いる所の印（data-current-section）。入口のページの下にある pages.js の group を、ナビの項目ごとに並べる
   // （機関の方へ = 文書のハブ institutions.njk の groups と同じ 4 つ）。
-  sections: { institutions: ["evidence", "commitments", "risk", "contact"] },
+  sections: { institutions: ["evidence", "commitments", "risk", "contact"], data: ["data-verify"] },
   footer: [
     { group: "metal-users", slugs: ["delegate", "journal", "network", "about-metal"] },
     { group: "institutions", slugs: ["institutions"] },
