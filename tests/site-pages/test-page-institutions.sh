@@ -34,7 +34,9 @@ if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="test
 # (A)(B)(C) 生成物の検査（python3 標準）
 if python3 -I - "$out" "$probe" <<'PY'
 import re, sys, os
+import html as html_mod
 out, probe = sys.argv[1], sys.argv[2]
+root = os.path.normpath(os.path.join(out, "..", "..", ".."))
 GROUPS = ["evidence", "commitments", "risk", "contact"]
 problems = []
 def entry(html, slug):
@@ -47,25 +49,26 @@ for lang, path in (("en", "institutions/index.html"), ("ja", "ja/institutions/in
         problems.append(f"{lang}: ページが無い"); continue
     for g in GROUPS:
         if f'data-group="{g}"' not in html: problems.append(f"{lang}: まとまり {g} が無い")
-    # (A) pledge: 題・型の札・updated・summary は各ページの front matter から
-    p = entry(html, "pledge")
-    if p is None: problems.append(f"{lang}: pledge の行が無い"); continue
-    src = open(os.path.join(os.path.dirname(out), "..", "..", "site/content", lang, "pledge.njk"), encoding="utf-8").read()
-    fm = dict(re.findall(r'^(updated|summary):\s*"?(.*?)"?\s*$', src, re.M))
-    if fm["summary"] not in p: problems.append(f"{lang}: pledge の summary が無い")
-    if f'<time class="hub__updated" datetime="{fm["updated"]}">' not in p: problems.append(f"{lang}: pledge の updated が無い")
-    if 'class="hub__type"' not in p: problems.append(f"{lang}: pledge の型の札が無い")
-    if 'href="/pledge/"' not in p and 'href="/ja/pledge/"' not in p: problems.append(f"{lang}: pledge のリンクが無い")
-    # (B) 題だけの行は、題とリンクだけ（summary・updated・型の札・「—」を出さない）
+    # (A)(B) 各行は、そのページの front matter にある値だけを出す。summary があれば summary、updated があれば updated。
+    # 無い値は出さず「—」も出さない。型の札は全ての行に出す。リンクは全ての行に在る。
     entries = re.findall(r'<li class="hub__entry" data-slug="([^"]+)">(.*?)</li>', html, re.S)
-    titleOnly = [s for s, body in entries if s != "pledge"]
-    if not titleOnly: problems.append(f"{lang}: 題だけの行が 1 つも無い")
+    if entry(html, "pledge") is None: problems.append(f"{lang}: pledge の行が無い")
+    if probe and not any(s == probe for s, _ in entries): problems.append(f"{lang}: 題だけの試しの行が無い")
     for s, body in entries:
-        if s == "pledge": continue
-        # 試しのページ（front matter は在るが summary・updated が無い）は型の札だけ出してよい（型は pages.js の値）
-        for mark in ('hub__summary', 'hub__updated', 'hub__type', '—'):
-            if mark == 'hub__type' and s == probe: continue
-            if mark in body: problems.append(f"{lang}: {s} に {mark} が出ている")
+        name = "__hub-test-probe.njk" if s == probe else s + ".njk"
+        try:
+            src = open(os.path.join(root, "site/content", lang, name), encoding="utf-8").read()
+        except OSError:
+            problems.append(f"{lang}: {s} の元のファイルが読めない"); continue
+        fm = dict(re.findall(r'^(updated|summary):\s*"?(.*?)"?\s*$', src, re.M))
+        text = html_mod.unescape(body)
+        if ("summary" in fm) != ('class="hub__summary"' in body): problems.append(f"{lang}: {s} の summary の出し方が front matter と違う")
+        if "summary" in fm and fm["summary"].replace('\\"', '"') not in text: problems.append(f"{lang}: {s} の summary が無い")
+        has_time = '<time class="hub__updated"' in body
+        if ("updated" in fm) != has_time: problems.append(f"{lang}: {s} の updated の出し方が front matter と違う")
+        if "updated" in fm and f'datetime="{fm["updated"]}"' not in body: problems.append(f"{lang}: {s} の updated の値が違う")
+        if 'class="hub__type"' not in body: problems.append(f"{lang}: {s} に型の札が無い")
+        if '>—<' in body: problems.append(f"{lang}: {s} に「—」の埋めが在る")
         if '<a class="hub__link" href="' not in body: problems.append(f"{lang}: {s} にリンクが無い")
     if probe:
         b = entry(html, probe)

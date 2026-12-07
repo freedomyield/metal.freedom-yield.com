@@ -38,7 +38,7 @@ if node "$here/check-layout-output.mjs" "$out/$test_prefix"; then ok "lang・the
 if node "$root/tests/site-lang/check-site-lang.mjs" "$out/$test_prefix" >/dev/null 2>&1; then ok "英語のページの門（site-lang）"; else bad "英語のページの門"; fi
 
 # 4a. 型の名で layout が選ばれる（A: pledge は上書き無しで policy・B: 型のファイルが無ければ theme）
-if node "$here/check-layout-select.mjs" "$out" "$test_prefix"; then ok "layout を型の名で選ぶ（pledge=policy・型無し=theme）"; else bad "layout の選び方"; fi
+if node "$here/check-layout-select.mjs" "$out"; then ok "layout を型の名で選ぶ（pledge=policy・型の layout 無し=theme）"; else bad "layout の選び方"; fi
 
 # 4a2. 2 つの 11tydata に処理の写しが無い（C）。pledge の上書きも無い（3）
 copies=$(grep -c "pages.find\|theme-\${" "$root/site/content/en/en.11tydata.js" "$root/site/content/ja/ja.11tydata.js" | awk -F: '{s+=$2} END{print s}')
