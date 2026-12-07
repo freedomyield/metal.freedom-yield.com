@@ -188,6 +188,7 @@ SITE_JS_FEED_READERS = {
     "feed-urls.js": (),
     "format.js": (),
     "glyph-field-layout.js": (),
+    "glyph-field-table.js": (),
     "glyph-field.js": (),
     "incidents-model.js": ("incidents.json",),
     "incidents-view.js": (),
