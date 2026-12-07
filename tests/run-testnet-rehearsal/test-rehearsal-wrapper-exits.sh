@@ -32,6 +32,11 @@
 #   S2-pass  the wrapper's "expiration=" line and its WARNING lines reach the operator.
 #   R6       the token goes to FYD_BROADCAST_TOKEN_FILE (the wrapper's own definition).
 #   S1-realpaths  the real operator paths are untouched.
+#   W6r      with no FYD_BROADCAST_TOKEN_FILE the token goes to the 700 transition work dir under
+#            the (made-up) login home, mode 600, and a work dir that is not mode 700 stops the run
+#            (exit 1) before anything is written or sent. The made-up login home is the run's
+#            current dir: an `id` PATH stub answers "+" for `id -un`, so `~+` (bash) expands to it.
+#            Cases: t_token_default_under_work_dir, t_token_refuses_bad_dir.
 #
 # The rc lists below are the same as tests/sign-anchor-event/
 # test-sign-anchor-event-wrapper-exits.sh, which is what ties the two class tables together.
@@ -53,6 +58,7 @@ REHEARSAL_SCRIPT_SRC="${REHEARSAL_SCRIPT_SRC:-${REPO_ROOT}/scripts/run-testnet-r
 
 for f in "$REHEARSAL_SCRIPT_SRC" "${REPO_ROOT}/scripts/sign-anchor-event.sh" \
 	"${REPO_ROOT}/scripts/lib/require-keystore-home.sh" "${REPO_ROOT}/scripts/lib/operator-paths.sh" "${REPO_ROOT}/scripts/lib/a-chain-profile.sh" \
+	"${REPO_ROOT}/scripts/lib/transition-work-dir.sh" \
 	"$PUBKEY_HELPER" "$PROFILES" "$ANCHOR_EXAMPLE" "$REAL_WRAPPER"; do
 	[ -r "$f" ] || { echo "FATAL: expected file missing: $f" >&2; exit 1; }
 done
@@ -87,7 +93,7 @@ mkdir -p "${TREE}/scripts/lib" "${TREE}/bin" "${TREE}/config" "$STUB" "$PATHSTUB
 cp "$REHEARSAL_SCRIPT_SRC" "${TREE}/scripts/run-testnet-rehearsal.sh"
 cp "${REPO_ROOT}/scripts/sign-anchor-event.sh" "${TREE}/scripts/"
 cp "${REPO_ROOT}/scripts/lib/require-keystore-home.sh" "${REPO_ROOT}/scripts/lib/operator-paths.sh" "${REPO_ROOT}/scripts/lib/a-chain-profile.sh" \
-	"$PUBKEY_HELPER" "${TREE}/scripts/lib/"
+	"${REPO_ROOT}/scripts/lib/transition-work-dir.sh" "$PUBKEY_HELPER" "${TREE}/scripts/lib/"
 cp "$PROFILES" "${TREE}/config/"
 cp "$ANCHOR_EXAMPLE" "${WORK}/src/anchor-source.example.json"
 
@@ -188,6 +194,24 @@ esac
 STUBEOF
 chmod 755 "${PATHSTUB}/id" "${PATHSTUB}/curl" "${PATHSTUB}/proton"
 
+# ---- W6r: a made-up login home that is an absolute path ---------------------------
+# fyd_login_home is `eval echo "~$(id -un)"`; the stub above makes it a relative, unresolvable
+# word, which the work dir refuses. Here `id -un` answers "+" (so `~+` = the current dir of the
+# run) and every other `id` form is the real one (the work dir reads `id -u`).
+FAKE_LOGIN="${WORK}/fake-login"
+IDABS="${WORK}/idabs"
+mkdir -p "$IDABS"
+printf '#!/usr/bin/env bash\ncase "${1:-}" in -un) echo "+" ;; *) exec %s "$@" ;; esac\n' "$(command -v id)" > "${IDABS}/id"
+chmod 755 "${IDABS}/id"
+FAKE_WORK_DIR="${FAKE_LOGIN}/${FYD_TRANSITION_WORK_DIR_REL}"
+FAKE_TOKEN="${FAKE_LOGIN}/${FYD_BROADCAST_TOKEN_REL}"
+reset_fake_login() {
+	rm -rf "$FAKE_LOGIN"
+	mkdir -p "${FAKE_LOGIN}/${FYD_REHEARSAL_CONFIG_REL}" "${FAKE_LOGIN}/${FYD_BACKUP_DIR_REL}"
+	cp "${CFG_DIR}"/* "${FAKE_LOGIN}/${FYD_REHEARSAL_CONFIG_REL}/"
+}
+REH_DEFAULT_TOKEN=0   # 1: no FYD_BROADCAST_TOKEN_FILE, run in FAKE_LOGIN with the absolute id stub
+
 # ---- the real operator paths: snapshot now, compare at the end -----------------
 if command -v sha256sum >/dev/null 2>&1; then
 	real_hash() { [ -r "$1" ] && sha256sum "$1" | awk '{print $1}' || echo "ABSENT"; }
@@ -225,11 +249,18 @@ run_reh() {
 	esac
 	OUT_FILE="${WORK}/last.out"
 	ERR_FILE="${WORK}/last.err"
-	( cd "$WORK" && PATH="${PATHSTUB}:${PATH}" HOME="$TEST_HOME" FY_SIGN_OUTPUT_DIR="$OUTDIR" \
-		FYD_BROADCAST_TOKEN_FILE="$TOKEN_PATH" \
-		"$TIMEOUT_BIN" 120 bash "${TREE}/scripts/run-testnet-rehearsal.sh" \
-		--source="${WORK}/src/anchor-source.example.json" --allow-fixture "$@" \
-		> "$OUT_FILE" 2> "$ERR_FILE" </dev/null )
+	if [ "$REH_DEFAULT_TOKEN" = "1" ]; then
+		( cd "$FAKE_LOGIN" && env -u FYD_BROADCAST_TOKEN_FILE PATH="${IDABS}:${PATHSTUB}:${PATH}" HOME="$TEST_HOME" FY_SIGN_OUTPUT_DIR="$OUTDIR" \
+			"$TIMEOUT_BIN" 120 bash "${TREE}/scripts/run-testnet-rehearsal.sh" \
+			--source="${WORK}/src/anchor-source.example.json" --allow-fixture "$@" \
+			> "$OUT_FILE" 2> "$ERR_FILE" </dev/null )
+	else
+		( cd "$WORK" && PATH="${PATHSTUB}:${PATH}" HOME="$TEST_HOME" FY_SIGN_OUTPUT_DIR="$OUTDIR" \
+			FYD_BROADCAST_TOKEN_FILE="$TOKEN_PATH" \
+			"$TIMEOUT_BIN" 120 bash "${TREE}/scripts/run-testnet-rehearsal.sh" \
+			--source="${WORK}/src/anchor-source.example.json" --allow-fixture "$@" \
+			> "$OUT_FILE" 2> "$ERR_FILE" </dev/null )
+	fi
 	GOT_RC=$?
 }
 
@@ -406,6 +437,50 @@ if [ "$GOT_RC" = "0" ] && [ -s "$TOKEN_PATH" ] && [ "$(jq -r '.chain' "$TOKEN_PA
 else
 	t_fail "R6-token: the token is written to FYD_BROADCAST_TOKEN_FILE, bound to chain testnet-a" "rc=$GOT_RC"
 fi
+
+# ---- W6r: the default token place is the 700 transition work dir ------------------
+# The real /tmp token must stay exactly as it was (absent, or the same mtime).
+real_stamp() { if [ -e "$1" ]; then stat -c %Y "$1" 2>/dev/null || stat -f %m "$1"; else echo ABSENT; fi; }
+mode_of() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1" 2>/dev/null; }
+TMP_TOKEN_REAL="/tmp/fyd-broadcast-token"
+TMP_STAMP_BEFORE="$(real_stamp "$TMP_TOKEN_REAL")"
+
+REH_DEFAULT_TOKEN=1
+reset_fake_login
+run_reh 0 "${SAMPLE_TX}
+" plain
+why=""
+[ "$GOT_RC" = "0" ] || why="rc=$GOT_RC (tail: $(tail -n 2 "$ERR_FILE" | tr '\n' '|'))"
+[ -z "$why" ] && { [ -f "$FAKE_TOKEN" ] || why="no token at the work dir"; }
+[ -z "$why" ] && { [ "$(mode_of "$FAKE_TOKEN")" = "600" ] || why="token mode $(mode_of "$FAKE_TOKEN") want 600"; }
+[ -z "$why" ] && { [ "$(mode_of "$FAKE_WORK_DIR")" = "700" ] || why="work dir mode $(mode_of "$FAKE_WORK_DIR") want 700"; }
+[ -z "$why" ] && { [ "$(jq -r '.chain' "$FAKE_TOKEN" 2>/dev/null)" = "testnet-a" ] || why="token is not bound to testnet-a"; }
+[ -z "$why" ] && { [ "$(real_stamp "$TMP_TOKEN_REAL")" = "$TMP_STAMP_BEFORE" ] || why="the real /tmp token changed"; }
+[ -z "$why" ] && { [ "$(send_calls)" = "0" ] || why="proton was asked to send"; }
+if [ -z "$why" ]; then
+	t_pass "t_token_default_under_work_dir: no override -> token at <login home>/<work dir>/<token name>, 600, dir 700, /tmp untouched"
+else
+	t_fail "t_token_default_under_work_dir: no override -> token at <login home>/<work dir>/<token name>, 600, dir 700, /tmp untouched" "$why"
+fi
+
+reset_fake_login
+mkdir -m 755 "$FAKE_WORK_DIR" && chmod 755 "$FAKE_WORK_DIR"
+run_reh 0 "${SAMPLE_TX}
+" plain
+why=""
+[ "$GOT_RC" = "1" ] || why="rc=$GOT_RC want 1 (tail: $(tail -n 2 "$ERR_FILE" | tr '\n' '|'))"
+[ -z "$why" ] && { [ ! -e "$FAKE_TOKEN" ] || why="a token was written into a 755 dir"; }
+[ -z "$why" ] && { [ "$(wrapper_calls)" = "0" ] || why="the wrapper was called"; }
+[ -z "$why" ] && { [ "$(send_calls)" = "0" ] || why="proton was asked to send"; }
+[ -z "$why" ] && { [ "$(mode_of "$FAKE_WORK_DIR")" = "755" ] || why="the dir was repaired (mode $(mode_of "$FAKE_WORK_DIR"))"; }
+[ -z "$why" ] && { grep -qF "transition work dir:" "$ERR_FILE" || why="stderr lacks the work dir refusal"; }
+[ -z "$why" ] && { [ "$(real_stamp "$TMP_TOKEN_REAL")" = "$TMP_STAMP_BEFORE" ] || why="the real /tmp token changed"; }
+if [ -z "$why" ]; then
+	t_pass "t_token_refuses_bad_dir: a 755 work dir -> exit 1, no token, wrapper not called, nothing sent, dir not repaired"
+else
+	t_fail "t_token_refuses_bad_dir: a 755 work dir -> exit 1, no token, wrapper not called, nothing sent, dir not repaired" "$why"
+fi
+REH_DEFAULT_TOKEN=0
 
 # ---- S1-realpaths: the real operator paths are untouched -------------------------
 REAL_AFTER=""
