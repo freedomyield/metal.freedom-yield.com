@@ -38,21 +38,21 @@ expect "words added before a table pair new side fail" 1 --old "$FX/old" --new "
 
 expect "shipped changed-text.json parses (public against itself)" 0 --old "$ROOT/public" --new "$ROOT/public"
 
-# 移したページ（後の lane はここに slug を足す）。元の HTML は build の前の commit から読む（安全な側）。
+# 移したページ（後の lane はここに slug を足す）。元の HTML は repo の中の固定の写し（fixtures/old-07f413e）から読む（過去の commit に頼らない）。
 CONTENT_PAGES="pledge commitments decommission continuity jurisdiction risk-disclosure security-posture subnet-pilot reference-architecture about-metal inquiry data verify sitemap subnet-readiness selection-evidence incidents"
-SOURCE_COMMIT="07f413e"
+OLD_FIXTURE_DIR="$HERE/fixtures/old-07f413e"   # 元の commit 07f413e の写し（fixtures/old-07f413e/README.txt）
 OLD_DIR="$HERE/.tmp-old"
 OUT_DIR="$HERE/.tmp-out"
 cleanup() { rm -rf "$OLD_DIR" "$OUT_DIR" "$HERE/.tmp-build.log"; }
 trap cleanup EXIT
 cleanup
 
-# write_old_page <slug>: en と ja の元の HTML を .tmp-old に写す
+# write_old_page <slug>: en と ja の元の HTML を fixtures から .tmp-old に写す（無ければ止まる）
 write_old_page() {
   local rel
   for rel in "$1" "ja/$1"; do
     mkdir -p "$OLD_DIR/$rel"
-    git -C "$ROOT" show "$SOURCE_COMMIT:public/$rel/index.html" > "$OLD_DIR/$rel/index.html"
+    cp "$OLD_FIXTURE_DIR/$rel/index.html" "$OLD_DIR/$rel/index.html" || exit 1
   done
 }
 for slug in $CONTENT_PAGES; do write_old_page "$slug"; done
