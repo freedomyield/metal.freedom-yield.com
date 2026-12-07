@@ -12,28 +12,30 @@ layout: theme-paper.njk
       <p class="hub__lead">{{ "hub.lead" | t }}</p>
     </div>
   </header>
-  <div class="paper-head__edge" aria-hidden="true"></div>
   <div class="hub__body">
+    <div class="hub__groups">
 {% for groupKey in groups %}    <section class="hub__group" data-group="{{ groupKey }}" aria-labelledby="hub-group-{{ groupKey }}">
       <h2 class="hub__group-title" id="hub-group-{{ groupKey }}">{{ ("nav.group." + groupKey) | t }}</h2>
       <ul class="hub__list">
 {% for entry in pages %}{% if entry.group == groupKey %}{% set found = [] %}{% for item in collections.all %}{% if item.data.slug == entry.slug and item.data.lang == lang %}{% set _ = found.push(item.data) %}{% endif %}{% endfor %}{% set own = found[0] %}
         <li class="hub__entry" data-slug="{{ entry.slug }}">
-{% if own %}          <a class="hub__link" href="{{ entry.slug | pageUrl }}">{{ own.title }}</a>
+          <a class="hub__link" href="{{ entry.slug | pageUrl }}">{% if own %}{{ own.title }}{% else %}{{ ("hub.pageTitle." + entry.slug) | t }}{% endif %}</a>
 {% if entry.type %}          <span class="hub__type">{{ ("hub.type." + entry.type) | t }}</span>
-{% endif %}{% if own.updated %}          <span class="hub__updated-wrap">{{ "hub.updated" | t }} <time class="hub__updated" datetime="{{ own.updated }}">{{ own.updated }}</time></span>
 {% endif %}{% if own.summary %}          <p class="hub__summary">{{ own.summary }}</p>
-{% endif %}{% else %}          <a class="hub__link" href="{{ entry.slug | pageUrl }}">{{ ("hub.pageTitle." + entry.slug) | t }}</a>
+{% endif %}{% if own.updated %}          <p class="hub__updated-wrap">{{ "hub.updated" | t }} <time class="hub__updated" datetime="{{ own.updated }}">{{ own.updated }}</time></p>
 {% endif %}        </li>
 {% endif %}{% endfor %}      </ul>
     </section>
-{% endfor %}    <section class="hub__machine" aria-labelledby="hub-machine-title">
-      <h2 class="hub__group-title" id="hub-machine-title">{{ "hub.machine.title" | t }}</h2>
+{% endfor %}    </div>
+  </div>
+  <section class="hub__machine" aria-labelledby="hub-machine-title">
+    <div class="hub__machine-inner">
+      <h2 class="hub__machine-title" id="hub-machine-title">{{ "hub.machine.title" | t }}</h2>
       <p class="hub__machine-lead">{{ "hub.machine.lead" | t }}</p>
       <ul class="hub__machine-list">
-{% for link in machineLinks %}        <li><a href="{{ link.href }}">{{ link.label | t }}</a></li>
-{% endfor %}        <li><a href="{{ 'data' | pageUrl }}">{{ "hub.machine.data" | t }}</a></li>
+{% for link in machineLinks %}        <li><a class="hub__machine-link" href="{{ link.href }}">{{ link.label | t }}</a></li>
+{% endfor %}        <li><a class="hub__machine-link" href="{{ 'data' | pageUrl }}">{{ "hub.machine.data" | t }}</a></li>
       </ul>
-    </section>
-  </div>
+    </div>
+  </section>
 </article>
