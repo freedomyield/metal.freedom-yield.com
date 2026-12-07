@@ -28,16 +28,14 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/lib/keystore-unlock-probe.sh
 . "${REPO_ROOT}/scripts/lib/keystore-unlock-probe.sh"
 
-usage() {
+if [ "$#" -ne 1 ]; then
 	echo "usage: $0 --chain=<mainnet-a|testnet-a>" >&2
 	exit 1
-}
-
-[ "$#" -eq 1 ] || usage
+fi
 case "$1" in
 	--chain=mainnet-a) keystore_label=mainnet; keystore_rel="$FYD_KEYSTORE_MAINNET_REL" ;;
 	--chain=testnet-a) keystore_label=testnet; keystore_rel="$FYD_KEYSTORE_TESTNET_REL" ;;
-	*) usage ;;
+	*) echo "usage: $0 --chain=<mainnet-a|testnet-a>" >&2; exit 1 ;;
 esac
 
 # Anything that stops the check from running is "cannot tell" = exit 2.
