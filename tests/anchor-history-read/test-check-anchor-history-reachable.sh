@@ -95,7 +95,7 @@ hyperion_tx "$TX_OLD" 100 "$BID" > "$WORK/resp/get_actions.json"
 printf '{"chain_id":"%s"}' "$LEG_M" > "$WORK/resp/get_info.json"
 run FY_CONFIG_DIR="$WORK/cfg" bash "$CHECK" --chain=mainnet-a --ledger="$LEDGER"
 [ "$RC" -eq 0 ] && ok "R1 default mainnet reachable (rc 0)" || bad "R1 rc=$RC err=$ERR"
-case "$OUT" in *"REACHABLE profile=xpr-mainnet chain_id=$LEG_M base=https://proton.eosusa.io mode=known-tx receipt_schema=v2"*) ok "R1 REACHABLE line names profile/chain/base/mode";; *) bad "R1 stdout: $OUT";; esac
+case "$OUT" in *"REACHABLE profile=xpr-mainnet chain_id=$LEG_M base=https://api-xprnetwork-main.saltant.io mode=known-tx receipt_schema=v2"*) ok "R1 REACHABLE line names profile/chain/base/mode";; *) bad "R1 stdout: $OUT";; esac
 grep -q "get_actions?account=alicewallet" "$WORK/calls.log" && ok "R1 resolves the ledger's tx with the ledger's signing actor" || bad "R1 calls: $(cat "$WORK/calls.log")"
 
 # ---- R2 history down -> 3 ----------------------------------------------------

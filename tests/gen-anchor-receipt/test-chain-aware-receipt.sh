@@ -138,7 +138,7 @@ else skip "C1 v2 schema validation (no validator)"; fi
 # ---- C2 default mainnet: legacy mainnet chain_id --------------------------------
 reset; hyperion 1 > "$WORK/resp/get_actions.json"
 gen "$WORK/in-mainnet.json" "$WORK/out/c2.json"; RC=$?
-[ "$RC" -eq 0 ] && [ "$(jq -r '.anchor.chain_id + " " + .anchor.chain_profile + " " + .anchor.history_base' "$WORK/out/c2.json")" = "$LEG_M xpr-mainnet https://proton.eosusa.io" ] \
+[ "$RC" -eq 0 ] && [ "$(jq -r '.anchor.chain_id + " " + .anchor.chain_profile + " " + .anchor.history_base' "$WORK/out/c2.json")" = "$LEG_M xpr-mainnet https://api-xprnetwork-main.saltant.io" ] \
 	&& ok "C2 default mainnet: legacy chain_id, xpr-mainnet, profile history base" || bad "C2 rc=$RC"
 [ "$(jq -r .anchor.explorer_url "$WORK/out/c2.json")" = "https://explorer.xprnetwork.org/transaction/$TX_ID" ] \
 	&& ok "C2 mainnet explorer unchanged" || bad "C2 explorer"

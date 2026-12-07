@@ -122,7 +122,7 @@ V "V25 push_response unknown"                '.profiles["xpr-mainnet"].push_resp
 V "V26 lib_equals_head string"               '.profiles["xpr-mainnet"].lib_equals_head = "false"'
 V "V27 cross-role chain_id"                  ".profiles[\"xpr-testnet\"].chain_id = \"$MAIN_CID\""
 V "V28 cross-role node host"                 '.profiles["xpr-testnet"].node_hosts += ["proton.eosusa.io"]'
-V "V29 cross-role history base"              '.profiles["pulsevm-testnet"].history_bases = ["https://proton.eosusa.io"]'
+V "V29 cross-role history base"              '.profiles["pulsevm-testnet"].history_bases = ["https://api-xprnetwork-main.saltant.io"]'
 V "V30 profile not an object"                '.profiles["pulsevm-mainnet"] = "x"'
 expect "V31 same-role shared chain_id allowed" \
 	"$(run_tree ".profiles[\"pulsevm-testnet\"].chain_id = \"$TEST_CID\"" 'acp_validate')" "0|"
@@ -261,7 +261,7 @@ expect "G01 mainnet chain_id"      "$(run 'acp_chain_id mainnet')" "0|$MAIN_CID"
 expect "G02 testnet chain_id"      "$(run 'acp_chain_id testnet')" "0|$TEST_CID"
 expect "G03 mainnet node_hosts"    "$(run 'acp_node_hosts mainnet')" "0|rpc.api.mainnet.metalx.com proton.cryptolions.io proton.eosusa.io"
 expect "G04 testnet node_hosts"    "$(run 'acp_node_hosts testnet')" "0|rpc.api.testnet.metalx.com proton-testnet.eoscafeblock.com test.proton.eosusa.io"
-expect "G05 mainnet history"       "$(run 'acp_history_bases mainnet')" "0|https://proton.eosusa.io"
+expect "G05 mainnet history"       "$(run 'acp_history_bases mainnet')" "0|https://api-xprnetwork-main.saltant.io"
 expect "G06 testnet history"       "$(run 'acp_history_bases testnet')" "0|https://test.proton.eosusa.io"
 expect "G07 mainnet explorer"      "$(run 'acp_explorer_base mainnet')" "0|https://explorer.xprnetwork.org/transaction"
 expect "G08 testnet explorer"      "$(run 'acp_explorer_base testnet')" "0|https://testnet.protonscan.io/transaction"
