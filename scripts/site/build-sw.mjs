@@ -1,7 +1,7 @@
 // build-sw.mjs <dir>
 // build（hash-assets の後）の出力 <dir> を読み、事前に読む一覧と CACHE_VERSION を持つ <dir>/sw.js を作る。
 // 一覧: site/_data/pages.js の全ページ（404 は host の返す状態しだいで addAll を落とすので除く）・assets/css と assets/js（i18n/ 含む）のハッシュの名のファイル・
-//       assets/fonts の woff2・固定の物（logo・icon・manifest）。1 つでも無ければ exit 1。
+//       固定の物（logo・icon・manifest）。1 つでも無ければ exit 1。
 // CACHE_VERSION: 一覧の（URL と中身の sha256）を URL の順に並べた物の sha256 の頭 12 字。同じ入力で同じ出力。
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -12,11 +12,9 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const PAGES_MODULE = join(SCRIPT_DIR, '../../site/_data/pages.js');
 const VERSION_LENGTH = 12;
 const HASHED_ASSET = /\.[0-9a-f]{8}\.(?:css|js)$/;
-const HASHED_FONT = /\.[0-9a-f]{8}\.woff2$/;
 const HASHED_DIRS = [
   { dir: 'assets/css', pattern: HASHED_ASSET },
   { dir: 'assets/js', pattern: HASHED_ASSET },
-  { dir: 'assets/fonts', pattern: HASHED_FONT },
 ];
 const FIXED_URLS = [
   '/assets/logo.svg',
@@ -53,7 +51,7 @@ function hashedAssetUrls(rootDir) {
   const urls = [];
   for (const { dir, pattern } of HASHED_DIRS) {
     const found = listFiles(join(rootDir, dir)).filter((f) => pattern.test(f));
-    if (found.length === 0) throw new Error(`no hashed files under ${dir} (hash-assets / build-fonts not run?)`);
+    if (found.length === 0) throw new Error(`no hashed files under ${dir} (hash-assets not run?)`);
     for (const file of found) urls.push('/' + posix.join(...file.slice(rootDir.length + 1).split('\\')));
   }
   return urls;

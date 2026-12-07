@@ -13,7 +13,7 @@ trap cleanup EXIT
 
 # fixture: pages.js の全ページの URL を HTML にし、ハッシュの名の css・js・woff2 と固定の物を置く
 fresh() {
-  rm -rf "$RUN"; mkdir -p "$RUN/assets/css" "$RUN/assets/js/i18n" "$RUN/assets/js/vendor" "$RUN/assets/fonts"
+  rm -rf "$RUN"; mkdir -p "$RUN/assets/css" "$RUN/assets/js/i18n" "$RUN/assets/js/vendor"
   node -e '
     import("'"$ROOT"'/site/_data/pages.js").then((m) => {
       const fs = require("node:fs"); const path = require("node:path");
@@ -29,7 +29,6 @@ fresh() {
   echo "export const x=1;" > "$RUN/assets/js/main.cccccccc.js"
   echo "export const y=1;" > "$RUN/assets/js/i18n/en.dddddddd.js"
   echo "vendor" > "$RUN/assets/js/vendor/three.module.min.js"
-  echo "w" > "$RUN/assets/fonts/mplus1.eeeeeeee.woff2"
   for f in logo.svg icon-192.png icon-512.png apple-touch-icon.png; do echo "$f" > "$RUN/assets/$f"; done
   echo "{}" > "$RUN/manifest.json"
 }
@@ -40,9 +39,12 @@ fresh; run; rc=$?
 SW="$RUN/sw.js"
 if [ $rc -eq 0 ] && [ -f "$SW" ] \
   && grep -q '"/assets/css/site.aaaaaaaa.css"' "$SW" && grep -q '"/assets/js/i18n/en.dddddddd.js"' "$SW" \
-  && grep -q '"/assets/fonts/mplus1.eeeeeeee.woff2"' "$SW" && grep -q '"/manifest.json"' "$SW" \
+  && grep -q '"/manifest.json"' "$SW" \
   && grep -q '"/ja/institutions/"' "$SW" && grep -q '"/"' "$SW" \
   && ! grep -q 'vendor' "$SW"; then pass "sw.js lists hashed assets and every page"; else fail "sw.js lists hashed assets and every page"; fi
+
+# (G) 事前に読む一覧に /assets/fonts/ が 0 件（自前の書体は無い）。fonts の dir が無くても exit 0
+grep -c '/assets/fonts/' "$SW" | grep -q '^0$' && [ $rc -eq 0 ] && pass "no font in the precache list" || fail "no font in the precache list"
 
 # (F) 404 のページは一覧に入らない
 grep -q '404.html' "$SW" && fail "404 pages not precached" || pass "404 pages not precached"
