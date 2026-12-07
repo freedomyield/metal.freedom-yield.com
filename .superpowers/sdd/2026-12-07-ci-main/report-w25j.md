@@ -13,3 +13,11 @@
 8. 機械化: 該当なし（1 回限りの特定）
 9. 判断: 直す所は持ち場の外。選択肢 A（推奨）= ci-main.yml の `tests` ジョブに `actions/setup-node`（node-version-file: .nvmrc・cache: npm）と `npm ci --no-audit --no-fund` を足す（site-build ジョブと同じ 2 手）。試験の主張も最小の数も変わらない。B = 試験を nunjucks 無しで skip にする → pass が 14 のまま P3 が落ちるので不可（最小を下げることになる）。注意: A を入れると `tests` ジョブで npm 依存の試験が実際に走るようになり、今は隠れている別の赤（test-page-*.sh は npx eleventy を呼ぶ）が出うる
 10. /tmp・/private/tmp に書いたのは scratchpad（claude-501/s/…/scratchpad/w25j）だけ。public/ の作り直しは不要（public/ も site/ も触っていない）
+
+## 追記（監督の判断 A で再開）
+- commit c1eeeb7: ci-main.yml と validate.yml の tests ジョブに、checkout の直後へ setup-node（.nvmrc・cache: npm）と `npm ci --no-audit --no-fund` を足した（site-build ジョブと同じ書き方・同じ版）。両ファイルとも yaml として読める。
+- 確かめ: 浅い clone（scratchpad の下）に node_modules の symlink を置き `env -u TMPDIR TZ=UTC LANG=C bash tests/site-assets/test-glyph-field-gone.sh` → PASS=13 FAIL=0・exit 0。
+- node_modules が在ると新しく走る試験の一覧は grep で出した（下）。流していない: 時刻が 16:50 で 12:45 を過ぎ、loadavg が 114 のため、重い処理（eleventy の build）を新しく始めない決まりに従った。新しい赤が出るかは未確認。
+  - eleventy を呼ぶ: tests/site-content/test-site-content.sh・tests/site-layout/test-site-layout.sh・tests/site-pages/test-page-{delegate,home,incidents,institutions,journal,network}.sh
+  - nunjucks 等を読む（build は無し）: tests/site-layout/test-{changelog,hub,ledger,policy-head,scorecard}-layout.sh 系
+  - npx を呼ぶ（ajv など。既存の setup-schema-validator の経路）: tests/anchor-history・append-anchor-history・gen-anchor-receipt・gen-anchor-source・gen-identity-pq
