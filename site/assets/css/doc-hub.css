@@ -1,0 +1,94 @@
+/* ハブの型（設計書 6.8）。頭の暗い板の色は theme-paper.css の .paper-head。ここは紙の組の変数だけ。
+   まとまりごとに、罫で区切った帳簿の行を並べる。行は 題 | 型の札 | 更新日 を 1 行に、要約をその下に置く。 */
+.hub__head-inner {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter) 2.5rem;
+}
+
+.hub__title {
+  margin: 0 0 1rem;
+  font-size: var(--step-6);
+  font-weight: 200;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.hub__lead {
+  margin: 0;
+  max-inline-size: 36em;
+  font-size: var(--step-2);
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+.hub__body {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: 3rem var(--gutter) 5rem;
+  display: grid;
+  gap: 3rem;
+}
+
+.hub__group-title {
+  margin: 0 0 0.75rem;
+  font-size: var(--step-3);
+  font-weight: 400;
+}
+
+.hub__list,
+.hub__machine-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--paper-rule);
+}
+
+.hub__entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  padding: 1rem 0;
+  border-block-end: 1px solid var(--paper-rule);
+}
+
+.hub__link {
+  flex: 1 1 16rem;
+  font-size: var(--step-2);
+  font-weight: 400;
+}
+
+.hub__type {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--paper-rule);
+  border-radius: 999px;
+  color: var(--paper-ink-2);
+  font-size: var(--step-0);
+  white-space: nowrap;
+}
+
+.hub__updated-wrap {
+  color: var(--paper-ink-2);
+  font-size: var(--step-0);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hub__summary {
+  flex: 1 1 100%;
+  margin: 0;
+  max-inline-size: 48em;
+  color: var(--paper-ink-2);
+  line-height: 1.7;
+}
+
+.hub__machine-lead {
+  margin: 0 0 0.75rem;
+  color: var(--paper-ink-2);
+}
+
+.hub__machine-list li {
+  padding: 0.75rem 0;
+  border-block-end: 1px solid var(--paper-rule);
+}
