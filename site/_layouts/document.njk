@@ -10,12 +10,11 @@ layout: theme-paper.njk
       <h1 class="document__title">{{ title }}</h1>
       <p class="document__summary">{{ summary }}</p>
       <dl class="document__meta">
-        <div class="document__meta-item"><dt>{{ "document.updated" | t }}</dt><dd><time datetime="{{ updated }}">{{ updated }}</time></dd></div>
-        <div class="document__meta-item"><dt>{{ "document.issuer" | t }}</dt><dd>{{ "site.brand" | t }}</dd></div>
+        <div><dt>{{ "document.updated" | t }}</dt><dd><time datetime="{{ updated }}">{{ updated }}</time></dd></div>
+        <div><dt>{{ "document.issuer" | t }}</dt><dd>{{ "site.brand" | t }}</dd></div>
       </dl>
     </div>
   </header>
-  <div class="paper-head__edge" aria-hidden="true"></div>
   <div class="document__layout">
 {% if sections %}    <nav class="document__toc" aria-label="{{ 'document.tocLabel' | t }}">
       <ul class="document__toc-list">
