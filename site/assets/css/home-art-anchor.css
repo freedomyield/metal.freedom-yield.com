@@ -1,0 +1,77 @@
+/* ホームの絵: 記録の根の木・刻印の鎖・預けられた量の層（設計書 6.4 の 6・7・10）。
+   色は 6.4a の灰と黒だけ（変数）。描く動きは JS が外側の [data-draw] に付ける is-waiting／is-drawn で動く。
+   印が無い時（JS が無い）・動きを減らす設定の時は、最初から描き終えた形。 */
+
+/* ---- 共通: 線は pathLength="1" の 1 本として描く ---- */
+.art-anchor-tree .art-line,
+.art-anchor-chain .art-line {
+  fill: none;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+
+/* ---- 6. 記録の根の木 ---- */
+.art-anchor-tree__edge { stroke: var(--color-text-secondary); stroke-width: 1.5; }
+.art-anchor-tree__stem { stroke: var(--color-text-primary); stroke-width: 1.5; }
+.art-anchor-tree__leaf { fill: var(--color-bar); }
+.art-anchor-tree__node { fill: var(--color-text-secondary); }
+.art-anchor-tree__block { fill: var(--color-bg-page); stroke: var(--color-text-primary); stroke-width: 2; }
+.art-anchor-tree__hash {
+  fill: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: var(--weight-figure);
+}
+
+/* ---- 7. 刻印の鎖 ---- */
+svg[data-layout="column"] { max-width: 20rem; margin-inline: auto; }
+.art-anchor-chain__link { stroke: var(--color-text-primary); stroke-width: 2; }
+.art-anchor-chain__box { fill: var(--color-bg-page); stroke: var(--color-text-primary); stroke-width: 2; }
+.art-anchor-chain__cycle,
+.art-anchor-chain__date { fill: var(--color-text-secondary); font-family: var(--font-sans); font-size: 14px; }
+.art-anchor-chain__tx {
+  fill: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: var(--weight-figure);
+}
+
+/* ---- 10. 預けられた量の層 ---- */
+.art-stake-layers__cap { fill: none; stroke: var(--color-text-secondary); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.art-stake-layers__self { fill: var(--color-text-primary); }
+.art-stake-layers__delegated { fill: var(--color-bar); }
+
+/* ---- 動き（動きを減らす設定の時は何も動かさない） ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .art-anchor-tree .art-line,
+  .art-anchor-chain .art-line {
+    transition: stroke-dashoffset calc(var(--enter-duration) * 2) var(--ease-standard) var(--art-delay, 0ms);
+  }
+  .is-waiting .art-anchor-tree .art-line,
+  .is-waiting .art-anchor-chain .art-line { stroke-dashoffset: 1; }
+
+  /* 木: 枝の線のあとに根の線、そのあとに箱と字が出る */
+  .art-anchor-tree .art-anchor-tree__stem { --art-delay: calc(var(--enter-step) * 9); }
+  .art-anchor-tree__block,
+  .art-anchor-tree__hash { transition: opacity var(--enter-duration) var(--ease-standard) calc(var(--enter-step) * 14); }
+  .is-waiting .art-anchor-tree__block,
+  .is-waiting .art-anchor-tree__hash { opacity: 0; }
+
+  /* 鎖: 箱どうしの線を古い方から順に引く（8 本目より先は同じ待ち） */
+  .art-anchor-chain .art-anchor-chain__link { transition-duration: var(--enter-duration); }
+  .art-anchor-chain__link:nth-child(2) { --art-delay: calc(var(--enter-step) * 1.5); }
+  .art-anchor-chain__link:nth-child(3) { --art-delay: calc(var(--enter-step) * 3); }
+  .art-anchor-chain__link:nth-child(4) { --art-delay: calc(var(--enter-step) * 4.5); }
+  .art-anchor-chain__link:nth-child(5) { --art-delay: calc(var(--enter-step) * 6); }
+  .art-anchor-chain__link:nth-child(6) { --art-delay: calc(var(--enter-step) * 7.5); }
+  .art-anchor-chain__link:nth-child(7) { --art-delay: calc(var(--enter-step) * 9); }
+  .art-anchor-chain__link:nth-child(n + 8) { --art-delay: calc(var(--enter-step) * 10.5); }
+
+  /* 層: 左から 1 回伸びる */
+  .art-stake-layers__fill {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+    transition: scale calc(var(--enter-duration) * 1.6) var(--ease-standard);
+  }
+  .is-waiting .art-stake-layers__fill { scale: 0 1; }
+}
