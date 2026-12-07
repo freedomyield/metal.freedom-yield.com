@@ -8,7 +8,7 @@
 
 .document__title {
   margin: 0 0 0.75rem;
-  font-size: var(--step-6);
+  font-size: var(--text-section-title);
   font-weight: 200;
   line-height: 1.12;
   letter-spacing: -0.01em;
@@ -16,7 +16,7 @@
 
 .document__summary {
   margin: 0 0 2rem;
-  font-size: var(--step-2);
+  font-size: var(--text-lead);
   font-weight: 300;
   line-height: 1.6;
   max-inline-size: 34em;
@@ -28,18 +28,18 @@
   margin: 0;
   inline-size: fit-content;
   max-inline-size: 100%;
-  border: 1px solid color-mix(in srgb, var(--paper) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 22%, transparent);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--paper) 6%, transparent);
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
   backdrop-filter: blur(6px);
 }
 
 .document__meta-item {
   padding: 0.6rem 1.25rem;
-  border-inline-start: 1px solid color-mix(in srgb, var(--paper) 22%, transparent);
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-text-primary) 22%, transparent);
 }
 .document__meta-item:first-child { border-inline-start: 0; }
-.document__meta dt { font-size: var(--step-0); opacity: 0.72; }
+.document__meta dt { font-size: var(--text-label); opacity: 0.72; }
 .document__meta dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 .document__layout {
@@ -64,13 +64,13 @@
   margin: 0;
   padding: 0 0 0 1.5rem;
   list-style: none;
-  border-inline-start: 1px solid var(--paper-rule);
-  font-size: var(--step-0);
+  border-inline-start: 1px solid var(--color-line);
+  font-size: var(--text-label);
   line-height: 1.5;
 }
 .document__toc-list li { padding-block: 0.35rem; }
-.document__toc-link { color: var(--paper-ink-2); text-decoration: none; }
-.document__toc-link:hover { color: var(--paper-ink); text-decoration: underline; }
+.document__toc-link { color: var(--color-text-secondary); text-decoration: none; }
+.document__toc-link:hover { color: var(--color-text-primary); text-decoration: underline; }
 
 /* 本文 */
 .document__body { max-inline-size: 46rem; line-height: 1.75; }
@@ -78,26 +78,26 @@
 
 .document__section {
   padding-block: 2.25rem 0.5rem;
-  border-block-start: 1px solid var(--paper-rule);
+  border-block-start: 1px solid var(--color-line);
   scroll-margin-block-start: 1.5rem;
 }
 .document__section:first-child { border-block-start: 0; padding-block-start: 0; }
 
 .document__body h2 {
   margin: 0 0 1rem;
-  font-size: var(--step-3);
+  font-size: var(--text-lead);
   font-weight: 400;
   line-height: 1.25;
   scroll-margin-block-start: 1.5rem;
 }
-.document__body h3 { margin: 1.5rem 0 0.5rem; font-size: var(--step-2); font-weight: 500; line-height: 1.3; }
+.document__body h3 { margin: 1.5rem 0 0.5rem; font-size: var(--text-lead); font-weight: 500; line-height: 1.3; }
 
-.document__lead { color: var(--paper-ink-2); }
+.document__lead { color: var(--color-text-secondary); }
 
 .document__note {
   padding-inline-start: 1rem;
-  border-inline-start: 2px solid var(--paper-accent);
-  color: var(--paper-ink-2);
+  border-inline-start: 2px solid var(--color-accent-text);
+  color: var(--color-text-secondary);
 }
 
 /* 項目と値の表（dl） */
@@ -106,11 +106,11 @@
   grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
   gap: 0;
   margin: 0 0 1.25rem;
-  border-block-start: 1px solid var(--paper-rule);
+  border-block-start: 1px solid var(--color-line);
 }
 .document__facts dt,
-.document__facts dd { margin: 0; padding: 0.7rem 0; border-block-end: 1px solid var(--paper-rule); }
-.document__facts dt { padding-inline-end: 1rem; color: var(--paper-ink-2); }
+.document__facts dd { margin: 0; padding: 0.7rem 0; border-block-end: 1px solid var(--color-line); }
+.document__facts dt { padding-inline-end: 1rem; color: var(--color-text-secondary); }
 @media (max-width: 640px) {
   .document__facts { grid-template-columns: minmax(0, 1fr); }
   .document__facts dt { padding-block-end: 0; border-block-end: 0; }
@@ -129,15 +129,15 @@
   display: block;
   block-size: 100%;
   padding: 0.8rem 1rem;
-  border: 1px solid var(--paper-rule);
+  border: 1px solid var(--color-line);
   border-radius: 6px;
-  background: var(--paper-raised);
-  color: var(--paper-ink);
+  background: var(--color-bg-quiet);
+  color: var(--color-text-primary);
   text-decoration: none;
 }
-.document__link:hover { border-color: var(--paper-accent); }
-.document__link-label { display: block; font-weight: 500; color: var(--paper-accent); }
-.document__link-note { display: block; font-size: var(--step-0); color: var(--paper-ink-2); overflow-wrap: anywhere; }
+.document__link:hover { border-color: var(--color-accent-text); }
+.document__link-label { display: block; font-weight: 500; color: var(--color-accent-text); }
+.document__link-note { display: block; font-size: var(--text-label); color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .document__body a.document__link[target="_blank"]::after { content: none; }
 
 /* 命令・応答の例 */
@@ -145,50 +145,50 @@
   overflow-x: auto;
   margin: 0 0 1.25rem;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--paper-rule);
+  border: 1px solid var(--color-line);
   border-radius: 6px;
-  background: var(--paper-raised);
-  font-size: var(--step-0);
+  background: var(--color-bg-quiet);
+  font-size: var(--text-label);
   line-height: 1.6;
 }
-.document__body code { padding: 0.1em 0.35em; border-radius: 3px; background: var(--paper-raised); overflow-wrap: anywhere; }
+.document__body code { padding: 0.1em 0.35em; border-radius: 3px; background: var(--color-bg-quiet); overflow-wrap: anywhere; }
 .document__code code { padding: 0; background: none; overflow-wrap: normal; }
 
 .document__example { margin: 0 0 1rem; }
-.document__example summary { cursor: pointer; color: var(--paper-accent); }
+.document__example summary { cursor: pointer; color: var(--color-accent-text); }
 
 /* 項目の 1 件（データの入口・証拠の入口） */
-.document__entry { padding-block: 1.25rem; border-block-start: 1px solid var(--paper-rule); }
+.document__entry { padding-block: 1.25rem; border-block-start: 1px solid var(--color-line); }
 .document__entry-head { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: baseline; }
 .document__entry-head h3 { margin: 0; overflow-wrap: anywhere; }
 .document__tag {
   padding: 0.05rem 0.6rem;
-  border: 1px solid var(--paper-rule);
+  border: 1px solid var(--color-line);
   border-radius: 999px;
-  font-size: var(--step-0);
-  color: var(--paper-ink-2);
+  font-size: var(--text-label);
+  color: var(--color-text-secondary);
 }
 
 /* 章の見出し（概要の章の区切り） */
-.document__chapter { padding-block: 2.25rem 0; border-block-start: 1px solid var(--paper-rule); }
-.document__chapter-mark { margin: 0; font-size: var(--step-0); color: var(--paper-ink-2); }
-.document__chapter-title { margin: 0.25rem 0 0.5rem; font-size: var(--step-3); font-weight: 300; }
-.document__chapter-lede { margin: 0; color: var(--paper-ink-2); }
+.document__chapter { padding-block: 2.25rem 0; border-block-start: 1px solid var(--color-line); }
+.document__chapter-mark { margin: 0; font-size: var(--text-label); color: var(--color-text-secondary); }
+.document__chapter-title { margin: 0.25rem 0 0.5rem; font-size: var(--text-lead); font-weight: 300; }
+.document__chapter-lede { margin: 0; color: var(--color-text-secondary); }
 
 /* 特徴の並び・今後の予定 */
 .document__features { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.25rem; }
-.document__feature { padding-block-end: 1.25rem; border-block-end: 1px solid var(--paper-rule); }
+.document__feature { padding-block-end: 1.25rem; border-block-end: 1px solid var(--color-line); }
 .document__feature h3 { margin-block-start: 0; }
 .document__roadmap { margin: 0; padding: 0; list-style: none; }
-.document__roadmap-item { padding-block: 1rem; border-block-start: 1px solid var(--paper-rule); }
-.document__roadmap-period { margin: 0 0 0.25rem; color: var(--paper-ink-2); font-variant-numeric: tabular-nums; }
+.document__roadmap-item { padding-block: 1rem; border-block-start: 1px solid var(--color-line); }
+.document__roadmap-period { margin: 0 0 0.25rem; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .document__roadmap-title { margin: 0 0 0.5rem; }
-.document__roadmap-kicker { margin: 0; color: var(--paper-ink-2); }
+.document__roadmap-kicker { margin: 0; color: var(--color-text-secondary); }
 
 @media print {
-  .document__head.paper-head { display: block; background: var(--paper); color: var(--paper-ink); }
-  .document__meta { border-color: var(--paper-rule); background: none; backdrop-filter: none; }
-  .document__meta-item { border-color: var(--paper-rule); }
+  .document__head.paper-head { display: block; background: var(--color-bg-page); color: var(--color-text-primary); }
+  .document__meta { border-color: var(--color-line); background: none; backdrop-filter: none; }
+  .document__meta-item { border-color: var(--color-line); }
   .document__toc { display: none; }
   .document__layout { display: block; padding: 0; }
   .document__section { break-inside: avoid-page; }

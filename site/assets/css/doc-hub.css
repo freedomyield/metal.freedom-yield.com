@@ -8,7 +8,7 @@
 
 .hub__title {
   margin: 0 0 1rem;
-  font-size: var(--step-6);
+  font-size: var(--text-section-title);
   font-weight: 200;
   line-height: 1.12;
   letter-spacing: -0.01em;
@@ -17,7 +17,7 @@
 .hub__lead {
   margin: 0;
   max-inline-size: 36em;
-  font-size: var(--step-2);
+  font-size: var(--text-lead);
   font-weight: 300;
   line-height: 1.7;
 }
@@ -32,7 +32,7 @@
 
 .hub__group-title {
   margin: 0 0 0.75rem;
-  font-size: var(--step-3);
+  font-size: var(--text-lead);
   font-weight: 400;
 }
 
@@ -41,7 +41,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--paper-rule);
+  border-block-start: 1px solid var(--color-line);
 }
 
 .hub__entry {
@@ -50,27 +50,27 @@
   align-items: baseline;
   gap: 0.25rem 1.25rem;
   padding: 1rem 0;
-  border-block-end: 1px solid var(--paper-rule);
+  border-block-end: 1px solid var(--color-line);
 }
 
 .hub__link {
   flex: 1 1 16rem;
-  font-size: var(--step-2);
+  font-size: var(--text-lead);
   font-weight: 400;
 }
 
 .hub__type {
   padding: 0.1rem 0.6rem;
-  border: 1px solid var(--paper-rule);
+  border: 1px solid var(--color-line);
   border-radius: 999px;
-  color: var(--paper-ink-2);
-  font-size: var(--step-0);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
 .hub__updated-wrap {
-  color: var(--paper-ink-2);
-  font-size: var(--step-0);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -79,16 +79,16 @@
   flex: 1 1 100%;
   margin: 0;
   max-inline-size: 48em;
-  color: var(--paper-ink-2);
+  color: var(--color-text-secondary);
   line-height: 1.7;
 }
 
 .hub__machine-lead {
   margin: 0 0 0.75rem;
-  color: var(--paper-ink-2);
+  color: var(--color-text-secondary);
 }
 
 .hub__machine-list li {
   padding: 0.75rem 0;
-  border-block-end: 1px solid var(--paper-rule);
+  border-block-end: 1px solid var(--color-line);
 }
