@@ -14,7 +14,7 @@ export const MASKED_FIELD_NAMES = Object.freeze(["signing_actor", "actor", "acco
 export const FACE_LIGHT_FLOOR_PCT = 85; // 7.2
 export const FACE_LIGHT_MIN = 0.15; // 7.2
 export const UNCONFIRMED_LIGHT_SCALE = 0.35; // 7.2
-// 記録の帯の canvas の画素の比と、狭い幅の境（glyph-field.js・page-journal.js が使う）
+// 記録の帯の画素の比と、狭い幅の境（page-home.js・page-journal.js が使う）
 export const PIXEL_RATIO_MAX_WIDE = 2; // 7.2
 export const PIXEL_RATIO_MAX_NARROW = 1.5; // 7.2
 export const NARROW_VIEWPORT_MAX_PX = 760; // 7.2
@@ -28,7 +28,6 @@ export const MAX_STAKE_TO_SELF_RATIO = 5; // 6.4 の 10（受け入れの上限 
 export const OUTAGE_WEEK_DAYS = 7; // 6.4 の 4（外から届かなかった区間を置く帯の日数）
 
 // 記録の帯・累積の帯・動き（設計書 6.5・7.2）
-export const GLYPH_REDRAW_MAX_PER_SECOND = 30; // 7.2
 export const PEER_SCALE_MAX = 300; // 7.2
 export const CUMULATIVE_BAND_MIN_PCT = 75; // 7.2
 export const CUMULATIVE_BAND_MAX_PCT = 100; // 7.2

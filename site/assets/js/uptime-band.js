@@ -1,7 +1,6 @@
-// 「この cycle の累積の稼働」の細い線（設計書 6.5）。buildUptimeBandPath は純関数、renderUptimeBand は SVG に描く。
-// 線の色・太さは CSS（クラス名だけを付ける。ホームは glyph-field.css・運用の記録は day-strip.css）。目盛りは 75〜100%、80% の目安の線を 1 本。
+// 「この cycle の累積の稼働」の細い線（設計書 6.5）。buildDayStripUptimeBand は純関数、renderUptimeBand は SVG に描く。
+// 線の色・太さは CSS（クラス名だけを付ける。day-strip.css）。目盛りは 75〜100%、80% の目安の線を 1 本。
 import { CUMULATIVE_BAND_MAX_PCT, CUMULATIVE_BAND_MIN_PCT, REWARD_UPTIME_PCT } from "./constants.js";
-import { planColumns } from "./glyph-field-layout.js";
 import { dayStripTickX, dayStripViewWidth } from "./day-strip.js";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
@@ -20,26 +19,6 @@ function groupBySegment(points) {
     groups.get(point.segment).push(point.xy);
   }
   return [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([, xy]) => xy);
-}
-
-// x は glyph-field-layout.js の列と同じ割り付け（列の中心）。窓の外の日は落とす。
-export function buildUptimeBandPath(stripModel, { widthPx, heightPx, isNarrow = false } = {}) {
-  const plan = planColumns(stripModel, isNarrow);
-  const columnPx = plan.totalCount > 0 ? widthPx / plan.totalCount : widthPx;
-  const indexByDate = new Map(plan.days.map((day, index) => [day.dateUtc, index]));
-  const cumulative = Array.isArray(stripModel?.cumulative) ? stripModel.cumulative : [];
-  const points = cumulative
-    .filter((row) => row && indexByDate.has(row.dateUtc) && Number.isFinite(row.uptimePct) && Number.isInteger(row.segment))
-    .map((row) => ({
-      segment: row.segment,
-      xy: { x: (indexByDate.get(row.dateUtc) + 0.5) * columnPx, y: pctToY(row.uptimePct, heightPx) },
-    }));
-  return {
-    segments: groupBySegment(points),
-    rewardLineY: pctToY(REWARD_UPTIME_PCT, heightPx),
-    widthPx,
-    heightPx,
-  };
 }
 
 // 運用の記録のページの帯（day-strip.js）に合わせた線。x は帯の目盛りと同じ割り付け、幅は帯の viewBox の幅。

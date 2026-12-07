@@ -1,9 +1,6 @@
-// CSS の変数（tokens.css が正本）から palette を読む。canvas と WebGL の部品へ渡す色の束を作る。
-// 色の値はここに書かない。1 つでも空なら例外（色の無い絵を描かない）。
-const PALETTE_KEYS = Object.freeze([
-  "colorTextPrimary", "colorTextSecondary", "colorLine", "colorAccentText",
-  "glow", "glowHot", "glowCold", "ember", "nodata", "unconfirmed",
-]);
+// CSS の変数（tokens.css が正本）から palette を読む。地図の印（page-network.js）へ渡す色の束を作る。
+// 色の値はここに書かない。1 つでも空なら例外（色の無い絵を描かない）。鍵は使う所がある物だけを置く。
+const PALETTE_KEYS = Object.freeze(["glow", "glowHot", "nodata"]);
 
 function toCssVariableName(key) {
   return "--" + key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
