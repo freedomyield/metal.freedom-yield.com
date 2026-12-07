@@ -12,8 +12,10 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/touched-mutants.XXXXXX")"
-trap 'chmod -R u+rwx "$WORK" 2>/dev/null; rm -rf "$WORK"' EXIT
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
+WORK="$(tg_make_tmpdir touched-mutants)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'chmod -R u+rwx "$WORK" 2>/dev/null; tg_remove_tmpdir "$WORK"' EXIT
 
 MUTANT_INDEX=0
 SURVIVED=0

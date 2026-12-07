@@ -48,6 +48,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 PUBKEY_HELPER="${REPO_ROOT}/scripts/lib/eosio-pubkey-raw-hex.js"
 PROFILES="${REPO_ROOT}/config/a-chain-profiles.json"
 ANCHOR_EXAMPLE="${REPO_ROOT}/public/api/anchor-source.example.json"
@@ -75,12 +77,12 @@ RC_NOT_SENT="2 3 4 5 6 7 8"
 RC_UNKNOWN="9 10"
 RC_UNLISTED="1 14 126 127 130"
 
-WORK="$(mktemp -d -t fya-t3-reh-work.XXXXXX)"
-TEST_HOME="$(mktemp -d -t fya-t3-reh-home.XXXXXX)"
-OUTDIR="$(mktemp -d -t fya-t3-reh-out.XXXXXX)"
+WORK="$(tg_make_tmpdir fya-t3-reh-work)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+TEST_HOME="$(tg_make_tmpdir fya-t3-reh-home)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+OUTDIR="$(tg_make_tmpdir fya-t3-reh-out)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 TOKEN_PATH="${WORK}/token-file"
 # shellcheck disable=SC2329  # invoked by the EXIT trap
-cleanup() { rm -rf "$WORK" "$TEST_HOME" "$OUTDIR"; }
+cleanup() { tg_remove_tmpdir "$WORK"; tg_remove_tmpdir "$TEST_HOME"; tg_remove_tmpdir "$OUTDIR"; }
 trap cleanup EXIT
 
 TREE="${WORK}/tree"

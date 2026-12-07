@@ -34,6 +34,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 REHEARSAL_SCRIPT="${REHEARSAL_SCRIPT:-${REPO_ROOT}/scripts/run-testnet-rehearsal.sh}"
 PUBKEY_HELPER="${REPO_ROOT}/scripts/lib/eosio-pubkey-raw-hex.js"
 CFG_FILE="${REPO_ROOT}/config/a-chain-profiles.json"
@@ -59,12 +61,12 @@ TESTNET_BASE="$(jq -r '.profiles["xpr-testnet"].history_bases[0]' "$CFG_FILE")"
 TESTNET_NODE="$(jq -r '.profiles["xpr-testnet"].node_hosts[0]' "$CFG_FILE")"
 TESTNET_EXPLORER="$(jq -r '.profiles["xpr-testnet"].explorer_base' "$CFG_FILE")"
 
-WORK="$(mktemp -d -t rehearsal-hist-work.XXXXXX)"
-STUB_DIR="$(mktemp -d -t rehearsal-hist-stub.XXXXXX)"
-TEST_HOME="$(mktemp -d -t rehearsal-hist-home.XXXXXX)"
+WORK="$(tg_make_tmpdir rehearsal-hist-work)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+STUB_DIR="$(tg_make_tmpdir rehearsal-hist-stub)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+TEST_HOME="$(tg_make_tmpdir rehearsal-hist-home)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 CALLS="${WORK}/calls.log"
 # shellcheck disable=SC2329  # invoked by the EXIT trap
-cleanup() { rm -rf "$WORK" "$STUB_DIR" "$TEST_HOME"; }
+cleanup() { tg_remove_tmpdir "$WORK"; tg_remove_tmpdir "$STUB_DIR"; tg_remove_tmpdir "$TEST_HOME"; }
 trap cleanup EXIT
 
 # The rehearsal config dir and the dry-run log / receipt dir are the definition's

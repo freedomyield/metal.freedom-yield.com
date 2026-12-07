@@ -4,7 +4,7 @@
 # more scripts must be a thin wrapper around a library function, or a row in
 # scripts/duplicate-functions.allow must say why the copy stays.
 #
-# Every case builds a throwaway git repo (mktemp -d, removed by trap), writes a few
+# Every case builds a throwaway git repo (a guard-made temp dir, removed by trap), writes a few
 # scripts, and runs G2 there. G2 must fail closed: a missing or malformed input is
 # exit 2 and never prints `OK`; an allowlist row that matches nothing is OBSOLETE.
 # Each wrapper condition has an "immediate outside" case: the other two conditions
@@ -18,6 +18,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 G2="${REPO_ROOT}/scripts/check-duplicate-functions.sh"
 GITQ=(-c user.email=t@t -c user.name=t -c commit.gpgsign=false)
 
@@ -27,7 +29,12 @@ ok()  { PASS=$((PASS + 1)); echo "PASS  $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "FAIL  $1"; }
 
 WORK=""
-cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; WORK=""; }
+cleanup() {
+	# leave the throwaway repo first: the guard refuses to remove a dir above the current git top-level
+	[ -n "$WORK" ] || return 0
+	cd "$REPO_ROOT" || cd / || return 1
+	tg_remove_tmpdir "$WORK"; WORK=""
+}
 trap cleanup EXIT
 
 OUT=""
@@ -37,7 +44,7 @@ RC=0
 # mkrepo: a new repository in $WORK/r with an allowlist that holds only a comment.
 mkrepo() {
 	cleanup
-	WORK="$(mktemp -d -t g2-test.XXXXXX)" || exit 1
+	WORK="$(tg_make_tmpdir g2-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	mkdir -p "$WORK/r"
 	cd "$WORK/r" || exit 1
 	git init -q . >/dev/null 2>&1

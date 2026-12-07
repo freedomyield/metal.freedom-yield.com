@@ -37,6 +37,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 ORCH="${REPO_ROOT}/scripts/cycle-transition.sh"
 STEPS_JSON="${REPO_ROOT}/docs/cycle-transition-steps.json"
 CYCLE_GATE_DOC="${REPO_ROOT}/docs/CYCLE_GATE.md"
@@ -62,8 +64,8 @@ done
 command -v jq >/dev/null 2>&1 || bad "jq is required for this suite"
 [ "$FAIL" -eq 0 ] || finish
 
-TMP="$(mktemp -d -t cycle-transition-test.XXXXXX)"
-cleanup() { rm -rf "$TMP"; }
+TMP="$(tg_make_tmpdir cycle-transition-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$TMP"; }
 trap cleanup EXIT
 
 # ---------------------------------------------------------------------------

@@ -49,6 +49,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 SCRIPT="${REPO_ROOT}/scripts/append-anchor-history.sh"
 V2_EXAMPLE="${REPO_ROOT}/public/api/anchor-receipt.v2.example.json"
 
@@ -61,8 +63,8 @@ if [ ! -r "$V2_EXAMPLE" ]; then
 	exit 1
 fi
 
-TMP="$(mktemp -d -t append-history-r18-publish.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir append-history-r18-publish)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"

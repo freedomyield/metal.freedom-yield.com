@@ -16,6 +16,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 SCRIPT="${REPO_ROOT}/scripts/append-anchor-history.sh"
 V2_EXAMPLE="${REPO_ROOT}/public/api/anchor-receipt.v2.example.json"
 
@@ -41,8 +43,8 @@ check_eq() {
 	fi
 }
 
-TMP="$(mktemp -d -t append-history-r13r18-test.XXXXXX)"
-trap 'notify_fake_cleanup; rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir append-history-r13r18-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'notify_fake_cleanup; tg_remove_tmpdir "$TMP"' EXIT
 
 # Pin the R18 publish side effects hermetic: none of the fixtures here ever creates a real archive/ file, so a
 # successful append falls into the "archive not found locally" WARN + notice path. The push is a no-op stub and the

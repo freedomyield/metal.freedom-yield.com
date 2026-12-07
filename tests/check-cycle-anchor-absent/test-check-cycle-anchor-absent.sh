@@ -15,11 +15,13 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 # shellcheck source=../lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
 
-WORK="$(mktemp -d -t ccaa.XXXXXX)"
-trap 'rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir ccaa)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 export CCAA_T_WORK="$WORK"
 mkdir -p "$WORK/bin" "$WORK/resp" "$WORK/cfg"
 : > "$WORK/calls.log"

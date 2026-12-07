@@ -34,13 +34,15 @@ set -uo pipefail
 exec </dev/null
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 ROBOTS="$REPO/public/robots.txt"
 LLMS="${LLMS_FILE:-$REPO/public/llms.txt}"
 OPENAPI="$REPO/public/api/openapi.json"
 CADDYFILE="$REPO/caddy/Caddyfile"
 EXCLUDES="$REPO/deploy/feed-excludes.txt"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir agent-readability)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 PASS=0; FAIL=0; FAILURES=()
 ok() { PASS=$((PASS + 1)); printf '  PASS  %s\n' "$1"; }

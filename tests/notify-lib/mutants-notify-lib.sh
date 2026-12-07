@@ -12,10 +12,12 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 LIB_SRC="$REPO_ROOT/scripts/lib"
 TEST_DIR="$REPO_ROOT/tests/notify-lib"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/notify-lib-mutants.XXXXXX")"
-trap 'chmod -R u+rwx "$WORK" 2>/dev/null; rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir notify-lib-mutants)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'chmod -R u+rwx "$WORK" 2>/dev/null; tg_remove_tmpdir "$WORK"' EXIT
 
 MUTANT_INDEX=0
 SURVIVED=0

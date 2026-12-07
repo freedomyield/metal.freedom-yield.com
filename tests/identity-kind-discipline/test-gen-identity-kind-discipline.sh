@@ -25,6 +25,8 @@
 set -u
 
 REPO_SRC="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_SRC}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 SCRIPT="${REPO_SRC}/scripts/operator-local/gen-identity.sh"
 REAL_REGISTRY="${REPO_SRC}/deploy/publication.json"
 
@@ -58,8 +60,8 @@ case "$HN" in
 	*validator*|*web*|*-prod*|*deploy*) skip_pass "production-looking host '$HN'";;
 esac
 
-WORK="$(mktemp -d -t fya-genid-kind.XXXXXX)"
-cleanup() { rm -rf "$WORK"; }
+WORK="$(tg_make_tmpdir fya-genid-kind)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$WORK"; }
 trap cleanup EXIT
 
 KEYDIR="$WORK/keys"; mkdir -p "$KEYDIR"

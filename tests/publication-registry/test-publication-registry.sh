@@ -64,6 +64,8 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 REGISTRY="${REPO_ROOT}/deploy/publication.json"
 SCHEMA="${REPO_ROOT}/deploy/publication.schema.v1.json"
 RENDER="${REPO_ROOT}/scripts/deploy/render-publication.sh"
@@ -82,8 +84,8 @@ pass() { t_pass "$1"; }
 fail() { t_fail "$1"; }
 note() { printf '      %s\n' "$1"; }
 
-TMPDIR_T="$(mktemp -d -t fyd-pubreg.XXXXXX)"
-trap 'rm -rf "$TMPDIR_T"' EXIT
+TMPDIR_T="$(tg_make_tmpdir fyd-pubreg)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMPDIR_T"' EXIT
 
 for f in "$REGISTRY" "$SCHEMA" "$RENDER" "$IDENTITY" "$SENDER" "$RECEIVER" "$IDENTITY_SCHEMA" "$IDENTITY_SCHEMA_V2" "$GEN_IDENTITY"; do
 	[ -r "$f" ] || { echo "FATAL: missing prerequisite: $f" >&2; exit 2; }

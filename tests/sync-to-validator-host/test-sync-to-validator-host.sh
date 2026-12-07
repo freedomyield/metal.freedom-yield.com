@@ -27,6 +27,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 SRC_SCRIPT="${REPO_ROOT}/scripts/sync-to-validator-host.sh"
 
 if [ ! -f "$SRC_SCRIPT" ]; then
@@ -76,7 +78,7 @@ LEAK_IP="$(printf '%d.%d.%d.%d' 8 8 8 8)"
 
 BASE=""; STUBDIR=""; INSTALL=""; KEY_FILE=""; RSYNC_LOG=""; SSH_LOG=""
 setup() {
-	BASE="$(mktemp -d -t sync-to-validator-host-test.XXXXXX)"
+	BASE="$(tg_make_tmpdir sync-to-validator-host-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	STUBDIR="$BASE/bin"
 	INSTALL="$BASE/install"
 	KEY_FILE="$BASE/validator_key"
