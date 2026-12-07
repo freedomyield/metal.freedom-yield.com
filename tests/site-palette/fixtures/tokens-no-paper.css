@@ -1,9 +1,0 @@
-/* fixture: example values, not the real tokens */
-[data-theme="instrument"] {
-  --instrument-surface: #0E1726;
-  --instrument-ink: #E6EDF5;
-  --status-good: #3DD68C;
-  --status-serious: #FF8A5C;
-  --status-nodata: #8FA0B6;
-  --status-unknown: #C9A0FF;
-}

@@ -1,0 +1,50 @@
+/* Design tokens (design 6.2, 6.3). The only file that holds literal colors.
+   Instrument values are on :root so the dark plate of a paper page can read them. */
+:root,
+[data-theme="instrument"] {
+  --ground-deep: #070914;
+  --ground-lift: #161A3A;
+  --ink: #ECEEF6;
+  --ink-soft: #B4B9D0;
+  --ink-faint: #8F95B2;
+  --hairline: rgba(236, 238, 246, 0.16);
+  --glass: rgba(20, 24, 52, 0.55);
+  --live: #8BE8C4;
+  --focus: #FFD84A;
+
+  /* record light: the daily record strip and the cycle labels only */
+  --glow: #D9F28F;
+  --glow-hot: #FFF7CC;
+  --glow-cold: #4C67B8;
+  --ember: #FF8D47;
+  --nodata: #6E7A96;
+  --unconfirmed: #A9B9F2;
+  --live-dot: #3BA86B;
+
+  --font-sans: "M PLUS 1", system-ui, sans-serif;
+  --font-mono: "M PLUS 1 Code", ui-monospace, monospace;
+
+  /* type scale: 13 16 20 25 31 39 49 61 76 px, 16px = 1rem */
+  --step-0: 0.8125rem;
+  --step-1: 1rem;
+  --step-2: 1.25rem;
+  --step-3: 1.5625rem;
+  --step-4: 1.9375rem;
+  --step-5: 2.4375rem;
+  --step-6: 3.0625rem;
+  --step-7: 3.8125rem;
+  --step-8: 4.75rem;
+
+  --line-body: 1.85;
+  --measure: 40em;
+  --gutter: clamp(20px, 4.4vw, 64px);
+}
+
+[data-theme="paper"] {
+  --paper: #EDF0F4;
+  --paper-raised: #F8F9FB;
+  --paper-ink: #0A1222;
+  --paper-ink-2: #48546A;
+  --paper-rule: #CDD4DF;
+  --paper-accent: #1E3EC0;
+}

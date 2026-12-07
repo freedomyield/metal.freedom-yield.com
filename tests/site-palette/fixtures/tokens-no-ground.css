@@ -1,0 +1,12 @@
+/* fixture: example values, not the real tokens */
+:root, [data-theme="instrument"] {
+  --ink: #ECEEF6;
+  --glow: #D9F28F;
+  --ember: #FF8D47;
+  --nodata: #6E7A96;
+  --unconfirmed: #A9B9F2;
+}
+[data-theme="paper"] {
+  --paper: #EDF0F4;
+  --paper-ink: #0A1222;
+}
