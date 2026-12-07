@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import paths from '../../site/_data/paths.js';
 import site from '../../site/_data/site.js';
-import { readBrandMark } from '../../site/_data/brandMark.js';
+import { readBrandMark } from '../../site/_lib/brand-mark.js';
 
 const TOKENS_CSS = 'site/assets/css/tokens.css';
 const MANIFEST_FILE = 'manifest.json';
