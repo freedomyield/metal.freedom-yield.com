@@ -1,0 +1,48 @@
+/* 記録の帯（glyph-field.js の canvas と uptime-band.js の svg）の置き場・高さ・焦点の枠。色は変数だけ。 */
+.glyph-field {
+  --glyph-field-height: 20rem;
+  position: relative;
+  width: 100%;
+}
+
+.glyph-field__canvas {
+  display: block;
+  width: 100%;
+  height: var(--glyph-field-height);
+  touch-action: pan-y; /* 縦のスクロールを奪わない */
+  cursor: crosshair;
+}
+
+.glyph-field__canvas:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.glyph-field__uptime {
+  display: block;
+  width: 100%;
+  height: 3.5rem;
+  overflow: visible;
+}
+
+.uptime-band__line {
+  fill: none;
+  stroke: var(--glow-hot);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.uptime-band__reward {
+  stroke: var(--ink-faint);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (max-width: 760px) {
+  .glyph-field {
+    --glyph-field-height: 14rem;
+  }
+}
