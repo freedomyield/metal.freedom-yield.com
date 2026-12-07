@@ -3,306 +3,214 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Delegate to Freedom Yield — Metal Blockchain</title>
+<title>Delegate — Metal Freedom Yield</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="How to delegate METAL to Freedom Yield's Metal Blockchain validator. No slashing, principal protected, 14-day to 1-year lock.">
 <link rel="canonical" href="https://metal.freedom-yield.com/delegate/">
 <link rel="alternate" hreflang="en" href="https://metal.freedom-yield.com/delegate/">
 <link rel="alternate" hreflang="ja" href="https://metal.freedom-yield.com/ja/delegate/">
-<link rel="stylesheet" href="/styles.css">
+<link rel="alternate" hreflang="x-default" href="https://metal.freedom-yield.com/delegate/">
+<link rel="stylesheet" href="/assets/css/tokens.602b45a9.css">
+<link rel="stylesheet" href="/assets/css/base.60fcf3a7.css">
+<link rel="stylesheet" href="/assets/css/theme-instrument.8f7a0674.css">
+<link rel="stylesheet" href="/assets/css/site-nav.8a23d521.css">
+<script src="/assets/js/site-nav.13086240.js"></script>
+<link rel="stylesheet" href="/assets/css/reward-calculator.0237d712.css">
+<link rel="stylesheet" href="/assets/css/source-drawer.db945b07.css">
+<link rel="stylesheet" href="/assets/css/page-delegate.9a00f1bf.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
-<script defer src="/assets/main.js"></script>
-<meta name="theme-color" content="#07080c">
-<meta name="color-scheme" content="dark">
-<script type="application/ld+json">
-{
-	"@context": "https://schema.org",
-	"@type": "HowTo",
-	"name": "How to delegate METAL to Freedom Yield",
-	"description": "Step-by-step instructions for delegating METAL on Metal Blockchain to the Freedom Yield validator.",
-	"step": [
-		{ "@type": "HowToStep", "name": "Get METAL", "text": "Acquire METAL on an exchange or P2P." },
-		{ "@type": "HowToStep", "name": "Open Metal Wallet", "text": "https://wallet.metalblockchain.org/ and import or create a wallet." },
-		{ "@type": "HowToStep", "name": "Send delegation tx", "text": "Earn → Add Delegator, choose Freedom Yield's NodeID, set lock period (14d–1y)." }
-	]
-}
-</script>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#faf7f2">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FY Metal">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Metal Freedom Yield">
+<meta property="og:title" content="Delegate — Metal Freedom Yield">
+<meta property="og:url" content="https://metal.freedom-yield.com/delegate/">
+<meta property="og:image" content="https://metal.freedom-yield.com/assets/og.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Delegate — Metal Freedom Yield">
+<meta name="twitter:image" content="https://metal.freedom-yield.com/assets/og.svg">
 <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
 <link rel="dns-prefetch" href="https://www.googletagmanager.com">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GJY2EJE7BV"></script>
 <script defer src="/assets/gtag-init.js"></script>
-<link rel="preload" as="image" href="/assets/hero-images/delegate-960.webp" imagesrcset="/assets/hero-images/delegate-480.webp 480w, /assets/hero-images/delegate-960.webp 960w, /assets/hero-images/delegate.webp 1600w" imagesizes="50vw">
 </head>
-<body>
-<nav class="topnav">
-	<div class="topnav-inner">
-		<a href="/" class="brand">Freedom Yield · Metal</a>
-		<details class="nav-menu">
-			<summary class="nav-toggle" aria-label="Open / close menu">
-				<span class="hamburger-icon" aria-hidden="true"></span>
-			</summary>
-						<div class="nav">
-				<a href="/#status">Status</a>
-				<a href="/about-metal/">About</a>
-				<div class="nav-dropdown">
-					<a href="/selection-evidence/" class="nav-dropdown-toggle">For institutions</a>
-					<div class="nav-dropdown-menu">
-						<a href="/selection-evidence/">Selection evidence</a>
-						<a href="/commitments/">Operator commitments</a>
-						<a href="/risk-disclosure/">Risk disclosure</a>
-						<a href="/jurisdiction/">Jurisdiction posture</a>
-						<a href="/security-posture/">Security posture</a>
-						<a href="/continuity/">Continuity</a>
-						<a href="/pledge/">Transparent Validator Pledge</a>
-						<a href="/subnet-readiness/">Subnet readiness</a>
-						<a href="/reference-architecture/">Reference architecture</a>
-						<a href="/subnet-pilot/">Subnet pilot</a>
-						<a href="/decommission/">Decommission policy</a>
-						<a href="/inquiry/">Inquiry</a>
-					</div>
-				</div>
-				<div class="nav-dropdown">
-					<a href="/delegate/" class="nav-dropdown-toggle">For delegators</a>
-					<div class="nav-dropdown-menu">
-						<a href="/delegate/" aria-current="page">Delegate</a>
-						<a href="/#status">Live status</a>
-						<a href="/continuity/">Continuity</a>
-					</div>
-				</div>
-				<div class="nav-dropdown">
-					<a href="/data/" class="nav-dropdown-toggle">For engineers</a>
-					<div class="nav-dropdown-menu">
-						<a href="/data/">Open data</a>
-						<a href="/verify/">Identity verification</a>
-						<a href="/journal/">Cycle journal</a>
-						<a href="/network/">Network observatory</a>
-						<a href="/incidents/">Incident log</a>
-					</div>
-				</div>
-				<a href="/ja/delegate/" class="nav-lang" data-ga-event="language_switch" data-ga-param-to="ja">JA</a>
-			</div>
-		</details>
-	</div>
-</nav>
+<body data-theme="instrument" data-page="delegate">
+<a class="skip-link" href="#main">Skip to the main content</a>
+<header class="site-head">
+<div class="site-nav" data-site-nav>
+  <div class="site-nav__bar">
+    <a class="site-nav__brand" href="/">Metal Freedom Yield</a>
+    <button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu"><span class="site-nav__toggle-icon" aria-hidden="true"></span><span>Menu</span></button>
+    <nav class="site-nav__menu" id="site-nav-menu" aria-label="Main">
+      <ul class="site-nav__links">
+        <li><a class="site-nav__link" href="/delegate/" aria-current="page">Delegate</a></li>
+        <li><a class="site-nav__link" href="/journal/">Operations record</a></li>
+        <li><a class="site-nav__link" href="/network/">Network</a></li>
+        <li><a class="site-nav__link" href="/institutions/">For institutions</a></li>
+        <li><a class="site-nav__link" href="/data/">Data and verification</a></li>
+      </ul>
+      <ul class="site-nav__lang" aria-label="Language">
+        <li><a class="site-nav__lang-link" href="/delegate/" hreflang="en" lang="en" aria-current="true">EN</a></li>
+        <li><a class="site-nav__lang-link" href="/ja/delegate/" hreflang="ja" lang="ja" aria-label="Read this page in Japanese">JA</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
 
-<header class="hero hero--simple hero--photo-delegate">
-	<div class="container">
-		<p class="hero-eyebrow">Delegation</p>
-		<h1>Delegate to Freedom Yield</h1>
-		<p class="hero-lead">
-			The validator node has been an <strong>active mainnet validator</strong> since 2026-05-19, operating on a recurring monthly registration cycle.
-			Delegations are accepted; live state and remaining capacity are shown in the status card below
-			(<a href="/about-metal/">background</a>).
-		</p>
-		<p class="hero-status">Status: <span class="badge badge-ok">Active mainnet validator since 2026-05-19</span></p>
-	</div>
 </header>
+<main id="main">
+<section class="delegate-hero">
+  <h1>Delegate</h1>
+  <p class="delegate-hero__lead">Metal Freedom Yield is a small validator on Metal Blockchain. You choose the amount and the lock period, and we publish our records as JSON that anyone can check.</p>
+</section>
 
-<main id="main" class="container">
+<section class="delegate-terms" aria-labelledby="delegate-terms-heading">
+  <h2 id="delegate-terms-heading">Current terms</h2>
+  <dl class="delegate-terms__list">
+    <div class="delegate-terms__item"><dt>NodeID</dt><dd><button type="button" class="source-value delegate-terms__node" data-source-file="validator.json" data-source-pointer="/nodeId" data-format="text">—</button></dd></div>
+    <div class="delegate-terms__item"><dt>Fee</dt><dd><button type="button" class="source-value" data-source-file="validator.json" data-source-pointer="/delegationFee/percent" data-format="percent">—</button></dd></div>
+    <div class="delegate-terms__item"><dt>Self-stake</dt><dd><button type="button" class="source-value" data-source-file="validator.json" data-source-pointer="/stake/self" data-format="metal">—</button></dd></div>
+  </dl>
+  <p class="delegate-terms__note">Select a value to see the file it comes from.</p>
+</section>
 
-	<nav class="breadcrumb" aria-label="Breadcrumb">
-		<ol>
-			<li><a href="/">Home</a></li>
-			<li aria-current="page">Delegate to Freedom Yield</li>
-		</ol>
-	</nav>
+<section class="delegate-section" aria-labelledby="delegate-steps-heading">
+  <h2 id="delegate-steps-heading">How to delegate</h2>
+  <ol class="delegate-steps">
+    <li>Get METAL on a supported exchange or from another person.</li>
+    <li>Open Metal Wallet and create or import a wallet.</li>
+    <li>Move your tokens to the P-Chain with a cross-chain transfer from the X-Chain.</li>
+    <li>Choose Earn, then Add Delegator, and paste the NodeID shown under current terms.</li>
+    <li>Set the lock period, from 14 days to 1 year, then confirm and send.</li>
+    <li>After the start time, check the delegation on the Metal explorer.</li>
+  </ol>
+  <ul class="delegate-links">
+    <li><a href="https://wallet.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Wallet</a></li>
+    <li><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal explorer</a></li>
+  </ul>
+</section>
 
-	<section class="card">
-		<figure class="card-figure" aria-hidden="true">
-			<img  src="/assets/photos/team-meeting.webp" srcset="/assets/photos/team-meeting-480.webp 480w, /assets/photos/team-meeting-960.webp 960w, /assets/photos/team-meeting.webp 1400w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1400" height="933" alt="" loading="lazy" decoding="async">
-		</figure>
-		<h2>Live delegation status</h2>
-		<p>
-			Freedom Yield is a small, transparent Metal Blockchain validator focused on public operational evidence rather than inflated capacity claims.
-		</p>
-		<div class="delegate-stat-grid" role="group" aria-label="Live validator stats">
-			<div class="delegate-stat delegate-stat--nodeid">
-				<span class="delegate-stat-label">NodeID</span>
-				<span class="delegate-stat-value"><code data-field="nodeId">—</code></span>
-			</div>
-			<div class="delegate-stat delegate-stat--stake">
-				<span class="delegate-stat-label">Self-stake</span>
-				<span class="delegate-stat-value" data-field="selfStake">—</span>
-			</div>
-			<div class="delegate-stat delegate-stat--delegators">
-				<span class="delegate-stat-label">Delegators</span>
-				<span class="delegate-stat-value" data-field="delegatorCount">—</span>
-			</div>
-			<div class="delegate-stat delegate-stat--received">
-				<span class="delegate-stat-label">Received</span>
-				<span class="delegate-stat-value" data-field="receivedCombined">—</span>
-			</div>
-			<div class="delegate-stat delegate-stat--uptime">
-				<span class="delegate-stat-label">Network uptime</span>
-				<span class="delegate-stat-value" data-field="uptime">—</span>
-			</div>
-			<div class="delegate-stat delegate-stat--fee">
-				<span class="delegate-stat-label">Delegation fee</span>
-				<span class="delegate-stat-value" data-field="delegationFee">3%</span>
-			</div>
-		</div>
-	</section>
+<section class="delegate-section" aria-labelledby="delegate-calc-heading">
+  <h2 id="delegate-calc-heading">Estimate your reward</h2>
+  <p>Enter an amount and a lock period. The estimate uses a fixed annual rate for each period and three uptime cases.</p>
+  <div class="reward-calc" data-reward-calc>
+    <div class="reward-calc__inputs">
+      <label class="reward-calc__field"><span>Amount (METAL)</span><input class="reward-calc__input" type="number" inputmode="decimal" step="any" min="25" max="3000000" value="10000" data-calc="amount"></label>
+      <label class="reward-calc__field"><span>Lock period</span><select class="reward-calc__input" data-calc="period">
+        <option value="14">14 days</option>
+        <option value="30" selected>30 days</option>
+        <option value="90">90 days</option>
+        <option value="180">180 days</option>
+        <option value="365">1 year</option>
+      </select></label>
+    </div>
+    <p class="reward-calc__hint" data-calc-hint></p>
+    <div class="reward-calc__results" data-calc-results>
+      <p class="reward-calc__expected"><span data-calc-out="expected">—</span> <span class="reward-calc__unit">METAL</span></p>
+      <p class="reward-calc__caption">Expected, at 95% uptime</p>
+      <p class="reward-calc__range"><span>Low end, at 80% uptime: <span data-calc-out="lowEnd">—</span></span> <span>High end, at 100% uptime: <span data-calc-out="highEnd">—</span></span></p>
+      <p class="reward-calc__meta"><span>Annual rate: <span data-calc-out="apy">—</span></span> <span>Period: <span data-calc-out="period">—</span></span></p>
+    </div>
+    <p class="reward-calc__disclaimer">This is an estimate after the delegation fee. Actual rewards depend on the uptime the network observes. Uptime below 80% earns no reward for that period.</p>
+  </div>
+</section>
 
-	<section class="split-section">
-		<div class="split-bg" aria-hidden="true">
-			<div class="split-bg-photo"><img  src="/assets/photos/circuit-board.webp" srcset="/assets/photos/circuit-board-480.webp 480w, /assets/photos/circuit-board-960.webp 960w, /assets/photos/circuit-board.webp 1600w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1600" height="1067" alt="" loading="lazy" decoding="async"></div>
-			<div class="split-bg-pane"></div>
-		</div>
-		<div class="split-section-inner">
-			<h2 class="split-section-title">Why these numbers matter (and the hardware does not)</h2>
-			<p>On Snowman consensus, hardware above the official minimum (8 vCPU / 16 GiB) does not increase rewards. What matters for delegators is:</p>
-			<div class="feature-block">
-				<ul class="feature-grid">
-					<li class="feature-card">
-						<svg class="feature-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 8 8 9 4.5-1 8-4.5 8-9V6l-8-3z"/></svg>
-						<h3>Self-stake</h3>
-						<p>How much skin we have in the game. Intentionally small; live value in the home-page status card.</p>
-					</li>
-					<li class="feature-card">
-						<svg class="feature-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-						<h3>Uptime score</h3>
-						<p>What the rest of the network thinks of our availability. Must stay above 80% for rewards.</p>
-					</li>
-					<li class="feature-card">
-						<svg class="feature-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
-						<h3>Delegation fee</h3>
-						<p>The cut we keep from delegator rewards. Protocol minimum 2%, we set 3% — predictable, no surprise hikes.</p>
-					</li>
-					<li class="feature-card">
-						<svg class="feature-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-						<h3>Incident history</h3>
-						<p>Transparency about past outages and how we handled them. See <a href="/incidents/">incidents</a>.</p>
-					</li>
-				</ul>
-			</div>
-		</div>
-	</section>
+<section class="delegate-section delegate-faq" aria-labelledby="delegate-faq-heading">
+  <h2 id="delegate-faq-heading">Questions and answers</h2>
+  <details class="delegate-faq__item"><summary>Can I lose the METAL I delegate?</summary><p>Metal Blockchain does not slash stakes. If the validator falls short on uptime, the worst case is no reward for that period. Your delegated METAL returns when the period ends.</p></details>
+  <details class="delegate-faq__item"><summary>Can I withdraw before the period ends?</summary><p>No. Delegation locks your METAL for 14 days to 1 year. The market price of METAL can still move during the lock.</p></details>
+  <details class="delegate-faq__item"><summary>What happens if your node goes down?</summary><p>We run a single node. If it fails and we cannot recover within your staking period, you would miss the reward for that period. Spreading a stake across several validators limits this.</p></details>
+  <details class="delegate-faq__item"><summary>Does stronger hardware raise my reward?</summary><p>No. On Snowman consensus, hardware above the official minimum of 8 vCPU and 16 GiB does not raise rewards. What matters is self-stake, uptime above 80%, and the delegation fee.</p></details>
+  <details class="delegate-faq__item"><summary>Where can I read about past incidents?</summary><p>Every recorded incident is listed on the incidents page. <a href="/incidents/">Incidents</a></p></details>
+  <details class="delegate-faq__item"><summary>How do I ask something else?</summary><p>Send a message from the inquiry page. We answer within 48 hours on Japanese business days. <a href="/inquiry/">Inquiry</a></p></details>
+</section>
 
-	<section class="card">
-		<h2>Risk profile</h2>
-		<div class="risk-card-grid">
-			<article class="risk-card risk-card--safe">
-				<div class="risk-card-head">
-					<span class="risk-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.5 8 8 9 4.5-1 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg></span>
-					<h3>No slashing</h3>
-				</div>
-				<span class="risk-card-badge">Principal safe</span>
-				<p>Avalanche family chains do not slash stakes. The worst case is "no rewards for this staking period." Your principal (the METAL you delegated) is <strong>always returned</strong> when the end time arrives, regardless of our uptime.</p>
-			</article>
-			<article class="risk-card risk-card--notice">
-				<div class="risk-card-head">
-					<span class="risk-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span>
-					<h3>Lock period</h3>
-				</div>
-				<span class="risk-card-badge">Notice</span>
-				<p>Delegation locks your tokens from <strong>14 days minimum to 1 year maximum</strong>. You cannot withdraw early. During the lock period your METAL is at price-risk in the market.</p>
-			</article>
-			<article class="risk-card risk-card--info">
-				<div class="risk-card-head">
-					<span class="risk-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span>
-					<h3>Single-operator risk</h3>
-				</div>
-				<span class="risk-card-badge">Diversify</span>
-				<p>Our validator is a single node. If the host fails and we cannot recover within the staking period, you would miss rewards for that period. Diversifying across multiple validators is good practice.</p>
-			</article>
-		</div>
-	</section>
-
-	<figure class="atmosphere-band" aria-hidden="true">
-		<img  src="/assets/photos/focused-work.webp" srcset="/assets/photos/focused-work-480.webp 480w, /assets/photos/focused-work-960.webp 960w, /assets/photos/focused-work.webp 1400w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1400" height="933" alt="" loading="lazy" decoding="async">
-		<div class="atmosphere-band-tint" aria-hidden="true"></div>
-		<figcaption class="atmosphere-band-caption">
-			<div class="atmosphere-band-overline">
-				<span>Step-by-step</span>
-				<span class="atmosphere-band-overline-rule" aria-hidden="true"></span>
-				<span>Delegation flow</span>
-			</div>
-			<div class="atmosphere-band-title">How to delegate</div>
-			<p class="atmosphere-band-lede">Five steps from acquiring METAL to a confirmed delegation receipt.</p>
-		</figcaption>
-	</figure>
-
-	<section class="card">
-		<h2>How to delegate (when live)</h2>
-		<ol class="step-flow">
-			<li>Acquire METAL on a supported exchange or P2P.</li>
-			<li>Open <a href="https://wallet.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Wallet</a>, create or import a wallet.</li>
-			<li>Move tokens to P-Chain (cross-chain transfer from X-Chain).</li>
-			<li>Choose "Earn" → "Add Delegator". Paste our NodeID (shown above when live).</li>
-			<li>Set the lock period (14d–1y). Confirm and send.</li>
-			<li>After the start time you can verify the delegation on <a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">explorer.metalblockchain.org</a>.</li>
-		</ol>
-		<p class="note">
-			More detail in our internal runbook <code>docs/TAHOE_PIPELINE.md</code> (same flow on Tahoe testnet, free via faucet).
-		</p>
-	</section>
-
-	<section class="card">
-		<h2>Questions?</h2>
-		<p>Email <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a>. We answer within 48 hours (JST business days).</p>
-	</section>
 </main>
-
 <footer class="site-footer">
-	<div class="container">
-		<div class="footer-grid">
-			<div class="footer-brand">
-				<h3>Freedom Yield · Metal</h3>
-				<p>Long-horizon validator on Metal Blockchain. Transparent uptime, public audit trail.</p>
-			</div>
-			<nav class="footer-col" aria-label="For institutions">
-				<h4>For institutions</h4>
-				<ul>
-					<li><a href="/selection-evidence/">Selection evidence</a></li>
-					<li><a href="/commitments/">Commitments</a></li>
-					<li><a href="/risk-disclosure/">Risk disclosure</a></li>
-					<li><a href="/jurisdiction/">Jurisdiction</a></li>
-					<li><a href="/subnet-readiness/">Subnet readiness</a></li>
-					<li><a href="/reference-architecture/">Reference architecture</a></li>
-					<li><a href="/subnet-pilot/">Subnet pilot</a></li>
-					<li><a href="/pledge/">Pledge</a></li>
-					<li><a href="/security-posture/">Security posture</a></li>
-					<li><a href="/decommission/">Decommission</a></li>
-					<li><a href="/inquiry/">Inquiry</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="For delegators">
-				<h4>For delegators</h4>
-				<ul>
-					<li><a href="/delegate/">Delegate</a></li>
-					<li><a href="/#status">Status</a></li>
-					<li><a href="/continuity/">Continuity</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="For engineers">
-				<h4>For engineers</h4>
-				<ul>
-					<li><a href="/verify/">Identity verify</a></li>
-					<li><a href="/data/">Open data</a></li>
-					<li><a href="/journal/">Cycle journal</a></li>
-					<li><a href="/network/">Network</a></li>
-					<li><a href="/incidents/">Incidents</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="Resources">
-				<h4>Resources</h4>
-				<ul>
-					<li><a href="/sitemap/">Sitemap</a></li>
-					<li><a href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain ↗</a></li>
-					<li><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Explorer ↗</a></li>
-					<li><a href="#acknowledgments">Acknowledgments</a></li>
-					<li><a href="mailto:info@metal.freedom-yield.com">Contact</a></li>
-				</ul>
-			</nav>
-		</div>
-		<hr class="footer-divider">
-		<p class="footer-disclaimer"><strong>Disclaimer:</strong> Freedom Yield is an independent, third-party validator operating on Metal Blockchain. It is not affiliated with, endorsed by, sponsored by, or operated by Metallicus Inc. or the Metal Blockchain Foundation. All trademarks are the property of their respective owners.</p>
-		<div class="footer-bottom">
-			<p>Built in support of <a href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain</a>.</p>
-			<p>© 2026 Freedom Yield · Metal validator</p>
-		</div>
-	</div>
+  <p class="site-footer__note">One node among many. Records are published as JSON that anyone can check.</p>
+  <nav class="site-footer__nav" aria-label="Site map">
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">If you want to stake Metal</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/delegate/" aria-current="page">Delegate</a></li>
+        <li><a class="site-footer__link" href="/journal/">Cycle journal</a></li>
+        <li><a class="site-footer__link" href="/network/">Network observatory</a></li>
+        <li><a class="site-footer__link" href="/about-metal/">About Metal Blockchain</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">For institutions</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/institutions/">For institutions</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Selection evidence</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/selection-evidence/">Selection evidence</a></li>
+        <li><a class="site-footer__link" href="/subnet-readiness/">Subnet readiness</a></li>
+        <li><a class="site-footer__link" href="/subnet-pilot/">Subnet pilot expression of interest</a></li>
+        <li><a class="site-footer__link" href="/reference-architecture/">Reference architecture</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Commitments and policies</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/pledge/">Transparent Validator Pledge</a></li>
+        <li><a class="site-footer__link" href="/commitments/">Operator commitments</a></li>
+        <li><a class="site-footer__link" href="/decommission/">Decommission policy</a></li>
+        <li><a class="site-footer__link" href="/continuity/">Continuity</a></li>
+        <li><a class="site-footer__link" href="/jurisdiction/">Jurisdiction posture</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Risk and safety</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/risk-disclosure/">Risk disclosure</a></li>
+        <li><a class="site-footer__link" href="/security-posture/">Security posture</a></li>
+        <li><a class="site-footer__link" href="/incidents/">Incidents</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Contact</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/inquiry/">Inquiry</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Data and verification</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/data/">Open data</a></li>
+        <li><a class="site-footer__link" href="/verify/">Identity verification</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Sitemap</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/sitemap/">Sitemap</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Related</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal explorer</a></li>
+        <li><a class="site-footer__link" href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain</a></li>
+        <li><a class="site-footer__link" href="https://metal.freedom-yield.com/calendar/schedule.ics" type="text/calendar">Cycle renewal calendar (.ics)</a></li>
+      </ul>
+    </section>
+  </nav>
 </footer>
+
+
+<script type="module" src="/assets/js/page-delegate.05d6af4b.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// 期待の値の出し方: public/assets/main.js の wireCalculator の式（538〜543 行）
+// 期待の値の出し方: 旧の main.js（2026-12-07 に消した）の wireCalculator の式（538〜543 行）
 // `amount * apy * (days/365) * factor * (1 - 0.03)` を、同じ APY 表で node -e に写して計算し、toFixed(2) した値を書いた。
 import { test } from "node:test";
 import assert from "node:assert/strict";

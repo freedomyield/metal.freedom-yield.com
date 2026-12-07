@@ -1,0 +1,39 @@
+/* Live status line (design 6.7). Words only: no dot, no state color, no animation.
+   The state word is the primary text color; everything added to it is the secondary text color. */
+.live-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 1rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.live-status__announce {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.live-status__state {
+  font-weight: var(--weight-button);
+  color: var(--color-text-primary);
+}
+
+.live-status__delay,
+.live-status__ago,
+.live-status__cycle,
+.live-status__days-left {
+  color: var(--color-text-secondary);
+}
+
+.live-status__delay:empty,
+.live-status__ago:empty,
+.live-status__cycle:empty,
+.live-status__days-left:empty {
+  display: none;
+}
