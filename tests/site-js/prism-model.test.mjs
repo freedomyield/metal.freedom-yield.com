@@ -1,7 +1,7 @@
 // prism-model.js の試験。刻印の有無・欠け・想定外が安全な側（縁の線だけ・暗い・弱い光）に倒れることを試す。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   faceLight,
@@ -159,4 +159,16 @@ test("buildFacets: 今の面の期間は文字列の unix 秒を数にし、null
   assert.equal(withStrings.endUnix, 1800000000);
   const withNull = buildFacets(cycles, anchorRows, { ...validator, endTime: null }).at(-1);
   assert.equal(withNull.endUnix, null);
+});
+
+// (C) 光の倍率の関数の定義は 1 か所（site/assets/js/ の中で prism-model.js だけ）
+test("(C) lightScale の関数の定義が site/assets/js/ に 1 つだけ（prism-model.js）", () => {
+  const dir = new URL("../../site/assets/js/", import.meta.url);
+  const definition = /function\s+lightScale\w*|(?:const|let)\s+lightScale\w*\s*=\s*(?:\([^)]*\)|\w+)\s*=>/g;
+  const found = [];
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".js"))) {
+    const hits = readFileSync(new URL(file, dir), "utf8").match(definition) ?? [];
+    for (const hit of hits) found.push(`${file}: ${hit}`);
+  }
+  assert.deepEqual(found, ["prism-model.js: function lightScaleFor"]);
 });

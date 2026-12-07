@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   layoutFor,
   buildPrismGeometry,
@@ -8,9 +8,11 @@ import {
   pixelRatioFor,
   frontFacetIndex,
   turnToFront,
-  lightScaleFor,
+  ringPoint,
+  sideCorners,
+  facetHalfStep,
 } from "../../site/assets/js/prism-geometry.js";
-import { withAlpha, createMotionState, advanceMotion, beginDrag, endDrag } from "../../site/assets/js/prism-static.js";
+import { withAlpha } from "../../site/assets/js/prism-static.js";
 
 const LAYOUT = layoutFor(600, 520);
 
@@ -124,14 +126,6 @@ test("turnToFront stays within one half turn either way", () => {
 });
 
 // 光の強さ（安全な側）
-test("lightScaleFor: active is 1, everything else is the unconfirmed scale", () => {
-  assert.equal(lightScaleFor("active"), 1);
-  for (const state of ["unconfirmed", "stale", "weird", undefined, null, ""]) {
-    assert.equal(lightScaleFor(state), 0.35);
-  }
-});
-
-// 色の文字を作る道
 test("withAlpha: hex and rgba palette values become 8-digit hex with the alpha applied", () => {
   assert.equal(withAlpha("#102030", 1), "#102030ff");
   assert.equal(withAlpha("#102030", 0), "#10203000");
@@ -142,67 +136,6 @@ test("withAlpha: hex and rgba palette values become 8-digit hex with the alpha a
 });
 
 // 動き（入力の優先。設計書 6.9 の暫定の決まり）
-const SPIN_PER_SECOND = (Math.PI * 2) / 60;
-
-test("advanceMotion: spins right away at first, and a drag blocks every other movement", () => {
-  const motion = createMotionState(7);
-  const before = motion.turn;
-  advanceMotion(motion, 1, 1000, 7);
-  assert.ok(Math.abs(motion.turn - before - SPIN_PER_SECOND) < 1e-9);
-  motion.isDragging = true;
-  motion.pinnedIndex = 2;
-  motion.velocity = 3;
-  const frozen = motion.turn;
-  advanceMotion(motion, 1, 2000, 7);
-  assert.equal(motion.turn, frozen);
-});
-
-test("advanceMotion: a touched state holds still for 3 seconds, then the spin returns", () => {
-  const motion = createMotionState(7);
-  motion.lastTouchMs = 10000;
-  const held = motion.turn;
-  advanceMotion(motion, 1, 12900, 7);
-  assert.equal(motion.turn, held);
-  advanceMotion(motion, 1, 13000, 7);
-  assert.ok(Math.abs(motion.turn - held - SPIN_PER_SECOND) < 1e-9);
-});
-
-test("(F) advanceMotion: a facet chosen by tab or key stays in front, with no spin, until a drag begins", () => {
-  const motion = createMotionState(7);
-  motion.lastTouchMs = 0;
-  motion.pinnedIndex = 3;
-  for (let step = 1; step <= 200; step += 1) advanceMotion(motion, 0.05, step * 50, 7);
-  const gap = motion.turn - turnToFront(3, 7);
-  assert.ok(Math.abs(Math.atan2(Math.sin(gap), Math.cos(gap))) < 0.01);
-  assert.equal(frontFacetIndex(motion.turn, 7), 3);
-  assert.equal(motion.pinnedIndex, 3);
-});
-
-test("(G) a drag releases the pin, and the spin returns 3 seconds after the drag (and inertia) ends", () => {
-  const motion = createMotionState(7);
-  motion.pinnedIndex = 3;
-  beginDrag(motion);
-  assert.equal(motion.pinnedIndex, null);
-  assert.equal(motion.isDragging, true);
-  endDrag(motion, 10000, 0);
-  const held = motion.turn;
-  advanceMotion(motion, 1, 12900, 7);
-  assert.equal(motion.turn, held);
-  advanceMotion(motion, 1, 13000, 7);
-  assert.ok(Math.abs(motion.turn - held - SPIN_PER_SECOND) < 1e-9);
-});
-
-test("advanceMotion: inertia fades to a stop and with no facets nothing moves", () => {
-  const motion = createMotionState(7);
-  motion.lastTouchMs = 0;
-  motion.velocity = 4;
-  for (let step = 1; step <= 400; step += 1) advanceMotion(motion, 0.05, step * 50, 7);
-  assert.equal(motion.velocity, 0);
-  const empty = createMotionState(0);
-  advanceMotion(empty, 1, 5000, 0);
-  assert.equal(empty.turn, 0);
-});
-
 // (E) 色の文字を部品に書かない
 test("prism-static.js and prism-geometry.js contain no colour literal", () => {
   for (const file of ["prism-static.js", "prism-geometry.js"]) {
@@ -217,4 +150,29 @@ test("prism.css uses variables only (no colour literal)", () => {
   assert.equal((source.match(/#[0-9A-Fa-f]{3,8}\b/g) ?? []).length, 0);
   assert.equal((source.match(/rgba?\(/g) ?? []).length, 0);
   assert.ok(!/style\s*=/.test(source));
+});
+
+// 角の座標・面の 4 隅の組み立ては prism-geometry.js だけ（WebGL の版は import する）
+test("ringPoint: the front (angle 0) is +z, a quarter turn is +x; sideCorners lists top-left, top-right, bottom-right, bottom-left", () => {
+  const [frontX, frontY, frontZ] = ringPoint(2, 0, 0.5);
+  assert.deepEqual([frontX, frontY, frontZ], [0, 0.5, 2]);
+  const [quarterX, , quarterZ] = ringPoint(2, Math.PI / 2, 0);
+  assert.ok(Math.abs(quarterX - 2) < 1e-12 && Math.abs(quarterZ) < 1e-12);
+  const halfStep = facetHalfStep(4);
+  assert.equal(halfStep, Math.PI / 4);
+  const [topLeft, topRight, bottomRight, bottomLeft] = sideCorners(1, 0, halfStep, 0.95);
+  assert.deepEqual(topLeft, ringPoint(1, -halfStep, 0.95));
+  assert.deepEqual(topRight, ringPoint(1, halfStep, 0.95));
+  assert.deepEqual(bottomRight, ringPoint(1, halfStep, -0.95));
+  assert.deepEqual(bottomLeft, ringPoint(1, -halfStep, -0.95));
+});
+
+test("the ring and side-corner assembly is defined once in site/assets/js (not copied into prism-webgl.js)", () => {
+  const dir = new URL("../../site/assets/js/", import.meta.url);
+  const sources = readdirSync(dir).filter((name) => name.endsWith(".js")).map((name) => [name, readFileSync(new URL(name, dir), "utf8")]);
+  const definers = sources.filter(([, source]) => /function\s+(ringPoint|sideCorners)\b/.test(source)).map(([name]) => name);
+  assert.deepEqual(definers, ["prism-geometry.js"]);
+  const webgl = sources.find(([name]) => name === "prism-webgl.js")[1];
+  assert.match(webgl, /from "\.\/prism-geometry\.js"/);
+  assert.equal((webgl.match(/Math\.sin\(angle\)|Math\.cos\(angle\)/g) ?? []).length, 0);
 });

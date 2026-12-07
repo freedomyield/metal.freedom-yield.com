@@ -1,10 +1,10 @@
 // 水晶の形の計算（純関数。2D の部品と WebGL の部品が同じ形を使う。設計書 6.5・7.3）。
-import { PIXEL_RATIO_MAX_NARROW, PIXEL_RATIO_MAX_WIDE, NARROW_VIEWPORT_MAX_PX, UNCONFIRMED_LIGHT_SCALE } from "./constants.js";
+import { PIXEL_RATIO_MAX_NARROW, PIXEL_RATIO_MAX_WIDE, NARROW_VIEWPORT_MAX_PX } from "./constants.js";
 
 const TAU = Math.PI * 2;
 const TILT_RADIANS = -0.3;
-const HALF_HEIGHT_RATIO = 0.95;
-const CAP_HEIGHT_RATIO = 0.8;
+export const HALF_HEIGHT_RATIO = 0.95;
+export const CAP_HEIGHT_RATIO = 0.8;
 const CAMERA_DISTANCE_RATIO = 7;
 const RADIUS_WIDTH_RATIO = 0.2;
 const RADIUS_HEIGHT_RATIO = 0.26;
@@ -26,6 +26,23 @@ export function layoutFor(widthPx, heightPx) {
   };
 }
 
+// 水晶の輪の上の点 [x, y, z]。角 0 が手前（+z）、y は上が正。2D の部品は project に渡す前に y と z を反転し、
+// WebGL の部品はそのまま three の座標に使う（角と 4 隅の組み立てはここだけ）。
+export function ringPoint(radius, angle, y) {
+  return [radius * Math.sin(angle), y, radius * Math.cos(angle)];
+}
+
+export function facetHalfStep(facetCount) {
+  return Math.PI / facetCount;
+}
+
+// 面 1 枚の 4 隅（左上・右上・右下・左下の順。上が +halfHeight）。
+export function sideCorners(radius, middleAngle, halfStep, halfHeight) {
+  const left = middleAngle - halfStep;
+  const right = middleAngle + halfStep;
+  return [ringPoint(radius, left, halfHeight), ringPoint(radius, right, halfHeight), ringPoint(radius, right, -halfHeight), ringPoint(radius, left, -halfHeight)];
+}
+
 function makeProjector(layout) {
   const { radius, centerX, centerY } = layout;
   const cameraDistance = radius * CAMERA_DISTANCE_RATIO;
@@ -42,11 +59,7 @@ function averageDepth(corners) {
 }
 
 // 面 1 枚（facing: 1 = こちらを向く・-1 = 背を向ける。lightFacing: 左から入る光を受ける強さ）。
-function buildSide(facetIndex, middle, ringPoint, halfHeight) {
-  const halfStep = middle.halfStep;
-  const left = middle.angle - halfStep;
-  const right = middle.angle + halfStep;
-  const corners = [ringPoint(left, -halfHeight), ringPoint(right, -halfHeight), ringPoint(right, halfHeight), ringPoint(left, halfHeight)];
+function buildSide(facetIndex, middle, corners) {
   const facing = Math.cos(middle.angle) * Math.cos(TILT_RADIANS);
   const lightFacing = Math.max(0, -Math.sin(middle.angle)) * Math.max(0, Math.cos(middle.angle) + 0.35);
   return { facetIndex, corners, isFront: facing > 0, facing, lightFacing, depth: averageDepth(corners) };
@@ -64,13 +77,13 @@ export function buildPrismGeometry(facetCount, turnRadians, layout) {
   const project = makeProjector(layout);
   const halfHeight = radius * HALF_HEIGHT_RATIO;
   const capHeight = radius * CAP_HEIGHT_RATIO;
-  const ringPoint = (angle, y) => project(radius * Math.sin(angle), y, -radius * Math.cos(angle));
+  const projectCorner = ([x, y, z]) => project(x, -y, -z);
   const topApex = project(0, -halfHeight - capHeight, 0);
   const bottomApex = project(0, halfHeight + capHeight, 0);
-  const halfStep = Math.PI / facetCount;
+  const halfStep = facetHalfStep(facetCount);
   for (let facetIndex = 0; facetIndex < facetCount; facetIndex += 1) {
     const angle = facetIndex * (TAU / facetCount) + turnRadians;
-    const side = buildSide(facetIndex, { angle, halfStep }, ringPoint, halfHeight);
+    const side = buildSide(facetIndex, { angle }, sideCorners(radius, angle, halfStep, halfHeight).map(projectCorner));
     geometry.sides.push(side);
     geometry.top.push(buildCap([side.corners[0], side.corners[1]], topApex, angle, 0.3));
     geometry.bottom.push(buildCap([side.corners[3], side.corners[2]], bottomApex, angle, -0.3));
@@ -119,9 +132,4 @@ export function frontFacetIndex(turnRadians, facetCount) {
 
 export function turnToFront(facetIndex, facetCount) {
   return wrapAngle(-facetIndex * (TAU / facetCount));
-}
-
-// 入る光の強さ。「稼働中」だけ 1。それ以外（想定外を含む）は安全な側。
-export function lightScaleFor(liveState) {
-  return liveState === "active" ? 1 : UNCONFIRMED_LIGHT_SCALE;
 }

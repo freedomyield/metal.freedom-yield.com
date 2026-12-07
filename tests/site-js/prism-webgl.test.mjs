@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadPrismRenderer, detectWebGl } from "../../site/assets/js/prism-loader.js";
-import { createPrism, lightScaleForLiveState } from "../../site/assets/js/prism-webgl.js";
-import { UNCONFIRMED_LIGHT_SCALE } from "../../site/assets/js/constants.js";
+import { createPrism } from "../../site/assets/js/prism-webgl.js";
+import { turnToFront } from "../../site/assets/js/prism-geometry.js";
 
 const FAKE_THREE_LIKE = { WebGLRenderer: class {} };
 
@@ -50,13 +50,6 @@ test("(A7) detectWebGl: document が無い・context が取れない → false�
   assert.equal(detectWebGl({ createElement: () => ({ getContext: () => null }) }), false);
   assert.equal(detectWebGl({ createElement: () => ({ getContext: (kind) => (kind === "webgl" ? {} : null) }) }), true);
   assert.equal(detectWebGl({ createElement: () => { throw new Error("x"); } }), false);
-});
-
-test("(A8) 光の強さ: active だけ 1、他と想定外は UNCONFIRMED_LIGHT_SCALE", () => {
-  assert.equal(lightScaleForLiveState("active"), 1);
-  for (const state of ["unconfirmed", "stale", "", null, undefined, "ACTIVE", 7]) {
-    assert.equal(lightScaleForLiveState(state), UNCONFIRMED_LIGHT_SCALE, String(state));
-  }
 });
 
 test("(B) 部品に色の 16 進・rgb(・rgba(・パスの文字列が無い", () => {
@@ -159,4 +152,54 @@ test("(S4) onContextLost を渡さなくても落ちない（既定は何もし�
   const env = makeEnvironment();
   createPrism(env.canvas, { facets: FACETS, liveState: "active", palette: PALETTE, lang: "en", isReducedMotion: false, onSelect() {} }, THREE);
   for (const fn of env.listeners.get("canvas:webglcontextlost")) fn({ preventDefault() {} });
+});
+
+// ---- (B) 札で選んだ面は、10 秒進めても前のまま（W06S の (F) と同じ性質を WebGL の版で）----
+function makeFrameDriver() {
+  const pending = [];
+  let frameId = 0;
+  globalThis.window.requestAnimationFrame = (fn) => { frameId += 1; pending.push(fn); return frameId; };
+  globalThis.window.cancelAnimationFrame = () => {};
+  return {
+    // 16ms 刻みで seconds 秒ぶん進める。startMs は rAF の時刻（performance.now と同じ時計）。
+    run(startMs, seconds) {
+      const steps = Math.round((seconds * 1000) / 16);
+      for (let step = 1; step <= steps; step += 1) {
+        const callback = pending.shift();
+        if (callback) callback(startMs + step * 16);
+      }
+      return startMs + steps * 16;
+    },
+  };
+}
+
+async function loadTurnRecordingThree() {
+  const { THREE, log } = await loadSmokeThree();
+  const turns = [];
+  class RecordingRenderer extends THREE.WebGLRenderer {
+    render(scene) { super.render(scene); turns.push(scene.children[2].rotation.y); }
+  }
+  return { THREE: { ...THREE, WebGLRenderer: RecordingRenderer }, log, turns };
+}
+
+const angleGap = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+test("(B) WebGL: 札で選んだ面は、10 秒進めても前のまま（自転に戻らない）", async () => {
+  const { THREE, turns } = await loadTurnRecordingThree();
+  const env = makeEnvironment();
+  const driver = makeFrameDriver();
+  const prism = createPrism(env.canvas, { facets: FACETS, liveState: "active", palette: PALETTE, lang: "en", isReducedMotion: false, onSelect() {} }, THREE);
+  let clockMs = driver.run(performance.now(), 5);
+  const spinning = turns.slice(-300);
+  assert.ok(Math.max(...spinning) - Math.min(...spinning) > 0.05, "選ぶ前は自転している");
+  prism.select(2);
+  clockMs = driver.run(clockMs, 4);
+  const target = turnToFront(1, FACETS.length);
+  assert.ok(angleGap(turns[turns.length - 1], target) < 0.01, "選んだ面（cycle 2）が前に来る");
+  const settled = turns.length;
+  driver.run(clockMs, 10);
+  const later = turns.slice(settled);
+  assert.ok(later.length > 500, "10 秒ぶんのフレームが回った");
+  for (const turn of later) assert.ok(angleGap(turn, target) < 0.01, "10 秒の間、前の面が変わらない");
+  prism.destroy();
 });
