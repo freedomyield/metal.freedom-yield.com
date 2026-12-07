@@ -45,6 +45,22 @@ LEFT="$(cd "$RUN/assets" && find . -name '*deadbeef*' -o -name '*0badf00d*' | wc
 COUNT="$(cd "$RUN/assets" && ls js/util.*.js | wc -l | tr -d ' ')"
 [ "$LEFT" = "0" ] && [ "$COUNT" = "1" ] && pass "stale hashed outputs removed" || fail "stale hashed outputs removed"
 
+# (5) 写真の webp もハッシュの名になり、src と srcset（カンマ区切りの複数）が書き換わる。素の名は残らない
+fresh; node "$SCRIPT" "$RUN" >/dev/null 2>&1
+P8="$(cd "$RUN/assets/photos" && ls demo-800.*.webp 2>/dev/null | head -1)"
+P16="$(cd "$RUN/assets/photos" && ls demo-1600.*.webp 2>/dev/null | head -1)"
+if [ -n "$P8" ] && [ -n "$P16" ] && [ ! -e "$RUN/assets/photos/demo-800.webp" ] && [ ! -e "$RUN/assets/photos/demo-1600.webp" ] \
+  && grep -q "src=\"/assets/photos/$P16\"" "$RUN/index.html" \
+  && grep -q "srcset=\"/assets/photos/$P8 800w, /assets/photos/$P16 1600w\"" "$RUN/index.html" \
+  && cmp -s "$HERE/fixtures/assets/photos/demo-800.webp" "$RUN/assets/photos/$P8"; then pass "photos hashed, src and srcset rewritten, bytes unchanged"; else fail "photos hashed, src and srcset rewritten, bytes unchanged"; fi
+
+# (6) 写真の中身が変わるとハッシュの名が変わる／参照の無い古い写真のハッシュの名が残らない
+fresh; echo "x" >> "$RUN/assets/photos/demo-800.webp"; echo "old" > "$RUN/assets/photos/demo-800.deadbeef.webp"
+node "$SCRIPT" "$RUN" >/dev/null 2>&1
+Q8="$(cd "$RUN/assets/photos" && ls demo-800.*.webp 2>/dev/null | head -1)"
+N8="$(cd "$RUN/assets/photos" && ls demo-800.*.webp 2>/dev/null | wc -l | tr -d ' ')"
+[ -n "$P8" ] && [ -n "$Q8" ] && [ "$Q8" != "$P8" ] && [ "$Q8" != "demo-800.deadbeef.webp" ] && [ "$N8" = "1" ] && pass "photo hash follows content, stale photo outputs removed" || fail "photo hash follows content, stale photo outputs removed"
+
 # 循環は exit 1
 fresh; echo "import './main.js';" >> "$RUN/assets/js/util.js"; node "$SCRIPT" "$RUN" >/dev/null 2>&1
 [ $? -eq 1 ] && pass "import cycle exits 1" || fail "import cycle exits 1"
