@@ -2,7 +2,7 @@
   "name": "metal-freedom-yield-site",
   "private": true,
   "scripts": {
-    "build": "eleventy",
+    "build": "eleventy && node scripts/site/build-fonts.mjs public site/assets/fonts public/assets/fonts && node scripts/site/hash-assets.mjs public && node scripts/site/build-sw.mjs public",
     "check:build": "eleventy && git diff --exit-code -- public"
   },
   "devDependencies": {
