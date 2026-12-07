@@ -4,6 +4,7 @@
 #   P1  site/・tests/・scripts/ に glyph-field・GLYPH_ の参照が 0（この台本の中の文字は除く）。ファイル名にも無い
 #   P2  buildUptimeBandPath の参照が 0
 #   P3  消さない物（ホームと運用の記録が使う部品・試験）が全て在り、ホームと運用の記録の試験の数が減っていない
+#   P5  glyph-field だけが使っていた定数 5 つの参照が 0
 #   P4  css-palette.js の鍵は、どれも他の JS が使っている（使う所が 0 の鍵を残さない）
 # 試す根は GLYPH_GONE_ROOT（既定は repo の根）。壊しの試しは根を写しに向けて流す。
 set -uo pipefail
@@ -61,5 +62,9 @@ const unused = asked.map(toCamel).filter((key) => !new RegExp("palette\\??\\." +
 console.log(unused.join(" "));
 ' 2>&1)
 [ -z "$unused" ] && t_pass "P4 css-palette.js の鍵は全て他の JS が使う" || t_fail "P4 css-palette.js の鍵は全て他の JS が使う" "$unused"
+
+# (P5) glyph-field だけが使っていた定数
+hits=$(cd "$ROOT" && grep -rIlwE 'PIXEL_RATIO_MAX_WIDE|PIXEL_RATIO_MAX_NARROW|STRIP_ENTRANCE_MS|STRIP_ENTRANCE_COLUMN_DELAY_MS|PEER_SCALE_MAX' $SCAN_DIRS --exclude="$SELF" 2>/dev/null | tr '\n' ' ')
+[ -z "$hits" ] && t_pass "P5 使う所が 0 の定数 5 つの参照が 0" || t_fail "P5 使う所が 0 の定数 5 つの参照が 0" "$hits"
 
 t_summary glyph-field-gone
