@@ -7,9 +7,6 @@ const EXPECTED_SCALARS = {
   FACE_LIGHT_FLOOR_PCT: 85,
   FACE_LIGHT_MIN: 0.15,
   UNCONFIRMED_LIGHT_SCALE: 0.35,
-  PRISM_SPIN_PERIOD_SECONDS: 60,
-  PRISM_RESUME_SPIN_SECONDS: 3,
-  BEAM_ANGLE_RANGE_DEG: 8,
   PIXEL_RATIO_MAX_WIDE: 2,
   PIXEL_RATIO_MAX_NARROW: 1.5,
   NARROW_VIEWPORT_MAX_PX: 760,
@@ -22,7 +19,11 @@ const EXPECTED_SCALARS = {
   COUNT_UP_MS: 1400,
   DRAWER_TRANSITION_MS: 240,
   TX_HEAD_CHARS: 12,
-  THREE_MODULE_URL: "/assets/vendor/three.module.min.js",
+  PARALLAX_MAX_SHIFT_PX: 80,
+  DRAW_VISIBLE_RATIO: 0.35,
+  HASH_HEAD_CHARS: 8,
+  MAX_STAKE_TO_SELF_RATIO: 5,
+  OUTAGE_WEEK_DAYS: 7,
 };
 
 test("(A) 表の数と文字列の定数が export され、値が表と同じ", () => {
@@ -30,23 +31,6 @@ test("(A) 表の数と文字列の定数が export され、値が表と同じ",
     assert.ok(name in constants, `${name} が無い`);
     assert.strictEqual(constants[name], value, name);
   }
-});
-
-test("(A) PRISM_ENTRANCE は表の値で凍っている", () => {
-  assert.deepEqual(constants.PRISM_ENTRANCE, {
-    beamMs: 650, crystalDelayMs: 150, crystalMs: 750, fanDelayMs: 700, fanMs: 950,
-  });
-  assert.ok(Object.isFrozen(constants.PRISM_ENTRANCE));
-});
-
-test("(A) SPECTRUM は表の 6 色で凍っている", () => {
-  assert.deepEqual(constants.SPECTRUM, ["#FF5CA8", "#FF8A3D", "#FFD84A", "#4FE0A8", "#4DB2FF", "#9B7BFF"]);
-  assert.ok(Object.isFrozen(constants.SPECTRUM));
-});
-
-test("(B) SPECTRUM の全てが #RRGGBB の形", () => {
-  assert.equal(constants.SPECTRUM.length, 6);
-  for (const color of constants.SPECTRUM) assert.match(color, /^#[0-9A-Fa-f]{6}$/);
 });
 
 test("既にある定数を変えていない", () => {

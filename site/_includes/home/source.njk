@@ -1,0 +1,18 @@
+{# 8 の節: 数字 → 線 → JSON のその行。値は JS が validator.json から入れる（data-home-json の JSON Pointer）。 #}
+<section class="home-section home-story" id="home-source" aria-labelledby="home-source-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-source-title">{{ "home.source.title" | t }}</h2>
+      <p class="home-section__lede">{{ "home.source.lede" | t }}</p>
+    </div>
+    <div class="home-source-demo" data-draw>
+      <p class="home-source-demo__figure" data-home-values><button type="button" class="source-value home-source-demo__value" data-source-file="validator.json" data-source-pointer="/uptime/network" data-format="percent">—</button></p>
+      {% include "figures/source-wire.njk" %}
+      <pre class="home-source-demo__json" aria-label="{{ 'home.source.jsonLabel' | t }}"><code>"uptime": {
+<mark>  "network": <span data-home-json="/uptime/network">—</span>,</mark>
+  "source": <span data-home-json="/uptime/source">—</span>
+},
+"observedAt": <span data-home-json="/observedAt">—</span></code></pre>
+    </div>
+  </div>
+</section>

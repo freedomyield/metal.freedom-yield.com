@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import pages from '../../site/_data/pages.js';
 
 const SLUG = 'sitemap';
-const STYLE_NAMES = ['prism.css', 'glyph-field.css'];
+const STYLE_NAMES = ['page-home.css', 'glyph-field.css'];
 const COPIED_FILES = ['assets/js/constants.js', 'assets/css/tokens.css'];
 const URL_FIELD_BY_LANG = { en: 'urlEn', ja: 'urlJa' };
 const problems = [];

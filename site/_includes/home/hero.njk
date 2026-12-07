@@ -1,0 +1,17 @@
+{# 1 の節: 最初の画面。札 → 見出し → 数字 → ボタンの順に入場（CSS だけ。設計書 6.9）。数字は JS が JSON から入れる。 #}
+<section class="home-section home-section--quiet home-hero" aria-labelledby="home-hero-title">
+  <div class="home-wrap">
+    <p class="home-hero__kicker" data-enter>{{ "home.hero.kicker" | t }}</p>
+    <h1 class="home-hero__title" id="home-hero-title" data-enter data-enter-step="1">{{ "home.hero.title" | t }}</h1>
+    <div class="home-figure-stage" data-enter data-enter-step="2">
+      <div class="home-ring-plane" data-parallax="0.18">{% include "figures/tick-ring.njk" %}</div>
+      <p class="home-figure figure" data-home-values><button type="button" class="source-value home-figure__value" data-source-file="validator.json" data-source-pointer="/uptime/network" data-format="percent">—</button></p>
+      <p class="home-figure-caption">{{ "home.hero.caption" | t }}</p>
+      <div class="home-hero__status">{% include "live-status.njk" %}</div>
+    </div>
+    <div class="home-actions" data-enter data-enter-step="3">
+      <a class="home-button" href="{{ 'delegate' | pageUrl }}">{{ "home.action.delegate" | t }}</a>
+      <a class="home-text-link" href="#home-days">{{ "home.action.readOn" | t }}</a>
+    </div>
+  </div>
+</section>

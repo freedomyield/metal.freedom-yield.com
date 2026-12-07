@@ -1,0 +1,11 @@
+{# 2 の節: mainnet で動かした日数（式は derived-values.js の operatingDays）。 #}
+<section class="home-section home-story" id="home-days" aria-labelledby="home-days-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-days-title" data-home-text="home.days.title">{{ "home.days.title" | t | replace("{n}", "—") | replace("{date}", "—") }}</h2>
+      <p class="home-section__lede">{{ "home.days.lede" | t }}</p>
+    </div>
+    {% include "figures/day-strip.njk" %}
+    {% set sourceFile = "uptime-cycles.json" %}{% set sourcePointer = "/cycles/0/start_unix" %}{% set sourceDerived = "operatingDays" %}{% include "home/source-line.njk" %}
+  </div>
+</section>

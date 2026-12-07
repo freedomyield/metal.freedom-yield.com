@@ -605,10 +605,10 @@ OUT="$(python3 "$BASE/mutant-owner.py" --repo="$MIRROR" 2>&1)"; RC=$?
 
 # ---- B11: every real part has its row — dropping one row from the table is HIGH
 restore_mirror
-mutant_checker row '    "prism-geometry.js": (),
+mutant_checker row '    "parallax.js": (),
 ' ''
 OUT="$(python3 "$BASE/mutant-row.py" --repo="$MIRROR" 2>&1)"; RC=$?
-[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "HIGH  site/assets/js/prism-geometry.js" \
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "HIGH  site/assets/js/parallax.js" \
 	&& ok "B11 a real part whose row is dropped from the table is HIGH" \
 	|| bad "B11 dropped-row mutation (rc=$RC): $OUT"
 

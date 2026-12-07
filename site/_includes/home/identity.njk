@@ -1,0 +1,15 @@
+{# 9 の節: 身元の文書の 2 つの署名。道は feed の正本と同じ /api/ の下（出所の引き出しの対象ではないのでリンク）。 #}
+<section class="home-section home-section--quiet home-story" id="home-identity" aria-labelledby="home-identity-title">
+  <div class="home-wrap home-split">
+    <div class="home-split__text">
+      <h2 class="home-section__title" id="home-identity-title">{{ "home.identity.title" | t }}</h2>
+      <p class="home-section__lede">{{ "home.identity.lede" | t }}</p>
+      <ul class="home-links">
+        <li><a href="{{ paths.identityUrl }}">{{ "home.identity.document" | t }}</a></li>
+        <li><a href="{{ paths.identitySignatureUrl }}">{{ "home.identity.ed25519" | t }}</a></li>
+        <li><a href="{{ paths.identityPqSignatureUrl }}">{{ "home.identity.mldsa" | t }}</a></li>
+      </ul>
+    </div>
+    <div class="home-split__art">{% include "figures/seals.njk" %}</div>
+  </div>
+</section>

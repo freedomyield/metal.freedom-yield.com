@@ -6,6 +6,7 @@
 // files and fonts.css into public/assets/ after the build.
 import pages from "./site/_data/pages.js";
 import i18n from "./site/_data/i18n.js";
+import paths from "./site/_data/paths.js";
 
 const URL_FIELD_BY_LANG = { en: "urlEn", ja: "urlJa" };
 const CSS_URL_DIR = "/assets/css/";
@@ -53,6 +54,7 @@ export default function (eleventyConfig) {
   // site/assets/ の中は部品の置き場で、ページではない（fonts/SOURCES.md を ページにしない）。
   eleventyConfig.ignores.add("site/assets/**/*.md");
   eleventyConfig.addPassthroughCopy({ "site/assets/css": "assets/css", "site/assets/js": "assets/js" });
+  eleventyConfig.addPassthroughCopy({ [paths.photosDir]: paths.photosUrl.replace(/^\/|\/$/g, "") });
   return {
     dir: {
       input: "site",

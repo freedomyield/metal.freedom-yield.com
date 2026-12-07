@@ -1,0 +1,22 @@
+{# 3 の節: cycle ごとの最終の稼働。棒の図と「表で見る」は同じ model（cycle-bars.js）。 #}
+<section class="home-section home-section--quiet home-story" id="home-cycles" aria-labelledby="home-cycles-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-cycles-title" data-home-text="home.cycles.title">{{ "home.cycles.title" | t | replace("{n}", "—") }}</h2>
+      <p class="home-section__lede">{{ "home.cycles.lede" | t }}</p>
+    </div>
+    <div class="home-chart-stage">
+      <div class="home-chart-stage__plane" data-parallax="0.12" aria-hidden="true"></div>
+      {% include "figures/cycle-bars.njk" %}
+    </div>
+    <details class="home-table">
+      <summary>{{ "strip.showTable" | t }}</summary>
+      <table>
+        <caption class="home-visually-hidden">{{ "home.cycles.label" | t }}</caption>
+        <thead><tr><th scope="col">{{ "home.cycles.colCycle" | t }}</th><th scope="col">{{ "home.cycles.colUptime" | t }}</th></tr></thead>
+        <tbody data-home-cycle-table></tbody>
+      </table>
+    </details>
+    {% set sourceFile = "uptime-cycles.json" %}{% set sourcePointer = "/cycles" %}{% set sourceDerived = "" %}{% include "home/source-line.njk" %}
+  </div>
+</section>

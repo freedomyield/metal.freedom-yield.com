@@ -1,0 +1,4 @@
+{# 写真の帯（設計書 6.4a）。字も説明も載せない。bandPhotos は site/_data/photos.js の byName から引いた行の並び（1 枚か 2 枚）。alt は表から読む。 #}
+<div class="home-photo-band{% if bandPhotos | length > 1 %} home-photo-band--pair{% endif %}">
+  {% for photo in bandPhotos %}<img class="home-photo-band__img" src="{{ paths.photosUrl }}{{ photo.file }}" width="{{ photo.widthPx }}" height="{{ photo.heightPx }}" alt="{{ photo.altJa if lang == 'ja' else photo.altEn }}" loading="lazy" decoding="async">{% endfor %}
+</div>
