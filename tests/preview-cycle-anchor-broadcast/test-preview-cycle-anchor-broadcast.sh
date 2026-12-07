@@ -307,8 +307,17 @@ g1_setup() {
 	: > "$BASE/cfg/xpr-account"; : > "$BASE/cfg/anchor-sink"
 	cat > "$FIXTURE_REPO/scripts/sign-anchor-event.sh" <<'SIGNEOF'
 #!/usr/bin/env bash
-printf '%s\n' '{"tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya1c4","to":"x","quantity":"0.0001 XPR"}}]}}'
+printf '%s\n' '{"memo_prefix":"fya1c4","tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya1c4","to":"x","quantity":"0.0001 XPR"}}]}}'
 SIGNEOF
+	# The absence check is a CHILD of the preview, resolved from REPO like
+	# sign-anchor-event.sh: this fake lives in the fixture repo and records
+	# its arguments. ABS_RC (default 0) is the exit it returns.
+	cat > "$FIXTURE_REPO/scripts/check-cycle-anchor-absent.sh" <<'ABSEOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "${ABS_ARGS_LOG:?}"
+[ "${ABS_RC:-0}" = 0 ] && echo 'ABSENT prefix=fya1c4 profile=xpr-mainnet floor=1 bases=1'
+exit "${ABS_RC:-0}"
+ABSEOF
 	cat > "$G1_STUBDIR/proton" <<'PEOF'
 #!/usr/bin/env bash
 echo '{}'
@@ -360,6 +369,7 @@ g1_run() {
 	local script="$1"; shift
 	env PATH="$G1_STUBDIR:$PATH" HIST_LOG="$G1_LOG" CURL_URL_LOG="$CURL_LOG" \
 		HOME="$TEST_HOME" REPO="$FIXTURE_REPO" FY_CONFIG_DIR="$BASE/cfg" \
+		ABS_ARGS_LOG="$BASE/abs-args.log" \
 		DRYLOG="$BASE/dryrun.json" FYD_CURL="$CURL_STUB" "$@" \
 		bash "$script" --source=public/api/anchor-source.json \
 			--testnet-tx-id="$HIST_TX" --skip-published-check 2>&1
@@ -488,6 +498,114 @@ else
 	LINE="$(g1_line "$OUT")"
 	case "$LINE" in *"✓"*) ok "mutant B caught: loosened strictness would show a check ($LINE)" ;; *) bad "mutant B NOT caught: $LINE" ;; esac
 fi
+teardown
+
+# ---- [4/5] absence line (7b must not reach unlock/authorization when the
+#      cycle's absence cannot be proven) — the child is the REAL contract:
+#      scripts/check-cycle-anchor-absent.sh, replaced here by a fake in the
+#      fixture repo (the preview resolves it from REPO) --------------------
+ABS_LOG_FILE() { printf '%s' "$BASE/abs-args.log"; }
+
+# t_absence_ok: child exit 0 + ABSENT line -> check mark in [4/5], exit 0,
+# and the child got --chain=mainnet-a with a --memo-prefix.
+g1_setup
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+[ "$RC" -eq 0 ] && ok "t_absence_ok: exit 0" || bad "t_absence_ok: expected exit 0, got $RC (out: $OUT)"
+printf '%s\n' "$OUT" | grep -E 'absence.*✓' >/dev/null \
+	&& ok "t_absence_ok: [4/5] shows the absence line with a check mark" \
+	|| bad "t_absence_ok: no 'absence … ✓' line (out: $OUT)"
+printf '%s\n' "$OUT" | grep 'ABSENT prefix=fya1c4' >/dev/null \
+	&& ok "t_absence_ok: the child's ABSENT line is shown" \
+	|| bad "t_absence_ok: child's ABSENT line not shown"
+grep -q -- '--chain=mainnet-a' "$(ABS_LOG_FILE)" \
+	&& ok "t_absence_ok: child called with --chain=mainnet-a" \
+	|| bad "t_absence_ok: child args: $(cat "$(ABS_LOG_FILE)" 2>/dev/null)"
+teardown
+
+# t_absence_<rc>: any non-zero child exit -> preview exit 12, nothing about
+# unlock/authorization is offered ([5/5] never printed).
+for ARC in 1 2 3 4 10; do
+	g1_setup
+	OUT="$(g1_run "$SCRIPT" ABS_RC="$ARC")"; RC=$?
+	[ "$RC" -eq 12 ] && ok "t_absence_$ARC: child exit $ARC -> preview exit 12" || bad "t_absence_$ARC: expected exit 12, got $RC (out: $OUT)"
+	printf '%s\n' "$OUT" | grep -i 'do not unlock' >/dev/null \
+		&& ok "t_absence_$ARC: says do not unlock" || bad "t_absence_$ARC: 'do not unlock' missing"
+	printf '%s\n' "$OUT" | grep -F "exit $ARC" >/dev/null \
+		&& ok "t_absence_$ARC: the child's exit is printed" || bad "t_absence_$ARC: child exit not printed"
+	printf '%s\n' "$OUT" | grep -F '[5/5]' >/dev/null \
+		&& bad "t_absence_$ARC: [5/5] (the broadcast line) was printed" || ok "t_absence_$ARC: [5/5] not printed"
+	printf '%s\n' "$OUT" | grep -E 'absence.*✓' >/dev/null \
+		&& bad "t_absence_$ARC: a check mark was shown for a failed absence" || ok "t_absence_$ARC: no check mark"
+	teardown
+done
+
+# t_absence_child_missing / _unrunnable: the child cannot run (127 / 126) ->
+# also exit 12 (every non-zero stops; Review Focus 4).
+g1_setup
+rm -f "$FIXTURE_REPO/scripts/check-cycle-anchor-absent.sh"
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+[ "$RC" -eq 12 ] && ok "t_absence_child_missing: no child -> exit 12" || bad "t_absence_child_missing: expected exit 12, got $RC (out: $OUT)"
+printf '%s\n' "$OUT" | grep -F '[5/5]' >/dev/null && bad "t_absence_child_missing: [5/5] printed" || ok "t_absence_child_missing: [5/5] not printed"
+teardown
+g1_setup
+# a directory where the child should be: bash cannot run it (126), also for root
+rm -f "$FIXTURE_REPO/scripts/check-cycle-anchor-absent.sh"
+mkdir "$FIXTURE_REPO/scripts/check-cycle-anchor-absent.sh"
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+[ "$RC" -eq 12 ] && ok "t_absence_child_unrunnable: child that cannot run -> exit 12" || bad "t_absence_child_unrunnable: expected exit 12, got $RC (out: $OUT)"
+teardown
+
+# t_absence_prefix_from_drylog: the child receives the prefix the DRY-RUN LOG
+# carries (not one rebuilt from --source, which says fya1c4 here).
+g1_setup
+cat > "$FIXTURE_REPO/scripts/sign-anchor-event.sh" <<'SIGNEOF'
+#!/usr/bin/env bash
+printf '%s\n' '{"memo_prefix":"fya9c77","tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya9c77","to":"x","quantity":"0.0001 XPR"}}]}}'
+SIGNEOF
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+grep -q -- '--memo-prefix=fya9c77' "$(ABS_LOG_FILE)" \
+	&& ok "t_absence_prefix_from_drylog: child got --memo-prefix=fya9c77 (the log's value)" \
+	|| bad "t_absence_prefix_from_drylog: child args: $(cat "$(ABS_LOG_FILE)" 2>/dev/null)"
+teardown
+
+# t_absence_prefix_unreadable: the log has no .memo_prefix -> the child is not
+# called and the preview stops with exit 12 (safe side).
+g1_setup
+cat > "$FIXTURE_REPO/scripts/sign-anchor-event.sh" <<'SIGNEOF'
+#!/usr/bin/env bash
+printf '%s\n' '{"tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya1c4","to":"x","quantity":"0.0001 XPR"}}]}}'
+SIGNEOF
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+[ "$RC" -eq 12 ] && ok "t_absence_prefix_unreadable: no .memo_prefix -> exit 12" || bad "t_absence_prefix_unreadable: expected exit 12, got $RC (out: $OUT)"
+[ ! -s "$(ABS_LOG_FILE)" ] && ok "t_absence_prefix_unreadable: child not called" || bad "t_absence_prefix_unreadable: child was called: $(cat "$(ABS_LOG_FILE)")"
+teardown
+
+# t_stage2_noninteractive_line: [5/5] prints the token write and the 7c start
+# as ONE logical line (backslash continuations joined) joined by ' && ', with
+# --non-interactive and the 60 s validity; the typing-the-word instructions
+# are gone. token path and $DRYLOG value are unchanged (C's territory).
+g1_setup
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+STAGE2="$(printf '%s\n' "$OUT" | sed -n '/\[5\/5\]/,$p')"
+JOINED="$(printf '%s\n' "$STAGE2" | sed -e ':a' -e '/\\$/{N;s/\\\n//;ba' -e '}')"
+printf '%s\n' "$JOINED" | grep -E 'fyd-broadcast-token.* && .*sign-anchor-event\.sh.*--non-interactive' >/dev/null \
+	&& ok "t_stage2_noninteractive_line: token write && 7c with --non-interactive on one logical line" \
+	|| bad "t_stage2_noninteractive_line: no single line with token && sign-anchor-event --non-interactive (stage2: $STAGE2)"
+printf '%s\n' "$STAGE2" | grep -E 'valid 60 s' >/dev/null \
+	&& ok "t_stage2_noninteractive_line: the note says valid 60 s" \
+	|| bad "t_stage2_noninteractive_line: 'valid 60 s' missing"
+printf '%s\n' "$STAGE2" | grep -F 'typing verbatim' >/dev/null \
+	&& bad "t_stage2_noninteractive_line: 'typing verbatim' still printed" \
+	|| ok "t_stage2_noninteractive_line: 'typing verbatim' gone"
+printf '%s\n' "$STAGE2" | grep -F 'BROADCAST mainnet-a' >/dev/null \
+	&& bad "t_stage2_noninteractive_line: the confirmation word is still printed" \
+	|| ok "t_stage2_noninteractive_line: no confirmation-word line"
+printf '%s\n' "$JOINED" | grep -F -- "--dry-run-log=$BASE/dryrun.json" >/dev/null \
+	&& ok "t_stage2_noninteractive_line: \$DRYLOG value printed verbatim" \
+	|| bad "t_stage2_noninteractive_line: --dry-run-log value changed"
+printf '%s\n' "$JOINED" | grep -F '> /tmp/fyd-broadcast-token' >/dev/null \
+	&& ok "t_stage2_noninteractive_line: token path string unchanged" \
+	|| bad "t_stage2_noninteractive_line: token path string changed"
 teardown
 
 # G8: the lookup helpers in the preview are identical to bin/safe-broadcast's
