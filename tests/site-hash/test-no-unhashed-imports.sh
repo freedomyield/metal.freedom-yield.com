@@ -11,16 +11,24 @@ RELATIVE_JS_STRING='["'"'"'](\./|\.\./)[^"'"'"']*\.js["'"'"']'
 HASHED_NAME='\.[0-9a-f]{8}\.js["'"'"']'
 
 [ -d "$DIR" ] || { echo "FAIL: dir not found"; exit 1; }
-FILES="$(find "$DIR" -type f -name '*.js' | sort)"
-[ -n "$FILES" ] || { echo "FAIL: no .js files in dir"; exit 1; }
+# here-string・here-doc は一時ファイルを要し、作れない環境（bash 3.2 の砂場）で黙って 0 回のループになるので使わない。
+# 一覧はパイプで回し、見た本数（SEEN）を find -exec の別の数え方（EXPECTED）と照らす。合わなければ FAIL。
+EXPECTED="$(find "$DIR" -type f -name '*.js' -exec printf '.' \; | wc -c | tr -d ' ')"
+[ "${EXPECTED:-0}" -gt 0 ] 2>/dev/null || { echo "FAIL: no .js files in dir"; exit 1; }
 
-BAD=0
-while IFS= read -r file; do
-  [ -r "$file" ] || { echo "FAIL: unreadable $file"; BAD=$((BAD+1)); continue; }
-  hits="$(grep -nEo "$RELATIVE_JS_STRING" "$file" | grep -Ev "$HASHED_NAME" || true)"
-  [ -z "$hits" ] && continue
-  while IFS= read -r hit; do echo "FAIL: ${file#"$ROOT"/}:$hit"; BAD=$((BAD+1)); done <<< "$hits"
-done <<< "$FILES"
+REPORT="$(find "$DIR" -type f -name '*.js' | sort | while IFS= read -r file; do
+  echo "SEEN"
+  [ -r "$file" ] || { echo "FAIL: unreadable $file"; continue; }
+  grep -nEo "$RELATIVE_JS_STRING" "$file" | grep -Ev "$HASHED_NAME" | while IFS= read -r hit; do echo "FAIL: ${file#"$ROOT"/}:$hit"; done
+done)"
+SEEN="$(printf '%s\n' "$REPORT" | grep -c '^SEEN$')"
+BAD="$(printf '%s\n' "$REPORT" | grep -c '^FAIL: ')"
+printf '%s\n' "$REPORT" | grep '^FAIL: '
+
+if [ "$SEEN" -ne "$EXPECTED" ]; then
+  echo "FAIL: read $SEEN of $EXPECTED .js files"
+  BAD=$((BAD+1))
+fi
 
 echo "unhashed relative .js strings: $BAD"
 [ "$BAD" -eq 0 ]
