@@ -10,7 +10,7 @@ pass=0; fail=0
 ok()  { echo "PASS: $1"; pass=$((pass+1)); }
 bad() { echo "FAIL: $1"; fail=$((fail+1)); }
 
-# slug は paper と instrument を 1 つずつ（pages.js の値）。write_page <lang> <slug> <title>
+# 試しの slug は paper の sitemap・verify（本物のページを作る lane と重ならない物。404 などの作るページの slug を使わない）。write_page <lang> <slug> <title>
 # 第 4 引数は front matter に足す行（pageScript・pageStyles。無くてよい）。
 write_page() {
   printf -- '---\nslug: %s\ntitle: %s\n%s\n---\n<p>layout test</p>\n' "$2" "$3" "${4:-}" > "$root/site/content/$1/__layout-test-$2.njk"
@@ -24,8 +24,8 @@ if node --test "$here/translate.test.mjs" >/dev/null 2>&1; then ok "辞書と純
 
 # 2. 試しのページを build（重い処理。呼ぶ側が loadavg と時刻を見る）
 assets_fm=$'pageScript: true\npageStyles: ["prism.css", "glyph-field.css"]'
-write_page en 404 "Layout test" "$assets_fm"; write_page ja 404 "レイアウトの試し" "$assets_fm"
-write_page en sitemap "Layout test"; write_page ja sitemap "レイアウトの試し"
+write_page en sitemap "Layout test" "$assets_fm"; write_page ja sitemap "レイアウトの試し" "$assets_fm"
+write_page en verify "Layout test"; write_page ja verify "レイアウトの試し"
 if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="tests/site-layout/.tmp-out" >"$here/.tmp-build.log" 2>&1); then ok "build が通る"; else bad "build が通らない"; tail -5 "$here/.tmp-build.log"; fi
 rm -f "$here/.tmp-build.log"
 
@@ -40,7 +40,7 @@ if node "$here/check-page-assets.mjs" "$out"; then ok "page-<slug>.js と pageSt
 
 # 4c. pageStyles に ../ が入ったら build が止まる（B）
 rm -f "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk
-write_page en 404 "Layout test" 'pageStyles: ["../x.css"]'
+write_page en sitemap "Layout test" 'pageStyles: ["../x.css"]'
 if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="tests/site-layout/.tmp-out-bad" >"$here/.tmp-build.log" 2>&1); then bad "pageStyles に ../ で build が止まらない"; else ok "pageStyles に ../ で build が止まる"; fi
 rm -f "$here/.tmp-build.log"
 

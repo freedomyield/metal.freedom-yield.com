@@ -1,0 +1,15 @@
+---
+slug: "404"
+title: ページが見つかりません
+---
+<section class="notfound">
+  <h1>404 — {{ "page.404.title" | t }}</h1>
+  <p class="notfound__lead">{{ "notfound.lead" | t }}</p>
+  <ul class="notfound__list">
+    <li><a href="{{ 'selection-evidence' | pageUrl }}">{{ "page.selection-evidence.title" | t }}</a> {{ "notfound.evidence" | t }}</li>
+    <li><a href="{{ 'data' | pageUrl }}">{{ "page.data.title" | t }}</a> {{ "notfound.data" | t }}</li>
+    <li><a href="{{ 'subnet-readiness' | pageUrl }}">{{ "page.subnet-readiness.title" | t }}</a> {{ "notfound.readiness" | t }}</li>
+    <li><a href="/api/evidence.json"><code>/api/evidence.json</code></a> {{ "notfound.manifest" | t }}</li>
+  </ul>
+  <p><a href="{{ 'home' | pageUrl }}">{{ "notfound.home" | t }}</a></p>
+</section>

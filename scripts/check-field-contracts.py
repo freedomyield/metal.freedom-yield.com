@@ -201,6 +201,7 @@ SITE_JS_FEED_READERS = {
                        "validator.json"),
     "prism-static.js": (),
     "prism-webgl.js": (),
+    "page-delegate.js": (),
     "reward-calculator-view.js": (),
     "source-drawer.js": (),
     "uptime-band.js": (),

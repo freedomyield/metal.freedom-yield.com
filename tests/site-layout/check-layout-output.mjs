@@ -7,7 +7,7 @@ import nav from '../../site/_data/nav.js';
 import site from '../../site/_data/site.js';
 
 const CASES = [
-  { slug: '404', lang: 'en' }, { slug: '404', lang: 'ja' },
+  { slug: 'verify', lang: 'en' }, { slug: 'verify', lang: 'ja' },
   { slug: 'sitemap', lang: 'en' }, { slug: 'sitemap', lang: 'ja' },
 ];
 const URL_FIELD = { en: 'urlEn', ja: 'urlJa' };
