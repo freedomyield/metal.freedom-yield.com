@@ -160,42 +160,6 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      - name: Cache-bust assets URL with current commit hash
-        # edge CDN PoP / browser cache 対策。
-        # HTML が直接参照する各 JS / CSS の URL に commit hash を付与する。
-        # 各エントリポイントを忘れずに列挙すること(prior oversights)
-        run: |
-          SHORT_SHA="${GITHUB_SHA:0:8}"
-          # JS は <script src="..."> なので src= で検出
-          for asset in "assets/main.js" "assets/hero-3d/main.js" "assets/bg-3d.js"; do
-            find public -name "*.html" -exec \
-              sed -i -E "s|src=\"/${asset}[^\"]*\"|src=\"/${asset}?v=${SHORT_SHA}\"|g" \
-              {} +
-            N=$(grep -rl "${asset}?v=${SHORT_SHA}" public/ | wc -l | tr -d ' ')
-            echo "${N} HTML files reference /${asset}?v=${SHORT_SHA}"
-          done
-          # CSS は <link rel="stylesheet" href="..."> なので href= で検出
-          for asset in "styles.css"; do
-            find public -name "*.html" -exec \
-              sed -i -E "s|href=\"/${asset}[^\"]*\"|href=\"/${asset}?v=${SHORT_SHA}\"|g" \
-              {} +
-            N=$(grep -rl "${asset}?v=${SHORT_SHA}" public/ | wc -l | tr -d ' ')
-            echo "${N} HTML files reference /${asset}?v=${SHORT_SHA}"
-          done
-
-          # ESM 内の relative import('./x.js') にも cache-bust 付与。
-          # main.js だけ HTML から ?v= 付きで読まれても、main.js 内の
-          # `import { X } from './x.js'` は CDN cache に hit して古い
-          # ものが返る事故が起きる(prior cache-version oversight)。
-          # hero-3d は ESM module 群なのでここで一括 rewrite する。
-          for js in public/assets/hero-3d/*.js; do
-            # `from './foo.js';` → `from './foo.js?v=SHA';`
-            # 既に ?v= が付いている場合は SHA だけ差し替え
-            sed -i -E "s|from '\./([a-zA-Z0-9._-]+\.js)(\?v=[a-zA-Z0-9]+)?'|from './\1?v=${SHORT_SHA}'|g" "$js"
-          done
-          NJS=$(grep -l "?v=${SHORT_SHA}" public/assets/hero-3d/*.js 2>/dev/null | wc -l | tr -d ' ')
-          echo "${NJS} hero-3d JS files have relative imports cache-busted to ?v=${SHORT_SHA}"
-
       - name: Write build.json (deploy manifest)
         # Verifiable-freshness manifest: lets an operator or evaluator ask
         # "what commit is actually live right now?" via a single GET,
@@ -206,7 +170,7 @@ jobs:
         # checkout here ships it to the validator host and the web host
         # public origin in the same run, no separate publish step needed.
         # Not git-tracked (.gitignore) — regenerated fresh every deploy,
-        # the same way the cache-busted HTML above is, so it deliberately
+        # the same way the built public/ tree is, so it deliberately
         # is NOT in deploy/feed-excludes.txt (that list protects
         # host-generated feeds from THIS rsync's --delete; build.json is
         # the opposite — produced by this rsync's own source tree).
@@ -285,16 +249,15 @@ jobs:
       - name: Rsync public/ to VPS
         # No Caddy on the validator host any more (removed 2026-10-07 by
         # operator decision; Constitution v0.8 section 5): nothing on this host
-        # serves public/, and nothing on it reads build.json or the cache-bust
-        # stamps. The leg is kept only because dropping it is a separate
+        # serves public/, and nothing on it reads build.json. The leg is kept only because dropping it is a separate
         # decision. This workflow builds, starts and reloads NO container on
         # the validator host.
         #
         # ONLY the deploy-transformed public/ tree travels by rsync — it is
-        # the one artifact git cannot deliver (cache-bust ?v=<sha> markers
-        # are stamped into the runner's copy above, deliberately diverging
-        # from the committed files; the host-side advance discards public/
-        # dirt before each pull, so this never blocks git). Every other
+        # the one artifact git cannot deliver (the runner's built copy, which
+        # deliberately diverges from the committed files; the host-side
+        # advance discards public/ dirt before each pull, so this never
+        # blocks git). Every other
         # tracked file reaches the host via the git advance step above.
         # This replaces the pre-2026-07-13 whole-repo rsync whose exclude
         # blacklist repeatedly leaked git-tracked files (tests/docs/TOOLKIT
