@@ -1,69 +1,39 @@
-/* Live status badge (design 6.7). Colors come from tokens.css only.
-   active: filled dot. stale / unconfirmed: ring-only dot, so state is not carried by color alone. */
+/* Live status line (design 6.7). Words only: no dot, no state color, no animation.
+   The state word is the primary text color; everything added to it is the secondary text color. */
 .live-status {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: 0.25rem 0.75rem;
   margin: 0 0 1rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-label);
-  color: var(--unconfirmed);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
 }
 
-.live-status__dot {
-  box-sizing: border-box;
-  width: 0.625rem;
-  height: 0.625rem;
-  border: 2px solid var(--unconfirmed);
-  border-radius: 50%;
-  background: transparent;
+.live-status__announce {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
 }
 
 .live-status__state {
-  font-weight: 700;
+  font-weight: var(--weight-button);
+  color: var(--color-text-primary);
 }
 
+.live-status__delay,
 .live-status__ago,
 .live-status__cycle,
 .live-status__days-left {
   color: var(--color-text-secondary);
 }
 
+.live-status__delay:empty,
 .live-status__ago:empty,
 .live-status__cycle:empty,
 .live-status__days-left:empty {
   display: none;
-}
-
-.live-status[data-live-state="active"] {
-  color: var(--color-text-primary);
-}
-
-.live-status[data-live-state="active"] .live-status__dot {
-  border-color: var(--color-text-primary);
-  background: var(--color-text-primary);
-  animation: live-status-pulse 2.4s ease-in-out infinite;
-}
-
-.live-status[data-live-state="stale"] .live-status__dot,
-.live-status[data-live-state="unconfirmed"] .live-status__dot {
-  border-color: var(--unconfirmed);
-  background: transparent;
-}
-
-@keyframes live-status-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .live-status[data-live-state="active"] .live-status__dot {
-    animation: none;
-  }
 }

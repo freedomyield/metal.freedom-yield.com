@@ -114,6 +114,7 @@ export default {
   "incidents.severity.unknown": "Severity unknown",
   "incidents.resolvedOn": "Resolved on {date}",
   "incidents.quiet": "No incidents recorded ({from} to {to})",
+  "changelog.legendLabel": "Status labels",
   "journal.chainLabel": "Cycle chain, newest first",
   "journal.notesLabel": "Operations journal",
   "journal.cycleN": "Cycle {n}",

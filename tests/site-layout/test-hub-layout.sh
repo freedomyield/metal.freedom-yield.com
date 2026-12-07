@@ -33,7 +33,7 @@ function render(lang, withData, withUpdated) {
   env.addFilter("t", function (key) { return translateKey(i18n, this.ctx.lang, key); });
   env.addFilter("pageUrl", function (slug, l) { return pageUrlFor(pages, slug, l ?? this.ctx.lang); });
   const all = withData
-    ? pages.filter((p) => p.group).map((p) => ({ data: { slug: p.slug, lang, title: `T-${p.slug}`, summary: `S-${p.slug}`, ...(withUpdated ? { updated: "2026-10-29" } : {}) } }))
+    ? pages.filter((p) => groups.includes(p.group)).map((p) => ({ data: { slug: p.slug, lang, title: `T-${p.slug}`, summary: `S-${p.slug}`, ...(withUpdated ? { updated: "2026-10-29" } : {}) } }))
     : [];
   return env.renderString(source, { lang, title: "Hub", groups, machineLinks, pages, collections: { all } });
 }
@@ -53,7 +53,7 @@ for (const lang of ["en", "ja"]) {
       const heading = translateKey(i18n, lang, `nav.group.${g}`);
       say(s.includes(`>${heading}</h2>`), `${lang}/${label}: ${g} の見出しの言葉`);
     });
-    const entries = pages.filter((p) => p.group).length;
+    const entries = pages.filter((p) => groups.includes(p.group)).length;
     const tags = (html.match(/class="hub__type"/g) ?? []).length;
     const summaries = (html.match(/class="hub__summary"/g) ?? []).length;
     const updated = (html.match(/class="hub__updated"/g) ?? []).length;

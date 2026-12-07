@@ -1,4 +1,15 @@
-/* 変更の履歴の型: 紙の上の日付の縦の流れ。色は紙の変数だけ。 */
+/* 変更の履歴の型: 日付の縦の流れ。色は新しいトークンだけ。 */
+
+/* 状態の札の凡例（型が描く）。札と同じ class を使うので、凡例と各項目の札の形は同じ。 */
+.changelog__legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	list-style: none;
+	margin: 0 0 2rem;
+	padding: 0;
+}
+
 .doc-changelog {
 	list-style: none;
 	margin: 0;
@@ -26,7 +37,7 @@
 .doc-changelog__date {
 	margin: 0 0 0.75rem;
 	font-size: 1.125rem;
-	font-weight: 600;
+	font-weight: var(--weight-button);
 	color: var(--color-text-primary);
 	font-variant-numeric: tabular-nums;
 }
@@ -59,10 +70,12 @@
 /* 札は言葉が主。色は補助で、状態の違いは線の太さと塗りでも出す。 */
 .doc-changelog__status,
 .doc-changelog__severity {
-	padding: 0.1rem 0.6rem;
+	display: inline-block;
+	padding: 0.1rem 0.75rem;
 	border: 1px solid var(--color-text-secondary);
-	border-radius: 2px;
-	font-size: 0.875rem;
+	border-radius: 999px;
+	font-size: var(--text-label);
+	line-height: 1.6;
 	color: var(--color-text-secondary);
 }
 
@@ -119,8 +132,21 @@
 	color: var(--color-text-primary);
 }
 
+/* 障害の無い期間の 1 行（日の列の中。印も札も付けない） */
+.doc-changelog__quiet {
+	padding: 0 0 2rem 1.5rem;
+	font-size: var(--text-label);
+	color: var(--color-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.doc-changelog__quiet-text {
+	margin: 0;
+}
+
 @media (max-width: 40rem) {
-	.doc-changelog__day {
+	.doc-changelog__day,
+	.doc-changelog__quiet {
 		padding-left: 1rem;
 	}
 }

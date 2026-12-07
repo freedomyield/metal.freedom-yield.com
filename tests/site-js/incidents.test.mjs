@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { TOKENS_PATH, collectDefinitions, findUndefinedUses } from "../../scripts/site/check-css-vars.mjs";
 import { buildIncidentTimeline } from "../../site/assets/js/incidents-model.js";
 import { renderIncidentTimeline } from "../../site/assets/js/incidents-view.js";
 import { t as realT } from "../../site/assets/js/i18n.js";
@@ -219,18 +219,10 @@ test("(D) 英語の文に日本語が 0・ソースに innerHTML・fetch(・色�
 	}
 });
 
-// (F) CSS の var(--名) は全て tokens.css（正本。commit 2611617）に定義が在る名。
-const TOKENS_COMMIT = "2611617";
-function definedTokenNames() {
-	const css = execFileSync("git", ["show", `${TOKENS_COMMIT}:site/assets/css/tokens.css`], { encoding: "utf8" });
-	return new Set([...css.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1]));
-}
-export function findUndefinedVars(cssText, defined) {
-	return [...cssText.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]).filter((n) => !defined.has(n));
-}
+// (F) CSS の var(--名) は全て、作業ツリーの tokens.css（環境変数 TOKENS_CSS_PATH で道を替えられる）に定義が在る名。
 test("(F) doc-changelog.css の var(--名) は tokens.css に全て在る", () => {
-	const defined = definedTokenNames();
-	assert.ok(defined.has("--paper-ink"));
+	const defined = collectDefinitions(readFileSync(process.env.TOKENS_CSS_PATH ?? TOKENS_PATH, "utf8"));
+	assert.ok(defined.has("--color-line"));
 	const css = readFileSync(process.env.DOC_CHANGELOG_CSS ?? "site/assets/css/doc-changelog.css", "utf8");
-	assert.deepEqual(findUndefinedVars(css, defined), []);
+	assert.deepEqual(findUndefinedUses(css, defined), []);
 });
