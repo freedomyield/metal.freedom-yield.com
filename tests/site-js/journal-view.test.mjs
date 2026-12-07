@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { TOKENS_PATH, collectDefinitions, findUndefinedUses } from "../../scripts/site/check-css-vars.mjs";
 
 // 壊しの試し用: 環境変数で別の写しを読む。ふだんは本物。
 const VIEW_PATH = process.env.JOURNAL_VIEW_PATH ?? "../../site/assets/js/journal-view.js";
@@ -155,15 +155,12 @@ test("(D) 部品と CSS に innerHTML・fetch(・/api/・色の 16 進・rgb( �
 	}
 });
 
-test("(E) CSS の var(--名) は全て tokens.css（commit 2611617）に定義が在る", () => {
-	const TOKENS_COMMIT = "2611617";
-	const tokens = execFileSync("git", ["show", `${TOKENS_COMMIT}:site/assets/css/tokens.css`], { encoding: "utf8" });
-	const defined = new Set([...tokens.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map(m => m[1]));
+test("(E) CSS の var(--名) は全て作業ツリーの tokens.css（TOKENS_CSS_PATH で道を替えられる）に定義が在る", () => {
+	const defined = collectDefinitions(readFileSync(process.env.TOKENS_CSS_PATH ?? TOKENS_PATH, "utf8"));
 	const cssPath = process.env.JOURNAL_CSS_PATH ?? "../../site/assets/css/journal.css";
 	const css = readFileSync(new URL(cssPath, import.meta.url), "utf8");
-	const used = [...css.matchAll(/var\((--[a-z0-9-]+)/g)].map(m => m[1]);
-	assert.ok(used.length > 0);
-	assert.deepEqual([...new Set(used)].filter(name => !defined.has(name)), []);
+	assert.ok([...css.matchAll(/var\((--[a-z0-9-]+)/g)].length > 0);
+	assert.deepEqual(findUndefinedUses(css, defined), []);
 });
 
 const explorerLinks = root => findAll(root, n => n.tagName === "a" && hasClass(n, "cycle-chain__explorer"));
