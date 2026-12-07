@@ -83,6 +83,11 @@
 #   get_transaction?id=), $SBH_T/hist/delay/<txid> = number of lookups that
 #   answer "not found" first.
 
+# The guard remembers the HOME it was loaded under, so it is sourced here, before
+# sbh_init points HOME at the fixture directory.
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/tmpdir-guard.sh"
+
 # shellcheck disable=SC2034  # these constants are used by the suites that source this file
 SBH_TXID="f00d0000f00d0000f00d0000f00d0000f00d0000f00d0000f00d0000f00d0000"
 SBH_XPR_MAIN_CID="384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0"
@@ -108,17 +113,12 @@ sbh_cfg_path() {
 }
 
 sbh_init() {
-	# An explicit template under $TMPDIR: `mktemp -t` on macOS ignores TMPDIR (it
-	# uses the user's own temp dir), which a sandbox (safe-run) refuses. If no dir
-	# was made, STOP. An empty SBH_T used to become `cd ""` = the current directory,
-	# and each suite's EXIT trap `rm -rf "$SBH_T"` then deleted the worktree the
-	# suite was started from (2026-12-07, inside safe-run).
-	SBH_T="$(mktemp -d "${TMPDIR:-/tmp}/sbh.XXXXXX")" || SBH_T=""
-	if [ -z "$SBH_T" ] || [ ! -d "$SBH_T" ]; then
-		echo "FATAL: sbh_init could not make its temp dir under ${TMPDIR:-/tmp} — refusing to run" >&2
-		exit 1
-	fi
-	SBH_T="$(cd "$SBH_T" && pwd -P)"
+	# The temp dir comes from the one guard (tests/lib/tmpdir-guard.sh): never
+	# `mktemp -t` (it ignores $TMPDIR, which a sandbox refuses), and an empty path
+	# stops the suite — an empty SBH_T once became `cd ""` = the current directory,
+	# and the EXIT trap deleted the worktree the suite was started from
+	# (2026-12-07, inside safe-run).
+	SBH_T="$(tg_make_tmpdir sbh)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	mkdir -p "$SBH_T/stub" "$SBH_T/home" "$SBH_T/hist/v1" "$SBH_T/hist/v2" "$SBH_T/hist/delay" "$SBH_T/health" "$SBH_T/ahr"
 	export SBH_T
 	export SBH_AHR_DIR="$SBH_T/ahr"
