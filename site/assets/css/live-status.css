@@ -1,0 +1,69 @@
+/* Live status badge (design 6.7). Colors come from tokens.css only.
+   active: filled dot. stale / unconfirmed: ring-only dot, so state is not carried by color alone. */
+.live-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 1rem;
+  font-family: var(--font-mono);
+  font-size: var(--step-0);
+  color: var(--unconfirmed);
+}
+
+.live-status__dot {
+  box-sizing: border-box;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid var(--unconfirmed);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.live-status__state {
+  font-weight: 700;
+}
+
+.live-status__ago,
+.live-status__cycle,
+.live-status__days-left {
+  color: var(--ink-soft);
+}
+
+.live-status__ago:empty,
+.live-status__cycle:empty,
+.live-status__days-left:empty {
+  display: none;
+}
+
+.live-status[data-live-state="active"] {
+  color: var(--live);
+}
+
+.live-status[data-live-state="active"] .live-status__dot {
+  border-color: var(--live-dot);
+  background: var(--live-dot);
+  animation: live-status-pulse 2.4s ease-in-out infinite;
+}
+
+.live-status[data-live-state="stale"] .live-status__dot,
+.live-status[data-live-state="unconfirmed"] .live-status__dot {
+  border-color: var(--unconfirmed);
+  background: transparent;
+}
+
+@keyframes live-status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-status[data-live-state="active"] .live-status__dot {
+    animation: none;
+  }
+}

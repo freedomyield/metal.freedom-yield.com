@@ -1,0 +1,8 @@
+{# Live status badge (design 6.7). Default is "unconfirmed" so a page without JS never claims a live state. #}
+<p class="live-status" data-live-status data-live-state="unconfirmed" role="status" aria-live="polite">
+  <span class="live-status__dot" aria-hidden="true"></span>
+  <span class="live-status__state" data-live-status-field="state">{{ "live.unconfirmed" | t }}</span>
+  <span class="live-status__ago" data-live-status-field="ago"></span>
+  <span class="live-status__cycle" data-live-status-field="cycle"></span>
+  <span class="live-status__days-left" data-live-status-field="daysLeft"></span>
+</p>
