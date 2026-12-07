@@ -49,6 +49,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 . "$REPO_ROOT/tests/lib/assert.sh"
 . "$REPO_ROOT/tests/lib/notify-fakes.sh"
 LIB="${REPO_ROOT}/scripts/lib/side-effects.sh"
@@ -63,8 +64,8 @@ if [ ! -r "$PUSH_SCRIPT" ]; then
 	exit 1
 fi
 
-TMP="$(mktemp -d -t side-effects-tests.XXXXXX)"
-cleanup() { rm -rf "$TMP"; }
+TMP="$(tg_make_tmpdir side-effects-tests)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$TMP"; }
 trap cleanup EXIT
 
 STUB_LOG="${TMP}/stub.log"

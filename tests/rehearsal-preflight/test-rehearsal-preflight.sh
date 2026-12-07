@@ -26,6 +26,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 PREFLIGHT="${REPO_ROOT}/scripts/install-rehearsal-preflight.sh"
 PUBKEY_HELPER="${REPO_ROOT}/scripts/lib/eosio-pubkey-raw-hex.js"
 CANONICAL="${REPO_ROOT}/public/api/anchor-source.json"
@@ -49,8 +50,8 @@ TIMEOUT_BIN="$(command -v timeout 2>/dev/null || true)"
 pass() { t_pass "$(printf '%-72s%s' "$1" "${2:+ ($2)}")"; }
 bad()  { t_fail "$(printf '%-72s%s' "$1" "${2:+ ($2)}")"; }
 
-BASE="$(mktemp -d -t fya-preflight-suite.XXXXXX)"
-cleanup() { rm -rf "$BASE"; }
+BASE="$(tg_make_tmpdir fya-preflight-suite)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$BASE"; }
 trap cleanup EXIT
 
 # ---------------------------------------------------------------------------
@@ -553,13 +554,13 @@ expect_case "check 5: encrypted ML-DSA key not mode 600 -> exit 3" "$D" 3 "mldsa
 D="$(fresh pq-dir-mode)"; chmod 755 "$D/pq-keys"
 expect_case "check 5: ML-DSA key directory not mode 700 -> exit 3" "$D" 3 "mldsa-key-dir-mode-not-700"
 
-# The key dir lives in a mktemp -d (nothing is created inside the checkout):
+# The key dir lives in a tg_make_tmpdir dir (nothing is created inside the checkout):
 # a symlink there that resolves (pwd -P) into the repo is "inside the repo".
-D="$(fresh pq-in-repo)"; PQ_LINK_PARENT="$(mktemp -d)"
+D="$(fresh pq-in-repo)"; PQ_LINK_PARENT="$(tg_make_tmpdir pq-link-parent)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 ln -s "$REPO_ROOT/tests" "$PQ_LINK_PARENT/pqdir"
 PF_PQ_KEY_DIR="$PQ_LINK_PARENT/pqdir"; export PF_PQ_KEY_DIR
 expect_case "check 5: ML-DSA key directory inside the repo -> exit 3" "$D" 3 "mldsa-key-dir-inside-repo"
-unset PF_PQ_KEY_DIR; rm -rf "$PQ_LINK_PARENT"
+unset PF_PQ_KEY_DIR; tg_remove_tmpdir "$PQ_LINK_PARENT"
 
 D="$(fresh pq-no-pub)"; rm -f "$D/pq-public.pub"
 expect_case "check 5: committed ML-DSA public key absent -> exit 3" "$D" 3 "missing-mldsa-public-key"

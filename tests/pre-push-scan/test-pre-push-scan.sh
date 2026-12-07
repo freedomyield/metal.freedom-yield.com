@@ -22,6 +22,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 SRC="${PREPUSH_SRC_ROOT:-$REPO_ROOT}"
 
 for f in .githooks/pre-push scripts/pre-push-scan.sh scripts/lib/push-range.sh scripts/publish-guard.sh .gitleaks.toml; do
@@ -61,7 +62,7 @@ setup() {
 	# $1 = "toml" to commit this repo's .gitleaks.toml in the seed commit.
 	# The gate files are committed in the seed too: the hook runs the BASE
 	# commit's copy of them, never the work tree's.
-	WORK="$(mktemp -d "${TMPDIR:-/tmp}/pre-push-scan-test.XXXXXX")"
+	WORK="$(tg_make_tmpdir pre-push-scan-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	B="$WORK/remote.git"
 	R="$WORK/repo"
 	git init -q --bare "$B"
@@ -100,7 +101,7 @@ publish_seed() {
 	(cd "$R" && git push -q origin main >/dev/null 2>&1 && git config core.hooksPath .githooks)
 }
 arm() { (cd "$R" && git config core.hooksPath .githooks); }
-teardown() { rm -rf "$WORK"; }
+teardown() { tg_remove_tmpdir "$WORK"; }
 
 commit_file() {
 	# commit_file <path> <content> <msg>  -> prints the new commit's short hash

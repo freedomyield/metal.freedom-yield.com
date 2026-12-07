@@ -15,6 +15,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 # Fixture account for the cron line (the installers name the checkout owner by default).
 export FYD_CRON_USER=cronuser
 INSTALLER="${REPO_ROOT}/scripts/install-anchor-watch-alert-only.sh"
@@ -33,10 +34,7 @@ bad() { t_fail "$1"; }
 
 DIR=""
 setup() {
-	# ${TMPDIR} (not mktemp -t): under safe-run only ${TMPDIR} is writable. An
-	# empty DIR would aim every later path at /, so a failed mktemp stops the suite.
-	DIR="$(mktemp -d "${TMPDIR:-/tmp}/anchor-watch-cron-test.XXXXXX")" \
-		|| { echo "FATAL: mktemp failed" >&2; exit 1; }
+	DIR="$(tg_make_tmpdir anchor-watch-cron-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	# Stub prerequisites the installer checks for: DRIVER, the notify-send lib, and the
 	# watcher script itself. Content is irrelevant — the installer only
 	# checks existence / makes them executable, never runs them.
@@ -45,7 +43,7 @@ setup() {
 	printf '#!/usr/bin/env bash\ntrue\n' > "$DIR/repo/scripts/lib/notify-send.sh"
 	printf '#!/usr/bin/env bash\ntrue\n' > "$DIR/repo/scripts/watch-anchor-events.sh"
 }
-teardown() { rm -rf "$DIR"; DIR=""; }
+teardown() { tg_remove_tmpdir "$DIR"; DIR=""; }
 run_installer() {
 	REPO="$DIR/repo" FYD_ANCHOR_WATCH_CRON="$DIR/cron-file" FYD_BACKUP_DIR="$DIR/backups" \
 		bash "$INSTALLER" "$@"

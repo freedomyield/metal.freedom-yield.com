@@ -18,6 +18,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 # Fake anchor account for the synthetic fixtures (EOSIO name shape, 12 chars).
 FAKE_ANCHOR_ACCOUNT=fakeanchor12
 ARCHIVER="${ARCHIVER:-${REPO_ROOT}/scripts/archive-legacy-anchors.sh}"
@@ -34,8 +35,8 @@ for f in "$ARCHIVER" "$VERIFIER"; do
 done
 if command -v sha256sum >/dev/null 2>&1; then H() { sha256sum | awk '{print $1}'; }; else H() { shasum -a 256 | awk '{print $1}'; }; fi
 
-TMP="$(mktemp -d -t legacy-anchor-archive.XXXXXX)"
-trap 'rm -rf "${TMP:?}"' EXIT
+TMP="$(tg_make_tmpdir legacy-anchor-archive)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 FX="$TMP/fx"; BIN="$TMP/bin"; LOG="$TMP/curl.log"
 mkdir -p "$FX" "$BIN"
 CHAIN="384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0"

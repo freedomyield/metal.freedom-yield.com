@@ -15,6 +15,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 INSTALLER="${REPO_ROOT}/scripts/install-anomalies-logrotate.sh"
 BOOTSTRAP="${REPO_ROOT}/scripts/vps-bootstrap.sh"
 
@@ -26,8 +27,8 @@ bad()  { t_fail "$1${2:+ — $2}"; }
 skip() { SKIP=$((SKIP + 1)); echo "SKIP  $1${2:+ — $2}"; }
 mode_of() { stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"; }
 
-WORK="$(mktemp -d -t anomalies-logrotate-test.XXXXXX)"
-trap 'rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir anomalies-logrotate-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 mkdir -p "$WORK/logrotate.d" "$WORK/log"
 TARGET="$WORK/logrotate.d/anomalies"
 LOGD="$WORK/log"

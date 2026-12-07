@@ -3,7 +3,7 @@
 # 2026-11-10 simplify refactor): after documents are moved or scripts deleted, no
 # live file may still name the old path, and a `docs/` move must be byte-identical.
 #
-# Every case builds a throwaway git repo (mktemp -d, removed by trap), commits a
+# Every case builds a throwaway git repo (tg_make_tmpdir, removed by trap), commits a
 # base, changes the tree, commits again and runs G1 there. G1 must fail closed:
 # a git error, a missing argument or an unreadable file is exit 2, never `OK`.
 #
@@ -15,6 +15,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 . "$REPO_ROOT/tests/lib/assert.sh"
 G1="${REPO_ROOT}/scripts/check-doc-moves.sh"
 GITQ=(-c user.email=t@t -c user.name=t -c commit.gpgsign=false)
@@ -23,7 +24,7 @@ ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
 WORK=""
-cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; WORK=""; }
+cleanup() { [ -n "$WORK" ] && tg_remove_tmpdir "$WORK"; WORK=""; }
 trap cleanup EXIT
 
 OUT=""
@@ -32,7 +33,7 @@ RC=0
 # fresh_repo: new repo in $WORK/r with a base commit (docs/A.md, docs/B.md, scripts/old.sh, README.md, TOOLKIT.md).
 fresh_repo() {
 	cleanup
-	WORK="$(mktemp -d -t check-doc-moves-test.XXXXXX)" || exit 1
+	WORK="$(tg_make_tmpdir check-doc-moves-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	mkdir -p "$WORK/r"
 	cd "$WORK/r" || exit 1
 	git init -q . >/dev/null 2>&1
@@ -173,10 +174,10 @@ run_g1 --base=deadbeef
 expect "bad_base: rc 2" 2
 no_ok "bad_base: no OK"
 (
-	NOREPO="$(mktemp -d -t check-doc-moves-norepo.XXXXXX)" || exit 1
+	NOREPO="$(tg_make_tmpdir check-doc-moves-norepo)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	cd "$NOREPO" || exit 1
 	OUT="$(GIT_CEILING_DIRECTORIES="$(dirname "$NOREPO")" bash "$G1" --base=HEAD 2>/dev/null)"; RC=$?
-	rm -rf "$NOREPO"
+	tg_remove_tmpdir "$NOREPO"
 	if [ "$RC" -eq 2 ] && ! printf '%s\n' "$OUT" | grep -q '^OK'; then echo "PASS  not_a_repo: rc 2, no OK"; else echo "FAIL  not_a_repo (rc=$RC)"; fi
 ) > "$WORK/notarepo.out" 2>&1
 cat "$WORK/notarepo.out"

@@ -45,6 +45,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 PATHS_LIB="${REPO_ROOT}/scripts/lib/operator-paths.sh"
 PREFLIGHT="${OPERATOR_PATHS_PREFLIGHT_UNDER_TEST:-${REPO_ROOT}/scripts/install-rehearsal-preflight.sh}"
 ORCH="${OPERATOR_PATHS_ORCH_UNDER_TEST:-${REPO_ROOT}/scripts/cycle-transition.sh}"
@@ -55,10 +56,10 @@ FAIL=0
 ok()  { PASS=$((PASS + 1)); echo "  ok: $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "  FAIL: $1"; }
 
-WORK="$(mktemp -d -t operator-paths-test.XXXXXX)"
+WORK="$(tg_make_tmpdir operator-paths-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 # An empty WORK would turn every "${WORK}/x" below into "/x": stop instead.
 [ -n "$WORK" ] && [ -d "$WORK" ] || { echo "FATAL: could not create the temp work dir" >&2; exit 1; }
-trap 'rm -rf "$WORK"' EXIT
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 # shellcheck source=scripts/lib/operator-paths.sh
 . "${OPERATOR_PATHS_LIB_UNDER_TEST:-$PATHS_LIB}"

@@ -25,6 +25,7 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO}/tests/lib/tmpdir-guard.sh"
 WATCHER="${REPO}/scripts/watch-anchor-events.sh"
 
 if [ ! -x "$WATCHER" ]; then
@@ -41,8 +42,8 @@ bad() { FAILURES+=("$1"); t_fail "$1"; }
 
 NODE_ID="NodeID-testwatchanchor1111111111111111111"
 
-TMP="$(mktemp -d -t watch-anchor-events.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir watch-anchor-events)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 mkdir -p "$TMP/bin" "$TMP/state"
 STATE_DIR="$TMP/state"

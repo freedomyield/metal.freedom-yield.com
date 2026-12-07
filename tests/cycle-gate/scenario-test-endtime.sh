@@ -35,6 +35,7 @@ if [ "${REMAINING}" -le 0 ]; then
 fi
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 TEST_DIR="$(cd "$(dirname "$0")" && pwd)"
 FIXTURE_DIR="${TEST_DIR}/fixtures"
 
@@ -50,7 +51,7 @@ MOCK_PID=$!
 
 cleanup() {
 	[ -n "${MOCK_PID:-}" ] && kill "${MOCK_PID}" 2>/dev/null
-	rm -rf "${TMP_STATE_DIR:-/nonexistent}" "${TMP_REPO_BASE:-/nonexistent}"
+	tg_remove_tmpdir "$TMP_STATE_DIR"; tg_remove_tmpdir "$TMP_REPO_BASE"
 }
 trap cleanup EXIT
 
@@ -64,8 +65,8 @@ for _ in 1 2 3 4 5; do
 done
 
 # --- set up state file + tmp repo base ---
-TMP_STATE_DIR="$(mktemp -d -t scen_state.XXXXXX)"
-TMP_REPO_BASE="$(mktemp -d -t scen_repo.XXXXXX)"
+TMP_STATE_DIR="$(tg_make_tmpdir scen_state)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+TMP_REPO_BASE="$(tg_make_tmpdir scen_repo)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 mkdir -p "${TMP_REPO_BASE}/public/api" "${TMP_REPO_BASE}/scripts" "${TMP_REPO_BASE}/state"
 
 # approved cycle signature matches chain when validator is present

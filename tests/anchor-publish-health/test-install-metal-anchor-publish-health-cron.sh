@@ -24,6 +24,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 INSTALLER="${REPO_ROOT}/scripts/install-metal-anchor-publish-health-cron.sh"
 
 if [ ! -f "$INSTALLER" ]; then
@@ -36,9 +37,8 @@ FAIL=0
 ok()  { PASS=$((PASS + 1)); echo "PASS  $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "FAIL  $1"; }
 
-# Name the template: a bare `mktemp -t` on macOS ignores TMPDIR (and so cannot run in a sandbox).
-BASE="$(mktemp -d "${TMPDIR:-/tmp}/install-anchor-publish-health-cron-test.XXXXXX")"
-trap 'rm -rf "$BASE"' EXIT
+BASE="$(tg_make_tmpdir install-anchor-publish-health-cron-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$BASE"' EXIT
 
 # Extract the `read -r -d '' EXPECTED <<CRON ... CRON` heredoc verbatim —
 # line-number independent (matches the opening `<<CRON` line through the

@@ -43,6 +43,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 CHECKER="${REPO_ROOT}/scripts/check-anchor-publish-health.sh"
 
 if [ ! -f "$CHECKER" ]; then
@@ -68,7 +69,7 @@ ROOT_STALE="deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
 
 BASE=""; STUB=""; LOG=""; MISMATCH_STATE=""
 setup() {
-	BASE="$(mktemp -d -t anchor-publish-health-test.XXXXXX)"
+	BASE="$(tg_make_tmpdir anchor-publish-health-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	STUB="$BASE/curl-stub.sh"
 	LOG="$BASE/health.log"
 	notify_fake_reset_rec
@@ -125,7 +126,7 @@ printf '%s' "$code"
 STUBEOF
 	chmod +x "$STUB"
 }
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 # write_source <outfile> <dag_root_computed_hex>
 write_source() {
