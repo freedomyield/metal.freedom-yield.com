@@ -3,9 +3,11 @@
 # FY_ASSERT_LIB_UNDER_TEST overrides the library path (used to run mutations).
 set -u
 _T_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${_T_REPO}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 LIB="${FY_ASSERT_LIB_UNDER_TEST:-${_T_REPO}/tests/lib/assert.sh}"
-SCR="$(mktemp -d "${TMPDIR:-/tmp}/assert-lib.XXXXXX")"
-trap 'rm -rf "$SCR"' EXIT
+SCR="$(tg_make_tmpdir assert-lib)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$SCR"' EXIT
 P=0 F=0
 ok()  { P=$((P + 1)); printf 'PASS  %s\n' "$1"; }
 bad() { F=$((F + 1)); printf 'FAIL  %s\n' "$1"; }

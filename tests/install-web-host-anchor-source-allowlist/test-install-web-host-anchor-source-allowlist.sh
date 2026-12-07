@@ -45,6 +45,8 @@
 set -u
 DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "${DIR}/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 INSTALLER="${REPO}/scripts/install-web-host-anchor-source-allowlist.sh"
 
 [ -f "$INSTALLER" ] || { echo "FATAL: installer not found at $INSTALLER" >&2; exit 1; }
@@ -54,8 +56,8 @@ INSTALLER="${REPO}/scripts/install-web-host-anchor-source-allowlist.sh"
 ok(){ t_pass "$1"; }
 no(){ t_fail "$1"; }
 
-WORK=""; cleanup(){ [ -n "${WORK}" ] && rm -rf "${WORK}"; }; trap cleanup EXIT
-WORK="$(mktemp -d)"
+WORK=""; cleanup(){ [ -n "${WORK}" ] && tg_remove_tmpdir "${WORK}"; }; trap cleanup EXIT
+WORK="$(tg_make_tmpdir allowlist-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 
 run(){ SKIP_SSH=1 WRAPPER_FILE="$1" bash "$INSTALLER"; }
 

@@ -49,12 +49,14 @@ fi
 #       schema/append guarantee.
 #
 # This script reads NO private keys, wallets, or permission secrets, and
-# writes only inside $(mktemp -d). All inputs are public schema / fixture
+# writes only inside a temp dir made by tests/lib/tmpdir-guard.sh. All inputs are public schema / fixture
 # files committed to this repository.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 API_DIR="${ROOT}/public/api"
 APPEND_SH="${ROOT}/scripts/append-anchor-history.sh"
 
@@ -160,8 +162,8 @@ if [ ! -x "${APPEND_SH}" ]; then
 	echo "T5-T9 SKIP append-anchor-history.sh not executable at ${APPEND_SH}" >&2
 	FAIL=$((FAIL + 5))
 else
-	TMP_DIR="$(mktemp -d -t anchor-history-tests.XXXXXX)"
-	trap 'rm -rf "${TMP_DIR}"' EXIT
+	TMP_DIR="$(tg_make_tmpdir anchor-history-tests)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+	trap 'tg_remove_tmpdir "${TMP_DIR}"' EXIT
 
 	# --- T5: append to empty (= nonexistent) history file ----------------
 	HISTORY="${TMP_DIR}/history.jsonl"

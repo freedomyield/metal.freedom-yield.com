@@ -24,6 +24,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 SCRIPT="${REPO_ROOT}/scripts/append-anchor-history.sh"
 V2_EXAMPLE="${REPO_ROOT}/public/api/anchor-receipt.v2.example.json"
 
@@ -36,8 +38,8 @@ if [ ! -r "$V2_EXAMPLE" ]; then
 	exit 1
 fi
 
-TEST_DIR="$(mktemp -d -t append-history-test.XXXXXX)"
-trap 'notify_fake_cleanup; rm -rf "$TEST_DIR"' EXIT
+TEST_DIR="$(tg_make_tmpdir append-history-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'notify_fake_cleanup; tg_remove_tmpdir "$TEST_DIR"' EXIT
 
 # Stub ajv (always "valid") ahead of PATH so the R13 validation step never
 # falls through to the (slower, network/interpreter-dependent) python3

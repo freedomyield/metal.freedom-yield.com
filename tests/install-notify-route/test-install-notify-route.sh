@@ -6,6 +6,8 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 INSTALLER="${INSTALL_NOTIFY_ROUTE_OVERRIDE:-$REPO_ROOT/scripts/install-notify-route.sh}"
 # shellcheck source=scripts/lib/notify-config.sh
 . "$REPO_ROOT/scripts/lib/notify-config.sh"
@@ -27,8 +29,8 @@ mode_of() { # octal permission bits incl. setgid (BSD %Lp drops setgid)
   printf '%o\n' $(( 8#$bsd_mode & 8#7777 ))
 }
 
-TMP_ROOT="$(mktemp -d "$REPO_ROOT/.install-route-test.XXXXXX")"
-trap 'rm -rf "${TMP_ROOT:?}"' EXIT
+TMP_ROOT="$(tg_make_tmpdir install-route-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP_ROOT"' EXIT
 export TMPDIR="$TMP_ROOT"
 mkdir -p "$TMP_ROOT/t"
 

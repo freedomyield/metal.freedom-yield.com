@@ -33,6 +33,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 LIB="${TWD_LIB_UNDER_TEST:-${REPO_ROOT}/scripts/lib/transition-work-dir.sh}"
 CLI="${TWD_CLI_UNDER_TEST:-${REPO_ROOT}/scripts/transition-work-dir.sh}"
 PATHS_LIB="${REPO_ROOT}/scripts/lib/operator-paths.sh"
@@ -41,9 +43,9 @@ PATHS_LIB="${REPO_ROOT}/scripts/lib/operator-paths.sh"
 # shellcheck source=scripts/lib/operator-paths.sh
 . "$PATHS_LIB"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/twd-test.XXXXXX")"
+WORK="$(tg_make_tmpdir twd-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 [ -n "$WORK" ] && [ -d "$WORK" ] || { echo "FATAL: could not create the temp work dir" >&2; exit 1; }
-trap 'chmod -R u+rwx "$WORK" 2>/dev/null; rm -rf "$WORK"' EXIT
+trap 'chmod -R u+rwx "$WORK" 2>/dev/null; tg_remove_tmpdir "$WORK"' EXIT
 
 REAL_ID="$(command -v id)"
 STUBS="${WORK}/stubs"

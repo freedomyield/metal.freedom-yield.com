@@ -41,6 +41,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 SCRIPT="${REPO_ROOT}/scripts/peer-validators.sh"
 ANALYTICS="${REPO_ROOT}/scripts/peer-analytics.py"
 
@@ -67,8 +69,8 @@ command -v jq      >/dev/null 2>&1 || skip_pass "jq unavailable"
 command -v python3 >/dev/null 2>&1 || skip_pass "python3 unavailable"
 command -v gzip    >/dev/null 2>&1 || skip_pass "gzip unavailable"
 
-WORK="$(mktemp -d -t peer-validators-test.XXXXXX)"
-trap 'rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir peer-validators-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 TODAY="$(date -u +%Y-%m-%d)"
 
