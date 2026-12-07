@@ -25,6 +25,8 @@ sections:
   </dl>
 </section>
 
+{% set bandPhoto = photos.byName["calm-morning"] %}{% set bandColumn = true %}{% include "photo-band.njk" %}
+
 <section class="policy__section" aria-labelledby="{{ sections[1].id }}">
   <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
   <dl>

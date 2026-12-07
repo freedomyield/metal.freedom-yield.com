@@ -143,7 +143,9 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     </dl>
   </article>
 </section>
-
+{% endraw %}
+{% set bandPhoto = photos.byName["checking-together"] %}{% set bandColumn = true %}{% include "photo-band.njk" %}
+{% raw %}
 <section class="document__section">
   <h2 id="part-3">完全検証手順 (7 step)</h2>
   <p>artifact 取得 → signature → fingerprint cross-check → 3 branch root → DAG-root 再計算 → source/receipt 一致 → on-chain 4-memo cross-check の完全な recipe は、 リポジトリに再現可能な runbook として公開されています。</p>

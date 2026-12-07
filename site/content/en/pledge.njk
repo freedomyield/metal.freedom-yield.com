@@ -37,6 +37,8 @@ sections:
   </p>
 </section>
 
+{% set bandPhoto = photos.byName["community-outdoors"] %}{% set bandColumn = true %}{% include "photo-band.njk" %}
+
 <section class="policy__section" aria-labelledby="{{ sections[2].id }}">
   <h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
   <ul class="policy__articles">
