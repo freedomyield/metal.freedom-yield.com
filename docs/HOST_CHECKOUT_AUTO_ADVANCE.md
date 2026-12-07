@@ -19,8 +19,8 @@ GitHub Actions `deploy.yml` rsynced files but excluded `.git/`,
 `scripts/check-host-drift.sh` is read-only by design, and
 `scripts/sync-to-validator-host.sh` only rsyncs `scripts/`. So `HEAD`
 drifted behind `origin/main` as commits landed on `main`. Compounding it,
-each deploy stamps cache-bust markers (`?v=<sha>`) into the host's
-`public/*.html`, dirtying the working tree so a naive
+each deploy's rsync writes the new commit's `public/` files into the host's
+working tree while `HEAD` is still behind, dirtying it so a naive
 `git pull --ff-only` aborts on the dirty tree — there was no safe,
 automated way to close the gap.
 
@@ -29,7 +29,7 @@ origin/main"** step closes this directly: it pipes the runner's own copy
 of `scripts/advance-host-checkout.sh` to the host over SSH and runs it
 *before* any rsync, so host `HEAD` is FF-current with every push that
 reaches deploy — not just once a day. What makes that safe even though
-rsync-written cache-bust dirt (and, on the very first inversion run,
+rsync-written `public/` dirt (and, on the very first inversion run,
 leftover pre-inversion rsync dirt) still sits in the working tree is the
 self-heal described in §2① below.
 
@@ -49,11 +49,11 @@ host `HEAD` to `origin/main` FF-only:
    rules); this is the one condition the script treats as a hard stop
    rather than something to fix automatically.
 4. If `behind == 0`: already in sync, log, exit 0.
-5. Otherwise: `git checkout -- public/` — discard the deploy cache-bust
+5. Otherwise: `git checkout -- public/` — discard the deploy rsync
    dirt (see §3 for why this is safe), with ONE carve-out (added 2026-08,
    plan A4): `public/api/anchor-source.json` is checked first and, if its
    worktree content differs from `HEAD` (real host-authored dirt, not
-   routine cache-bust noise), is durably preserved to
+   routine rsync noise), is durably preserved to
    `.anchor-source-preserve/` — outside `public/` entirely — BEFORE this
    discard runs. See "anchor-source.json protection" below.
 6. **Self-heal** (`self_heal_lossless_dirt`, added 2026-07-13): absorb any
@@ -242,7 +242,7 @@ the web host public origin behind the edge CDN, which receives its own
 independent rsync from the same deploy workflow (see
 [`docs/DEPLOY_OWNERSHIP_MATRIX.md`](DEPLOY_OWNERSHIP_MATRIX.md)). So nothing
 user-facing ever reads the host's `public/` working tree, and the next
-deploy re-stamps the cache-bust markers regardless of what the auto-advance
+deploy re-writes `public/` regardless of what the auto-advance
 discards now. The 2026-07-09 investigation that motivated this mechanism
 confirmed zero public-feed impact from the drift this closes: served
 content matched `origin/main` byte-for-byte on both targets even while the
