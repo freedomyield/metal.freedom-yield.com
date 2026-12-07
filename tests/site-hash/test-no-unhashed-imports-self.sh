@@ -39,5 +39,12 @@ fresh; printf 'const ok = 1;\n' > "$RUN/js/u.js"; chmod 000 "$RUN/js/u.js"
 bash "$GATE" "$RUN/js" >/dev/null 2>&1 && fail "unreadable file: FAIL" || pass "unreadable file: FAIL"
 chmod 644 "$RUN/js/u.js"
 
+# 一覧を読み落とした時（見た本数 < 数えた本数）は FAIL。sort を「最後の 1 行を落とす」物に差し替えて、読み落としを真似る。
+# 悪い文字列は名前順で最後の z-bad.js に置くので、読み落とすと門が見逃す。
+fresh; mkdir -p "$RUN/fakebin"
+printf 'const ok = 1;\n' > "$RUN/js/a-ok.js"; printf 'const u = "./x.js";\n' > "$RUN/js/z-bad.js"
+printf '#!/bin/sh\n/usr/bin/sort "$@" | sed '"'"'$d'"'"'\n' > "$RUN/fakebin/sort"; chmod +x "$RUN/fakebin/sort"
+PATH="$RUN/fakebin:$PATH" bash "$GATE" "$RUN/js" >/dev/null 2>&1 && fail "list read short: FAIL" || pass "list read short: FAIL"
+
 echo "passed=$PASSES failed=$FAILS"
 [ "$FAILS" -eq 0 ]
