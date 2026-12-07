@@ -61,8 +61,9 @@ function makeFakeFetchFeed(feedResults, calls = []) {
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-function mountWith({ feedResults, clock, root = makeFakeRoot(), timers = makeFakeTimers(), calls = [], lang = "en" }) {
+function mountWith({ feedResults, clock, root = makeFakeRoot(), timers = makeFakeTimers(), calls = [], lang = "en", onStateChange }) {
   const handle = mountLiveStatus(root, lang, {
+    onStateChange,
     fetchFeedImpl: makeFakeFetchFeed(feedResults, calls),
     nowUnixImpl: () => clock.nowUnix,
     setIntervalImpl: timers.setIntervalImpl,
@@ -222,4 +223,49 @@ test("mountLiveStatus: 日本語でも描く", async () => {
   await settle();
   assert.equal(root.fields.state.textContent, "稼働中");
   assert.equal(root.fields.daysLeft.textContent, "残り 20 日");
+});
+
+// ---- onStateChange（W06L）----
+function refreshOnce(timers) {
+  timers.started.find((timer) => timer.milliseconds === LIVE_REFRESH_SECONDS * 1000).callback();
+}
+
+test("mountLiveStatus: onStateChange は状態が変わる時だけ呼ぶ（初回 1 回・active → active は呼ばず・stale で 1 回）", async () => {
+  const clock = { nowUnix: NOW_UNIX };
+  const feedResults = { validator: makeValidator(), uptimeCycles: CYCLES };
+  const received = [];
+  const { timers } = mountWith({ feedResults, clock, onStateChange: (liveState) => received.push(liveState.state) });
+  await settle();
+  assert.deepEqual(received, ["active"]);
+  clock.nowUnix += 60;
+  feedResults.validator = makeValidator({ observedAt: isoAt(clock.nowUnix - 30) });
+  refreshOnce(timers);
+  await settle();
+  assert.deepEqual(received, ["active"]);
+  clock.nowUnix += 2000;
+  feedResults.validator = makeValidator({ observedAt: isoAt(NOW_UNIX) });
+  refreshOnce(timers);
+  await settle();
+  assert.deepEqual(received, ["active", "stale"]);
+});
+
+test("mountLiveStatus: 取得の失敗で unconfirmed に変わる時も 1 回だけ呼ぶ", async () => {
+  const clock = { nowUnix: NOW_UNIX };
+  const feedResults = { validator: makeValidator(), uptimeCycles: CYCLES };
+  const received = [];
+  const { timers } = mountWith({ feedResults, clock, onStateChange: (liveState) => received.push(liveState.state) });
+  await settle();
+  feedResults.validator = new Error("network down");
+  refreshOnce(timers);
+  await settle();
+  refreshOnce(timers);
+  await settle();
+  assert.deepEqual(received, ["active", "unconfirmed"]);
+});
+
+test("mountLiveStatus: onStateChange が無くても落ちない", async () => {
+  const clock = { nowUnix: NOW_UNIX };
+  const { root } = mountWith({ feedResults: { validator: makeValidator(), uptimeCycles: CYCLES }, clock });
+  await settle();
+  assert.equal(root.dataset.liveState, "active");
 });

@@ -9,6 +9,10 @@ const BOOTSTRAP_CHAIN_NAMES = Object.freeze(["pChain", "xChain", "cChain"]);
 
 // 引き出しが見せる式。inputs は JSON Pointer（RFC 6901）。ASCII だけ。
 export const DERIVED_FORMULAS = Object.freeze({
+  anchorCount: Object.freeze({
+    inputs: Object.freeze(["/event_type", "/cycle_number", "/tx_id"]),
+    formula: "count of anchor-history rows with event_type cyclestart, an integer cycle_number and a 64-char lowercase hex tx_id",
+  }),
   daysLeft: Object.freeze({
     inputs: Object.freeze(["/endTime"]),
     formula: "floor((endTime - now) / 86400)",

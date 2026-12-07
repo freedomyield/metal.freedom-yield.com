@@ -65,6 +65,7 @@ export function mountLiveStatus(
     nowUnixImpl = readCurrentUnix,
     setIntervalImpl = globalThis.setInterval,
     clearIntervalImpl = globalThis.clearInterval,
+    onStateChange = null,
   } = {},
 ) {
   let stopped = false;
@@ -72,6 +73,15 @@ export function mountLiveStatus(
   let liveState = { state: UNCONFIRMED_KEY, reasons: ["validator"] };
   let cycleNumber = null;
   let daysLeft = null;
+  let notifiedStateKey = null;
+
+  // 状態が前と違う時だけ知らせる（初回は notifiedStateKey が null なので 1 回呼ぶ）
+  function notifyIfStateChanged() {
+    const stateKey = pickStateKey(liveState);
+    if (stateKey === notifiedStateKey) return;
+    notifiedStateKey = stateKey;
+    if (typeof onStateChange === "function") onStateChange(liveState);
+  }
 
   function buildCurrentText() {
     const observedAtUnix = readObservedAtUnix(lastValidator);
@@ -96,6 +106,7 @@ export function mountLiveStatus(
       liveState = { state: UNCONFIRMED_KEY, reasons: ["fetch"] };
     }
     renderLiveStatus(rootElement, buildCurrentText());
+    notifyIfStateChanged();
   }
 
   const refreshTimer = setIntervalImpl(refresh, LIVE_REFRESH_SECONDS * MILLISECONDS_PER_SECOND);
