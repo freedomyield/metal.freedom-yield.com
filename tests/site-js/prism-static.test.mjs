@@ -10,7 +10,7 @@ import {
   turnToFront,
   lightScaleFor,
 } from "../../site/assets/js/prism-geometry.js";
-import { withAlpha, createMotionState, advanceMotion } from "../../site/assets/js/prism-static.js";
+import { withAlpha, createMotionState, advanceMotion, beginDrag, endDrag } from "../../site/assets/js/prism-static.js";
 
 const LAYOUT = layoutFor(600, 520);
 
@@ -167,15 +167,29 @@ test("advanceMotion: a touched state holds still for 3 seconds, then the spin re
   assert.ok(Math.abs(motion.turn - held - SPIN_PER_SECOND) < 1e-9);
 });
 
-test("advanceMotion: a pinned facet eases to the front and is released after 3 seconds", () => {
+test("(F) advanceMotion: a facet chosen by tab or key stays in front, with no spin, until a drag begins", () => {
   const motion = createMotionState(7);
   motion.lastTouchMs = 0;
   motion.pinnedIndex = 3;
-  for (let step = 1; step <= 40; step += 1) advanceMotion(motion, 0.05, step * 50, 7);
-  assert.ok(Math.abs(Math.atan2(Math.sin(motion.turn - turnToFront(3, 7)), Math.cos(motion.turn - turnToFront(3, 7)))) < 0.05);
+  for (let step = 1; step <= 200; step += 1) advanceMotion(motion, 0.05, step * 50, 7);
+  const gap = motion.turn - turnToFront(3, 7);
+  assert.ok(Math.abs(Math.atan2(Math.sin(gap), Math.cos(gap))) < 0.01);
+  assert.equal(frontFacetIndex(motion.turn, 7), 3);
   assert.equal(motion.pinnedIndex, 3);
-  advanceMotion(motion, 0.05, 3000, 7);
+});
+
+test("(G) a drag releases the pin, and the spin returns 3 seconds after the drag (and inertia) ends", () => {
+  const motion = createMotionState(7);
+  motion.pinnedIndex = 3;
+  beginDrag(motion);
   assert.equal(motion.pinnedIndex, null);
+  assert.equal(motion.isDragging, true);
+  endDrag(motion, 10000, 0);
+  const held = motion.turn;
+  advanceMotion(motion, 1, 12900, 7);
+  assert.equal(motion.turn, held);
+  advanceMotion(motion, 1, 13000, 7);
+  assert.ok(Math.abs(motion.turn - held - SPIN_PER_SECOND) < 1e-9);
 });
 
 test("advanceMotion: inertia fades to a stop and with no facets nothing moves", () => {

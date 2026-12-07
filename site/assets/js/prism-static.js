@@ -66,11 +66,23 @@ export function createMotionState(facetCount) {
   };
 }
 
-// 最後に触った入力が勝つ。ドラッグの間は進めない。触ってから PRISM_RESUME_SPIN_SECONDS で自転に戻る。
+// 札・キーで選んだ面は、次のドラッグが始まるまで前に保つ（自転しない）。
+// 自転に戻るのは、ドラッグ（と慣性）が終わってから PRISM_RESUME_SPIN_SECONDS 後。ドラッグの間は進めない。
+export function beginDrag(motion) {
+  motion.isDragging = true;
+  motion.pinnedIndex = null;
+  motion.velocity = 0;
+}
+
+export function endDrag(motion, atMs, velocity) {
+  motion.isDragging = false;
+  motion.lastTouchMs = atMs;
+  motion.velocity = velocity;
+}
+
 export function advanceMotion(motion, elapsedSeconds, atMs, facetCount) {
   if (motion.isDragging || facetCount < 1) return;
   const sinceTouchSeconds = (atMs - motion.lastTouchMs) / 1000;
-  if (motion.pinnedIndex !== null && sinceTouchSeconds >= PRISM_RESUME_SPIN_SECONDS) motion.pinnedIndex = null;
   if (motion.pinnedIndex !== null) {
     const gap = wrapAngle(turnToFront(motion.pinnedIndex, facetCount) - motion.turn);
     motion.turn += gap * Math.min(1, PIN_EASE_PER_SECOND * elapsedSeconds);
@@ -358,9 +370,7 @@ export function createPrism(canvas, { facets, liveState, palette, lang, isReduce
     if (!drag.start || !view.layout) return;
     const dx = point.x - drag.start.x;
     if (!motion.isDragging && Math.abs(dx) < CLICK_SLOP_PX) return;
-    motion.isDragging = true;
-    motion.pinnedIndex = null;
-    motion.velocity = 0;
+    beginDrag(motion);
     motion.turn = drag.start.turn + dx / view.layout.radius;
     const atMs = nowMs();
     const seconds = Math.max(0.001, (atMs - drag.lastAtMs) / 1000);
@@ -373,13 +383,12 @@ export function createPrism(canvas, { facets, liveState, palette, lang, isReduce
     if (!drag.start) return;
     const wasDragging = motion.isDragging;
     drag.start = null;
-    motion.isDragging = false;
-    motion.lastTouchMs = nowMs();
     if (wasDragging) {
       const limit = INERTIA_MAX_RAD_PER_SECOND;
-      motion.velocity = isReducedMotion ? 0 : Math.max(-limit, Math.min(limit, drag.velocity));
+      endDrag(motion, nowMs(), isReducedMotion ? 0 : Math.max(-limit, Math.min(limit, drag.velocity)));
       return;
     }
+    motion.isDragging = false;
     const point = localPoint(canvas, event);
     const hitIndex = hitTestFacet(run.geometry, point.x, point.y);
     if (hitIndex === null) return;
@@ -388,8 +397,7 @@ export function createPrism(canvas, { facets, liveState, palette, lang, isReduce
   };
   const onPointerCancel = () => {
     drag.start = null;
-    motion.isDragging = false;
-    motion.lastTouchMs = nowMs();
+    if (motion.isDragging) endDrag(motion, nowMs(), 0);
   };
   const onPointerLeave = () => {
     run.targetBeamAngle = 0;
