@@ -1,9 +1,9 @@
-/* 採点表の型（設計書 6.8）。頭は doc-policy.css の .policy__head を使う。ここは状態の棒と項目の表。
-   状態は言葉と記号と線の形で分ける（色だけにしない）。紙の組の変数だけを使う。 */
+/* 採点表の型（設計書 6.8）。頭は doc-policy.css の .policy__head を使う。ここは満たした数の要約の棒と項目の表。
+   棒の区画は項目 1 つ。状態は言葉と記号と線の形で分ける（色だけにしない）。トークンの変数だけを使う。 */
 .scorecard__eyebrow {
   margin: 0 0 0.75rem;
   font-size: var(--text-label);
-  opacity: 0.72;
+  color: var(--color-text-secondary);
 }
 
 .scorecard__layout {
@@ -16,24 +16,36 @@
 
 .scorecard__summary { margin-block: 0 2.5rem; }
 
+.scorecard__tally {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  margin: 0 0 0.9rem;
+  font-size: var(--text-lead);
+  line-height: var(--line-lead);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.scorecard__tally-met {
+  font-size: var(--figure-side);
+  font-weight: var(--weight-figure);
+  letter-spacing: var(--tracking-figure);
+  line-height: var(--line-heading);
+  color: var(--color-text-primary);
+}
+
+/* 区画 1 つ = 項目 1 つ。区画は同じ幅で、満たした → 限界を開示 → 要協議 → 未事前構築の順に並ぶ */
 .scorecard__bar {
   display: flex;
   gap: 3px;
   block-size: 0.75rem;
 }
-.scorecard__bar-part { display: block; flex: 1 1 0; border-radius: 2px; }
-.scorecard__bar-part[data-count="1"] { flex-grow: 1; }
-.scorecard__bar-part[data-count="2"] { flex-grow: 2; }
-.scorecard__bar-part[data-count="3"] { flex-grow: 3; }
-.scorecard__bar-part[data-count="4"] { flex-grow: 4; }
-.scorecard__bar-part[data-count="5"] { flex-grow: 5; }
-.scorecard__bar-part[data-count="6"] { flex-grow: 6; }
-.scorecard__bar-part[data-count="7"] { flex-grow: 7; }
-.scorecard__bar-part[data-count="8"] { flex-grow: 8; }
-.scorecard__bar-part--met { background: var(--color-accent-text); }
-.scorecard__bar-part--disclosed { background: var(--color-text-secondary); }
-.scorecard__bar-part--bilateral { background: repeating-linear-gradient(135deg, var(--color-text-secondary) 0 3px, var(--color-line) 3px 6px); }
-.scorecard__bar-part--open { background: var(--color-line); }
+.scorecard__bar-segment { display: block; flex: 1 1 0; min-inline-size: 0; border-radius: 2px; }
+.scorecard__bar-segment--met { background: var(--color-accent-text); }
+.scorecard__bar-segment--disclosed { background: var(--color-text-secondary); }
+.scorecard__bar-segment--bilateral { background: repeating-linear-gradient(135deg, var(--color-text-secondary) 0 3px, var(--color-line) 3px 6px); }
+.scorecard__bar-segment--open { background: var(--color-line); }
 
 .scorecard__legend {
   display: flex;
@@ -76,7 +88,7 @@
   text-align: start;
   border-block-end: 1px solid var(--color-line);
 }
-.scorecard__item { inline-size: 16rem; font-weight: 400; }
+.scorecard__item { inline-size: 16rem; font-weight: var(--weight-body); }
 .scorecard__item-title { margin: 0; font-size: var(--text-body); font-weight: 600; color: var(--color-text-primary); }
 .scorecard__state { inline-size: 11rem; }
 
@@ -103,6 +115,9 @@
 .scorecard__meta dd { margin: 0; overflow-wrap: anywhere; }
 .scorecard__detail code { padding: 0.1em 0.35em; border-radius: 3px; background: var(--color-bg-quiet); }
 
+/* 根拠のリンク: 焦点の枠は base.css の :focus-visible。長い道は狭い幅で折り返す */
+.scorecard__detail a { overflow-wrap: anywhere; }
+
 @media (max-width: 760px) {
   .scorecard__thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
   .scorecard__table, .scorecard__table tbody, .scorecard__row, .scorecard__row > * { display: block; inline-size: auto; }
@@ -113,5 +128,5 @@
 
 @media print {
   .scorecard__row { break-inside: avoid; }
-  .scorecard__bar-part--met, .scorecard__bar-part--disclosed { print-color-adjust: exact; }
+  .scorecard__bar-segment--met, .scorecard__bar-segment--disclosed, .scorecard__bar-segment--bilateral { print-color-adjust: exact; }
 }
