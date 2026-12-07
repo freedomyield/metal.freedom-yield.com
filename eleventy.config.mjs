@@ -17,7 +17,7 @@ export function translateKey(dictionaries, lang, key) {
 }
 
 export function findPageBySlug(pageList, slug) {
-  const page = pageList.find((candidate) => candidate.slug === slug);
+  const page = pageList.find((candidate) => candidate.slug === String(slug));
   if (!page) throw new Error(`pages: unknown slug "${slug}"`);
   return page;
 }

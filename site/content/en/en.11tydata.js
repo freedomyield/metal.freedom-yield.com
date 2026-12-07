@@ -4,7 +4,7 @@ import pages from "../../_data/pages.js";
 const lang = "en";
 
 function pageOf(data) {
-  const page = pages.find((candidate) => candidate.slug === data.slug);
+  const page = pages.find((candidate) => candidate.slug === String(data.slug));
   if (!page) throw new Error(`pages.js has no slug "${data.slug}"`);
   return page;
 }
