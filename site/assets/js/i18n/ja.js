@@ -113,6 +113,7 @@ export default {
   "incidents.severity.info": "情報",
   "incidents.severity.unknown": "重大度不明",
   "incidents.resolvedOn": "{date} に解決",
+  "changelog.legendLabel": "状態の札",
   "journal.chainLabel": "cycle の鎖（新しい順）",
   "journal.notesLabel": "運用の日誌",
   "journal.cycleN": "Cycle {n}",
