@@ -4,6 +4,7 @@
 
 import { isAnchorRow } from "./prism-model.js";
 import { deriveCycleNumber } from "./derived-values.js";
+import { MOBILE_STRIP_DAYS } from "./constants.js";
 
 export const DAY_STATES = Object.freeze({
   GOOD: "good",
@@ -150,4 +151,57 @@ export function buildStripModel(
     cumulative: buildCumulative(uptimeRecent, windowDatesUtc),
     current: buildCurrent(validator, uptimeCycles, anchorHistory),
   };
+}
+
+// ---------- 日ごとの帯（day-strip.js の createDayStrip）に渡す形（設計書 6.5・7.7）----------
+const dateUtcOfUnix = (unix) => new Date(unix * 1000).toISOString().slice(0, 10);
+
+// 帯の最後の日の翌日の 0 時から、今の cycle の終わりまでの日数。欠け・まだ始まっていない cycle は 0。
+export function countFutureDays(current, lastDateUtc) {
+  const source = isPlainObject(current) ? current : {};
+  if (typeof lastDateUtc !== "string" || !Number.isInteger(source.startUnix) || !Number.isInteger(source.endUnix)) return 0;
+  const nextDayStartUnix = Date.parse(`${lastDateUtc}T00:00:00Z`) / 1000 + SECONDS_PER_DAY;
+  if (!isFiniteNumber(nextDayStartUnix) || source.startUnix >= nextDayStartUnix) return 0;
+  return Math.max(0, Math.ceil((source.endUnix - nextDayStartUnix) / SECONDS_PER_DAY));
+}
+
+// 閉じた cycle と今の cycle の始まりを、帯の日の番号へ。帯の日に無い始まりは出さない。刻印の印は cycle 3 から。
+export function listCycleStarts(stripModel, days) {
+  const source = isPlainObject(stripModel) ? stripModel : {};
+  const cycles = listOf(source.cycles).filter((c) => isPlainObject(c) && Number.isInteger(c.cycleN))
+    .sort((a, b) => a.cycleN - b.cycleN);
+  const starts = cycles.map((c) => ({ cycleNumber: c.cycleN, startUnix: c.startUnix, anchor: c.anchor }));
+  const current = isPlainObject(source.current) ? source.current : {};
+  const currentNumber = deriveCycleNumber(cycles.map((c) => ({ cycle_n: c.cycleN, end_unix: c.endUnix })), { startTime: current.startUnix });
+  if (currentNumber !== null) starts.push({ cycleNumber: currentNumber, startUnix: current.startUnix, anchor: current.anchor });
+  const indexByDate = new Map(listOf(days).map((day, index) => [day.dateUtc, index]));
+  return starts.flatMap((start) => {
+    const dayIndex = Number.isInteger(start.startUnix) ? indexByDate.get(dateUtcOfUnix(start.startUnix)) : undefined;
+    if (dayIndex === undefined) return [];
+    const hasAnchor = start.cycleNumber >= FIRST_ANCHORED_CYCLE && typeof start.anchor === "string";
+    return [{ dayIndex, cycleNumber: start.cycleNumber, hasAnchor }];
+  });
+}
+
+// 帯に渡す 1 組。狭い幅は直近 MOBILE_STRIP_DAYS 日。重い日の数は狭い幅でも 90 日の全部で数える（「直近 90 日で重い日 N 日」）。
+export function planDayStrip(stripModel, { isNarrow = false } = {}) {
+  const source = isPlainObject(stripModel) ? stripModel : {};
+  const allDays = listOf(source.days).filter(isPlainObject);
+  const days = isNarrow ? allDays.slice(-MOBILE_STRIP_DAYS) : allDays;
+  return {
+    days,
+    futureDayCount: countFutureDays(source.current, days.at(-1)?.dateUtc),
+    cycleStarts: listCycleStarts(source, days),
+    seriousDayCount90: countSeriousDays(allDays),
+  };
+}
+
+// 帯の窓の中で、[startUnix, endUnix) に掛かる日に重い日が在るか。欠け・窓の外は偽（言い過ぎない側）。
+export function hasSeriousDayInPeriod(stripModel, startUnix, endUnix) {
+  if (!isPlainObject(stripModel) || !Number.isInteger(startUnix) || !Number.isInteger(endUnix)) return false;
+  return listOf(stripModel.days).some((day) => {
+    if (!isPlainObject(day) || day.state !== DAY_STATES.SERIOUS) return false;
+    const dayStartUnix = Date.parse(`${day.dateUtc}T00:00:00Z`) / 1000;
+    return dayStartUnix + SECONDS_PER_DAY > startUnix && dayStartUnix < endUnix;
+  });
 }

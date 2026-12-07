@@ -20,7 +20,7 @@ if node --test "$here/page-journal.test.mjs" >/dev/null 2>&1; then ok "入口の
 if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="tests/site-pages/.tmp-journal-out" >"$here/.tmp-build.log" 2>&1); then ok "build が通る"; else bad "build が通らない"; tail -5 "$here/.tmp-build.log"; fi
 
 # 3. 生成物の検査（en と ja）
-styles=(live-status.css glyph-field.css journal.css source-drawer.css page-journal.css)
+styles=(live-status.css day-strip.css home-art-record.css journal.css source-drawer.css page-journal.css)
 selectors="$(cd "$root" && node --input-type=module -e 'import { JOURNAL_SELECTORS } from "./site/assets/js/page-journal.js"; console.log(Object.values(JOURNAL_SELECTORS).join("\n"))')"
 for lang in en ja; do
   if [ "$lang" = en ]; then page="$out/journal/index.html"; else page="$out/ja/journal/index.html"; fi
