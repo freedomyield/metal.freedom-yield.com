@@ -255,4 +255,7 @@ export default {
   "home.entry.institutions.text": "方針・選定の根拠・リスクの開示を、最終の更新日つきで並べています。",
   "home.entry.institutions.link": "機関の方へのページを開く",
   "home.unavailable": "今はこの記録を読み込めませんでした。元のファイルはデータのページにあります。",
+  "document.updated": "最終更新",
+  "document.issuer": "発行",
+  "document.tocLabel": "このページの節",
 };

@@ -255,4 +255,7 @@ export default {
   "home.entry.institutions.text": "Policies, selection evidence and risk disclosures, each with the date it was last updated.",
   "home.entry.institutions.link": "Open the page for institutions",
   "home.unavailable": "This record could not be loaded right now. The source files are listed on the data page.",
+  "document.updated": "Last updated",
+  "document.issuer": "Issued by",
+  "document.tocLabel": "Sections on this page",
 };

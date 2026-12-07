@@ -1,0 +1,97 @@
+---
+slug: about-metal
+title: "About Metal Blockchain"
+updated: "2026-10-29"
+summary: "Metal Blockchain is a Layer-0 chain by Metallicus, the same parent company behind XPR Network (Layer-1). It is an Avalanche fork using Snowman consensus, with a permissionless validator set — anyone with the minimum stake can become a validator."
+description: "Metal Blockchain is a Layer-0 by Metallicus, an Avalanche fork with a permissionless validator set and 5× delegation leverage."
+pageStyles: ["doc-document.css"]
+sections:
+  - { id: part-1, heading: "How it differs from XPR Network" }
+  - { id: part-2, heading: "How validation works" }
+  - { id: part-3, heading: "Key links" }
+  - { id: part-4, heading: "Roadmap" }
+---
+{% raw %}
+<section class="document__section">
+
+  <h2 id="part-1">How it differs from XPR Network</h2>
+  <dl class="document__facts">
+    <dt>XPR Network</dt><dd>Layer-1, consortium of Block Producers, approval by multisig of existing BPs</dd>
+    <dt>Metal Blockchain</dt><dd>Layer-0, permissionless, stake-based; Foundation council has up to 5 elected members</dd>
+  </dl>
+  <p>
+    Both chains are operated by Metallicus and are cross-chain connected.
+  </p>
+</section>
+
+<div class="document__chapter"><p class="document__chapter-mark">Chapter I Protocol</p><p class="document__chapter-title">How validation works</p><p class="document__chapter-lede">Four mechanics that decide what a Metal Blockchain validator can do — and what it cannot.</p></div>
+
+<section class="document__section">
+
+  <div class="document__split">
+    <h2 class="document__heading" id="part-2">How validation works</h2>
+    <div class="document__features-block">
+      <ul class="document__features">
+        <li class="document__feature">
+
+          <h3>1. Anyone can validate (2,000 METAL)</h3>
+          <p>The protocol minimum self-stake is 2,000 METAL. No prior approval from existing validators (unlike XPR's consortium model). A staking key is generated locally, an <em>Add Validator</em> transaction is sent to the P-Chain, and after the start time the node enters the active set.</p>
+        </li>
+        <li class="document__feature">
+
+          <h3>2. Uptime-driven rewards</h3>
+          <p>Snowman consensus is not a speed race. As long as the node is reachable by enough peers and votes correctly, rewards are the same regardless of hardware muscle above the official minimum (8 vCPU / 16 GiB). <strong>Faster hardware does not earn more.</strong></p>
+        </li>
+        <li class="document__feature">
+
+          <h3>3. Self-stake → capacity</h3>
+          <p>Maximum stake weight is <code>min(3M METAL, 5 × self_stake)</code>. So 2,000 self-stake → max 10,000 weight (of which 8,000 can be received as delegations). The cap aligns operator skin-in-the-game with delegation acceptance.</p>
+        </li>
+        <li class="document__feature">
+
+          <h3>4. No slashing</h3>
+          <p>Avalanche family chains have no slashing. The worst case for downtime is "no rewards for the staking period." Both self-stake and delegated stake are <strong>returned at end time</strong>, regardless of uptime. The delegator risk is opportunity cost, not loss of principal.</p>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="document__chapter"><p class="document__chapter-mark">Chapter II References</p><p class="document__chapter-title">Where to dig deeper</p><p class="document__chapter-lede">Canonical sources for the protocol, explorers, and tooling.</p></div>
+
+<section class="document__section">
+  <h2 id="part-3">Key links</h2>
+  <ul class="document__links">
+    <li><a class="document__link" href="https://docs.metalblockchain.org/" rel="noopener noreferrer" target="_blank"><span class="document__link-label">Official docs</span><span class="document__link-note">docs.metalblockchain.org</span></a></li>
+    <li><a class="document__link" href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank"><span class="document__link-label">Mainnet explorer</span><span class="document__link-note">explorer.metalblockchain.org</span></a></li>
+    <li><a class="document__link" href="https://tahoe.metalscan.io/" rel="noopener noreferrer" target="_blank"><span class="document__link-label">Tahoe testnet explorer</span><span class="document__link-note">tahoe.metalscan.io</span></a></li>
+    <li><a class="document__link" href="https://faucet.metalblockchain.org/" rel="noopener noreferrer" target="_blank"><span class="document__link-label">Tahoe testnet faucet</span><span class="document__link-note">faucet.metalblockchain.org</span></a></li>
+    <li><a class="document__link" href="https://wallet.metalblockchain.org/" rel="noopener noreferrer" target="_blank"><span class="document__link-label">Metal Wallet</span><span class="document__link-note">wallet.metalblockchain.org</span></a></li>
+  </ul>
+</section>
+
+<section id="roadmap" class="document__section">
+  <header class="document__roadmap-head">
+    <p class="document__roadmap-kicker">What's next</p>
+    <h2 id="part-4">Roadmap</h2>
+    <p class="document__lead">A validator is a long-horizon discipline, not a project with a finish line. Here's what we've committed to, and how we decide what comes next.</p>
+  </header>
+  <ol class="document__roadmap">
+    <li class="document__roadmap-item">
+      <p class="document__roadmap-period">2026-05 → 2027-05 <span class="document__tag">In progress</span></p>
+      <h3 class="document__roadmap-title">Phase 1 — Accumulation</h3>
+      <p class="document__roadmap-body">Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed (~3,000 METAL per cycle). Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record.</p>
+    </li>
+    <li class="document__roadmap-item">
+      <p class="document__roadmap-period">2027-05 <span class="document__tag">Decision point</span></p>
+      <h3 class="document__roadmap-title">Phase 2 review</h3>
+      <p class="document__roadmap-body">Twelve cycle completions, twelve months of audit trace. At this point we reassess: extend cycle duration? Begin to actively accept delegations? The judgment is made from a year of evidence, not from a line drawn today.</p>
+    </li>
+    <li class="document__roadmap-item">
+      <p class="document__roadmap-period">Open-ended <span class="document__tag">Long-term</span></p>
+      <h3 class="document__roadmap-title">Beyond Phase 2</h3>
+      <p class="document__roadmap-body">Continue contributing within the Metal Blockchain ecosystem as it evolves. Validator operation has no fixed finish line; the only durable commitment is to operational quality and to staying useful as the network changes around it.</p>
+    </li>
+  </ol>
+</section>
+{% endraw %}

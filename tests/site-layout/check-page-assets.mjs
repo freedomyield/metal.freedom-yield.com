@@ -11,9 +11,9 @@ const URL_FIELD_BY_LANG = { en: 'urlEn', ja: 'urlJa' };
 const problems = [];
 const fail = (where, why) => problems.push(`${where}: ${why}`);
 
-function readPage(root, lang) {
+function readPage(root, prefix, lang) {
   const url = pages.find((page) => page.slug === SLUG)[URL_FIELD_BY_LANG[lang]];
-  return readFileSync(join(root, url.endsWith('/') ? `${url}index.html` : url), 'utf8');
+  return readFileSync(join(root, prefix, url.endsWith('/') ? `${url}index.html` : url), 'utf8');
 }
 
 function checkOrder(where, html) {
@@ -29,7 +29,8 @@ function checkOrder(where, html) {
 }
 
 const root = process.argv[2];
-for (const lang of Object.keys(URL_FIELD_BY_LANG)) checkOrder(`${lang}/${SLUG}`, readPage(root, lang));
+const prefix = process.argv[3];
+for (const lang of Object.keys(URL_FIELD_BY_LANG)) checkOrder(`${lang}/${SLUG}`, readPage(root, prefix, lang));
 for (const file of COPIED_FILES) if (!existsSync(join(root, file))) fail(file, '写されていない');
 problems.forEach((p) => console.error(p));
 console.log(`site-layout assets: ${problems.length} problems`);
