@@ -15,6 +15,8 @@ const CALC_OUT_NAMES = ["expected", "lowEnd", "highEnd", "apy", "period"];
 // 全てのページの決まり（lane W03H）: head に noindex、script は GA の 2 本（site.js の値）の他に無い
 const ROBOTS_NOINDEX = '<meta name="robots" content="noindex, nofollow">';
 const GA_SCRIPT_SRCS = [site.analytics.gtagScriptUrl, site.analytics.gtagInitPath].sort();
+// ナビは全ページで同じ（設計書 5.1a。404 も）なので、ナビの script 1 本（hash-assets 後は名にハッシュが付く）は許す
+const NAV_SCRIPT_PATTERN = /^\/assets\/js\/site-nav(\.[0-9a-f]{8})?\.js$/;
 const headOf = (html) => html.slice(0, html.indexOf("</head>"));
 
 function fakeButton() {
@@ -145,12 +147,15 @@ for (const lang of ["en", "ja"]) {
     assert.ok((html.match(/<details class="delegate-faq__item">/g) ?? []).length >= 4);
   });
 
-  test(`(H) 404 ${lang}: JS 無し・戻る道が在る・noindex の備え`, generated, () => {
+  test(`(H) 404 ${lang}: ナビと GA の他の JS 無し・戻る道が在る・noindex の備え`, generated, () => {
     const html = readOut("404", lang);
     commonChecks(html, lang);
     assert.ok(html.includes('<body data-theme="instrument" data-page="404">'));
     const scriptSrcs = [...html.matchAll(/<script\b[^>]*>/gi)].map(([tag]) => (tag.match(/\ssrc="([^"]*)"/) ?? [])[1]);
-    assert.deepEqual(scriptSrcs.sort(), GA_SCRIPT_SRCS, "404 に GA の 2 本の他の script が在る");
+    const navScripts = scriptSrcs.filter((src) => NAV_SCRIPT_PATTERN.test(src ?? ""));
+    assert.equal(navScripts.length, 1, "404 にナビの script がちょうど 1 本在る（設計書 5.1a）");
+    const otherScripts = scriptSrcs.filter((src) => !NAV_SCRIPT_PATTERN.test(src ?? ""));
+    assert.deepEqual(otherScripts.sort(), GA_SCRIPT_SRCS, "404 に GA の 2 本とナビの 1 本の他の script が在る");
     for (const robotsSlug of ["404", "delegate"]) {
       assert.ok(headOf(readOut(robotsSlug, lang)).includes(ROBOTS_NOINDEX), `${robotsSlug} の head に noindex が無い（全てのページの決まり）`);
     }
