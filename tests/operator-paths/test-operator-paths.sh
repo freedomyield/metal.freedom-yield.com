@@ -85,6 +85,15 @@ check_value FYD_BROADCAST_AUDIT_LOG_REL     ".config/metal.freedom-yield.com/bac
 check_value FYD_TESTNET_RECEIPT_REL         ".config/metal.freedom-yield.com/backup/.fya-testnet-receipt.json"
 check_value FYD_TESTNET_DRYRUN_LOG_REL      ".config/metal.freedom-yield.com/backup/.fya-testnet-dryrun-log.json"
 check_value FYD_RESTORE_DRILL_LOG_REL       ".config/metal.freedom-yield.com/backup/fy-restore-drill.log"
+check_value FYD_TRANSITION_WORK_DIR_REL     ".config/metal.freedom-yield.com/transition"
+check_value FYD_BROADCAST_TOKEN_REL         ".config/metal.freedom-yield.com/transition/fyd-broadcast-token"
+check_value FYD_7A_PREVIEW_REL              ".config/metal.freedom-yield.com/transition/fya-7a-preview.json"
+check_value FYD_MAINNET_DRYRUN_LOG_REL      ".config/metal.freedom-yield.com/transition/fya-mainnet-dryrun.json"
+check_value FYD_MAINNET_SIGN_OUTPUT_REL     ".config/metal.freedom-yield.com/transition/fya-mainnet-sign-output.json"
+check_value FYD_ANCHOR_HISTORY_COPY_REL     ".config/metal.freedom-yield.com/transition/fya-anchor-history.jsonl"
+check_value FYD_CYCLE_HISTORY_COPY_REL      ".config/metal.freedom-yield.com/transition/cycle-history.jsonl"
+check_value FYD_INCIDENTS_NEXT_REL          ".config/metal.freedom-yield.com/transition/incidents.new"
+check_value FYD_TRANSITION_WORK_DIR_MODE    "700"
 if [ "$FYD_KEYSTORE_MAINNET_REL" != "$FYD_KEYSTORE_TESTNET_REL" ]; then
 	ok "P1 the mainnet and testnet keystore names differ"
 else

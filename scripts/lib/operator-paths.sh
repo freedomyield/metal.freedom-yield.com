@@ -20,7 +20,8 @@
 #
 # Read by: scripts/lib/require-keystore-home.sh (and through it every script
 # that sources that guard), scripts/lib/identity-pq.sh,
-# scripts/cycle-transition.sh, scripts/operator-local/make-notify-relay-token.sh.
+# scripts/cycle-transition.sh, scripts/operator-local/make-notify-relay-token.sh,
+# scripts/lib/transition-work-dir.sh.
 # The quoted heredocs in scripts/cycle-transition.sh cannot expand these
 # names; tests/operator-paths/ checks their text against this file.
 #
@@ -45,3 +46,16 @@ FYD_BROADCAST_AUDIT_LOG_REL="${FYD_BACKUP_DIR_REL}/${FYD_BROADCAST_AUDIT_LOG_BAS
 FYD_TESTNET_RECEIPT_REL="${FYD_BACKUP_DIR_REL}/.fya-testnet-receipt.json"
 FYD_TESTNET_DRYRUN_LOG_REL="${FYD_BACKUP_DIR_REL}/.fya-testnet-dryrun-log.json"
 FYD_RESTORE_DRILL_LOG_REL="${FYD_BACKUP_DIR_REL}/fy-restore-drill.log"
+
+# The transition's one work dir (700; its files 600): the broadcast token, the
+# dry-run records, the signed fragment and the working copies of one cycle
+# transition. Base: the LOGIN home (see scripts/lib/transition-work-dir.sh).
+FYD_TRANSITION_WORK_DIR_REL="${FYD_PROJECT_CONFIG_REL}/transition"
+FYD_BROADCAST_TOKEN_REL="${FYD_TRANSITION_WORK_DIR_REL}/fyd-broadcast-token"
+FYD_7A_PREVIEW_REL="${FYD_TRANSITION_WORK_DIR_REL}/fya-7a-preview.json"
+FYD_MAINNET_DRYRUN_LOG_REL="${FYD_TRANSITION_WORK_DIR_REL}/fya-mainnet-dryrun.json"
+FYD_MAINNET_SIGN_OUTPUT_REL="${FYD_TRANSITION_WORK_DIR_REL}/fya-mainnet-sign-output.json"
+FYD_ANCHOR_HISTORY_COPY_REL="${FYD_TRANSITION_WORK_DIR_REL}/fya-anchor-history.jsonl"
+FYD_CYCLE_HISTORY_COPY_REL="${FYD_TRANSITION_WORK_DIR_REL}/cycle-history.jsonl"
+FYD_INCIDENTS_NEXT_REL="${FYD_TRANSITION_WORK_DIR_REL}/incidents.new"
+FYD_TRANSITION_WORK_DIR_MODE=700
