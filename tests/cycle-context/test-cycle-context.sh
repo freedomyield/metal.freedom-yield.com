@@ -923,6 +923,33 @@ else
 fi
 
 echo
+echo "=== T10c: the 7b exit 12 and the 7c exit 9 fragment rows say what the operator must do ==="
+# T10 pins the SET of codes; T10b pins which code a row explains. Neither pins
+# the words an operator or an AI acts on. Two rows carry a decision whose wrong
+# reading costs an authorization or uses an unconfirmed fragment, so the
+# decision words are pinned here.
+t10c_row12="$(fyc_exit_recovery preview-cycle-anchor-broadcast.sh 12 2>/dev/null || true)"
+case "$t10c_row12" in
+	*"not unlock"*"not ask for an authorization"*) pass "T10c 7b exit 12: the recovery says not to unlock and not to ask for an authorization" ;;
+	*) fail "T10c 7b exit 12: the recovery must say 'not unlock' and 'not ask for an authorization' (got: $(printf '%s' "$t10c_row12" | cut -c1-80))" ;;
+esac
+t10c_meaning9="$(fyc_exit_meaning sign-anchor-event.sh 9 2>/dev/null || true)"
+t10c_recovery9="$(fyc_exit_recovery sign-anchor-event.sh 9 2>/dev/null || true)"
+case "$t10c_meaning9" in
+	*"UNCONFIRMED fragment written:"*"NOT a success"*) pass "T10c 7c exit 9: the meaning names the UNCONFIRMED fragment line and says it is not a success" ;;
+	*) fail "T10c 7c exit 9: the meaning must name 'UNCONFIRMED fragment written:' and say 'NOT a success'" ;;
+esac
+case "$t10c_recovery9" in
+	*"exits 10"*"same as the tx_id in the fragment"*"decision stays with the operator"*) pass "T10c 7c exit 9: the fragment may be used only when the absence check exits 10 with the same tx_id; the operator decides" ;;
+	*) fail "T10c 7c exit 9: the recovery must name 'exits 10', 'same as the tx_id in the fragment' and 'decision stays with the operator'" ;;
+esac
+
+t10c_meaning5="$(fyc_exit_meaning sign-anchor-event.sh 5 2>/dev/null || true)"
+case "$t10c_meaning5" in
+	*"the project keystore is locked"*"helper exits 2 to 8"*) pass "T10c 7c exit 5: the meaning names a locked project keystore as a cause and keeps the helper's 2 to 8 range" ;;
+	*) fail "T10c 7c exit 5: the meaning must name 'the project keystore is locked' and keep 'helper exits 2 to 8'" ;;
+esac
+echo
 echo "=== T11: observed exit codes, measured by running the scripts ==="
 # Each probe uses an unrecognized argument; see SAFETY OF THE T11 PROBES.
 # The assertion is that the code the script REALLY returns is one the table
