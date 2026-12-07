@@ -24,13 +24,18 @@ probe=$(python3 -I - "$root" <<'PY'
 import re, sys, os
 root = sys.argv[1]
 src = open(os.path.join(root, "site/_data/pages.js"), encoding="utf-8").read()
-for slug, group in re.findall(r'slug: "([^"]+)".*?group: ([^,]+),', src):
-    if group.strip() != "null" and not os.path.exists(os.path.join(root, "site/content/en", slug + ".njk")):
+# ハブ（institutions.njk の groups）が並べるまとまりの slug だけを対象にする（data-verify など別のハブの group は行に出ない）。
+hub = open(os.path.join(root, "site/content/en/institutions.njk"), encoding="utf-8").read()
+hubGroups = [g.strip() for g in re.search(r'^groups:\s*\[(.*?)\]', hub, re.M).group(1).split(",")]
+rows = [(slug, group.strip('" ')) for slug, group in re.findall(r'slug: "([^"]+)".*?group: ([^,]+),', src) if group.strip('" ') in hubGroups]
+for slug, group in rows:
+    if not os.path.exists(os.path.join(root, "site/content/en", slug + ".njk")):
         print(slug); break
 else:
-    print([slug for slug, group in re.findall(r'slug: "([^"]+)".*?group: ([^,]+),', src) if group.strip() != "null"][-1])
+    print(rows[-1][0])
 PY
 )
+[ -n "$probe" ] || bad "試しのページの slug が決まらない（ハブのまとまりの slug が 0）"
 if [ -n "$probe" ] && [ -e "$root/site/content/en/$probe.njk" ]; then
   mkdir -p "$hold"
   for lang in en ja; do mv "$root/site/content/$lang/$probe.njk" "$hold/${lang}__$probe.njk"; done
@@ -74,7 +79,10 @@ for lang, path in (("en", "institutions/index.html"), ("ja", "ja/institutions/in
         fm = dict(re.findall(r'^(updated|summary):\s*"?(.*?)"?\s*$', src, re.M))
         text = html_mod.unescape(body)
         if ("summary" in fm) != ('class="hub__summary"' in body): problems.append(f"{lang}: {s} の summary の出し方が front matter と違う")
-        if "summary" in fm and fm["summary"].replace('\\"', '"') not in text: problems.append(f"{lang}: {s} の summary が無い")
+        # 要約は 1 行の字だけ（W17P 39ffaba: striptags。行そのものがリンクなので、要約の中にリンクを入れない。設計書 6.8「1 行の要約」）
+        plain = html_mod.unescape(re.sub(r'<[^>]*>', '', fm["summary"].replace('\\"', '"'))) if "summary" in fm else ""
+        if "summary" in fm and plain not in text: problems.append(f"{lang}: {s} の summary が無い")
+        if "summary" in fm and re.search(r'<a\s', re.search(r'<p class="hub__summary">(.*?)</p>', body, re.S).group(1)): problems.append(f"{lang}: {s} の summary にリンクが入っている")
         has_time = '<time class="hub__updated"' in body
         if ("updated" in fm) != has_time: problems.append(f"{lang}: {s} の updated の出し方が front matter と違う")
         if "updated" in fm and f'datetime="{fm["updated"]}"' not in body: problems.append(f"{lang}: {s} の updated の値が違う")
