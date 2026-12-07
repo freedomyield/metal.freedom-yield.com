@@ -2230,4 +2230,118 @@ else
 	bad "docs/CYCLE_GATE.md's completion checklist does not mention scripts/check-renewal-memo.sh"
 fi
 
+# ===========================================================================
+# 7c hardening (2026-12-07, lane W5): 7c runs non-interactive after a keystore
+# check; the 11-24 note and the confirmation-word ritual are gone
+# ===========================================================================
+# Properties P6 (the printed 7c line carries --non-interactive) and the order of
+# the 7c box (7b incl. absence -> unlock -> keystore check -> read-back ->
+# token line && 7c line). Each check below is paired with the mutation named in
+# the lane's break list (K8 and the "no keystore check in the box" one).
+U7C_HB="$(unit_block "$PLAN_COV" '7c')"
+U7C_HSIGN="$(printf '%s\n' "$U7C_HB" | grep -E '^FY_CONFIG_DIR=.*sign-anchor-event\.sh' || true)"
+U7C_HFLAT="$(awk -v want="# [unit 7c] " 'index($0,want)==1{f=1;next} index($0,"# [unit ")==1{f=0} f' "$PLAN_COV" | flatten)"
+U7B_HFLAT="$(awk -v want="# [unit 7b] " 'index($0,want)==1{f=1;next} index($0,"# [unit ")==1{f=0} f' "$PLAN_COV" | flatten)"
+
+# t_7c_line_noninteractive
+if printf '%s' "$U7C_HSIGN" | grep -qF -- "--testnet-tx-id=${TX64}" \
+	&& printf '%s' "$U7C_HSIGN" | grep -qF -- ' --non-interactive'; then
+	ok "t_7c_line_noninteractive: unit 7c's printed line carries --non-interactive"
+else
+	bad "t_7c_line_noninteractive: unit 7c's printed line has no --non-interactive: ${U7C_HSIGN:-<no 7c line>}"
+fi
+
+# t_7c_box_keystore_check
+L_KS="$(printf '%s\n' "$U7C_HB" | grep -nE '^bash scripts/check-keystore-unlocked\.sh --chain=mainnet-a +# Mac$' | head -1 | cut -d: -f1)"
+L_SIGN="$(printf '%s\n' "$U7C_HB" | grep -nE '^FY_CONFIG_DIR=.*sign-anchor-event\.sh' | head -1 | cut -d: -f1)"
+if [ -n "$L_KS" ] && [ -n "$L_SIGN" ] && [ "$L_KS" -lt "$L_SIGN" ]; then
+	ok "t_7c_box_keystore_check: unit 7c's box runs check-keystore-unlocked.sh --chain=mainnet-a before the 7c line"
+else
+	bad "t_7c_box_keystore_check: keystore check line missing or after the 7c line (check:${L_KS:-none} sign:${L_SIGN:-none})"
+fi
+if printf '%s' "$U7C_HFLAT" | grep -qF 'UNLOCKED keystore=mainnet' \
+	&& printf '%s' "$U7C_HFLAT" | grep -qF 'exit 2' \
+	&& printf '%s' "$U7C_HFLAT" | grep -qF 'do NOT ask for the authorization'; then
+	ok "unit 7c says what the keystore check prints and that exit 2 means no authorization request"
+else
+	bad "unit 7c does not state the keystore check's UNLOCKED line / exit 2 / no-authorization rule"
+fi
+
+# 7c box order: token line && 7c line as ONE line, 60 s, non-interactive; no new operator step
+if printf '%s' "$U7C_HFLAT" | grep -qF 'ONE line joined with &&' \
+	&& printf '%s' "$U7C_HFLAT" | grep -qF 'valid 60 s'; then
+	ok "unit 7c says the token line and the 7c line are one && line, valid 60 s"
+else
+	bad "unit 7c does not say the token line and the 7c line are one && line valid 60 s"
+fi
+
+# exit 9 path: the fragment line and the 7b absence refusal
+if printf '%s' "$U7C_HFLAT" | grep -qF 'UNCONFIRMED fragment written:'; then
+	ok "unit 7c names the exit-9 'UNCONFIRMED fragment written:' line"
+else
+	bad "unit 7c does not name the exit-9 'UNCONFIRMED fragment written:' line"
+fi
+if printf '%s' "$U7B_HFLAT" | grep -qF 'exit 12' && printf '%s' "$U7B_HFLAT" | grep -qF 'do not unlock'; then
+	ok "unit 7b says its absence check exits 12 and then the operator does not unlock"
+else
+	bad "unit 7b does not say exit 12 (absence not proven) means do not unlock"
+fi
+
+# The confirmation-word ritual is gone from the whole plan.
+if grep -qE 'typing verbatim|BROADCAST mainnet-a' "$PLAN_COV"; then
+	bad "the printed plan still carries the confirmation-word ritual (typing verbatim / BROADCAST mainnet-a)"
+else
+	ok "the printed plan carries no confirmation-word ritual"
+fi
+
+# t_orchestrator_guard_still_green
+if bash "${REPO_ROOT}/tests/orchestrator-guard/test-orchestrator-guard.sh" >/dev/null 2>&1; then
+	ok "t_orchestrator_guard_still_green: tests/orchestrator-guard/ passes (no signing CLI name printed)"
+else
+	bad "t_orchestrator_guard_still_green: tests/orchestrator-guard/ fails"
+fi
+
+# --- docs/CYCLE_GATE.md ---------------------------------------------------
+GATE_7C="$(awk '/^   \*\*7c — sign \+ broadcast\.\*\*/{f=1} /^   \*\*the absence check /{f=0} f' "$CYCLE_GATE_DOC")"
+GATE_7B="$(awk '/^   \*\*7b — gate-4 material/{f=1} /^   \*\*7b\.5 — /{f=0} f' "$CYCLE_GATE_DOC")"
+[ -n "$GATE_7C" ] && [ -n "$GATE_7B" ] || bad "could not cut the 7b/7c boxes out of docs/CYCLE_GATE.md"
+
+if grep -qF '2026-11-24' "$CYCLE_GATE_DOC"; then
+	bad "docs/CYCLE_GATE.md still carries the 2026-11-24 note"
+else
+	ok "docs/CYCLE_GATE.md no longer carries the 2026-11-24 note"
+fi
+if grep -qF 'BROADCAST mainnet-a' "$CYCLE_GATE_DOC"; then
+	bad "docs/CYCLE_GATE.md still asks for the confirmation word BROADCAST mainnet-a"
+else
+	ok "docs/CYCLE_GATE.md no longer asks for the confirmation word"
+fi
+if grep -qF 'bin/safe-broadcast:1685-1707' "$CYCLE_GATE_DOC"; then
+	bad "docs/CYCLE_GATE.md still cites the wrapper by line numbers 1685-1707"
+else
+	ok "docs/CYCLE_GATE.md cites the wrapper's BROADCAST CONFIRMATION block, not line numbers"
+fi
+if printf '%s\n' "$GATE_7C" | grep -qF '断片の tx_id と同じ時だけ' \
+	&& printf '%s\n' "$GATE_7C" | grep -qF '判断は operator のまま' \
+	&& printf '%s\n' "$GATE_7C" | grep -qF 'UNCONFIRMED fragment written:'; then
+	ok "docs/CYCLE_GATE.md's exit 9 path: fragment usable only when the absence check's trx_id equals its tx_id; the operator decides"
+else
+	bad "docs/CYCLE_GATE.md's exit 9 path lacks the fragment rule (tx_id match / operator decides)"
+fi
+if printf '%s\n' "$GATE_7C" | grep -qF 'check-keystore-unlocked.sh --chain=mainnet-a'; then
+	ok "docs/CYCLE_GATE.md's 7c box has the keystore check"
+else
+	bad "docs/CYCLE_GATE.md's 7c box has no keystore check"
+fi
+if printf '%s\n' "$GATE_7C" | grep -qF -- '--non-interactive'; then
+	ok "docs/CYCLE_GATE.md's 7c box runs the 7c line with --non-interactive"
+else
+	bad "docs/CYCLE_GATE.md's 7c box does not show --non-interactive"
+fi
+if printf '%s\n' "$GATE_7B" | grep -qF 'exit 12' && printf '%s\n' "$GATE_7B" | grep -qF 'absence'; then
+	ok "docs/CYCLE_GATE.md's 7b box says the absence check refuses with exit 12"
+else
+	bad "docs/CYCLE_GATE.md's 7b box has no absence check / exit 12"
+fi
+
 finish
