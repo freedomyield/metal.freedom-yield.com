@@ -5,4 +5,6 @@ export const FEED_URLS = Object.freeze({
   uptimeCycles: "/api/uptime-cycles.json",
   nodeHealthRecent: "/api/node-health-recent.json",
   anchorHistory: "/api/anchor-history.jsonl",
+  peers: "/api/peers.json",
+  peerGeo: "/api/peer-geo.json",
 });
