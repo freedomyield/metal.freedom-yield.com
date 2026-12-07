@@ -639,7 +639,7 @@ the values to pass on a given day are in the day-of value sheet above):
       **続けて同じ working tree で pending 側を消す** — 挿入と削除は
       **同じ commit** に入れる:
       ```sh
-      git rm -q "$P"
+      git rm -q docs/pending-disclosures/<id>.json
       ```
       なぜ同じ commit か: pending file が残ったまま push すると、
       `tests/incidents/test-schema.sh` の「staged id が既に publish されている」
