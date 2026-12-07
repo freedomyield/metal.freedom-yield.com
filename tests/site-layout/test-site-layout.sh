@@ -35,6 +35,14 @@ if node "$here/check-layout-output.mjs" "$out"; then ok "lang・theme・nav・fo
 # 4. 英語のページの門
 if node "$root/tests/site-lang/check-site-lang.mjs" "$out" >/dev/null 2>&1; then ok "英語のページの門（site-lang）"; else bad "英語のページの門"; fi
 
+# 4a. 型の名で layout が選ばれる（A: pledge は上書き無しで policy・B: 型のファイルが無ければ theme）
+if node "$here/check-layout-select.mjs" "$out"; then ok "layout を型の名で選ぶ（pledge=policy・型無し=theme）"; else bad "layout の選び方"; fi
+
+# 4a2. 2 つの 11tydata に処理の写しが無い（C）。pledge の上書きも無い（3）
+copies=$(grep -c "pages.find\|theme-\${" "$root/site/content/en/en.11tydata.js" "$root/site/content/ja/ja.11tydata.js" | awk -F: '{s+=$2} END{print s}')
+overrides=$(grep -c "layout:" "$root/site/content/en/pledge.njk" "$root/site/content/ja/pledge.njk" | awk -F: '{s+=$2} END{print s}')
+if [ "$copies" = "0" ] && [ "$overrides" = "0" ]; then ok "11tydata に写しが無い・pledge に layout の上書きが無い"; else bad "写し $copies 件・上書き $overrides 件"; fi
+
 # 4b. ページの JS と部品の CSS の link（A）・assets の写し（C）
 if node "$here/check-page-assets.mjs" "$out"; then ok "page-<slug>.js と pageStyles の link が順に在る・assets が写る"; else bad "ページの assets の検査"; fi
 
