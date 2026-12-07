@@ -36,3 +36,8 @@ export const STRIP_ENTRANCE_COLUMN_DELAY_MS = 7; // 7.2
 export const COUNT_UP_MS = 1400; // 7.2
 export const DRAWER_TRANSITION_MS = 240; // 6.9
 export const TX_HEAD_CHARS = 12; // 6.9
+
+// 委任の報酬の計算機の入力の範囲（METAL）と、地図の外の URL（設計書 7.2）
+export const AMOUNT_MIN_METAL = 25; // 7.2
+export const AMOUNT_MAX_METAL = 3000000; // 7.2
+export const TILE_URL_TEMPLATE = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"; // 7.2
