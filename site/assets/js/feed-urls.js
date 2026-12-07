@@ -7,4 +7,5 @@ export const FEED_URLS = Object.freeze({
   anchorHistory: "/api/anchor-history.jsonl",
   peers: "/api/peers.json",
   peerGeo: "/api/peer-geo.json",
+  incidents: "/api/incidents.json",
 });
