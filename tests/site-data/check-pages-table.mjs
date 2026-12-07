@@ -6,7 +6,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const TYPES = ["home", "guide", "record", "hub", "scorecard", "policy", "ledger", "changelog", "document"];
 const THEMES = ["instrument", "paper"];
-const GROUPS = ["evidence", "commitments", "risk", "contact", null];
 const NEW_SLUGS = ["institutions"];
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const SKIP_DIRS = ["api", "status", ".well-known"];
@@ -42,7 +41,15 @@ function fileToUrl(rel) {
   return "/" + rel.replace(/index\.html$/, "");
 }
 
-function checkRows(pages) {
+// group の正本は nav.js の sections（ナビの項目ごとの group の並び）。null は「組に入らない」行
+function allowedGroups(nav) {
+  const groups = Object.values(nav.sections ?? {}).flat();
+  if (groups.length === 0) throw new Error("nav.sections has no groups");
+  return [...groups, null];
+}
+
+function checkRows(pages, nav) {
+  const groups = allowedGroups(nav);
   const errors = [];
   const seen = new Set();
   for (const row of pages) {
@@ -50,7 +57,7 @@ function checkRows(pages) {
     seen.add(row.slug);
     if (!TYPES.includes(row.type)) errors.push(`bad type: ${row.slug}`);
     if (!THEMES.includes(row.theme)) errors.push(`bad theme: ${row.slug}`);
-    if (!GROUPS.includes(row.group)) errors.push(`bad group: ${row.slug}`);
+    if (!groups.includes(row.group)) errors.push(`bad group: ${row.slug}`);
   }
   return errors;
 }
@@ -89,7 +96,7 @@ async function main() {
   if (!existsSync(opt.publicDir)) throw new Error("public dir not found");
   const pages = (await import(pathToFileURL(opt.pages))).default;
   const nav = (await import(pathToFileURL(opt.nav))).default;
-  const errors = [...checkRows(pages), ...checkPublishedOn(pages), ...checkUrls(pages, opt.publicDir), ...checkNav(nav, pages)];
+  const errors = [...checkRows(pages, nav), ...checkPublishedOn(pages), ...checkUrls(pages, opt.publicDir), ...checkNav(nav, pages)];
   for (const message of errors) console.error(message);
   if (errors.length) process.exit(1);
   console.log(`OK: ${pages.length} rows`);

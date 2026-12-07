@@ -126,7 +126,7 @@ done
 
 # The retired page scripts must not be referenced from tests, site sources or scripts.
 OLD_A="assets/incid""ents.js"; OLD_B="assets/jour""nal.js"; OLD_C="assets/net""work.js"
-if git -C "$REPO_ROOT" grep -nE "public/(${OLD_A}|${OLD_B}|${OLD_C})" -- tests site scripts ':!tests/incidents-page/test-incidents-i18n-enums.sh' | grep -q .; then
+if git -C "$REPO_ROOT" grep -nE "public/(${OLD_A}|${OLD_B}|${OLD_C})" -- tests site scripts ':!tests/incidents-page/test-incidents-i18n-enums.sh' ':!tests/site-assets/test-retired-assets.sh' | grep -q .; then
 	bad "a retired page script path is still referenced"
 else
 	ok "no retired page script path is referenced in tests, site or scripts"
