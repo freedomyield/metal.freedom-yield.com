@@ -45,7 +45,17 @@ ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
 # macOS `mktemp -t` ignores TMPDIR (it asks the OS), which a safe-run sandbox denies.
-BASE="$(mktemp -d "${TMPDIR:?TMPDIR must be set}/field-contracts-test.XXXXXX")"
+# With TMPDIR unset (CI) the plain `mktemp -d` default is used. A failure inside
+# `$(...)` does not stop the script, so an empty root is checked explicitly.
+if [ -n "${TMPDIR:-}" ]; then
+	BASE="$(mktemp -d "${TMPDIR}/field-contracts-test.XXXXXX")"
+else
+	BASE="$(mktemp -d)"
+fi
+if [ -z "$BASE" ] || [ ! -d "$BASE" ]; then
+	echo "FATAL: could not create a temp root" >&2
+	exit 1
+fi
 cleanup() { rm -rf "$BASE"; }
 trap cleanup EXIT
 
