@@ -1,0 +1,22 @@
+<footer class="site-footer">
+  <p class="site-footer__note">{{ "footer.note" | t }}</p>
+  <nav class="site-footer__nav" aria-label="{{ 'nav.footerLabel' | t }}">
+{% for block in nav.footer %}    <section class="site-footer__group">
+      <h2 class="site-footer__heading">{{ ("nav.group." + block.group) | t }}</h2>
+      <ul class="site-footer__list">
+{% for footSlug in block.slugs %}        <li><a class="site-footer__link" href="{{ footSlug | pageUrl }}"{% if footSlug == slug %} aria-current="page"{% endif %}>{{ ("page." + footSlug + ".title") | t }}</a></li>
+{% endfor %}      </ul>
+    </section>
+{% endfor %}    <section class="site-footer__group">
+      <h2 class="site-footer__heading">{{ "footer.external.heading" | t }}</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="{{ site.externalLinks.explorer }}" rel="noopener noreferrer" target="_blank">{{ "footer.external.explorer" | t }}</a></li>
+        <li><a class="site-footer__link" href="{{ site.externalLinks.metalBlockchain }}" rel="noopener noreferrer" target="_blank">{{ "footer.external.metalBlockchain" | t }}</a></li>
+        <li><a class="site-footer__link" href="{{ site.externalLinks.renewalCalendarIcs }}" type="text/calendar">{{ "footer.external.renewalCalendar" | t }}</a></li>
+      </ul>
+    </section>
+    <ul class="site-footer__row">
+{% for rowSlug in nav.footerRow %}      <li><a class="site-footer__link" href="{{ rowSlug | pageUrl }}"{% if rowSlug == slug %} aria-current="page"{% endif %}>{{ ("page." + rowSlug + ".title") | t }}</a></li>
+{% endfor %}    </ul>
+  </nav>
+</footer>

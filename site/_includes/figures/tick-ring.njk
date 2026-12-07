@@ -1,0 +1,9 @@
+{# 1 の絵: 時計の目盛りの輪（240 本・30 本ごとに太い）。データを持たない飾り。見えた時に 1 回だけ一周して満ちる（設計書 6.4・6.4a）。 #}
+<svg class="art-ring" data-draw viewBox="-300 -300 600 600" aria-hidden="true" focusable="false">
+  <defs><mask id="art-ring-reveal"><circle class="art-ring__reveal art-line" r="268" fill="none" stroke-width="60" pathLength="1" transform="rotate(-90)"/></mask></defs>
+  <circle class="art-ring__fine" r="236" fill="none"/>
+  <g mask="url(#art-ring-reveal)">
+    <circle class="art-ring__minor" r="268" fill="none" stroke-dasharray="1.4 5.6162" transform="rotate(-90)"/>
+    <circle class="art-ring__major" r="268" fill="none" stroke-dasharray="2.2 208.2867" transform="rotate(-90)"/>
+  </g>
+</svg>

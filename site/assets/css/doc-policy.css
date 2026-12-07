@@ -1,0 +1,274 @@
+/* 規程の型（設計書 6.8）。頭の明るい地は theme-paper.css の .paper-head。ここは頭の中の並びと本文の組。
+   節の番号は CSS の数え（目次の ol と同じ 1. 2. …）。印刷では頭も紙の色で出し、目次を外す。 */
+.policy__head-inner {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter) 2rem;
+}
+
+.policy__title {
+  margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--line-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.policy__summary {
+  margin: 1rem 0 0;
+  max-inline-size: var(--measure);
+  color: var(--color-text-secondary);
+  font-size: var(--text-lead);
+  line-height: var(--line-lead);
+}
+
+/* 頭書き: 罫の下に、小さな名と太字の値を横に並べる。狭い幅では折り返す */
+.policy__meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 2rem 0 0;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.policy__meta dt {
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+}
+
+.policy__meta dd {
+  margin: 0;
+  font-weight: var(--weight-figure);
+  font-variant-numeric: tabular-nums;
+}
+
+.policy__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem 4rem;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: 3rem var(--gutter) 5rem;
+}
+
+@media (min-width: 960px) {
+  .policy__layout { grid-template-columns: 14rem minmax(0, 1fr); }
+  .policy__toc {
+    position: sticky;
+    inset-block-start: 1.5rem;
+    align-self: start;
+  }
+}
+
+.policy__toc-list {
+  margin: 0;
+  padding: 0 0 0 1.5rem;
+  border-inline-start: 1px solid var(--color-line);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.policy__toc-list li {
+  color: var(--color-text-secondary);
+}
+
+.policy__toc-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+.policy__toc-link:hover { color: var(--color-text-primary); text-decoration: underline; }
+
+.policy__body { counter-reset: policy-section; }
+
+.policy__lead {
+  margin-block-end: 3rem;
+  color: var(--color-text-secondary);
+}
+
+.policy__section {
+  padding-block: 2.25rem 0.5rem;
+  border-block-start: 1px solid var(--color-line);
+  scroll-margin-block-start: 1.5rem;
+}
+.policy__section:first-of-type { border-block-start: 0; padding-block-start: 0; }
+
+.policy__section-title {
+  display: flex;
+  gap: 0.9rem;
+  align-items: baseline;
+  font-size: var(--text-lead);
+  font-weight: 400;
+}
+.policy__section-title::before {
+  counter-increment: policy-section;
+  content: counter(policy-section) ".";
+  min-inline-size: 1.6em;
+  color: var(--color-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 本文の条（第 N 条）: 罫で区切った帳簿の形。番号は本文の字のまま */
+.policy__articles {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--color-line);
+}
+.policy__articles li {
+  padding: 0.9rem 0;
+  border-block-end: 1px solid var(--color-line);
+}
+.policy__articles strong {
+  display: block;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.policy__body code {
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+  background: var(--color-bg-quiet);
+}
+
+/* 本文のリンクの字は、切れない長い語（ファイルの道など）でも幅 390 で折り返す。この型だけに掛ける */
+.policy__body a {
+  overflow-wrap: anywhere;
+}
+
+/* 章の間（interlude）: 暗い板にはせず、紙の上の罫 2 本で章を区切る。1 行目が章、2 行目が題、3 行目が一言 */
+.policy__interlude {
+  margin-block: 4rem 1rem;
+  padding-block: 1.5rem;
+  border-block: 1px solid var(--color-line);
+}
+.policy__interlude p { margin: 0; }
+.policy__interlude p:first-child {
+  color: var(--color-accent-text);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+.policy__interlude p:nth-child(2) {
+  margin-block: 0.25rem;
+  font-size: var(--text-section-title);
+  font-weight: 300;
+}
+.policy__interlude p:nth-child(3) { color: var(--color-text-secondary); }
+
+/* 条文の脚注に当たる一文: 左に細い罫。本文より 1 段小さく、墨の薄い字 */
+.policy__note {
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--color-line);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body);
+}
+
+/* 条（clause）: 罫と余白だけで区切る */
+.policy__clause {
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--color-line);
+}
+.policy__clause:last-child { border-block-end: 0; }
+
+/* 定義の並び（dl）: 語を左、説明を右に置く帳簿の形。狭い画面では縦に積む */
+.policy__body dl {
+  margin: 0 0 1.5rem;
+  border-block-start: 1px solid var(--color-line);
+}
+.policy__body dt {
+  padding-block-start: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.policy__body dd {
+  margin: 0;
+  padding-block: 0.25rem 0.9rem;
+  border-block-end: 1px solid var(--color-line);
+}
+@media (min-width: 720px) {
+  .policy__body dl {
+    display: grid;
+    grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+  .policy__body dt,
+  .policy__body dd { padding-block: 0.9rem; border-block-end: 1px solid var(--color-line); }
+}
+
+/* 表: 狭い画面では表そのものが横に流れ、本文の幅を押し広げない */
+.policy__body table {
+  display: block;
+  max-inline-size: 100%;
+  margin-block: 0 1.5rem;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+.policy__body th,
+.policy__body td {
+  min-inline-size: 9rem;
+  padding: 0.65rem 0.9rem;
+  border-block-end: 1px solid var(--color-line);
+  text-align: start;
+  vertical-align: top;
+}
+.policy__body thead th {
+  border-block-end: 2px solid var(--color-text-primary);
+  background: var(--color-bg-quiet);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 折りたたみ: 開く時だけ罫で囲む */
+.policy__body details {
+  margin-block: 0 1.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  background: var(--color-bg-quiet);
+}
+.policy__body summary {
+  padding: 0.75rem 1rem;
+  min-block-size: 2.75rem;
+  box-sizing: border-box;
+  cursor: pointer;
+  font-weight: 600;
+}
+.policy__toc-link:focus-visible,
+.policy__body summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent-text);
+  outline-offset: var(--focus-ring-offset);
+}
+.policy__body details[open] summary { border-block-end: 1px solid var(--color-line); }
+
+/* 図（pre）: 等幅で、はみ出したら横に流す */
+.policy__body pre {
+  margin: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+.policy__body pre code { padding: 0; background: none; }
+
+@media print {
+  .policy__head.paper-head {
+    background: none;
+    border-block-end: 1px solid var(--color-line);
+  }
+  .policy__toc { display: none; }
+  .policy__layout { display: block; padding: 0; }
+  .policy__section { break-inside: avoid-page; }
+  .policy__clause,
+  .policy__body tr,
+  .policy__body dd { break-inside: avoid; }
+  .policy__body table { display: table; overflow: visible; }
+  .policy__body thead th { background: none; }
+  .policy__body details { border: 0; background: none; }
+  .policy__body pre { overflow: visible; white-space: pre-wrap; }
+  .policy__body a { color: var(--color-text-primary); }
+}

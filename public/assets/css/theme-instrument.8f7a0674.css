@@ -1,0 +1,15 @@
+/* Pages that were dark (home, record, delegation, network, 404). Same light look as theme-paper.css.
+   The two files become one when design 7 is rewritten (D4). */
+[data-theme="instrument"] a {
+  color: var(--color-accent-text);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+[data-theme="instrument"] hr {
+  border: 0;
+  border-block-start: 1px solid var(--color-line);
+}
+
+[data-theme="instrument"] small,
+[data-theme="instrument"] figcaption { color: var(--color-text-secondary); }

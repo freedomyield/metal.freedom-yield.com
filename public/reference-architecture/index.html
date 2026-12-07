@@ -3,138 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reference architecture — Freedom Yield Metal</title>
+<title>Reference architecture — Metal Freedom Yield</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="A technical reference architecture for a small, transparent Metal Blockchain validator: two-host topology, push-only data flow, key separation, and the principles behind the operational choices.">
 <link rel="canonical" href="https://metal.freedom-yield.com/reference-architecture/">
 <link rel="alternate" hreflang="en" href="https://metal.freedom-yield.com/reference-architecture/">
 <link rel="alternate" hreflang="ja" href="https://metal.freedom-yield.com/ja/reference-architecture/">
 <link rel="alternate" hreflang="x-default" href="https://metal.freedom-yield.com/reference-architecture/">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/assets/css/tokens.602b45a9.css">
+<link rel="stylesheet" href="/assets/css/base.60fcf3a7.css">
+<link rel="stylesheet" href="/assets/css/theme-paper.6d404400.css">
+<link rel="stylesheet" href="/assets/css/site-nav.cb3af071.css">
+<script src="/assets/js/site-nav.13086240.js"></script>
+<link rel="stylesheet" href="/assets/css/doc-policy.ac1395f1.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#07080c">
-<meta name="color-scheme" content="dark">
-<script defer src="/assets/main.js"></script>
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#faf7f2">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FY Metal">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Metal Freedom Yield">
+<meta property="og:title" content="Reference architecture — Metal Freedom Yield">
+<meta property="og:description" content="A technical reference architecture for a small, transparent Metal Blockchain validator: two-host topology, push-only data flow, key separation, and the principles behind the operational choices.">
+<meta property="og:url" content="https://metal.freedom-yield.com/reference-architecture/">
+<meta property="og:image" content="https://metal.freedom-yield.com/assets/og.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reference architecture — Metal Freedom Yield">
+<meta name="twitter:description" content="A technical reference architecture for a small, transparent Metal Blockchain validator: two-host topology, push-only data flow, key separation, and the principles behind the operational choices.">
+<meta name="twitter:image" content="https://metal.freedom-yield.com/assets/og.svg">
 <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
 <link rel="dns-prefetch" href="https://www.googletagmanager.com">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GJY2EJE7BV"></script>
 <script defer src="/assets/gtag-init.js"></script>
-<link rel="preload" as="image" href="/assets/photos/circuit-board-960.webp" imagesrcset="/assets/photos/circuit-board-480.webp 480w, /assets/photos/circuit-board-960.webp 960w, /assets/photos/circuit-board.webp 1600w" imagesizes="50vw">
 </head>
-<body>
-<a href="#main" class="skip-link">Skip to main content</a>
+<body data-theme="paper" data-page="reference-architecture">
+<a class="skip-link" href="#main">Skip to the main content</a>
 
-<nav class="topnav">
-	<div class="topnav-inner">
-		<a href="/" class="brand">Freedom Yield · Metal</a>
-		<details class="nav-menu">
-			<summary class="nav-toggle" aria-label="Open / close menu">
-				<span class="hamburger-icon" aria-hidden="true"></span>
-			</summary>
-						<div class="nav">
-				<a href="/#status">Status</a>
-				<a href="/about-metal/">About</a>
-				<div class="nav-dropdown">
-					<a href="/selection-evidence/" class="nav-dropdown-toggle">For institutions</a>
-					<div class="nav-dropdown-menu">
-						<a href="/selection-evidence/">Selection evidence</a>
-						<a href="/commitments/">Operator commitments</a>
-						<a href="/risk-disclosure/">Risk disclosure</a>
-						<a href="/jurisdiction/">Jurisdiction posture</a>
-						<a href="/security-posture/">Security posture</a>
-						<a href="/continuity/">Continuity</a>
-						<a href="/pledge/">Transparent Validator Pledge</a>
-						<a href="/subnet-readiness/">Subnet readiness</a>
-						<a href="/reference-architecture/" aria-current="page">Reference architecture</a>
-						<a href="/subnet-pilot/">Subnet pilot</a>
-						<a href="/decommission/">Decommission policy</a>
-						<a href="/inquiry/">Inquiry</a>
-					</div>
-				</div>
-				<div class="nav-dropdown">
-					<a href="/delegate/" class="nav-dropdown-toggle">For delegators</a>
-					<div class="nav-dropdown-menu">
-						<a href="/delegate/">Delegate</a>
-						<a href="/#status">Live status</a>
-						<a href="/continuity/">Continuity</a>
-					</div>
-				</div>
-				<div class="nav-dropdown">
-					<a href="/data/" class="nav-dropdown-toggle">For engineers</a>
-					<div class="nav-dropdown-menu">
-						<a href="/data/">Open data</a>
-						<a href="/verify/">Identity verification</a>
-						<a href="/journal/">Cycle journal</a>
-						<a href="/network/">Network observatory</a>
-						<a href="/incidents/">Incident log</a>
-					</div>
-				</div>
-				<a href="/ja/reference-architecture/" class="nav-lang" data-ga-event="language_switch" data-ga-param-to="ja">JA</a>
-			</div>
-		</details>
-	</div>
-</nav>
+<header class="site-head site-head--dark">
+<div class="site-nav" data-site-nav>
+  <div class="site-nav__bar">
+    <a class="site-nav__brand" href="/">Metal Freedom Yield</a>
+    <button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu"><span class="site-nav__toggle-icon" aria-hidden="true"></span><span>Menu</span></button>
+    <nav class="site-nav__menu" id="site-nav-menu" aria-label="Main">
+      <ul class="site-nav__links">
+        <li><a class="site-nav__link" href="/delegate/">Delegate</a></li>
+        <li><a class="site-nav__link" href="/journal/">Operations record</a></li>
+        <li><a class="site-nav__link" href="/network/">Network</a></li>
+        <li><a class="site-nav__link" href="/institutions/" data-current-section>For institutions</a></li>
+        <li><a class="site-nav__link" href="/data/">Data and verification</a></li>
+      </ul>
+      <ul class="site-nav__lang" aria-label="Language">
+        <li><a class="site-nav__lang-link" href="/reference-architecture/" hreflang="en" lang="en" aria-current="true">EN</a></li>
+        <li><a class="site-nav__lang-link" href="/ja/reference-architecture/" hreflang="ja" lang="ja" aria-label="Read this page in Japanese">JA</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
 
-<header class="hero hero--simple hero--photo-reference">
-	<div class="container">
-		<p class="hero-eyebrow">How the operation is built</p>
-		<h1>Reference architecture</h1>
-		<p class="hero-lead">
-			A small validator should be small. This page describes the topology, data flow, and operational
-			principles behind Freedom Yield as it runs today. The intent is twofold: give an evaluator a
-			single technical reference, and document a pattern that another small operator could adopt.
-			Specific providers, IPs, and host paths are intentionally not disclosed; the pattern is the value.
-		</p>
-	</div>
 </header>
-
-<main id="main" class="container">
-
-	<nav class="breadcrumb" aria-label="Breadcrumb">
-		<ol>
-			<li><a href="/">Home</a></li>
-			<li><a href="/selection-evidence/">Selection evidence</a></li>
-			<li aria-current="page">Reference architecture</li>
-		</ol>
-	</nav>
+<main id="main" class="paper-body">
 
 
-	<div class="layout-with-sidebar">
-		<aside class="section-sidebar">
-			<details class="section-sidebar-details">
-				<summary class="section-sidebar-summary">
-					<span class="section-sidebar-eyebrow">For institutions</span>
-				</summary>
-				<nav class="section-sidebar-nav" aria-label="Institutional pages">
-					<ol class="section-sidebar-list">
-					<li><a href="/selection-evidence/">Selection evidence</a></li>
-					<li><a href="/commitments/">Operator commitments</a></li>
-					<li><a href="/risk-disclosure/">Risk disclosure</a></li>
-					<li><a href="/jurisdiction/">Jurisdiction posture</a></li>
-					<li><a href="/security-posture/">Security posture</a></li>
-					<li><a href="/continuity/">Continuity</a></li>
-					<li><a href="/pledge/">Transparent Validator Pledge</a></li>
-					<li><a href="/subnet-readiness/">Subnet readiness</a></li>
-					<li><a href="/reference-architecture/" aria-current="page">Reference architecture</a></li>
-					<li><a href="/subnet-pilot/">Subnet pilot</a></li>
-					<li><a href="/decommission/">Decommission policy</a></li>
-					<li><a href="/inquiry/">Inquiry</a></li>
-					</ol>
-				</nav>
-			</details>
-		</aside>
-		<div class="layout-content">
-	<section class="card">
-		<figure class="card-figure" aria-hidden="true">
-			<img  src="/assets/photos/circuit-board.webp" srcset="/assets/photos/circuit-board-480.webp 480w, /assets/photos/circuit-board-960.webp 960w, /assets/photos/circuit-board.webp 1600w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1600" height="1067" alt="" loading="lazy" decoding="async">
-		</figure>
-		<h2>Two-host topology</h2>
+<article class="policy">
+  <header class="policy__head paper-head">
+    <div class="policy__head-inner">
+      <h1 class="policy__title">Reference architecture</h1>
+      <p class="policy__summary">A small validator should be small. This page describes the topology, data flow, and operational principles behind Freedom Yield as it runs today. The intent is twofold: give an evaluator a single technical reference, and document a pattern that another small operator could adopt. Specific providers, IPs, and host paths are intentionally not disclosed; the pattern is the value.</p>
+      <dl class="policy__meta">
+        <div class="policy__meta-item"><dt>Last updated</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+        <div class="policy__meta-item"><dt>Issued by</dt><dd>Metal Freedom Yield</dd></div>
+      </dl>
+    </div>
+  </header>
+  <div class="policy__layout">
+    <nav class="policy__toc" aria-label="Sections on this page">
+      <ol class="policy__toc-list">
+        <li><a class="policy__toc-link" href="#two-host-topology">Two-host topology</a></li>
+        <li><a class="policy__toc-link" href="#why-two-hosts">Why two hosts</a></li>
+        <li><a class="policy__toc-link" href="#validator-host-role">Validator host role</a></li>
+        <li><a class="policy__toc-link" href="#web-host-role">Web host role</a></li>
+        <li><a class="policy__toc-link" href="#one-way-data-flow">One-way data flow</a></li>
+        <li><a class="policy__toc-link" href="#key-separation">Key separation</a></li>
+        <li><a class="policy__toc-link" href="#monitoring-alerting-persistence">Monitoring, alerting, persistence</a></li>
+        <li><a class="policy__toc-link" href="#what-this-page-is-not">What this page is not</a></li>
+        <li><a class="policy__toc-link" href="#third-party-dependencies">Third-party dependencies</a></li>
+      </ol>
+    </nav>
+    <div class="policy__body">
+<section class="policy__section" aria-labelledby="two-host-topology">
+		<h2 class="policy__section-title" id="two-host-topology">Two-host topology</h2>
 		<p>The operation runs on two segregated commercial VPS instances. They have different roles, different reachability profiles, and different failure consequences.</p>
-		<details class="data-example" open>
+		<details open>
 			<summary>Topology diagram</summary>
-			<pre class="cmd-box"><code>┌────────────────────────────────┐        ┌───────────────────────────────┐
+			<pre><code>┌────────────────────────────────┐        ┌───────────────────────────────┐
 │  Validator host  (APAC region) │        │  Web host  (Japan region)     │
 │                                │        │                               │
 │  metalgo (Metal mainnet)       │        │  Caddy (HTTPS, CSP)           │
@@ -151,8 +120,8 @@
 		<p>The two hosts are sized differently. The validator host is sized for a single-network <code>metalgo</code> workload with comfortable margin. The web host is sized for static serving plus the small JSON files that the validator host writes to it.</p>
 	</section>
 
-	<section class="card">
-		<h2>Why two hosts</h2>
+	<section class="policy__section" aria-labelledby="why-two-hosts">
+		<h2 class="policy__section-title" id="why-two-hosts">Why two hosts</h2>
 		<p>The split is the single most consequential architectural decision in this setup, and it predates any feature work. Three reasons:</p>
 		<ol>
 			<li><strong>Validator uptime is the KPI.</strong> A web outage — DDoS, CDN issue, web-server crash — must not affect <code>metalgo</code> consensus signals. Hosting the public site on the same machine couples them; segregating them decouples them.</li>
@@ -161,8 +130,8 @@
 		</ol>
 	</section>
 
-	<section class="card">
-		<h2>Validator host role</h2>
+	<section class="policy__section" aria-labelledby="validator-host-role">
+		<h2 class="policy__section-title" id="validator-host-role">Validator host role</h2>
 		<ul>
 			<li><code>metalgo</code> binding to peer-to-peer port; staking keys held locally and never read by any other process.</li>
 			<li>Cron-driven health checks at small intervals: peer count, validator status, disk pressure, log anomalies.</li>
@@ -180,8 +149,8 @@
 		</ul>
 	</section>
 
-	<section class="card">
-		<h2>Web host role</h2>
+	<section class="policy__section" aria-labelledby="web-host-role">
+		<h2 class="policy__section-title" id="web-host-role">Web host role</h2>
 		<ul>
 			<li>Caddy serves the static site with automatic HTTPS, HSTS, and a strict <code>Content-Security-Policy</code> (<code>default-src 'none'</code> base, narrow allowlists per directive).</li>
 			<li>No web framework, no application server, no database — the surface is intentionally tiny.</li>
@@ -190,8 +159,8 @@
 		</ul>
 	</section>
 
-	<section class="card">
-		<h2>One-way data flow</h2>
+	<section class="policy__section" aria-labelledby="one-way-data-flow">
+		<h2 class="policy__section-title" id="one-way-data-flow">One-way data flow</h2>
 		<p>All data flows from the validator host to the web host. The web host has no read access to the validator host. The push channel uses:</p>
 		<ul>
 			<li>A dedicated ed25519 SSH key with no privileges beyond invoking the wrapper.</li>
@@ -202,10 +171,10 @@
 		<p>If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. They cannot pivot.</p>
 	</section>
 
-	<section class="card">
-		<h2>Key separation</h2>
+	<section class="policy__section" aria-labelledby="key-separation">
+		<h2 class="policy__section-title" id="key-separation">Key separation</h2>
 		<p>Three distinct key categories, each held in a different place for a different reason:</p>
-		<dl class="data-meta">
+		<dl>
 			<dt>Validator staking + BLS keys</dt><dd>Held only on the validator host. Encrypted backups maintained off-host per the rotation runbook. Used only by <code>metalgo</code> for consensus.</dd>
 			<dt>Operator identity key</dt><dd>Dedicated ed25519, held only on the operator's local workstation. Used to sign the off-chain identity manifest via <code>ssh-keygen -Y</code>. Never on validator or web host. Schema and verification procedure are documented at <a href="/api/identity.example.json"><code>/api/identity.example.json</code></a> + <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/IDENTITY_VERIFICATION.md" rel="noopener noreferrer" target="_blank"><code>docs/IDENTITY_VERIFICATION.md</code></a>.</dd>
 			<dt>Push key</dt><dd>Validator host → web host, ed25519, scoped to the forced-command wrapper. Cannot escape the wrapper's allowlist.</dd>
@@ -213,8 +182,8 @@
 		<p>The validator's signing keys are never reused for off-chain signing or external authentication. This is a hard rule: every operational signing concern uses a key dedicated to that concern.</p>
 	</section>
 
-	<section class="card">
-		<h2>Monitoring, alerting, persistence</h2>
+	<section class="policy__section" aria-labelledby="monitoring-alerting-persistence">
+		<h2 class="policy__section-title" id="monitoring-alerting-persistence">Monitoring, alerting, persistence</h2>
 		<ul>
 			<li>Cron-based scheduled checks at small intervals; failures are pushed to the operator via mobile push notification.</li>
 			<li>Append-only persistence streams (JSONL) record uptime samples, gini history, peer changes, fee-market history, node-health samples. These are the long-horizon audit trail.</li>
@@ -223,15 +192,15 @@
 		</ul>
 	</section>
 
-	<section class="card">
-		<h2>What this page is not</h2>
+	<section class="policy__section" aria-labelledby="what-this-page-is-not">
+		<h2 class="policy__section-title" id="what-this-page-is-not">What this page is not</h2>
 		<p>This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, ports, paths, and credentials are intentionally absent from this surface; an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model.</p>
 	</section>
 
-	<section class="card" id="third-party-dependencies">
-		<h2>Third-party dependencies</h2>
+	<section class="policy__section" aria-labelledby="third-party-dependencies">
+		<h2 class="policy__section-title" id="third-party-dependencies">Third-party dependencies</h2>
 		<p>Production operation relies on the external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material.</p>
-		<table class="evidence-table">
+		<table>
 			<thead>
 				<tr><th>Service</th><th>Purpose</th><th>Data access</th><th>Failure impact</th><th>Substitution</th></tr>
 			</thead>
@@ -250,69 +219,73 @@
 		<p>No third party has custody of operator key material, delegator funds, or validator-signing material. Each entry above has at least one documented substitution path, and the topology is designed so that the loss of any single non-validator-host dependency degrades the public verification surface rather than the validator itself.</p>
 	</section>
 
-		</div>
-	</div>
-</main>
+    </div>
+  </div>
+</article>
 
+</main>
 <footer class="site-footer">
-	<div class="container">
-		<div class="footer-grid">
-			<div class="footer-brand">
-				<h3>Freedom Yield · Metal</h3>
-				<p>Long-horizon validator on Metal Blockchain. Transparent uptime, public audit trail.</p>
-			</div>
-			<nav class="footer-col" aria-label="For institutions">
-				<h4>For institutions</h4>
-				<ul>
-					<li><a href="/selection-evidence/">Selection evidence</a></li>
-					<li><a href="/commitments/">Commitments</a></li>
-					<li><a href="/risk-disclosure/">Risk disclosure</a></li>
-					<li><a href="/jurisdiction/">Jurisdiction</a></li>
-					<li><a href="/subnet-readiness/">Subnet readiness</a></li>
-					<li><a href="/reference-architecture/">Reference architecture</a></li>
-					<li><a href="/subnet-pilot/">Subnet pilot</a></li>
-					<li><a href="/pledge/">Pledge</a></li>
-					<li><a href="/security-posture/">Security posture</a></li>
-					<li><a href="/decommission/">Decommission</a></li>
-					<li><a href="/inquiry/">Inquiry</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="For delegators">
-				<h4>For delegators</h4>
-				<ul>
-					<li><a href="/delegate/">Delegate</a></li>
-					<li><a href="/#status">Status</a></li>
-					<li><a href="/continuity/">Continuity</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="For engineers">
-				<h4>For engineers</h4>
-				<ul>
-					<li><a href="/verify/">Identity verify</a></li>
-					<li><a href="/data/">Open data</a></li>
-					<li><a href="/journal/">Cycle journal</a></li>
-					<li><a href="/network/">Network</a></li>
-					<li><a href="/incidents/">Incidents</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="Resources">
-				<h4>Resources</h4>
-				<ul>
-					<li><a href="/sitemap/">Sitemap</a></li>
-					<li><a href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain ↗</a></li>
-					<li><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Explorer ↗</a></li>
-					<li><a href="#acknowledgments">Acknowledgments</a></li>
-					<li><a href="mailto:info@metal.freedom-yield.com">Contact</a></li>
-				</ul>
-			</nav>
-		</div>
-		<hr class="footer-divider">
-		<p class="footer-disclaimer"><strong>Disclaimer:</strong> Freedom Yield is an independent, third-party validator operating on Metal Blockchain. It is not affiliated with, endorsed by, sponsored by, or operated by Metallicus Inc. or the Metal Blockchain Foundation. All trademarks are the property of their respective owners.</p>
-		<div class="footer-bottom">
-			<p>Built in support of <a href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain</a>.</p>
-			<p>© 2026 Freedom Yield · Metal validator</p>
-		</div>
-	</div>
+  <p class="site-footer__note">One node among many. Records are published as JSON that anyone can check.</p>
+  <nav class="site-footer__nav" aria-label="Site map">
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">If you want to stake Metal</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/delegate/">Delegate</a></li>
+        <li><a class="site-footer__link" href="/journal/">Cycle journal</a></li>
+        <li><a class="site-footer__link" href="/network/">Network observatory</a></li>
+        <li><a class="site-footer__link" href="/about-metal/">About Metal Blockchain</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Selection evidence</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/selection-evidence/">Selection evidence</a></li>
+        <li><a class="site-footer__link" href="/subnet-readiness/">Subnet readiness</a></li>
+        <li><a class="site-footer__link" href="/subnet-pilot/">Subnet pilot expression of interest</a></li>
+        <li><a class="site-footer__link" href="/reference-architecture/" aria-current="page">Reference architecture</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Commitments and policies</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/pledge/">Transparent Validator Pledge</a></li>
+        <li><a class="site-footer__link" href="/commitments/">Operator commitments</a></li>
+        <li><a class="site-footer__link" href="/decommission/">Decommission policy</a></li>
+        <li><a class="site-footer__link" href="/continuity/">Continuity</a></li>
+        <li><a class="site-footer__link" href="/jurisdiction/">Jurisdiction posture</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Risk and safety</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/risk-disclosure/">Risk disclosure</a></li>
+        <li><a class="site-footer__link" href="/security-posture/">Security posture</a></li>
+        <li><a class="site-footer__link" href="/incidents/">Incidents</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Data and verification</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/data/">Open data</a></li>
+        <li><a class="site-footer__link" href="/verify/">Identity verification</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Related</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal explorer</a></li>
+        <li><a class="site-footer__link" href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain</a></li>
+        <li><a class="site-footer__link" href="https://metal.freedom-yield.com/calendar/schedule.ics" type="text/calendar">Cycle renewal calendar (.ics)</a></li>
+      </ul>
+    </section>
+    <ul class="site-footer__row">
+      <li><a class="site-footer__link" href="/institutions/">For institutions</a></li>
+      <li><a class="site-footer__link" href="/inquiry/">Inquiry</a></li>
+      <li><a class="site-footer__link" href="/sitemap/">Sitemap</a></li>
+    </ul>
+  </nav>
 </footer>
+
+
 </body>
 </html>

@@ -1,0 +1,131 @@
+/* 運用の記録のページの並べ方。色は tokens.css の変数だけ。部品の見た目は journal.css・day-strip.css・home-art-record.css（cycle の棒）。 */
+.journal-page {
+	padding: clamp(2rem, 6vw, 5rem) var(--gutter) 4rem;
+	max-inline-size: 78rem;
+	margin-inline: auto;
+}
+
+.journal-page__title {
+	margin: 0 0 0.4em;
+	font-size: var(--text-section-title);
+	font-weight: 200;
+	letter-spacing: 0.01em;
+}
+
+.journal-page__lead {
+	color: var(--color-text-secondary);
+	font-size: var(--text-lead);
+	line-height: 1.7;
+	max-inline-size: 36em;
+}
+
+/* 記録のまとめ: 表の見出しの並びで、値を大きく・名を小さく。 */
+.journal-facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+	gap: 1.25rem 2rem;
+	margin: 2.5rem 0 0;
+	padding-block-start: 1.25rem;
+	border-block-start: 1px solid var(--color-line);
+}
+
+.journal-facts__item { display: flex; flex-direction: column-reverse; gap: 0.25rem; }
+.journal-facts dt { font-size: var(--text-label); color: var(--color-text-secondary); }
+.journal-facts dd { margin: 0; font-size: var(--text-lead); font-weight: 300; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.journal-facts dd code { font-size: var(--text-body); }
+
+.journal-section__title { font-size: var(--text-lead); margin-block-end: 1rem; }
+
+/* 毎日の記録: 帯の上に、選んだ日の読み出し 1 行（設計書 6.5「帯の上の 1 か所」）。札と凡例は帯の下。 */
+.journal-strip { margin-block-start: clamp(3rem, 8vw, 6rem); }
+.journal-strip__serious { margin: 0 0 1rem; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.journal-strip__readout {
+	margin: 0 0 0.75rem;
+	min-block-size: 1.85em;
+	font-family: var(--font-mono);
+	font-size: var(--text-label);
+	color: var(--color-text-primary);
+}
+.journal-strip__message { margin: 0.5rem 0 0; color: var(--ember); }
+.journal-strip__message:empty { display: none; }
+.journal-strip__band-label {
+	margin: 0 0 0.25rem;
+	font-size: var(--text-label);
+	color: var(--color-text-secondary);
+}
+.journal-strip__band-rule { margin-inline-start: 1rem; }
+
+/* 閉じた cycle の棒・選んだ cycle の中身・表。 */
+.journal-cycles { margin-block-start: clamp(3rem, 8vw, 6rem); }
+.journal-cycles__figure { max-inline-size: 48rem; }
+.journal-cycles__bars { display: block; inline-size: 100%; block-size: auto; }
+.journal-cycles__bars:focus-visible {
+	outline: var(--focus-ring-width) solid var(--color-accent-text);
+	outline-offset: var(--focus-ring-offset);
+}
+.journal-cycles__bars .art-cycle-bars__bar { cursor: pointer; }
+.journal-cycles__table { margin-block-start: 1.5rem; }
+.journal-cycles__table summary {
+	min-block-size: 44px;
+	display: flex;
+	align-items: center;
+	cursor: pointer;
+}
+.journal-cycles__table summary:focus-visible {
+	outline: var(--focus-ring-width) solid var(--color-accent-text);
+	outline-offset: var(--focus-ring-offset);
+}
+.journal-cycles__table table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.journal-cycles__table caption { text-align: start; color: var(--color-text-secondary); font-size: var(--text-label); padding-block-end: 0.5rem; }
+.journal-cycles__table th,
+.journal-cycles__table td { padding: 0.5rem 1.5rem 0.5rem 0; text-align: start; border-block-end: 1px solid var(--color-line); }
+
+.cycle-detail {
+	margin-block-start: 1rem;
+	padding-block: 1rem;
+	border-block: 1px solid var(--color-line);
+	min-block-size: 3rem;
+}
+.cycle-detail__hint { margin: 0; color: var(--color-text-secondary); }
+.cycle-detail__title { margin: 0 0 0.75rem; font-size: var(--text-body); font-weight: var(--weight-heading); }
+.cycle-detail__list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.5rem 1.5rem; margin: 0; }
+.cycle-detail__row { display: contents; }
+.cycle-detail__label { color: var(--color-text-secondary); font-size: var(--text-label); }
+.cycle-detail__value { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cycle-detail__tx { font-family: var(--font-mono); font-size: var(--text-label); }
+.cycle-detail__incident { display: inline-flex; align-items: center; min-block-size: 44px; margin-block-start: 0.5rem; }
+
+@media (max-width: 30rem) {
+	.cycle-detail__list { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+	.cycle-detail__value { margin-block-end: 0.5rem; }
+}
+
+/* 鎖と日誌: 広い画面は左右に、狭い画面は縦に。 */
+.journal-ledger {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 3rem 4rem;
+	margin-block-start: clamp(3rem, 8vw, 6rem);
+}
+
+@media (min-width: 62rem) {
+	.journal-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.journal-about {
+	margin-block-start: clamp(3rem, 8vw, 6rem);
+	padding-block-start: 1.5rem;
+	border-block-start: 1px solid var(--color-line);
+	color: var(--color-text-secondary);
+}
+
+/* cycle の鎖の外へのリンク（explorer）: 期間の下・左の列。 */
+.cycle-chain__explorer {
+	grid-column: 1;
+	grid-row: 3;
+	font-size: var(--text-label);
+}
+
+@media (max-width: 30rem) {
+	.cycle-chain__explorer { grid-row: auto; }
+}

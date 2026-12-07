@@ -1,0 +1,31 @@
+[
+  {
+    "schema_version": 3,
+    "event_type": "cyclestart",
+    "cycle_number": 7,
+    "dag_root_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "chain": "metal-a-chain",
+    "tx_id": "1111111111111111111111111111111111111111111111111111111111111111",
+    "block_num": 100000001,
+    "block_time": "2026-09-04T04:00:30Z",
+    "signing_actor": "fakeacct1234",
+    "signing_permission": "anchor",
+    "verification_status": "live",
+    "verified_at": "2026-09-04T04:01:00Z",
+    "generated_at": "2026-09-04T04:01:05Z"
+  },
+  {
+    "schema_version": 3,
+    "event_type": "cycleend",
+    "cycle_number": 7,
+    "dag_root_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "chain": "metal-a-chain",
+    "tx_id": "2222222222222222222222222222222222222222222222222222222222222222",
+    "block_num": 100000900,
+    "block_time": "2026-12-07T04:00:30Z",
+    "signing_actor": "fakeacct1234",
+    "signing_permission": "anchor",
+    "verification_status": "live",
+    "verified_at": "2026-12-07T04:01:00Z"
+  }
+]

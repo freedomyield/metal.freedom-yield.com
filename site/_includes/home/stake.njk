@@ -1,0 +1,15 @@
+{# 10 の節: 自分の stake・預けられた量・手数料（validator.json /stake・/delegationFee）。数字の真後ろの面は視差にしない。 #}
+<section class="home-section home-story" id="home-stake" aria-labelledby="home-stake-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-stake-title">{{ "home.stake.title" | t }}</h2>
+      <p class="home-section__lede">{{ "home.stake.lede" | t }}</p>
+    </div>
+    {% include "figures/stake-layers.njk" %}
+    <ul class="home-facts" data-home-values>
+      <li><p class="home-facts__value"><button type="button" class="source-value" data-source-file="validator.json" data-source-pointer="/stake/self" data-format="metal">—</button></p><p class="home-facts__label">{{ "home.stake.self" | t }}</p></li>
+      <li><p class="home-facts__value"><button type="button" class="source-value" data-source-file="validator.json" data-source-pointer="/stake/totalReceived" data-format="metal">—</button></p><p class="home-facts__label" data-home-text="home.stake.received">{{ "home.stake.received" | t | replace("{n}", "—") }}</p></li>
+      <li><p class="home-facts__value"><button type="button" class="source-value" data-source-file="validator.json" data-source-pointer="/delegationFee/percent" data-format="percent">—</button></p><p class="home-facts__label">{{ "home.stake.fee" | t }}</p></li>
+    </ul>
+  </div>
+</section>

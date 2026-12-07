@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% set fullTitle = title + " — " + ("site.brand" | t) %}{% set pageDescription = description or summary %}{% set pageUrlAbs = site.origin + (slug | pageUrl) %}<title>{{ fullTitle }}</title>
+<meta name="robots" content="{{ robots or site.robotsDefault }}">
+{% if pageDescription %}<meta name="description" content="{{ pageDescription | escape }}">
+{% endif %}<link rel="canonical" href="{{ pageUrlAbs }}">
+{% for otherLang in site.langs %}<link rel="alternate" hreflang="{{ otherLang }}" href="{{ site.origin }}{{ slug | pageUrl(otherLang) }}">
+{% endfor %}<link rel="alternate" hreflang="x-default" href="{{ site.origin }}{{ slug | pageUrl(site.defaultLang) }}">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/theme-{{ theme }}.css">
+<link rel="stylesheet" href="/assets/css/site-nav.css">
+<script src="/assets/js/site-nav.js"></script>
+{% for styleName in pageStyles %}<link rel="stylesheet" href="{{ styleName | pageStyleHref }}">
+{% endfor %}<link rel="icon" href="{{ site.head.faviconPath }}" sizes="any">
+<link rel="icon" href="{{ site.head.iconSvgPath }}" type="image/svg+xml">
+<link rel="manifest" href="{{ site.head.manifestPath }}">
+<link rel="apple-touch-icon" href="{{ site.head.appleTouchIconPath }}">
+<meta name="theme-color" content="{{ site.head.themeColor }}">
+<meta name="color-scheme" content="{{ site.head.colorScheme }}">
+<meta name="apple-mobile-web-app-capable" content="{{ site.head.appleWebAppCapable }}">
+<meta name="apple-mobile-web-app-status-bar-style" content="{{ site.head.appleWebAppStatusBarStyle }}">
+<meta name="apple-mobile-web-app-title" content="{{ site.head.appleWebAppTitle }}">
+<meta property="og:type" content="{{ site.openGraph.type }}">
+<meta property="og:site_name" content="{{ 'site.brand' | t }}">
+<meta property="og:title" content="{{ fullTitle | escape }}">
+{% if pageDescription %}<meta property="og:description" content="{{ pageDescription | escape }}">
+{% endif %}<meta property="og:url" content="{{ pageUrlAbs }}">
+<meta property="og:image" content="{{ site.openGraph.imageUrl }}">
+<meta property="og:image:width" content="{{ site.openGraph.imageWidthPx }}">
+<meta property="og:image:height" content="{{ site.openGraph.imageHeightPx }}">
+<meta property="og:locale" content="{{ site.openGraph.localeByLang[lang] }}">
+{% for otherLang in site.langs %}{% if otherLang != lang %}<meta property="og:locale:alternate" content="{{ site.openGraph.localeByLang[otherLang] }}">
+{% endif %}{% endfor %}<meta name="twitter:card" content="{{ site.openGraph.twitterCard }}">
+<meta name="twitter:title" content="{{ fullTitle | escape }}">
+{% if pageDescription %}<meta name="twitter:description" content="{{ pageDescription | escape }}">
+{% endif %}<meta name="twitter:image" content="{{ site.openGraph.imageUrl }}">
+<link rel="preconnect" href="{{ site.analytics.gtagOrigin }}" crossorigin>
+<link rel="dns-prefetch" href="{{ site.analytics.gtagOrigin }}">
+<script async src="{{ site.analytics.gtagScriptUrl }}"></script>
+<script defer src="{{ site.analytics.gtagInitPath }}"></script>
+</head>
+<body data-theme="{{ theme }}" data-page="{{ slug }}">
+<a class="skip-link" href="#main">{{ "nav.skip" | t }}</a>
+{{ content | safe }}
+{% if pageScript %}<script type="module" src="/assets/js/page-{{ slug }}.js"></script>
+{% endif %}</body>
+</html>

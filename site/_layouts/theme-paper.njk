@@ -1,0 +1,11 @@
+---
+layout: base.njk
+---
+{# 紙のページ: 頭（ナビ）だけ暗い板。本文は明るい紙。境目の光の線は theme-paper.css #}
+<header class="site-head site-head--dark">
+{% include "site-nav.njk" %}
+</header>
+<main id="main" class="paper-body">
+{{ content | safe }}
+</main>
+{% include "footer.njk" %}

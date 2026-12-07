@@ -1,0 +1,41 @@
+---
+layout: theme-paper.njk
+---
+{# ハブの型（設計書 6.8）。pages.js の group ごとに、その言語のページの題・型の札・更新日・要約を並べる。
+   値は各ページの front matter から collections.all で引く（ここに値を写さない。正本は各ページ）。
+   まだ content に無い（移す前の）ページは、題（辞書 hub.pageTitle.<slug>）とリンクだけ。updated・summary の欄は出さない（欠けを埋めない）。
+   front matter: slug・title・groups（pages.js の group の名の並び）・machineLinks（[{ href, label: 辞書の鍵 }]）。 #}
+<article class="hub">
+  <header class="hub__head paper-head">
+    <div class="hub__head-inner">
+      <h1 class="hub__title">{{ title }}</h1>
+      <p class="hub__lead">{{ "hub.lead" | t }}</p>
+    </div>
+  </header>
+  <div class="hub__body">
+    <div class="hub__groups">
+{% for groupKey in groups %}    <section class="hub__group" data-group="{{ groupKey }}" aria-labelledby="hub-group-{{ groupKey }}">
+      <h2 class="hub__group-title" id="hub-group-{{ groupKey }}">{{ ("nav.group." + groupKey) | t }}</h2>
+      <ul class="hub__list">
+{% for entry in pages %}{% if entry.group == groupKey %}{% set found = [] %}{% for item in collections.all %}{% if item.data.slug == entry.slug and item.data.lang == lang %}{% set _ = found.push(item.data) %}{% endif %}{% endfor %}{% set own = found[0] %}
+        <li class="hub__entry" data-slug="{{ entry.slug }}">
+          <a class="hub__link" href="{{ entry.slug | pageUrl }}">{% if own %}{{ own.title }}{% else %}{{ ("hub.pageTitle." + entry.slug) | t }}{% endif %}</a>
+{% if entry.type %}          <span class="hub__type">{{ ("hub.type." + entry.type) | t }}</span>
+{% endif %}{% if own.summary %}          <p class="hub__summary">{{ own.summary | striptags }}</p>
+{% endif %}{% if own.updated %}          <p class="hub__updated-wrap">{{ "hub.updated" | t }} <time class="hub__updated" datetime="{{ own.updated }}">{{ own.updated }}</time></p>
+{% endif %}        </li>
+{% endif %}{% endfor %}      </ul>
+    </section>
+{% endfor %}    </div>
+  </div>
+  <section class="hub__machine" aria-labelledby="hub-machine-title">
+    <div class="hub__machine-inner">
+      <h2 class="hub__machine-title" id="hub-machine-title">{{ "hub.machine.title" | t }}</h2>
+      <p class="hub__machine-lead">{{ "hub.machine.lead" | t }}</p>
+      <ul class="hub__machine-list">
+{% for link in machineLinks %}        <li><a class="hub__machine-link" href="{{ link.href }}">{{ link.label | t }}</a></li>
+{% endfor %}        <li><a class="hub__machine-link" href="{{ 'data' | pageUrl }}">{{ "hub.machine.data" | t }}</a></li>
+      </ul>
+    </div>
+  </section>
+</article>

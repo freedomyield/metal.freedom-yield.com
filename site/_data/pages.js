@@ -1,0 +1,27 @@
+// ページの表（正本。設計書 5.4）。URL は既存を変えない。
+// publishedOn は経営者が決めるまで null（git の最初の commit の日は履歴を 1 本にまとめた日なので使わない）。決まった日は YYYY-MM-DD で書く。
+export default [
+  { slug: "home", type: "home", theme: "instrument", group: null, urlEn: "/", urlJa: "/ja/", publishedOn: null },
+  { slug: "delegate", type: "guide", theme: "instrument", group: null, urlEn: "/delegate/", urlJa: "/ja/delegate/", publishedOn: null },
+  { slug: "journal", type: "record", theme: "instrument", group: null, urlEn: "/journal/", urlJa: "/ja/journal/", publishedOn: null },
+  { slug: "network", type: "record", theme: "instrument", group: null, urlEn: "/network/", urlJa: "/ja/network/", publishedOn: null },
+  { slug: "about-metal", type: "document", theme: "paper", group: null, urlEn: "/about-metal/", urlJa: "/ja/about-metal/", publishedOn: null },
+  { slug: "institutions", type: "hub", theme: "paper", group: null, urlEn: "/institutions/", urlJa: "/ja/institutions/", publishedOn: null },
+  { slug: "selection-evidence", type: "ledger", theme: "paper", group: "evidence", urlEn: "/selection-evidence/", urlJa: "/ja/selection-evidence/", publishedOn: null },
+  { slug: "subnet-readiness", type: "scorecard", theme: "paper", group: "evidence", urlEn: "/subnet-readiness/", urlJa: "/ja/subnet-readiness/", publishedOn: null },
+  { slug: "subnet-pilot", type: "policy", theme: "paper", group: "evidence", urlEn: "/subnet-pilot/", urlJa: "/ja/subnet-pilot/", publishedOn: null },
+  { slug: "reference-architecture", type: "policy", theme: "paper", group: "evidence", urlEn: "/reference-architecture/", urlJa: "/ja/reference-architecture/", publishedOn: null },
+  { slug: "pledge", type: "policy", theme: "paper", group: "commitments", urlEn: "/pledge/", urlJa: "/ja/pledge/", publishedOn: null },
+  { slug: "commitments", type: "policy", theme: "paper", group: "commitments", urlEn: "/commitments/", urlJa: "/ja/commitments/", publishedOn: null },
+  { slug: "decommission", type: "policy", theme: "paper", group: "commitments", urlEn: "/decommission/", urlJa: "/ja/decommission/", publishedOn: null },
+  { slug: "continuity", type: "policy", theme: "paper", group: "commitments", urlEn: "/continuity/", urlJa: "/ja/continuity/", publishedOn: null },
+  { slug: "jurisdiction", type: "policy", theme: "paper", group: "commitments", urlEn: "/jurisdiction/", urlJa: "/ja/jurisdiction/", publishedOn: null },
+  { slug: "risk-disclosure", type: "policy", theme: "paper", group: "risk", urlEn: "/risk-disclosure/", urlJa: "/ja/risk-disclosure/", publishedOn: null },
+  { slug: "security-posture", type: "policy", theme: "paper", group: "risk", urlEn: "/security-posture/", urlJa: "/ja/security-posture/", publishedOn: null },
+  { slug: "incidents", type: "changelog", theme: "paper", group: "risk", urlEn: "/incidents/", urlJa: "/ja/incidents/", publishedOn: null },
+  { slug: "inquiry", type: "document", theme: "paper", group: "contact", urlEn: "/inquiry/", urlJa: "/ja/inquiry/", publishedOn: null },
+  { slug: "data", type: "document", theme: "paper", group: null, urlEn: "/data/", urlJa: "/ja/data/", publishedOn: null },
+  { slug: "verify", type: "document", theme: "paper", group: "data-verify", urlEn: "/verify/", urlJa: "/ja/verify/", publishedOn: null },
+  { slug: "sitemap", type: "document", theme: "paper", group: null, urlEn: "/sitemap/", urlJa: "/ja/sitemap/", publishedOn: null },
+  { slug: "404", type: "guide", theme: "instrument", group: null, urlEn: "/404.html", urlJa: "/ja/404.html", publishedOn: null },
+];

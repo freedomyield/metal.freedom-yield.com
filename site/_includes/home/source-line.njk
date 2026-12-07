@@ -1,0 +1,2 @@
+{# 節の出所の 1 行。押すと出所の引き出し（source-drawer.js）。sourceFile・sourcePointer・sourceDerived を set してから include する。 #}
+<p class="home-source">{{ "home.sourceLabel" | t }} <button type="button" class="home-source__button" data-home-source data-source-file="{{ sourceFile }}" data-source-pointer="{{ sourcePointer }}"{% if sourceDerived %} data-derived="{{ sourceDerived }}"{% endif %}>{{ sourceFile }}</button></p>

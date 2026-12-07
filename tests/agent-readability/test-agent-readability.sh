@@ -25,6 +25,7 @@
 #       operator-only path excluded, GET / HEAD only
 #   C2  X-Robots-Tag value unchanged
 #   T1  no separation term (list kept outside the repo) in public/ or caddy/
+#   H1  llms.txt Optional has exactly one /institutions/ hub line, only that line added
 #   P1  no IPv4 address and no e-mail address in llms.txt / openapi.json
 #
 # CHAIN: none. PRIME_DIRECTIVE: TESTNET-FIRST — safe.
@@ -34,7 +35,7 @@ exec </dev/null
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 ROBOTS="$REPO/public/robots.txt"
-LLMS="$REPO/public/llms.txt"
+LLMS="${LLMS_FILE:-$REPO/public/llms.txt}"
 OPENAPI="$REPO/public/api/openapi.json"
 CADDYFILE="$REPO/caddy/Caddyfile"
 EXCLUDES="$REPO/deploy/feed-excludes.txt"
@@ -354,6 +355,54 @@ report "M1 openapi.json and both data pages name the same .pub media type" \
   "$(check_pub_types "$OPENAPI" "$REPO/public/data/index.html" "$REPO/public/ja/data/index.html")"
 sed 's|application/vnd.exstream-package|text/plain|' "$REPO/public/data/index.html" >"$TMP/m1-m.html"
 expect_caught "data page copy says text/plain again" "$(check_pub_types "$OPENAPI" "$TMP/m1-m.html" "$REPO/public/ja/data/index.html")"
+
+# --- H1: the institutions hub line in llms.txt Optional ---------------------------
+BASE_COMMIT=a92f9eb
+HUB_URL='https://metal.freedom-yield.com/institutions/'
+hub_lines() { grep -n -F "($HUB_URL)" "$1" | cut -d: -f1; }
+check_hub_line() {
+  local f="$1" n opt_start line
+  n="$(hub_lines "$f" | wc -l | tr -d ' ')"
+  [ "$n" = 1 ] || { echo "expected exactly 1 line pointing at $HUB_URL, found $n"; return 0; }
+  line="$(hub_lines "$f")"
+  opt_start="$(grep -n '^## Optional$' "$f" | cut -d: -f1)"
+  [ -n "$opt_start" ] && [ "$line" -gt "$opt_start" ] || echo "hub line is not inside the ## Optional section"
+  sed -n "$((opt_start + 1)),\$p" "$f" | grep -q '^## ' && echo "another ## section follows Optional"
+  sed -n "${line}p" "$f" | grep -q -E '^- \[[^]]+\]\([^)]+\): .+' || echo "hub line is not in the - [title](URL): description form"
+}
+check_hub_diff() {
+  git show "$BASE_COMMIT:public/llms.txt" >"$TMP/h-base.txt" 2>/dev/null || { echo "cannot read $BASE_COMMIT:public/llms.txt"; return 0; }
+  diff "$TMP/h-base.txt" "$1" | grep -E '^[<>]' | grep -v -F "($HUB_URL)" | sed 's/^/line differs from base: /'
+  diff "$TMP/h-base.txt" "$1" | grep -E '^<' | sed 's/^/base line removed: /'
+}
+check_hub_text() {
+  python3 -I - "$1" "$HUB_URL" <<'PY'
+import re, sys
+bad = re.compile(r'\b(best|leading|most|first|only|world-class|unmatched|unrivaled|ultimate|fastest|safest|greatest)\b', re.I)
+for line in open(sys.argv[1], encoding='utf-8'):
+    if '(' + sys.argv[2] + ')' in line:
+        if any(ord(c) > 127 for c in line) or bad.search(line):
+            print('non-ASCII or superlative in hub line: ' + line.strip())
+PY
+}
+echo "H1: llms.txt Optional hub line"
+report "H1a exactly one /institutions/ line, inside ## Optional, list form" "$(check_hub_line "$LLMS")"
+report "H1b only the hub line was added to llms.txt (vs $BASE_COMMIT)" "$(check_hub_diff "$LLMS")"
+report "H1c hub line has no Japanese character and no superlative" "$(check_hub_text "$LLMS")"
+hub_n="$(hub_lines "$LLMS" | head -n 1)"
+if [ -n "$hub_n" ]; then
+  # mutant: the hub line sits above the ## Optional heading instead of below it
+  awk -v n="$hub_n" -v hub="$(sed -n "${hub_n}p" "$LLMS")" 'NR==n{next} /^## Optional$/{print hub; print ""} {print}' "$LLMS" >"$TMP/h1-m.txt"
+else
+  : >"$TMP/h1-m.txt"
+fi
+expect_caught "hub line moved outside Optional" "$(check_hub_line "$TMP/h1-m.txt")"
+{ cat "$LLMS"; printf -- '- [x](%s): second\n' "$HUB_URL"; } >"$TMP/h1-m2.txt"
+expect_caught "hub line duplicated" "$(check_hub_line "$TMP/h1-m2.txt")"
+{ cat "$LLMS"; printf 'extra line\n'; } >"$TMP/h1-m3.txt"
+expect_caught "unrelated line added" "$(check_hub_diff "$TMP/h1-m3.txt")"
+{ cat "$LLMS"; printf -- '- [機関](%s): the best hub\n' "$HUB_URL"; } >"$TMP/h1-m4.txt"
+expect_caught "Japanese char / superlative in hub line" "$(check_hub_text "$TMP/h1-m4.txt")"
 
 # --- P1: no IPv4 / e-mail in the new guides --------------------------------------
 check_identifiers() {

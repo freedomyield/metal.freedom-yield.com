@@ -3,15 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Freedom Yield — Metal Blockchain Validator</title>
+<title>Home — Metal Freedom Yield</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Freedom Yield operates a validator on Metal Blockchain (Layer-0 by Metallicus, Avalanche fork). Long-horizon participation with transparent uptime reporting.">
 <link rel="canonical" href="https://metal.freedom-yield.com/">
 <link rel="alternate" hreflang="en" href="https://metal.freedom-yield.com/">
 <link rel="alternate" hreflang="ja" href="https://metal.freedom-yield.com/ja/">
 <link rel="alternate" hreflang="x-default" href="https://metal.freedom-yield.com/">
-<link rel="stylesheet" href="/styles.css">
-<link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/assets/css/tokens.602b45a9.css">
+<link rel="stylesheet" href="/assets/css/base.60fcf3a7.css">
+<link rel="stylesheet" href="/assets/css/theme-instrument.8f7a0674.css">
+<link rel="stylesheet" href="/assets/css/site-nav.cb3af071.css">
+<script src="/assets/js/site-nav.13086240.js"></script>
+<link rel="stylesheet" href="/assets/css/live-status.dc63c4e5.css">
+<link rel="stylesheet" href="/assets/css/source-drawer.db945b07.css">
+<link rel="stylesheet" href="/assets/css/page-home.6ddd3ae0.css">
+<link rel="stylesheet" href="/assets/css/home-art-record.64648b17.css">
+<link rel="stylesheet" href="/assets/css/home-art-anchor.46c18d55.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -21,712 +29,400 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="FY Metal">
-
-<!-- Open Graph -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Freedom Yield · Metal">
-<meta property="og:title" content="Freedom Yield — Metal Blockchain Validator">
-<meta property="og:description" content="Long-horizon validator on Metal Blockchain (Layer-0 by Metallicus). Transparent uptime, public audit trail.">
+<meta property="og:site_name" content="Metal Freedom Yield">
+<meta property="og:title" content="Home — Metal Freedom Yield">
+<meta property="og:description" content="Freedom Yield operates a validator on Metal Blockchain (Layer-0 by Metallicus, Avalanche fork). Long-horizon participation with transparent uptime reporting.">
 <meta property="og:url" content="https://metal.freedom-yield.com/">
 <meta property="og:image" content="https://metal.freedom-yield.com/assets/og.svg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="ja_JP">
-
-<!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Freedom Yield — Metal Blockchain Validator">
-<meta name="twitter:description" content="Long-horizon validator. Transparent uptime.">
+<meta name="twitter:title" content="Home — Metal Freedom Yield">
+<meta name="twitter:description" content="Freedom Yield operates a validator on Metal Blockchain (Layer-0 by Metallicus, Avalanche fork). Long-horizon participation with transparent uptime reporting.">
 <meta name="twitter:image" content="https://metal.freedom-yield.com/assets/og.svg">
-
-<script defer src="/assets/main.js"></script>
-<script defer src="/assets/vendor/leaflet/leaflet.js"></script>
-<script defer src="/assets/peer-map.js"></script>
-<script type="module" src="/assets/hero-3d/main.js"></script>
-<script type="module" src="/assets/bg-3d.js"></script>
 <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
 <link rel="dns-prefetch" href="https://www.googletagmanager.com">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GJY2EJE7BV"></script>
 <script defer src="/assets/gtag-init.js"></script>
 </head>
-<body>
-<a href="#main" class="skip-link">Skip to main content</a>
-<canvas class="bg-canvas" aria-hidden="true"></canvas>
+<body data-theme="instrument" data-page="home">
+<a class="skip-link" href="#main">Skip to the main content</a>
+<header class="site-head">
+<div class="site-nav" data-site-nav>
+  <div class="site-nav__bar">
+    <a class="site-nav__brand" href="/" aria-current="page">Metal Freedom Yield</a>
+    <button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu"><span class="site-nav__toggle-icon" aria-hidden="true"></span><span>Menu</span></button>
+    <nav class="site-nav__menu" id="site-nav-menu" aria-label="Main">
+      <ul class="site-nav__links">
+        <li><a class="site-nav__link" href="/delegate/">Delegate</a></li>
+        <li><a class="site-nav__link" href="/journal/">Operations record</a></li>
+        <li><a class="site-nav__link" href="/network/">Network</a></li>
+        <li><a class="site-nav__link" href="/institutions/">For institutions</a></li>
+        <li><a class="site-nav__link" href="/data/">Data and verification</a></li>
+      </ul>
+      <ul class="site-nav__lang" aria-label="Language">
+        <li><a class="site-nav__lang-link" href="/" hreflang="en" lang="en" aria-current="true">EN</a></li>
+        <li><a class="site-nav__lang-link" href="/ja/" hreflang="ja" lang="ja" aria-label="Read this page in Japanese">JA</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
 
-<nav class="topnav">
-	<div class="topnav-inner">
-		<a href="/" class="brand">Freedom Yield · Metal</a>
-		<details class="nav-menu">
-			<summary class="nav-toggle" aria-label="Open / close menu">
-				<span class="hamburger-icon" aria-hidden="true"></span>
-			</summary>
-						<div class="nav">
-				<a href="/#status">Status</a>
-				<a href="/about-metal/">About</a>
-				<div class="nav-dropdown">
-					<a href="/selection-evidence/" class="nav-dropdown-toggle">For institutions</a>
-					<div class="nav-dropdown-menu">
-						<a href="/selection-evidence/">Selection evidence</a>
-						<a href="/commitments/">Operator commitments</a>
-						<a href="/risk-disclosure/">Risk disclosure</a>
-						<a href="/jurisdiction/">Jurisdiction posture</a>
-						<a href="/security-posture/">Security posture</a>
-						<a href="/continuity/">Continuity</a>
-						<a href="/pledge/">Transparent Validator Pledge</a>
-						<a href="/subnet-readiness/">Subnet readiness</a>
-						<a href="/reference-architecture/">Reference architecture</a>
-						<a href="/subnet-pilot/">Subnet pilot</a>
-						<a href="/decommission/">Decommission policy</a>
-						<a href="/inquiry/">Inquiry</a>
-					</div>
-				</div>
-				<div class="nav-dropdown">
-					<a href="/delegate/" class="nav-dropdown-toggle">For delegators</a>
-					<div class="nav-dropdown-menu">
-						<a href="/delegate/">Delegate</a>
-						<a href="/#status">Live status</a>
-						<a href="/continuity/">Continuity</a>
-					</div>
-				</div>
-				<div class="nav-dropdown">
-					<a href="/data/" class="nav-dropdown-toggle">For engineers</a>
-					<div class="nav-dropdown-menu">
-						<a href="/data/">Open data</a>
-						<a href="/verify/">Identity verification</a>
-						<a href="/journal/">Cycle journal</a>
-						<a href="/network/">Network observatory</a>
-						<a href="/incidents/">Incident log</a>
-					</div>
-				</div>
-				<a href="/ja/" class="nav-lang" data-ga-event="language_switch" data-ga-param-to="ja">JA</a>
-			</div>
-		</details>
-	</div>
-</nav>
-
-<header class="hero">
-	<canvas class="hero-canvas" aria-hidden="true"></canvas>
-	<div class="hero-bg-fallback" aria-hidden="true"></div>
-	<div class="container">
-		<p class="hero-eyebrow">Mainnet active</p>
-		<h1>Validator on Metal Blockchain</h1>
-		<p class="hero-lead">
-			Freedom Yield operates a registered validator on <strong>Metal Blockchain</strong> (Layer-0 by Metallicus,
-			an Avalanche fork). Staked and live on <strong>mainnet</strong>.
-		</p>
-		<div class="hero-stats">
-			<div class="hero-stat">
-				<span class="hero-stat-value" data-field="uptime">—</span>
-				<span class="hero-stat-label">network uptime</span>
-			</div>
-			<div class="hero-stat">
-				<span class="hero-stat-value"><span data-field="daysServing">—</span></span>
-				<span class="hero-stat-label">days serving</span>
-			</div>
-			<div class="hero-stat">
-				<span class="hero-stat-value"><span data-field="selfStake">—</span></span>
-				<span class="hero-stat-label">self-stake</span>
-			</div>
-		</div>
-		<p class="hero-status">Status: <span class="badge badge-ok">Validator active</span></p>
-	</div>
-	<a class="hero-scroll-cue" href="#status" aria-label="Scroll to next section">
-		<span class="hero-scroll-cue-icon">
-			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-		</span>
-	</a>
 </header>
+<main id="main">
 
-<main id="main" class="container">
-	<section id="status" class="card reveal">
-		<h2>Current status</h2>
-		<dl class="kv">
-			<dt>Phase</dt><dd>mainnet active</dd>
-			<dt>Network</dt><dd data-field="network">—</dd>
-			<dt>NodeID</dt><dd><code data-field="nodeId">—</code> <a data-field="explorerLink" data-ga-event="explorer_link_click" href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">view on explorer ↗</a></dd>
-			<dt>Bootstrap (P/X/C)</dt><dd><span data-field="bootstrap-p">—</span> / <span data-field="bootstrap-x">—</span> / <span data-field="bootstrap-c">—</span></dd>
-			<dt>Self-stake</dt><dd data-field="selfStake">—</dd>
-			<dt>Delegators</dt><dd data-field="delegatorCount">—</dd>
-			<dt>Received</dt><dd data-field="receivedCombined">—</dd>
-			<dt>Uptime (network view)</dt><dd data-field="uptime">—</dd>
-			<dt>Delegation fee</dt><dd data-field="delegationFee">3% (one tier above 2% protocol floor)</dd>
-			<dt>Period ends</dt><dd><span data-field="endTime">—</span> <span data-field="daysRemaining" class="badge"></span></dd>
-			<dt>Observed at</dt><dd data-field="observedAt">—</dd>
-		</dl>
-		<p class="install-row" hidden data-field="installRow">
-			<button type="button" class="btn" data-action="install">Install as app</button>
-			<span class="note-inline">Add this page to your home screen for one-tap access.</span>
-		</p>
-		<p class="note">
-			Live values are loaded by <code>/assets/main.js</code> from <code>/api/validator.json</code>,
-			which is refreshed by <code>scripts/node-info.sh</code> against the local
-			<code>metalgo --network-id=mainnet</code> instance.
-			If JavaScript is disabled the "—" placeholders remain (graceful degradation).
-			Self-stake and delegation values are live since the AddValidator transaction was broadcast on 2026-05-19.
-		</p>
-	</section>
+<div class="home">
 
-	<figure class="atmosphere-band" aria-hidden="true">
-		<img  src="/assets/photos/circuit-board.webp" srcset="/assets/photos/circuit-board-480.webp 480w, /assets/photos/circuit-board-960.webp 960w, /assets/photos/circuit-board.webp 1600w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1600" height="1067" alt="" loading="lazy" decoding="async">
-		<div class="atmosphere-band-tint" aria-hidden="true"></div>
-		<figcaption class="atmosphere-band-caption">
-			<div class="atmosphere-band-overline">
-				<span>Chapter I</span>
-				<span class="atmosphere-band-overline-rule" aria-hidden="true"></span>
-				<span>Operator</span>
-			</div>
-			<div class="atmosphere-band-title">About this validator</div>
-			<p class="atmosphere-band-lede">Who runs the node, and the discipline behind keeping it on the chain.</p>
-		</figcaption>
-	</figure>
-
-	<section id="about" class="card reveal">
-		<figure class="card-figure" aria-hidden="true">
-			<img  src="/assets/photos/focused-work.webp" srcset="/assets/photos/focused-work-480.webp 480w, /assets/photos/focused-work-960.webp 960w, /assets/photos/focused-work.webp 1400w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1400" height="933" alt="" loading="lazy" decoding="async">
-		</figure>
-		<h2>About this validator</h2>
-		<p>
-			Freedom Yield is a small, transparent Metal Blockchain validator focused on public operational evidence rather than inflated capacity claims.
-		</p>
-		<p>
-			Participating in the Metallicus ecosystem from the APAC time-zone. The fuller jurisdiction posture lives at <a href="/jurisdiction/">jurisdiction</a>.
-		</p>
-
-		<h3>Operating principle</h3>
-		<p>
-			On Snowman consensus, server specs are <strong>pass/fail</strong> — running larger machines does not earn
-			more rewards. We operate at the official minimum and put the effort that would otherwise go into hardware
-			into <strong>uptime, monitoring, and incident response</strong>:
-		</p>
-		<ul>
-			<li>Push-based anomaly detection (container status, disk, memory, peer count, validator drop)</li>
-			<li>Renewal-deadline alerts at T−7 days, T−1 day, T−0 day, and T−10 minutes (only the last carries urgent priority)</li>
-			<li>Daily status digest pushed to the operator at a fixed multi-time cadence</li>
-			<li>Disaster-recovery procedure verified by quarterly drills (encrypted backup, NodeID reproducibility)</li>
-		</ul>
-		<p>
-			Self-stake is intentionally small — currently on the lower end of the network. We deliberately do not chase
-			yield by scaling our own commitment; capacity grows incrementally each renewal cycle. The live amount is in
-			the status card above, served from <a href="/api/validator.json"><code>/api/validator.json</code></a>.
-		</p>
-		<p>
-			The raw building blocks of operations are published openly — full peer-set snapshots,
-			validator-concentration history, fee-market percentiles, incident timelines, the renewal
-			calendar. The catalog lives at <a href="/data/">/data/</a>.
-		</p>
-
-		<h3>Infrastructure</h3>
-		<ul>
-			<li>Production-grade VPS comfortably above the official Metallicus minimum recommendation</li>
-			<li>NVMe-class local storage for chain data (no network filesystems on the validator's hot path)</li>
-			<li>Port 9651/TCP exposed for staking, all other inbound restricted</li>
-			<li>Independent host from this public website (failure isolation)</li>
-		</ul>
-		<p class="note">
-			Note: validator-to-end-user latency does not affect delegators. Region choice is about peer RTT and operator SSH,
-			not your experience.
-		</p>
-	</section>
-
-	<section id="why" class="split-section reveal">
-		<div class="split-bg" aria-hidden="true">
-			<div class="split-bg-photo"><img  src="/assets/photos/metropolis.webp" srcset="/assets/photos/metropolis-480.webp 480w, /assets/photos/metropolis-960.webp 960w, /assets/photos/metropolis.webp 1600w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1600" height="1067" alt="" loading="lazy" decoding="async"></div>
-			<div class="split-bg-pane"></div>
-		</div>
-		<div class="split-section-inner">
-			<h2 class="split-section-title">Why delegate to us</h2>
-			<div class="feature-block">
-				<ul class="feature-grid">
-					<li class="feature-card">
-						<svg class="feature-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
-						<h3>3% delegation fee</h3>
-						<p>One tier above the 2% protocol floor. Predictable take rate, no surprise hikes.</p>
-					</li>
-					<li class="feature-card">
-						<svg class="feature-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-						<h3>Active monitoring</h3>
-						<p>24/7 uptime probes, automated push alerts for container / disk / peer count anomalies, period-renewal guardrails.</p>
-					</li>
-					<li class="feature-card">
-						<svg class="feature-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
-						<h3>Long-horizon participation</h3>
-						<p>The focus is on continuity over many cycles, not on short-term scaling.</p>
-					</li>
-					<li class="feature-card">
-						<svg class="feature-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 8 8 9 4.5-1 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>
-						<h3>No slashing on the network</h3>
-						<p>Metal Blockchain has no slashing. The downside of a downtime event is missed rewards — your principal is never at protocol risk.</p>
-					</li>
-					<li class="feature-card">
-						<svg class="feature-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-						<h3>Transparent track record</h3>
-						<p>Every metric on this page is fetched live from the validator. The status JSON is open at <code>/api/validator.json</code>.</p>
-					</li>
-			</ul>
-			</div>
-		</div>
-	</section>
-
-	<figure class="atmosphere-band" aria-hidden="true">
-		<img  src="/assets/photos/datacenter-aisle.webp" srcset="/assets/photos/datacenter-aisle-480.webp 480w, /assets/photos/datacenter-aisle-960.webp 960w, /assets/photos/datacenter-aisle.webp 1600w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1600" height="1200" alt="" loading="lazy" decoding="async">
-		<div class="atmosphere-band-tint" aria-hidden="true"></div>
-		<figcaption class="atmosphere-band-caption">
-			<div class="atmosphere-band-overline">
-				<span>Chapter II</span>
-				<span class="atmosphere-band-overline-rule" aria-hidden="true"></span>
-				<span>Network</span>
-			</div>
-			<div class="atmosphere-band-title">One node among many</div>
-			<p class="atmosphere-band-lede">The validators we vote with, and the mesh that backs us up.</p>
-		</figcaption>
-	</figure>
-
-	<section id="network" class="card card-network reveal">
-		<h2>One node among many</h2>
-		<p>
-			Metal Blockchain runs on a worldwide cooperative of validators — at the time of writing,
-			<strong data-field="totalValidators">~200</strong> independent operators take turns voting on every block.
-			Our node is one of them, no more, no less. Snowman consensus rewards diversity, not dominance:
-			the network is more resilient because of every other operator, not in spite of them.
-		</p>
-		<div id="peer-map" class="peer-map" role="img" aria-label="Map of validators that our node is currently peered with"></div>
-		<p class="peer-map-caption">
-			<span class="legend">
-				<span><span class="legend-dot legend-dot--self"></span>our node</span>
-				<span><span class="legend-dot legend-dot--peer"></span>peer node</span>
-			</span>
-			<span data-peer-map-status>Loading peer locations…</span>
-		</p>
-
-		<figure class="validator-trend" data-validator-trend hidden>
-			<figcaption class="validator-trend-cap">
-				<span class="validator-trend-label">Validators online over time</span>
-				<span class="validator-trend-current">
-					<strong data-field="validatorTrendCount">—</strong>
-					<span class="validator-trend-current-unit">today</span>
-				</span>
-			</figcaption>
-			<svg class="validator-trend-svg" data-validator-trend-svg role="img" aria-label="Number of independent Metal Blockchain validators over time" preserveAspectRatio="none"></svg>
-			<p class="validator-trend-note">
-				Even if our single node goes offline, <strong data-field="validatorTrendPeers">~200</strong> other
-				independent validators continue voting. Snowman consensus needs a supermajority — not us specifically.
-				That's what makes delegating to a small operator safe.
-			</p>
-		</figure>
-
-		<p class="note">
-			We are currently connected to <strong data-field="liveTotalNetwork">—</strong> peers, per our latest peer-set snapshot.
-			The Metal Blockchain belongs to its operators collectively — every validator that runs honestly makes
-			the chain a better place to delegate to. <em>みんなのおかげ</em>.
-		</p>
-	</section>
-
-	<figure class="atmosphere-band" aria-hidden="true">
-		<img  src="/assets/photos/data-center.webp" srcset="/assets/photos/data-center-480.webp 480w, /assets/photos/data-center-960.webp 960w, /assets/photos/data-center.webp 1600w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1600" height="898" alt="" loading="lazy" decoding="async">
-		<div class="atmosphere-band-tint" aria-hidden="true"></div>
-		<figcaption class="atmosphere-band-caption">
-			<div class="atmosphere-band-overline">
-				<span>Chapter III</span>
-				<span class="atmosphere-band-overline-rule" aria-hidden="true"></span>
-				<span>Operations</span>
-			</div>
-			<div class="atmosphere-band-title">Track record</div>
-			<p class="atmosphere-band-lede">What we've delivered, in numbers — and the math behind delegating to us.</p>
-		</figcaption>
-	</figure>
-
-	<div class="services-grid reveal">
-		<section id="track-record" class="card service-card">
-			<div class="service-card-banner service-card-banner--record"><span>Track Record</span></div>
-			<div class="service-card-body">
-				<h2>Track record</h2>
-				<dl class="kv">
-					<dt>Validator since</dt><dd data-field="validatorSince">—</dd>
-					<dt>Days serving</dt><dd><span data-field="daysServing">—</span> days</dd>
-					<dt>Current period uptime</dt><dd data-field="uptime">—</dd>
-					<dt>Delegators</dt><dd data-field="delegatorCount">—</dd>
-					<dt>Stake received from delegators</dt><dd data-field="totalStake">—</dd>
-				</dl>
-
-				<div class="cycle-history" data-cycle-history>
-					<div class="cycle-history-header">
-						<div class="cycle-history-overline">
-							<span>Per-cycle history</span>
-							<span class="cycle-history-rule" aria-hidden="true"></span>
-							<span>Audit trail</span>
-						</div>
-						<p class="cycle-history-lede">Each validation period closes here with its final uptime and a link to the on-chain validator entry. Anyone can verify these numbers against the explorer.</p>
-					</div>
-					<div class="cycle-chart" data-cycle-chart aria-label="Per-cycle uptime chart">
-						<p class="note">Loading chart…</p>
-					</div>
-					<div data-cycle-history-body>
-						<p class="note">Loading cycle history…</p>
-					</div>
-				</div>
-
-				<p class="note">
-					Real-time values come from the running node. Per-cycle rows are written when each validation period closes; the source JSON is at <a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a>.
-				</p>
-			</div>
-		</section>
-
-		<section id="calculator" class="card service-card">
-			<div class="service-card-banner service-card-banner--calc"><span>Rewards</span></div>
-			<div class="service-card-body">
-				<h2>Reward calculator</h2>
-				<p class="service-card-lead">Estimate what delegating to this validator would earn over your chosen lock period.</p>
-
-				<div class="calc-inputs">
-					<div class="calc-input">
-						<label for="calc-amount">Delegation amount</label>
-						<div class="calc-input-field">
-							<input id="calc-amount" type="number" min="25" max="3000000" step="100" value="10000" data-calc="amount" inputmode="numeric">
-							<span class="calc-input-unit" aria-hidden="true">METAL</span>
-						</div>
-					</div>
-					<div class="calc-input">
-						<label for="calc-period">Lock period</label>
-						<div class="calc-input-field calc-input-field--select">
-							<select id="calc-period" data-calc="period">
-								<option value="14">2 weeks</option>
-								<option value="30">1 month</option>
-								<option value="90">3 months</option>
-								<option value="180" selected>6 months</option>
-								<option value="365">1 year</option>
-							</select>
-						</div>
-					</div>
-				</div>
-
-				<div class="calc-result">
-					<div class="calc-result-label">Expected reward · 95% uptime</div>
-					<div class="calc-result-value">
-						<span class="num" data-field="calc-expected">—</span>
-						<span class="unit">METAL</span>
-					</div>
-					<div class="calc-result-range" role="group" aria-label="Reward range">
-						<div class="range-anchor">
-							<div class="range-anchor-label">At 80%</div>
-							<div class="range-anchor-value">
-								<span class="num" data-field="calc-lowEnd">—</span>
-								<span class="unit">METAL</span>
-							</div>
-						</div>
-						<span class="range-line" aria-hidden="true"></span>
-						<div class="range-anchor range-anchor--right">
-							<div class="range-anchor-label">At 100%</div>
-							<div class="range-anchor-value">
-								<span class="num" data-field="calc-highEnd">—</span>
-								<span class="unit">METAL</span>
-							</div>
-						</div>
-					</div>
-				</div>
-
-				<dl class="calc-meta">
-					<div><dt>APY</dt><dd data-field="calc-apy">—</dd></div>
-					<div><dt>Duration</dt><dd data-field="calc-period">—</dd></div>
-					<div><dt>Fee</dt><dd>3%</dd></div>
-				</dl>
-
-				<details class="calc-formula">
-					<summary class="nav-dropdown-toggle">Formula &amp; payment rules</summary>
-					<p>Reward = principal × APY × (lock days / 365) × uptime factor × (1 − 3% fee). <strong>Below 80% uptime the network pays no reward at all</strong>, so the 80% line marks the worst meaningful case.</p>
-				</details>
-			</div>
-		</section>
-
-		<section id="delegate" class="card service-card">
-			<div class="service-card-banner service-card-banner--delegate"><span>Delegate</span></div>
-			<div class="service-card-body">
-				<h2>Delegating to us</h2>
-				<p>Delegation will be formally opened once the validator achieves <strong>14 consecutive days of uptime</strong>. Track the
-				current uptime above. When ready, this page will publish a step-by-step delegation guide.</p>
-				<h3>Minimum requirements (network-wide)</h3>
-				<ul>
-					<li>Minimum delegation: 25 METAL</li>
-					<li>Lock period: 2 weeks to 1 year</li>
-					<li>No slashing — penalty for downtime is reward loss only</li>
-					<li>Funds lock for the chosen duration; rewards are released at period end</li>
-				</ul>
-			</div>
-		</section>
-	</div>
-
-	<section id="cadence" class="card cadence reveal">
-		<h2>Operating cadence</h2>
-		<p class="cadence-lede">Each validation period is one month. The renewal moments are published openly so delegators always know when the next on-chain rollover happens and can verify against the validator entry.</p>
-
-		<div class="cadence-events">
-			<div class="cadence-events-overline">
-				<span>Next events</span>
-				<span class="cadence-events-rule" aria-hidden="true"></span>
-				<span data-cadence-window>Computed from on-chain endTime</span>
-			</div>
-			<ol class="cadence-list" data-cadence-list>
-				<li class="cadence-event cadence-event--loading"><span class="note">Loading next events…</span></li>
-			</ol>
-		</div>
-
-		<div class="cadence-monthly">
-			<div class="cadence-events-overline">
-				<span>Monthly view</span>
-				<span class="cadence-events-rule" aria-hidden="true"></span>
-				<span>Next 3 months</span>
-			</div>
-			<div class="cadence-calendar" data-cadence-grid></div>
-		</div>
+<section class="home-section home-section--quiet home-hero" aria-labelledby="home-hero-title">
+  <div class="home-wrap">
+    <p class="home-hero__kicker" data-enter>A validator on Metal Blockchain</p>
+    <h1 class="home-hero__title" id="home-hero-title" data-enter data-enter-step="1">Our operations record, anchored on chain every month.</h1>
+    <div class="home-figure-stage" data-enter data-enter-step="2">
+      <div class="home-ring-plane" data-parallax="0.18">
+<svg class="art-ring" data-draw viewBox="-300 -300 600 600" aria-hidden="true" focusable="false">
+  <defs><mask id="art-ring-reveal"><circle class="art-ring__reveal art-line" r="268" fill="none" stroke-width="60" pathLength="1" transform="rotate(-90)"/></mask></defs>
+  <circle class="art-ring__fine" r="236" fill="none"/>
+  <g mask="url(#art-ring-reveal)">
+    <circle class="art-ring__minor" r="268" fill="none" stroke-dasharray="1.4 5.6162" transform="rotate(-90)"/>
+    <circle class="art-ring__major" r="268" fill="none" stroke-dasharray="2.2 208.2867" transform="rotate(-90)"/>
+  </g>
+</svg>
+</div>
+      <p class="home-figure figure" data-home-values><button type="button" class="source-value home-figure__value" data-source-file="validator.json" data-source-pointer="/uptime/network" data-format="percent">—</button></p>
+      <p class="home-figure-caption">Uptime in the current cycle, as the network sees it. Press the number to see where it comes from.</p>
+      <div class="home-hero__status">
+<p class="live-status" data-live-status data-live-state="unconfirmed">
+  <span class="live-status__announce" role="status" aria-live="polite">
+    <span class="live-status__state" data-live-status-field="state">Unconfirmed</span>
+    <span class="live-status__delay" data-live-status-field="delay"></span>
+  </span>
+  <span class="live-status__ago" data-live-status-field="ago"></span>
+  <span class="live-status__cycle" data-live-status-field="cycle"></span>
+  <span class="live-status__days-left" data-live-status-field="daysLeft"></span>
+</p>
+</div>
+    </div>
+    <div class="home-actions" data-enter data-enter-step="3">
+      <a class="home-button" href="/delegate/">Delegate Metal</a>
+      <a class="home-text-link" href="#home-days">Read the record below</a>
+    </div>
+  </div>
+</section>
 
 
-		<div class="cadence-past">
-			<div class="cadence-events-overline">
-				<span>Past cycles</span>
-				<span class="cadence-events-rule" aria-hidden="true"></span>
-				<span data-cadence-past-stat>Verified on-chain</span>
-			</div>
-			<ol class="cadence-past-list" data-cadence-past-list>
-				<li class="cadence-past-item cadence-past-item--loading"><span class="note">Loading past cycles…</span></li>
-			</ol>
-		</div>
+<div class="home-photo-band">
+  <img class="home-photo-band__img" src="/assets/photos/code-colour-screen.webp" width="2000" height="1500" alt="Colour-coded program code on a dark screen" loading="lazy" decoding="async">
+</div>
 
-		<div class="cadence-subscribe">
-			<a class="cadence-cta" href="https://calendar.google.com/calendar/u/0/r?cid=https%3A%2F%2Fmetal.freedom-yield.com%2Fcalendar%2Fschedule.ics" target="_blank" rel="nofollow noopener noreferrer">
-				<span class="cadence-cta-icon" aria-hidden="true">
-					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-						<rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/>
-						<path d="M3 9h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-					</svg>
-				</span>
-				<span class="cadence-cta-text">
-					<span class="cadence-cta-prompt">Add to Google Calendar</span>
-					<span class="cadence-cta-sub">One-click subscribe via Google Calendar.</span>
-				</span>
-				<span class="cadence-cta-arrow" aria-hidden="true">→</span>
-			</a>
-			<p class="cadence-subscribe-alt">
-				Or paste into any iCalendar app:
-				<code class="cadence-ics-url">https://metal.freedom-yield.com/calendar/schedule.ics</code>
-			</p>
-		</div>
-	</section>
 
-	<section id="roadmap" class="card roadmap reveal">
-		<header class="roadmap-header">
-			<p class="roadmap-eyebrow">What's next</p>
-			<h2>Roadmap</h2>
-			<p class="roadmap-lead">A validator is a long-horizon discipline, not a project with a finish line. Here's what we've committed to, and how we decide what comes next.</p>
-		</header>
-		<ol class="roadmap-list">
-			<li class="roadmap-item roadmap-item--current">
-				<span class="roadmap-dot" aria-hidden="true"></span>
-				<p class="roadmap-period">2026-05 → 2027-05 <span class="roadmap-status roadmap-status--current">In progress</span></p>
-				<h3 class="roadmap-title">Phase 1 — Accumulation</h3>
-				<p class="roadmap-body">Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed (~3,000 METAL per cycle). Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record.</p>
-			</li>
-			<li class="roadmap-item roadmap-item--milestone">
-				<span class="roadmap-dot" aria-hidden="true"></span>
-				<p class="roadmap-period">2027-05 <span class="roadmap-status roadmap-status--milestone">Decision point</span></p>
-				<h3 class="roadmap-title">Phase 2 review</h3>
-				<p class="roadmap-body">Twelve cycle completions, twelve months of audit trace. At this point we reassess: extend cycle duration? Begin to actively accept delegations? The judgment is made from a year of evidence, not from a line drawn today.</p>
-			</li>
-			<li class="roadmap-item roadmap-item--future">
-				<span class="roadmap-dot" aria-hidden="true"></span>
-				<p class="roadmap-period">Open-ended <span class="roadmap-status roadmap-status--future">Long-term</span></p>
-				<h3 class="roadmap-title">Beyond Phase 2</h3>
-				<p class="roadmap-body">Continue contributing within the Metal Blockchain ecosystem as it evolves. Validator operation has no fixed finish line; the only durable commitment is to operational quality and to staying useful as the network changes around it.</p>
-			</li>
-		</ol>
-	</section>
+<section class="home-section home-story" id="home-days" aria-labelledby="home-days-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-days-title" data-home-text="home.days.title">— days since —.</h2>
+      <p class="home-section__lede">Each day on mainnet is one line. The long lines mark the start of a cycle.</p>
+    </div>
+    
+<div class="home-art home-art--day-strip" data-draw>
+  <svg class="home-art__svg" data-home-art="dayTicks" focusable="false"></svg>
+  <p class="home-status" data-home-status="dayTicks" role="status"></p>
+</div>
 
-	<figure class="atmosphere-band" aria-hidden="true">
-		<img  src="/assets/photos/dark-code.webp" srcset="/assets/photos/dark-code-480.webp 480w, /assets/photos/dark-code-960.webp 960w, /assets/photos/dark-code.webp 1600w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1600" height="1067" alt="" loading="lazy" decoding="async">
-		<div class="atmosphere-band-tint" aria-hidden="true"></div>
-		<figcaption class="atmosphere-band-caption">
-			<div class="atmosphere-band-overline">
-				<span>Chapter IV</span>
-				<span class="atmosphere-band-overline-rule" aria-hidden="true"></span>
-				<span>Trust</span>
-			</div>
-			<div class="atmosphere-band-title">FAQ</div>
-			<p class="atmosphere-band-lede">Honest answers to the questions you should be asking any validator.</p>
-		</figcaption>
-	</figure>
+    
+<p class="home-source">Source: <button type="button" class="home-source__button" data-home-source data-source-file="uptime-cycles.json" data-source-pointer="/cycles/0/start_unix" data-derived="operatingDays">uptime-cycles.json</button></p>
 
-	<section id="faq" class="card reveal">
-		<h2>FAQ</h2>
-		<div class="faq-grid">
-			<details class="faq-card">
-				<summary class="nav-dropdown-toggle">
-					<span class="faq-card-meta"><span class="faq-card-num">01</span><span class="faq-card-category">Operations</span></span>
-					<span class="faq-card-question">What happens if the validator goes offline?</span>
-					<span class="faq-card-marker" aria-hidden="true"></span>
-				</summary>
-				<div class="faq-card-body">
-					<p>If our node falls below 80% network-observed uptime over a period, the entire period's reward (for both the validator and its delegators) is forfeited. There is <strong>no slashing of principal</strong> — your delegated METAL is always returned when the lock period ends, regardless of validator behavior.</p>
-				</div>
-			</details>
-			<details class="faq-card">
-				<summary class="nav-dropdown-toggle">
-					<span class="faq-card-meta"><span class="faq-card-num">02</span><span class="faq-card-category">Economics</span></span>
-					<span class="faq-card-question">How long is the lock period?</span>
-					<span class="faq-card-marker" aria-hidden="true"></span>
-				</summary>
-				<div class="faq-card-body">
-					<p>You choose: anywhere from 14 days to 1 year. Longer periods earn slightly higher APY. Your delegation period cannot exceed the validator's remaining period.</p>
-				</div>
-			</details>
-			<details class="faq-card">
-				<summary class="nav-dropdown-toggle">
-					<span class="faq-card-meta"><span class="faq-card-num">03</span><span class="faq-card-category">Economics</span></span>
-					<span class="faq-card-question">When are rewards paid?</span>
-					<span class="faq-card-marker" aria-hidden="true"></span>
-				</summary>
-				<div class="faq-card-body">
-					<p>At the end of your chosen lock period, principal and rewards are released together to your reward address on the P-Chain. There are no intermediate payouts.</p>
-				</div>
-			</details>
-			<details class="faq-card">
-				<summary class="nav-dropdown-toggle">
-					<span class="faq-card-meta"><span class="faq-card-num">04</span><span class="faq-card-category">Economics</span></span>
-					<span class="faq-card-question">Can I withdraw my delegation early?</span>
-					<span class="faq-card-marker" aria-hidden="true"></span>
-				</summary>
-				<div class="faq-card-body">
-					<p>No. Metal Blockchain delegations are non-revocable. The duration you select at delegation time is final.</p>
-				</div>
-			</details>
-			<details class="faq-card">
-				<summary class="nav-dropdown-toggle">
-					<span class="faq-card-meta"><span class="faq-card-num">05</span><span class="faq-card-category">Economics</span></span>
-					<span class="faq-card-question">How is the 3% fee compared to other validators?</span>
-					<span class="faq-card-marker" aria-hidden="true"></span>
-				</summary>
-				<div class="faq-card-body">
-					<p>2% is the protocol floor; most active validators sit at 2–10%. We chose 3% — one tier above the floor — pricing the operational effort honestly.</p>
-				</div>
-			</details>
-			<details class="faq-card">
-				<summary class="nav-dropdown-toggle">
-					<span class="faq-card-meta"><span class="faq-card-num">06</span><span class="faq-card-category">Operations</span></span>
-					<span class="faq-card-question">What if your validator's period ends mid-delegation?</span>
-					<span class="faq-card-marker" aria-hidden="true"></span>
-				</summary>
-				<div class="faq-card-body">
-					<p>The protocol forbids accepting a delegation that would outlast the validator. You'll only be able to delegate up to the validator's remaining period. We re-register on time, so this is a soft constraint, not a real risk.</p>
-				</div>
-			</details>
-			<details class="faq-card">
-				<summary class="nav-dropdown-toggle">
-					<span class="faq-card-meta"><span class="faq-card-num">07</span><span class="faq-card-category">Trust</span></span>
-					<span class="faq-card-question">Is your code open?</span>
-					<span class="faq-card-marker" aria-hidden="true"></span>
-				</summary>
-				<div class="faq-card-body">
-					<p>Yes. This entire site, the monitoring scripts, the disaster-recovery procedure, and the validator's renewal runbook all live in a public Git repository so you can audit how the operation is run.</p>
-				</div>
-			</details>
-		</div>
-	</section>
+  </div>
+</section>
 
-	<section id="acknowledgments" class="card acknowledgments reveal">
-		<h2>Thanks to</h2>
-		<p>
-			No validator runs alone. We are grateful to:
-		</p>
-		<ul>
-			<li>
-				<strong>Metallicus</strong>
-				<span>The team building Metal Blockchain and XPR Network. Without their protocol design and ongoing maintenance, none of this exists.</span>
-			</li>
-			<li>
-				<strong>The avalanchego / metalgo contributors</strong>
-				<span>The open-source consensus client we run is a years-long collaboration across many engineers worldwide. Every commit upstream lands in our node.</span>
-			</li>
-			<li>
-				<strong>~200 fellow validators</strong>
-				<span>Every operator who runs honestly makes the chain a better place to delegate to. Our uptime score literally depends on their votes — and theirs on ours.</span>
-			</li>
-			<li>
-				<strong>The official bootstrap nodes</strong>
-				<span>The first peers we connect to on startup, every time. Run by Metallicus and trusted community operators.</span>
-			</li>
-			<li>
-				<strong>Delegators who choose any validator</strong>
-				<span>Including the ones who don't choose us. A diversified delegation set across many validators is healthier for the network than one with all the stake on a handful of nodes.</span>
-			</li>
-			<li>
-				<strong>The wider Avalanche ecosystem</strong>
-				<span>Metal Blockchain inherits the consensus innovation, tooling, and security research from Avalanche. We benefit from work we didn't pay for.</span>
-			</li>
-		</ul>
-		<p class="note">
-			Cooperation over competition. <em>みんなのおかげ.</em>
-		</p>
-	</section>
+
+<section class="home-section home-section--quiet home-story" id="home-cycles" aria-labelledby="home-cycles-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-cycles-title" data-home-text="home.cycles.title">— cycles, shown as they are.</h2>
+      <p class="home-section__lede">Final uptime for each cycle. The low month stays on the chart.</p>
+    </div>
+    <div class="home-chart-stage">
+      <div class="home-chart-stage__plane" data-parallax="0.12" aria-hidden="true"></div>
+      
+<div class="home-art home-art--cycle-bars" data-draw>
+  <svg class="home-art__svg" data-home-art="cycleBars" focusable="false"></svg>
+  <p class="home-status" data-home-status="cycleBars" role="status"></p>
+</div>
+
+    </div>
+    <details class="home-table">
+      <summary>Show as a table</summary>
+      <table>
+        <caption class="home-visually-hidden">Uptime by cycle</caption>
+        <thead><tr><th scope="col">Cycle</th><th scope="col">Uptime</th></tr></thead>
+        <tbody data-home-cycle-table></tbody>
+      </table>
+    </details>
+    
+<p class="home-source">Source: <button type="button" class="home-source__button" data-home-source data-source-file="uptime-cycles.json" data-source-pointer="/cycles">uptime-cycles.json</button></p>
+
+  </div>
+</section>
+
+
+<section class="home-section home-story" id="home-outage" aria-labelledby="home-outage-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-outage-title" data-home-text="home.outage.title">About — hours unreachable from outside.</h2>
+      <p class="home-section__lede" data-home-text="home.outage.lede">From — to —. The node kept running, but the network saw it as stopped. This is why one cycle&#39;s uptime is low.</p>
+    </div>
+    
+<div class="home-art home-art--outage-net" data-draw>
+  <svg class="home-art__svg" data-home-art="outageNet" focusable="false"></svg>
+  <p class="home-status" data-home-status="outageNet" role="status"></p>
+</div>
+<div class="home-art home-art--outage-week" data-draw>
+  <svg class="home-art__svg" data-home-art="outageWeek" aria-hidden="true" focusable="false"></svg>
+  <p class="home-status" data-home-status="outageWeek" role="status"></p>
+</div>
+
+    <p class="home-source">The times and the course of events are in the <a href="/incidents/">incident record</a>.</p>
+    
+<p class="home-source">Source: <button type="button" class="home-source__button" data-home-source data-source-file="known-outages.json" data-source-pointer="/0/start">known-outages.json</button></p>
+
+  </div>
+</section>
+
+
+<section class="home-section home-section--quiet home-story" id="home-network" aria-labelledby="home-network-title">
+  <div class="home-wrap home-split">
+    <div class="home-split__text">
+      <h2 class="home-section__title" id="home-network-title" data-home-text="home.network.title">One of — validators.</h2>
+      <p class="home-section__lede" data-home-text="home.network.lede">Metal has — validators. The black dot is this one.</p>
+      
+<p class="home-source">Source: <button type="button" class="home-source__button" data-home-source data-source-file="validator.json" data-source-pointer="/networkSize/totalValidators">validator.json</button></p>
+
+    </div>
+    <div class="home-split__art"><div class="home-field-plane" data-parallax="0.14">
+<div class="home-art home-art--validator-field" data-draw>
+  <svg class="home-art__svg" data-home-art="validatorField" focusable="false"></svg>
+  <p class="home-status" data-home-status="validatorField" role="status"></p>
+</div>
+</div></div>
+  </div>
+</section>
+
+
+<div class="home-photo-band">
+  <img class="home-photo-band__img" src="/assets/photos/hand-dark-keyboard.webp" width="2000" height="1333" alt="Close-up of fingers typing on a keyboard" loading="lazy" decoding="async">
+</div>
+
+
+<section class="home-section home-story" id="home-anchor" aria-labelledby="home-anchor-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-anchor-title">At the start of each cycle, the record&#39;s root is anchored.</h2>
+      <p class="home-section__lede" data-home-text="home.anchor.lede">The record up to that point is folded into one hash and written to another chain. — times since cycle —.</p>
+    </div>
+    
+<div class="home-art home-art--anchor-tree" data-draw>
+  <svg class="home-art__svg" data-home-art="anchorTree" focusable="false"></svg>
+  <p class="home-status" data-home-status="anchorTree" role="status"></p>
+</div>
+
+    
+<p class="home-source">Source: <button type="button" class="home-source__button" data-home-source data-source-file="anchor-history.jsonl" data-source-pointer="/0/dag_root_hash" data-derived="anchorCount">anchor-history.jsonl</button></p>
+
+  </div>
+</section>
+
+
+<section class="home-section home-section--quiet home-story" id="home-chain" aria-labelledby="home-chain-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-chain-title">Each anchor points to the one before it.</h2>
+      <p class="home-section__lede" data-home-text="home.chain.lede">Each anchor holds the tx of the anchor before it. — anchors form one chain.</p>
+    </div>
+    <div class="home-chart-stage">
+      <div class="home-chart-stage__plane home-chart-stage__plane--page" data-parallax="0.12" aria-hidden="true"></div>
+      
+<div class="home-art home-art--anchor-chain" data-draw>
+  <svg class="home-art__svg" data-home-art="anchorChain" focusable="false"></svg>
+  <p class="home-status" data-home-status="anchorChain" role="status"></p>
+</div>
+
+    </div>
+    <p class="home-source"><a href="/verify/">How to verify</a></p>
+    
+<p class="home-source">Source: <button type="button" class="home-source__button" data-home-source data-source-file="anchor-history.jsonl" data-source-pointer="/1/prev_anchor_tx_id">anchor-history.jsonl</button></p>
+
+  </div>
+</section>
+
+
+<div class="home-photo-band">
+  <img class="home-photo-band__img" src="/assets/photos/code-python-screen.webp" width="2000" height="1335" alt="Lines of program code on a screen" loading="lazy" decoding="async">
+</div>
+
+
+<section class="home-section home-story" id="home-source" aria-labelledby="home-source-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-source-title">Every number can be checked against its JSON.</h2>
+      <p class="home-section__lede">The numbers on this page are values from public JSON files. Press a number to open the line it comes from.</p>
+    </div>
+    <div class="home-source-demo" data-draw>
+      <p class="home-source-demo__figure" data-home-values><button type="button" class="source-value home-source-demo__value" data-source-file="validator.json" data-source-pointer="/uptime/network" data-format="percent">—</button></p>
+      
+<svg class="art-wire" viewBox="0 0 200 40" aria-hidden="true" focusable="false"><path class="art-wire__line art-line" d="M0 20 H200" pathLength="1"/></svg>
+
+      <pre class="home-source-demo__json" aria-label="Part of validator.json"><code>"uptime": {
+<mark>  "network": <span data-home-json="/uptime/network">—</span>,</mark>
+  "source": <span data-home-json="/uptime/source">—</span>
+},
+"observedAt": <span data-home-json="/observedAt">—</span></code></pre>
+    </div>
+  </div>
+</section>
+
+
+<div class="home-photo-band">
+  <img class="home-photo-band__img" src="/assets/photos/hands-white-keyboard.webp" width="2000" height="1333" alt="Two hands typing on a white keyboard on a white marble desk" loading="lazy" decoding="async">
+</div>
+
+
+<section class="home-section home-section--quiet home-story" id="home-identity" aria-labelledby="home-identity-title">
+  <div class="home-wrap home-split">
+    <div class="home-split__text">
+      <h2 class="home-section__title" id="home-identity-title">Two signatures on one identity.</h2>
+      <p class="home-section__lede">The operator&#39;s identity document carries two signatures, ed25519 and ML-DSA-87 (FIPS 204). You can check both with OpenSSH and OpenSSL on your own machine.</p>
+      <ul class="home-links">
+        <li><a href="/api/identity.json">identity.json</a></li>
+        <li><a href="/api/identity.json.sig">ed25519 signature</a></li>
+        <li><a href="/api/identity.json.mldsa87.sig">ML-DSA-87 signature</a></li>
+      </ul>
+    </div>
+    <div class="home-split__art">
+<svg class="art-seals" data-draw viewBox="0 0 520 380" role="img" aria-labelledby="art-seals-title" focusable="false">
+  <title id="art-seals-title">One document with two seals, a round one and a lattice one.</title>
+  <rect class="art-seals__doc" x="40" y="40" width="250" height="300" rx="18"/>
+  <line class="art-seals__line" x1="70" y1="90" x2="250" y2="90"/><line class="art-seals__line" x1="70" y1="116" x2="220" y2="116"/><line class="art-seals__line" x1="70" y1="142" x2="190" y2="142"/><line class="art-seals__line" x1="70" y1="168" x2="250" y2="168"/><line class="art-seals__line" x1="70" y1="194" x2="220" y2="194"/><line class="art-seals__line" x1="70" y1="220" x2="190" y2="220"/><line class="art-seals__line" x1="70" y1="246" x2="250" y2="246"/><line class="art-seals__line" x1="70" y1="272" x2="220" y2="272"/><line class="art-seals__line" x1="70" y1="298" x2="190" y2="298"/>
+  <g class="art-seals__seal art-pop"><circle class="art-seals__ring" cx="300" cy="300" r="46"/><circle class="art-seals__ring art-seals__ring--inner" cx="300" cy="300" r="30"/></g>
+  <g class="art-seals__seal art-seals__seal--lattice art-pop"><rect class="art-seals__frame" x="374" y="244" width="101" height="101" rx="16"/><circle class="art-seals__dot" cx="392" cy="262" r="2"/><circle class="art-seals__dot" cx="392" cy="275" r="2"/><circle class="art-seals__dot" cx="392" cy="288" r="2"/><circle class="art-seals__dot" cx="392" cy="301" r="2"/><circle class="art-seals__dot" cx="392" cy="314" r="2"/><circle class="art-seals__dot" cx="392" cy="327" r="2"/><circle class="art-seals__dot" cx="405" cy="262" r="2"/><circle class="art-seals__dot" cx="405" cy="275" r="2"/><circle class="art-seals__dot" cx="405" cy="288" r="2"/><circle class="art-seals__dot" cx="405" cy="301" r="2"/><circle class="art-seals__dot" cx="405" cy="314" r="2"/><circle class="art-seals__dot" cx="405" cy="327" r="2"/><circle class="art-seals__dot" cx="418" cy="262" r="2"/><circle class="art-seals__dot" cx="418" cy="275" r="2"/><circle class="art-seals__dot" cx="418" cy="288" r="2"/><circle class="art-seals__dot" cx="418" cy="301" r="2"/><circle class="art-seals__dot" cx="418" cy="314" r="2"/><circle class="art-seals__dot" cx="418" cy="327" r="2"/><circle class="art-seals__dot" cx="431" cy="262" r="2"/><circle class="art-seals__dot" cx="431" cy="275" r="2"/><circle class="art-seals__dot" cx="431" cy="288" r="2"/><circle class="art-seals__dot" cx="431" cy="301" r="2"/><circle class="art-seals__dot" cx="431" cy="314" r="2"/><circle class="art-seals__dot" cx="431" cy="327" r="2"/><circle class="art-seals__dot" cx="444" cy="262" r="2"/><circle class="art-seals__dot" cx="444" cy="275" r="2"/><circle class="art-seals__dot" cx="444" cy="288" r="2"/><circle class="art-seals__dot" cx="444" cy="301" r="2"/><circle class="art-seals__dot" cx="444" cy="314" r="2"/><circle class="art-seals__dot" cx="444" cy="327" r="2"/><circle class="art-seals__dot" cx="457" cy="262" r="2"/><circle class="art-seals__dot" cx="457" cy="275" r="2"/><circle class="art-seals__dot" cx="457" cy="288" r="2"/><circle class="art-seals__dot" cx="457" cy="301" r="2"/><circle class="art-seals__dot" cx="457" cy="314" r="2"/><circle class="art-seals__dot" cx="457" cy="327" r="2"/></g>
+</svg>
+</div>
+  </div>
+</section>
+
+
+<section class="home-section home-story" id="home-stake" aria-labelledby="home-stake-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-stake-title">Stake received, and the fee.</h2>
+      <p class="home-section__lede">Values for the current cycle.</p>
+    </div>
+    
+<div class="home-art home-art--stake-layers" data-draw>
+  <svg class="home-art__svg" data-home-art="stakeLayers" focusable="false"></svg>
+  <p class="home-status" data-home-status="stakeLayers" role="status"></p>
+</div>
+
+    <ul class="home-facts" data-home-values>
+      <li><p class="home-facts__value"><button type="button" class="source-value" data-source-file="validator.json" data-source-pointer="/stake/self" data-format="metal">—</button></p><p class="home-facts__label">Own stake</p></li>
+      <li><p class="home-facts__value"><button type="button" class="source-value" data-source-file="validator.json" data-source-pointer="/stake/totalReceived" data-format="metal">—</button></p><p class="home-facts__label" data-home-text="home.stake.received">Delegated stake (— delegations)</p></li>
+      <li><p class="home-facts__value"><button type="button" class="source-value" data-source-file="validator.json" data-source-pointer="/delegationFee/percent" data-format="percent">—</button></p><p class="home-facts__label">Delegation fee</p></li>
+    </ul>
+  </div>
+</section>
+
+
+<div class="home-photo-band home-photo-band--pair">
+  <img class="home-photo-band__img" src="/assets/photos/hand-writing-notebook.webp" width="2000" height="2996" alt="A hand writing in a notebook with a pen at a desk by a window" loading="lazy" decoding="async"><img class="home-photo-band__img" src="/assets/photos/notebook-at-night.webp" width="2000" height="1125" alt="A hand writing in a grid notebook with a fountain pen at a dark desk" loading="lazy" decoding="async">
+</div>
+
+
+<section class="home-section home-section--quiet home-story" id="home-rules" aria-labelledby="home-rules-title">
+  <div class="home-wrap home-split">
+    <div class="home-split__text">
+      <h2 class="home-section__title" id="home-rules-title">The operating rules are published as documents.</h2>
+      <p class="home-section__lede">How stake is held, how the validator is stopped, and what happens in an incident, written down to read.</p>
+      <div class="home-actions home-actions--start">
+        <a class="home-button" href="/delegate/">Delegate Metal</a>
+        <a class="home-text-link" href="/commitments/">Read the commitments</a>
+      </div>
+    </div>
+    <div class="home-split__art">
+<svg class="art-papers" viewBox="0 0 400 340" aria-hidden="true" focusable="false">
+  <rect class="art-papers__sheet" x="60" y="30" width="200" height="250" rx="16"/><rect class="art-papers__sheet" x="86" y="50" width="200" height="250" rx="16"/><rect class="art-papers__sheet" x="112" y="70" width="200" height="250" rx="16"/>
+  <line class="art-papers__line" x1="138" y1="120" x2="290" y2="120"/><line class="art-papers__line" x1="138" y1="142" x2="250" y2="142"/><line class="art-papers__line" x1="138" y1="164" x2="290" y2="164"/><line class="art-papers__line" x1="138" y1="186" x2="250" y2="186"/><line class="art-papers__line" x1="138" y1="208" x2="290" y2="208"/><line class="art-papers__line" x1="138" y1="230" x2="250" y2="230"/><line class="art-papers__line" x1="138" y1="252" x2="290" y2="252"/>
+</svg>
+</div>
+  </div>
+</section>
+
+</div>
+
 </main>
-
 <footer class="site-footer">
-	<div class="container">
-		<div class="footer-grid">
-			<div class="footer-brand">
-				<h3>Freedom Yield · Metal</h3>
-				<p>Long-horizon validator on Metal Blockchain. Transparent uptime, public audit trail.</p>
-			</div>
-			<nav class="footer-col" aria-label="For institutions">
-				<h4>For institutions</h4>
-				<ul>
-					<li><a href="/selection-evidence/">Selection evidence</a></li>
-					<li><a href="/commitments/">Commitments</a></li>
-					<li><a href="/risk-disclosure/">Risk disclosure</a></li>
-					<li><a href="/jurisdiction/">Jurisdiction</a></li>
-					<li><a href="/subnet-readiness/">Subnet readiness</a></li>
-					<li><a href="/reference-architecture/">Reference architecture</a></li>
-					<li><a href="/subnet-pilot/">Subnet pilot</a></li>
-					<li><a href="/pledge/">Pledge</a></li>
-					<li><a href="/security-posture/">Security posture</a></li>
-					<li><a href="/decommission/">Decommission</a></li>
-					<li><a href="/inquiry/">Inquiry</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="For delegators">
-				<h4>For delegators</h4>
-				<ul>
-					<li><a href="/delegate/">Delegate</a></li>
-					<li><a href="/#status">Status</a></li>
-					<li><a href="/continuity/">Continuity</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="For engineers">
-				<h4>For engineers</h4>
-				<ul>
-					<li><a href="/verify/">Identity verify</a></li>
-					<li><a href="/data/">Open data</a></li>
-					<li><a href="/journal/">Cycle journal</a></li>
-					<li><a href="/network/">Network</a></li>
-					<li><a href="/incidents/">Incidents</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="Resources">
-				<h4>Resources</h4>
-				<ul>
-					<li><a href="/sitemap/">Sitemap</a></li>
-					<li><a href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain ↗</a></li>
-					<li><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Explorer ↗</a></li>
-					<li><a href="#acknowledgments">Acknowledgments</a></li>
-					<li><a href="mailto:info@metal.freedom-yield.com">Contact</a></li>
-				</ul>
-			</nav>
-		</div>
-		<hr class="footer-divider">
-		<p class="footer-disclaimer"><strong>Disclaimer:</strong> Freedom Yield is an independent, third-party validator operating on Metal Blockchain. It is not affiliated with, endorsed by, sponsored by, or operated by Metallicus Inc. or the Metal Blockchain Foundation. All trademarks are the property of their respective owners.</p>
-		<div class="footer-bottom">
-			<p>Built in support of <a href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain</a>.</p>
-			<p>© 2026 Freedom Yield · Metal validator</p>
-		</div>
-	</div>
+  <p class="site-footer__note">One node among many. Records are published as JSON that anyone can check.</p>
+  <nav class="site-footer__nav" aria-label="Site map">
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">If you want to stake Metal</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/delegate/">Delegate</a></li>
+        <li><a class="site-footer__link" href="/journal/">Cycle journal</a></li>
+        <li><a class="site-footer__link" href="/network/">Network observatory</a></li>
+        <li><a class="site-footer__link" href="/about-metal/">About Metal Blockchain</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Selection evidence</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/selection-evidence/">Selection evidence</a></li>
+        <li><a class="site-footer__link" href="/subnet-readiness/">Subnet readiness</a></li>
+        <li><a class="site-footer__link" href="/subnet-pilot/">Subnet pilot expression of interest</a></li>
+        <li><a class="site-footer__link" href="/reference-architecture/">Reference architecture</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Commitments and policies</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/pledge/">Transparent Validator Pledge</a></li>
+        <li><a class="site-footer__link" href="/commitments/">Operator commitments</a></li>
+        <li><a class="site-footer__link" href="/decommission/">Decommission policy</a></li>
+        <li><a class="site-footer__link" href="/continuity/">Continuity</a></li>
+        <li><a class="site-footer__link" href="/jurisdiction/">Jurisdiction posture</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Risk and safety</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/risk-disclosure/">Risk disclosure</a></li>
+        <li><a class="site-footer__link" href="/security-posture/">Security posture</a></li>
+        <li><a class="site-footer__link" href="/incidents/">Incidents</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Data and verification</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/data/">Open data</a></li>
+        <li><a class="site-footer__link" href="/verify/">Identity verification</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Related</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal explorer</a></li>
+        <li><a class="site-footer__link" href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain</a></li>
+        <li><a class="site-footer__link" href="https://metal.freedom-yield.com/calendar/schedule.ics" type="text/calendar">Cycle renewal calendar (.ics)</a></li>
+      </ul>
+    </section>
+    <ul class="site-footer__row">
+      <li><a class="site-footer__link" href="/institutions/">For institutions</a></li>
+      <li><a class="site-footer__link" href="/inquiry/">Inquiry</a></li>
+      <li><a class="site-footer__link" href="/sitemap/">Sitemap</a></li>
+    </ul>
+  </nav>
 </footer>
 
+
+<script type="module" src="/assets/js/page-home.bed5e09a.js"></script>
 </body>
 </html>

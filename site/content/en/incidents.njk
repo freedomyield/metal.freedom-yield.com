@@ -1,0 +1,54 @@
+---
+slug: incidents
+title: Incidents
+updated: "2026-10-29"
+summary: Every operational anomaly that affects this validator is recorded here, with cause and resolution. An empty list is not a hidden list.
+description: Transparent incident history for the Freedom Yield Metal Blockchain validator. SEV classification, post-mortems, and remediation actions.
+pageScript: true
+pageStyles: ["doc-policy.css", "doc-changelog.css"]
+sections:
+  - { id: summary, heading: Summary }
+  - { id: sev, heading: SEV classification (what to expect) }
+  - { id: log, heading: Log }
+  - { id: reporting, heading: Reporting an incident }
+---
+<p class="policy__lead">
+  Source data: <a href="/api/incidents.json"><code>/api/incidents.json</code></a>
+</p>
+
+<section class="policy__section" aria-labelledby="{{ sections[0].id }}">
+  <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
+  <dl>
+    <dt>Validator since</dt><dd data-field="validatorSince">—</dd>
+    <dt>Total incidents recorded</dt><dd data-field="incidentCount">—</dd>
+    <dt>Last incident</dt><dd data-field="lastIncident">—</dd>
+  </dl>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[1].id }}">
+  <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
+  <dl>
+    <dt>Critical</dt><dd>Key compromise, validator down ≥ 24 h, delegator fund impact. Disclosed within 15 minutes.</dd>
+    <dt>Major</dt><dd>Site down, metalgo down ≥ 4 h, uptime score &lt; 80%. Disclosed within 30 minutes.</dd>
+    <dt>Minor</dt><dd>TLS expiry warning, deploy failures, transient performance degradation. Disclosed within 2 hours.</dd>
+    <dt>Info</dt><dd>Configuration change, planned maintenance, single-page rendering issue. Disclosed by next business day.</dd>
+  </dl>
+  <p>Full procedure: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" target="_blank" rel="noopener noreferrer">docs/INCIDENT_RESPONSE.md</a>.</p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[2].id }}">
+  <h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
+  <div data-field="incidentList">
+    <p>Loading…</p>
+  </div>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[3].id }}">
+  <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
+  <p>
+    Spotted an anomaly we missed? Email <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a>
+    with a timestamp and what you observed. Security vulnerabilities are handled per our
+    <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>
+    (coordinated disclosure, default 90-day embargo).
+  </p>
+</section>

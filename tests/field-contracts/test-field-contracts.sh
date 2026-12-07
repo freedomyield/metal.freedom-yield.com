@@ -44,7 +44,8 @@ fi
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
-BASE="$(mktemp -d -t field-contracts-test.XXXXXX)"
+# macOS `mktemp -t` ignores TMPDIR (it asks the OS), which a safe-run sandbox denies.
+BASE="$(mktemp -d "${TMPDIR:?TMPDIR must be set}/field-contracts-test.XXXXXX")"
 cleanup() { rm -rf "$BASE"; }
 trap cleanup EXIT
 
@@ -280,6 +281,193 @@ EOF
 done
 
 # ---------------------------------------------------------------------------
+# A'. The rebuilt site's JS (site/assets/js/) — JSON Pointer reads
+# ---------------------------------------------------------------------------
+# The new site reads a feed through a name (fetchFeed("thing")) and then by
+# JSON Pointer strings ("/list/0/gamma", readPointer(doc, "/alpha")), not by
+# fetch() + property access. So the checker must (1) read site/assets/js/ at
+# all, and (2) take every non-numeric pointer segment as a field name. The
+# feeds a pointer may belong to are the /api/*.json paths named in that same
+# directory (feed-urls.js), so nothing is listed twice.
+add_site_js() {
+	local t="$1" pointer="$2"
+	mkdir -p "$t/site/assets/js"
+	cat > "$t/site/assets/js/feed-urls.js" <<'EOF'
+export const FEED_URLS = Object.freeze({
+  thing: "/api/thing.json",
+});
+EOF
+	cat > "$t/site/assets/js/format.js" <<EOF
+import { readPointer } from "./feed-client.js";
+export const INPUTS = Object.freeze(["/alpha", "/list/0/gamma"]);
+export function readValue(doc) {
+  return readPointer(doc, "${pointer}");
+}
+EOF
+}
+
+# ---- A15: unknown pointer segment in site/assets/js -> CRITICAL -------------
+new_fixture "$T"
+add_site_js "$T" "/alfa"
+run "$T"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "^CRITICAL" \
+	&& echo "$OUT" | grep -q "site/assets/js/format.js:4" && echo "$OUT" | grep -q "\.alfa" \
+	&& ok "A15 unknown JSON Pointer segment in site/assets/js -> CRITICAL + exit 1" \
+	|| bad "A15 unknown pointer (rc=$RC): $OUT"
+
+# ---- A16: known pointers (nested, numeric index) pass ----------------------
+new_fixture "$T"
+add_site_js "$T" "/list/0/gamma"
+run "$T" --strict
+[ "$RC" -eq 0 ] && echo "$OUT" | grep -q "CRITICAL=0 HIGH=0 LOW=0" \
+	&& ok "A16 known pointers pass; a numeric segment is an index, not a name" \
+	|| bad "A16 known pointers (rc=$RC): $OUT"
+
+# ---- A17: the wrong NESTED segment is caught, the right ones around it not ---
+new_fixture "$T"
+add_site_js "$T" "/list/0/gama"
+run "$T"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "\.gama" && ! echo "$OUT" | grep -q "\.list " \
+	&& ok "A17 each pointer segment is checked (/list/0/gama flags gama only)" \
+	|| bad "A17 nested segment (rc=$RC): $OUT"
+
+# ---- A18: URLs, trailing-slash paths and comments are not pointers ---------
+new_fixture "$T"
+add_site_js "$T" "/alpha"
+cat >> "$T/site/assets/js/format.js" <<'EOF'
+export const PAGE = "/journal/";
+export const FILE = "/api/thing.json";
+// readPointer(doc, "/alfa") used to sit here
+/* "/alfa" */
+EOF
+run "$T" --strict
+[ "$RC" -eq 0 ] \
+	&& ok "A18 page paths, /api/ URLs and commented-out pointers are not read as pointers" \
+	|| bad "A18 non-pointer strings (rc=$RC): $OUT"
+
+# ---- A19: no feed named in site/assets/js -> nothing to bind to -> stop -----
+# Safe side (§5.3): a pointer that cannot be tied to any feed is a finding,
+# not a pass.
+new_fixture "$T"
+add_site_js "$T" "/alpha"
+rm "$T/site/assets/js/feed-urls.js"
+run "$T"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "^CRITICAL" \
+	&& ok "A19 pointers with no feed named in site/assets/js are not passed silently" \
+	|| bad "A19 unbound pointers (rc=$RC): $OUT"
+
+# ---- A20: a waiver for the feed excuses the pointer segment ----------------
+new_fixture "$T"
+add_site_js "$T" "/alfa"
+mkdir -p "$T/tests/field-contracts"
+echo 'thing.json alfa  # test waiver: defined outside this repo' > "$T/tests/field-contracts/waivers.txt"
+run "$T" --strict
+[ "$RC" -eq 0 ] \
+	&& ok "A20 a justified waiver excuses a pointer segment" \
+	|| bad "A20 pointer waiver (rc=$RC): $OUT"
+
+# ---- A21: fetch()-style property reads in site/assets/js are read too -------
+new_fixture "$T"
+add_site_js "$T" "/alpha"
+cat > "$T/site/assets/js/i18n.js" <<'EOF'
+async function load() {
+	var res = await fetch("/api/thing.json", { cache: "no-store" });
+	var data = await res.json();
+	document.title = (data.alfa || "-");
+}
+EOF
+run "$T"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "site/assets/js/i18n.js" && echo "$OUT" | grep -q "\.alfa" \
+	&& ok "A21 site/assets/js is a place the fetch()-callback reader scans" \
+	|| bad "A21 site/assets/js fetch reader (rc=$RC): $OUT"
+
+# ---------------------------------------------------------------------------
+# A''. Dot-access reads in site/assets/js (SITE_JS_FEED_READERS)
+# ---------------------------------------------------------------------------
+# site_js_property_findings() is a pure function over (text, table, vocabulary),
+# so these cases call it directly with a table of their own. The real table is
+# exercised against the real repo in B1 and B6-B9.
+cat > "$BASE/harness.py" <<'PYEOF'
+import importlib.util, json, os, sys
+spec = importlib.util.spec_from_file_location("fc", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+d = json.load(sys.stdin)
+root = "/virtual/js"
+text = {os.path.join(root, r): m.strip_js_comments(t) for r, t in d["files"].items()}
+vocab = {a: set(v) for a, v in d["vocab"].items()}
+arts = {a: {} for a in vocab}
+unreadable = {os.path.join(root, r) for r in d.get("unreadable", [])}
+table = {k: tuple(v) for k, v in d["table"].items()}
+for cls, rel, off, key, feeds in m.site_js_property_findings(
+        text, unreadable, table, root, arts, vocab, set()):
+    path = os.path.join(root, rel)
+    print(cls, rel, text[path].count("\n", 0, off) + 1, key)
+PYEOF
+
+# harness <json> -> OUT (one finding per line); HCHECK picks the checker under test
+HCHECK="$CHECKER"
+harness() { OUT="$(printf '%s' "$1" | python3 -I "$BASE/harness.py" "$HCHECK" 2>&1)"; }
+
+VOCAB_JSON='"vocab": {"validator.json": ["startTime", "endTime", "list"]}'
+ONE_TABLE='"table": {"a.js": ["validator.json"]}'
+
+check_a() {
+	harness '{"files": {"a.js": "export function f(validator) {\n  return validator.startTime;\n}\n"}, '"$ONE_TABLE"', '"$VOCAB_JSON"'}'
+	[ -z "$OUT" ] && ok "A22 (A) a read of a name in the feed vocabulary -> no finding" \
+		|| bad "A22 known dot read: $OUT"
+}
+check_b() {
+	harness '{"files": {"a.js": "export function f(validator) {\n  return validator.startTimee;\n}\n"}, '"$ONE_TABLE"', '"$VOCAB_JSON"'}'
+	[ "$OUT" = "site_property a.js 2 startTimee" ] && ok "A23 (B) a misspelled dot read -> HIGH at file:line name" \
+		|| bad "A23 misspelled dot read: $OUT"
+}
+check_c() {
+	harness '{"files": {"a.js": "export const X = 1;\n", "b.js": "export const Y = 2;\n"}, '"$ONE_TABLE"', '"$VOCAB_JSON"'}'
+	[ "$OUT" = "site_unclassified b.js 1 b.js" ] && ok "A24 (C) a file missing from the table -> HIGH" \
+		|| bad "A24 unclassified file: $OUT"
+}
+check_d() {
+	harness '{"files": {"a.js": "const own = { made: 1, sh };\nconst r = list.map((x) => x.startTime);\nconst z = own.made + own.sh; // v.nope\n/* v.nope2 */\nconst s = \"v.nope3 and .nope4\";\nconst t = `v.nope5 ${own.made}`;\nimport * as ns from \"./x.js\";\nns.whatever;\n"}, '"$ONE_TABLE"', '"$VOCAB_JSON"'}'
+	[ -z "$OUT" ] && ok "A25 (D) calls, the part's own keys (incl. shorthand), comments, strings, namespace reads -> no finding" \
+		|| bad "A25 excluded forms: $OUT"
+}
+check_f() {
+	harness '{"files": {"a.js": "el.textContent = 1;\nel.dataset;\nconst id = globalThis.setInterval;\nglobalThis.clearInterval(1);\nconst k = { keyA, keyB: 1 };\nk.keyA;\nk.keyB;\n"}, '"$ONE_TABLE"', '"$VOCAB_JSON"'}'
+	[ -z "$OUT" ] && ok "A26 (F) host names and a shorthand-built key are not feed reads" \
+		|| bad "A26 host names / shorthand key: $OUT"
+}
+check_h() {
+	harness '{"files": {"a.js": "const s = `${validator.startTimee} and validator.zzz`;\n"}, '"$ONE_TABLE"', '"$VOCAB_JSON"'}'
+	[ "$OUT" = "site_property a.js 1 startTimee" ] && ok "A27 code inside a template placeholder is read; the template text is not" \
+		|| bad "A27 template literal: $OUT"
+}
+check_gates() {
+	harness '{"files": {"a.js": "v.startTime;\n"}, "table": {"a.js": ["nope.json"]}, '"$VOCAB_JSON"'}'
+	echo "$OUT" | grep -q "^site_feed_gate a.js 1 nope.json" && echo "$OUT" | grep -q "^site_property a.js 1 startTime" \
+		&& ok "A28 a table feed name that is not an artifact -> HIGH (and its reads are HIGH)" \
+		|| bad "A28 unknown feed name: $OUT"
+	harness '{"files": {"a.js": "v.startTime;\nv.endTime;\n"}, "table": {"a.js": ["validator.json"]}, "vocab": {"validator.json": []}}'
+	echo "$OUT" | grep -q "^site_feed_gate a.js 1 validator.json" && echo "$OUT" | grep -q "^site_property a.js 1 startTime" && echo "$OUT" | grep -q "^site_property a.js 2 endTime" \
+		&& ok "A29 a feed with an empty vocabulary -> every read of the file is HIGH" \
+		|| bad "A29 empty vocabulary: $OUT"
+	harness '{"files": {"a.js": ""}, '"$ONE_TABLE"', '"$VOCAB_JSON"', "unreadable": ["a.js"]}'
+	[ "$OUT" = "site_unreadable a.js 1 a.js" ] && ok "A30 an unreadable file -> HIGH" \
+		|| bad "A30 unreadable file: $OUT"
+}
+check_a; check_b; check_c; check_d; check_f; check_h; check_gates
+
+# ---- A31: the CLI reads an unreadable site JS file as HIGH ------------------
+new_fixture "$T"
+add_site_js "$T" "/alpha"
+chmod 000 "$T/site/assets/js/format.js"
+run "$T"
+chmod 644 "$T/site/assets/js/format.js"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "^HIGH  site/assets/js/format.js" \
+	&& ok "A31 an unreadable file under site/assets/js is a HIGH finding on the CLI" \
+	|| bad "A31 unreadable on the CLI (rc=$RC): $OUT"
+
+# ---------------------------------------------------------------------------
 # B. Mutation tests against a copy of THIS repo
 # ---------------------------------------------------------------------------
 MIRROR="$BASE/mirror"
@@ -290,11 +478,14 @@ mkdir -p "$MIRROR/public/assets"
 # .js only, and never the vendored bundles (huge, and not our contract).
 find "${REPO_ROOT}/public/assets" -maxdepth 1 -name '*.js' ! -name '*.min.js' \
 	-exec cp {} "$MIRROR/public/assets/" \;
+mkdir -p "$MIRROR/site/assets"
+cp -R "${REPO_ROOT}/site/assets/js" "$MIRROR/site/assets/js"
 
 restore_mirror() {
 	cp "${REPO_ROOT}/scripts/gen-anchor-source.sh" "$MIRROR/scripts/gen-anchor-source.sh"
 	cp "${REPO_ROOT}/scripts/gen-cycle-history.sh" "$MIRROR/scripts/gen-cycle-history.sh"
-	cp "${REPO_ROOT}/public/assets/incidents.js"   "$MIRROR/public/assets/incidents.js"
+	cp "${REPO_ROOT}/site/assets/js/incidents-model.js" "$MIRROR/site/assets/js/incidents-model.js"
+	cp "${REPO_ROOT}/site/assets/js/derived-values.js" "$MIRROR/site/assets/js/derived-values.js"
 }
 
 # ---- B1: the repo as it stands is clean ------------------------------------
@@ -328,13 +519,98 @@ run "$MIRROR"
 	&& ok "B3 gen-cycle-history .detectionDate -> .date regression is caught" \
 	|| bad "B3 cycle-history mutation (rc=$RC): $OUT"
 
-# ---- B4: regress today's incidents.js fix ----------------------------------
+# ---- B4: regress today's incidents page fix (now in site/assets/js/incidents-model.js) ----------------------------------
 restore_mirror
-sed -i.bak 's|inc\.detectionDate|inc.date|g' "$MIRROR/public/assets/incidents.js"
+sed -i.bak 's|incident\.detectionDate|incident.detectionDatee|g' "$MIRROR/site/assets/js/incidents-model.js"
 run "$MIRROR"
-[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "\[js\]" \
-	&& ok "B4 incidents.js detectionDate -> date regression is caught" \
-	|| bad "B4 incidents.js mutation (rc=$RC): $OUT"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "HIGH  site/assets/js/incidents-model.js" && echo "$OUT" | grep -q "\.detectionDatee" \
+	&& ok "B4 incidents-model.js detectionDate misread is caught" \
+	|| bad "B4 incidents-model.js mutation (rc=$RC): $OUT"
+
+# ---- B5: a misspelled pointer in the real derived-values.js is caught ------
+restore_mirror
+sed -i.bak 's|"/endTime"|"/endTimee"|' "$MIRROR/site/assets/js/derived-values.js"
+run "$MIRROR"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "site/assets/js/derived-values.js" && echo "$OUT" | grep -q "\.endTimee" \
+	&& ok "B5 a misspelled JSON Pointer in site/assets/js/derived-values.js is caught" \
+	|| bad "B5 derived-values pointer mutation (rc=$RC): $OUT"
+
+# ---- B6: a misspelled dot read in the real derived-values.js is caught -----
+restore_mirror
+sed -i.bak 's|validator\.startTime)|validator.startTimee)|' "$MIRROR/site/assets/js/derived-values.js"
+run "$MIRROR"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -qE "^HIGH  site/assets/js/derived-values.js:[0-9]+" && echo "$OUT" | grep -q "\.startTimee " \
+	&& ok "B6 a misspelled dot read in site/assets/js/derived-values.js is a HIGH" \
+	|| bad "B6 derived-values dot mutation (rc=$RC): $OUT"
+
+# ---- B7: a new part that is not in SITE_JS_FEED_READERS is a HIGH ----------
+restore_mirror
+echo 'export const NEW_PART = 1;' > "$MIRROR/site/assets/js/new-part.js"
+run "$MIRROR"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "HIGH  site/assets/js/new-part.js" \
+	&& ok "B7 a site/assets/js file missing from the table is a HIGH" \
+	|| bad "B7 unclassified new part (rc=$RC): $OUT"
+rm -f "$MIRROR/site/assets/js/new-part.js"
+
+# ---- B8: break-to-prove — each rule removed turns its case red -------------
+# A checker copy with one rule taken out must FAIL the case that claims the rule.
+mutant_checker() { # <name> <text to replace> <replacement>
+	python3 - "$CHECKER" "$BASE/mutant-$1.py" "$2" "$3" <<'PYEOF'
+import sys
+src = open(sys.argv[1]).read()
+assert sys.argv[3] in src, "mutation target not found"
+open(sys.argv[2], "w").write(src.replace(sys.argv[3], sys.argv[4], 1))
+PYEOF
+}
+expect_red() { # <label> <case function> <mutant file>
+	local before=$FAIL
+	HCHECK="$3"
+	"$2" >/dev/null 2>&1
+	HCHECK="$CHECKER"
+	if echo "$OUT" | grep -q "Traceback"; then
+		bad "B8 $1: the mutant crashed instead of failing the case"
+	elif [ "$FAIL" -gt "$before" ]; then
+		FAIL=$before
+		ok "B8 $1: the case goes red without the rule"
+	else
+		bad "B8 $1: the case stayed green without the rule"
+	fi
+}
+mutant_checker unclassified 'found.append(("site_unclassified", rel, 0, rel, ()))' 'pass'
+expect_red "rule 2 (unclassified file) removed -> (C)" check_c "$BASE/mutant-unclassified.py"
+mutant_checker property 'found.append(("site_property", rel, offset, name, feeds))' 'pass'
+expect_red "rule 3 (name against vocabulary) removed -> (B)" check_b "$BASE/mutant-property.py"
+mutant_checker host '"textContent", "dataset", "setInterval", "clearInterval"' '"textContent", "setInterval", "clearInterval"'
+expect_red "JS_HOST_NAMES without dataset -> (F)" check_f "$BASE/mutant-host.py"
+mutant_checker shorthand 'names.update(SHORTHAND_KEY_RE.findall(blank_js_strings(text)))' 'pass'
+expect_red "shorthand keys not counted -> (F)" check_f "$BASE/mutant-shorthand.py"
+mutant_checker gate 'found.append(("site_feed_gate", rel, 0, aid, feeds))' 'pass'
+expect_red "feed gate removed -> A28/A29" check_gates "$BASE/mutant-gate.py"
+
+# ---- B9: the real live-status.js read fails without dataset in JS_HOST_NAMES -
+restore_mirror
+OUT="$(python3 "$BASE/mutant-host.py" --repo="$MIRROR" 2>&1)"; RC=$?
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "site/assets/js/live-status.js" && echo "$OUT" | grep -q "\.dataset " \
+	&& ok "B9 live-status.js's .dataset read is HIGH once dataset leaves JS_HOST_NAMES" \
+	|| bad "B9 live-status host mutation (rc=$RC): $OUT"
+
+# ---- B10: the real journal-view.js .ownerDocument read fails without ownerDocument
+restore_mirror
+mutant_checker owner '"clearInterval",
+                 "ownerDocument"}' '"clearInterval"}'
+OUT="$(python3 "$BASE/mutant-owner.py" --repo="$MIRROR" 2>&1)"; RC=$?
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "site/assets/js/journal-view.js" && echo "$OUT" | grep -q "\.ownerDocument " \
+	&& ok "B10 journal-view.js's .ownerDocument read is HIGH once ownerDocument leaves JS_HOST_NAMES" \
+	|| bad "B10 ownerDocument host mutation (rc=$RC): $OUT"
+
+# ---- B11: every real part has its row — dropping one row from the table is HIGH
+restore_mirror
+mutant_checker row '    "parallax.js": (),
+' ''
+OUT="$(python3 "$BASE/mutant-row.py" --repo="$MIRROR" 2>&1)"; RC=$?
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "HIGH  site/assets/js/parallax.js" \
+	&& ok "B11 a real part whose row is dropped from the table is HIGH" \
+	|| bad "B11 dropped-row mutation (rc=$RC): $OUT"
 
 restore_mirror
 

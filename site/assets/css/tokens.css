@@ -1,0 +1,65 @@
+/* Design tokens (design 6.2, 6.3, 6.9). The only file that holds literal colors.
+   One light set for every page. Names only are used elsewhere. */
+:root {
+  /* color (6.2) */
+  --color-bg-page: #FFFFFF;
+  --color-bg-quiet: #F3F4F6;
+  --color-text-primary: #15171C;
+  --color-text-secondary: #565B64;
+  --color-line: #D9DCE1;
+  --color-bar: #C4C9D1;
+  --color-accent-solid: #1747C7;
+  --color-accent-text: #1747C7;
+
+  /* type (6.3): device fonts only, no font file is loaded */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* sizes: from the narrow end (width 390px) to the wide end (width 1440px) */
+  --text-label: 0.8125rem;
+  --text-body: 1.0625rem;
+  --text-lead: clamp(1.1875rem, 1.0714rem + 0.4762vw, 1.5rem);
+  --text-section-title: clamp(2rem, 1.4429rem + 2.2857vw, 3.5rem);
+  --text-hero-title: clamp(2.25rem, 1.4143rem + 3.4286vw, 4.5rem);
+  --figure-hero: clamp(5.5rem, 2.5286rem + 12.1905vw, 13.5rem);
+  --figure-side: clamp(2.5rem, 1.9429rem + 2.2857vw, 4rem);
+
+  --line-heading: 1.16;
+  --line-body: 1.7;
+  --line-lead: 1.6;
+  --tracking-heading: -0.02em;
+  --tracking-figure: -0.04em;
+  --weight-heading: 700;
+  --weight-figure: 600;
+  --weight-body: 400;
+  --weight-button: 600;
+
+  /* motion and focus (6.9) */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --enter-duration: 700ms;
+  --enter-step: 100ms;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 3px;
+
+  /* head bar (5.1a): height, frosted ground, the solid ground where blur is not available, open time */
+  --nav-height: 3.25rem;
+  --color-nav-bg: rgb(255 255 255 / 0.78);
+  --nav-blur: saturate(180%) blur(20px);
+  --color-nav-bg-solid: #FFFFFF;
+  --nav-open-duration: 240ms;
+
+  --measure: 40em;
+  --gutter: clamp(20px, 4.4vw, 64px);
+}
+
+/* record light: kept as it is until design 6.5 is rewritten (D4). The palette gate reads this set */
+:root,
+[data-theme="instrument"] {
+  --ground-deep: #070914;
+  --glow: #D9F28F;
+  --glow-hot: #FFF7CC;
+  --glow-cold: #4C67B8;
+  --ember: #FF8D47;
+  --nodata: #6E7A96;
+  --unconfirmed: #A9B9F2;
+}

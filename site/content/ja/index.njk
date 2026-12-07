@@ -1,0 +1,27 @@
+---
+slug: home
+title: ホーム
+pageScript: true
+description: "Freedom Yield は Metal Blockchain(Metallicus 製 Layer-0、Avalanche fork)で validator を運営しています。長期的なネットワーク参加と稼働実績の公開を方針としています。"
+pageStyles: ["live-status.css", "source-drawer.css", "page-home.css", "home-art-record.css", "home-art-anchor.css"]
+---
+{# ホーム（設計書 6.4・6.4a。1 本の長いページ・11 の節・写真の帯 5 か所）。数字は全て JS が JSON から入れる（型には「—」だけ）。
+   節の骨は site/_includes/home/、絵は site/_includes/figures/、部品の付け先は page-home.js の HOME_SELECTORS。 #}
+<div class="home">
+{% include "home/hero.njk" %}
+{% set bandPhotos = [photos.byName["code-colour-screen"]] %}{% include "home/photo-band.njk" %}
+{% include "home/days.njk" %}
+{% include "home/cycles.njk" %}
+{% include "home/outage.njk" %}
+{% include "home/network.njk" %}
+{% set bandPhotos = [photos.byName["hand-dark-keyboard"]] %}{% include "home/photo-band.njk" %}
+{% include "home/anchor.njk" %}
+{% include "home/chain.njk" %}
+{% set bandPhotos = [photos.byName["code-python-screen"]] %}{% include "home/photo-band.njk" %}
+{% include "home/source.njk" %}
+{% set bandPhotos = [photos.byName["hands-white-keyboard"]] %}{% include "home/photo-band.njk" %}
+{% include "home/identity.njk" %}
+{% include "home/stake.njk" %}
+{% set bandPhotos = [photos.byName["hand-writing-notebook"], photos.byName["notebook-at-night"]] %}{% include "home/photo-band.njk" %}
+{% include "home/rules.njk" %}
+</div>

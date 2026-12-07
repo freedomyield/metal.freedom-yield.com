@@ -31,11 +31,18 @@
 # loop ended, and the run reported ALL PASS having executed 12 of 88 suites.
 #
 # Usage:
-#   bash tests/run-all-tests.sh [--pattern=<glob>] [--preflight-only]
+#   bash tests/run-all-tests.sh [--pattern=<glob>] [--exclude=<path>]... [--preflight-only]
 #
 # Options:
 #   --pattern=<glob>    Only run test files matching the glob.
 #                       Default: 'test-*.sh'
+#   --exclude=<path>    Do not run one suite. <path> is relative to the repo
+#                       root and must equal a discovered or registered suite
+#                       exactly (e.g. tests/site-build/test-site-build.sh).
+#                       Repeatable. Never silent: each one is printed as an
+#                       `EXCLUDED <path>` line with a count, and counted in
+#                       the roster. A path that is not in the roster exits 2
+#                       before anything runs (a typo must not exclude nothing).
 #   --verbose           Show sub-suite stdout inline (default: summary only).
 #   --preflight-only    Run ONLY the preflight guard (no suites), then exit
 #                       with its result (0 pass / 1 fail). Exists so the
@@ -46,7 +53,8 @@
 # Exit codes:
 #   0  every suite passed AND the roster reconciles
 #   1  at least one suite failed
-#   2  preflight or suite discovery refused to proceed (no verdict given)
+#   2  preflight, suite discovery or an --exclude path refused to proceed
+#      (no verdict given)
 #   3  roster integrity failure — the accounting did not balance, and/or a
 #      registered suite was missing from disk
 
@@ -57,6 +65,7 @@ TESTS_ROOT="${REPO_ROOT}/tests"
 PATTERN="test-*.sh"
 VERBOSE=0
 PREFLIGHT_ONLY=0
+EXCLUDE_PATHS=()
 
 # Anchor cwd at the repo root. When run-all-tests is invoked from an ssh
 # session where the login shell's cwd is a directory the running user cannot
@@ -71,9 +80,10 @@ cd "$REPO_ROOT" || exit 2
 for arg in "$@"; do
 	case "$arg" in
 		--pattern=*)      PATTERN="${arg#*=}" ;;
+		--exclude=*)      EXCLUDE_PATHS+=("${arg#*=}") ;;
 		--verbose)        VERBOSE=1 ;;
 		--preflight-only) PREFLIGHT_ONLY=1 ;;
-		-h|--help)        sed -n '2,51p' "$0" | sed 's/^# \?//'; exit 0 ;;
+		-h|--help)        sed -n '2,58p' "$0" | sed 's/^# \?//'; exit 0 ;;
 		*)                echo "ERROR: unknown arg: $arg" >&2; exit 1 ;;
 	esac
 done
@@ -200,6 +210,8 @@ FAILED_SUITES=()
 # executing loop would shrink along with it and could never disagree.
 SUITES_SKIPPED=0
 SUITES_MISSING=0
+SUITES_EXCLUDED=0
+EXCLUDED_NOTICES=()
 DISCOVERED_COUNT=0
 
 # Extra suites that carry their own runner and do NOT match the test-*.sh glob
@@ -254,6 +266,41 @@ EXTRA_SUITES_OTHER=(
 	"python3:${TESTS_ROOT}/ops/test_b6_enable_cron.py"
 )
 
+# is_excluded <repo-relative path> — exact match against --exclude paths.
+is_excluded() {
+	local candidate="$1" excluded
+	for excluded in ${EXCLUDE_PATHS[@]+"${EXCLUDE_PATHS[@]}"}; do
+		[ "$excluded" = "$candidate" ] && return 0
+	done
+	return 1
+}
+
+# check_exclude_paths_in_roster — exit 2 unless every --exclude path equals a
+# discovered suite or a registered extra. Runs before any suite starts, so a
+# typo can never silently exclude nothing (fail safe: an unknown path stops).
+check_exclude_paths_in_roster() {
+	local excluded roster_path found bad=0
+	for excluded in ${EXCLUDE_PATHS[@]+"${EXCLUDE_PATHS[@]}"}; do
+		found=0
+		while IFS= read -r -d '' roster_path; do
+			[ "${roster_path#${REPO_ROOT}/}" = "$excluded" ] && found=1
+		done < "$DISCOVERY_LIST"
+		if [ "$PATTERN" = "test-*.sh" ]; then
+			for roster_path in "${EXTRA_SUITES[@]}" "${EXTRA_SUITES_LINUX_ONLY[@]+"${EXTRA_SUITES_LINUX_ONLY[@]}"}"; do
+				[ "${roster_path#${REPO_ROOT}/}" = "$excluded" ] && found=1
+			done
+			for roster_path in "${EXTRA_SUITES_OTHER[@]}"; do
+				[ "${roster_path#*:}" = "${REPO_ROOT}/${excluded}" ] && found=1
+			done
+		fi
+		if [ "$found" -eq 0 ]; then
+			echo "FATAL: --exclude path '${excluded}' is not a discovered or registered suite (exact repo-relative path required). Refusing to run: a typo must not exclude nothing." >&2
+			bad=1
+		fi
+	done
+	return "$bad"
+}
+
 run_suite() {
 	# $1 = absolute path to an executable suite runner.
 	# $2 = interpreter to invoke it with (default: bash). Used for suites
@@ -271,8 +318,14 @@ run_suite() {
 	# closes that route; the roster reconciliation at the bottom of this file
 	# is the general net that catches any other one.
 	local test_file="$1" interpreter="${2:-bash}" rel_path rc out
-	SUITES_TOTAL=$((SUITES_TOTAL + 1))
 	rel_path="${test_file#${REPO_ROOT}/}"
+	if is_excluded "$rel_path"; then
+		echo "EXCLUDED $rel_path"
+		EXCLUDED_NOTICES+=("$rel_path")
+		SUITES_EXCLUDED=$((SUITES_EXCLUDED + 1))
+		return 0
+	fi
+	SUITES_TOTAL=$((SUITES_TOTAL + 1))
 	printf '=== %-55s === ' "$rel_path"
 	if [ "$VERBOSE" = "1" ]; then
 		echo
@@ -349,6 +402,8 @@ if [ "$DISCOVERED_COUNT" -eq 0 ]; then
 	exit 2
 fi
 
+check_exclude_paths_in_roster || exit 2
+
 # Iterate glob-discovered suites depth-first, deterministic order.
 while IFS= read -r -d '' test_file; do
 	run_suite "$test_file"
@@ -391,12 +446,20 @@ ROSTER_TOTAL="$DISCOVERED_COUNT"
 if [ "$PATTERN" = "test-*.sh" ]; then
 	ROSTER_TOTAL=$((ROSTER_TOTAL + ${#EXTRA_SUITES[@]} + ${#EXTRA_SUITES_OTHER[@]} + ${#EXTRA_SUITES_LINUX_ONLY[@]}))
 fi
-ROSTER_ACCOUNTED=$((SUITES_TOTAL + SUITES_SKIPPED + SUITES_MISSING))
+ROSTER_ACCOUNTED=$((SUITES_TOTAL + SUITES_SKIPPED + SUITES_MISSING + SUITES_EXCLUDED))
+EXCLUDED_ACCOUNT_NOTE=""
+[ "$SUITES_EXCLUDED" -gt 0 ] && EXCLUDED_ACCOUNT_NOTE=" + excluded=$SUITES_EXCLUDED"
 
 echo
 echo "=========================================="
 echo "OVERALL: total=$SUITES_TOTAL  pass=$SUITES_PASS  fail=$SUITES_FAIL"
-echo "ROSTER:  roster=$ROSTER_TOTAL (discovered=$DISCOVERED_COUNT + registered-extra=$((ROSTER_TOTAL - DISCOVERED_COUNT)))  accounted=$ROSTER_ACCOUNTED (ran=$SUITES_TOTAL + skipped=$SUITES_SKIPPED + missing=$SUITES_MISSING)"
+echo "ROSTER:  roster=$ROSTER_TOTAL (discovered=$DISCOVERED_COUNT + registered-extra=$((ROSTER_TOTAL - DISCOVERED_COUNT)))  accounted=$ROSTER_ACCOUNTED (ran=$SUITES_TOTAL + skipped=$SUITES_SKIPPED + missing=$SUITES_MISSING${EXCLUDED_ACCOUNT_NOTE})"
+if [ "$SUITES_EXCLUDED" -gt 0 ]; then
+	echo "EXCLUDED: $SUITES_EXCLUDED"
+	for excluded_notice in "${EXCLUDED_NOTICES[@]}"; do
+		echo "EXCLUDED $excluded_notice"
+	done
+fi
 
 ROSTER_OK=1
 ROSTER_FAIL_REASON=""
@@ -466,6 +529,10 @@ fi
 if [ "$ROSTER_OK" -eq 0 ]; then
 	echo "RESULT: FAIL — $ROSTER_FAIL_REASON"
 	exit 3
+fi
+if [ "$SUITES_TOTAL" -eq 0 ]; then
+	echo "RESULT: FAIL (no suite ran)"
+	exit 1
 fi
 if [ "$SUITES_FAIL" -gt 0 ]; then
 	exit 1

@@ -1,0 +1,12 @@
+{# 4 の節: 外から届かなかった時間（known-outages.json の start と end の差）。 #}
+<section class="home-section home-story" id="home-outage" aria-labelledby="home-outage-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-outage-title" data-home-text="home.outage.title">{{ "home.outage.title" | t | replace("{n}", "—") }}</h2>
+      <p class="home-section__lede" data-home-text="home.outage.lede">{{ "home.outage.lede" | t | replace("{start}", "—") | replace("{end}", "—") }}</p>
+    </div>
+    {% include "figures/outage-net.njk" %}
+    <p class="home-source">{{ "home.outage.source" | t }} <a href="{{ 'incidents' | pageUrl }}">{{ "home.outage.sourceLink" | t }}</a>{{ "home.outage.sourceAfter" | t }}</p>
+    {% set sourceFile = "known-outages.json" %}{% set sourcePointer = "/0/start" %}{% set sourceDerived = "" %}{% include "home/source-line.njk" %}
+  </div>
+</section>

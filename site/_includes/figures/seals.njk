@@ -1,0 +1,8 @@
+{# 9 の絵: 1 枚の文書に 2 つの封（円の封＝楕円曲線、格子の封＝格子の暗号。形だけ）。 #}
+<svg class="art-seals" data-draw viewBox="0 0 520 380" role="img" aria-labelledby="art-seals-title" focusable="false">
+  <title id="art-seals-title">{{ "home.identity.label" | t }}</title>
+  <rect class="art-seals__doc" x="40" y="40" width="250" height="300" rx="18"/>
+  {% for row in range(0, 9) %}<line class="art-seals__line" x1="70" y1="{{ 90 + row * 26 }}" x2="{{ 250 - (row % 3) * 30 }}" y2="{{ 90 + row * 26 }}"/>{% endfor %}
+  <g class="art-seals__seal art-pop"><circle class="art-seals__ring" cx="300" cy="300" r="46"/><circle class="art-seals__ring art-seals__ring--inner" cx="300" cy="300" r="30"/></g>
+  <g class="art-seals__seal art-seals__seal--lattice art-pop"><rect class="art-seals__frame" x="374" y="244" width="101" height="101" rx="16"/>{% for column in range(0, 6) %}{% for row in range(0, 6) %}<circle class="art-seals__dot" cx="{{ 392 + column * 13 }}" cy="{{ 262 + row * 13 }}" r="2"/>{% endfor %}{% endfor %}</g>
+</svg>

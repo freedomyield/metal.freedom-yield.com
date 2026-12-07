@@ -95,6 +95,28 @@ ignored, and then the real finding is ignored with it.
     findings) and treating them as readers would invent findings. --include-tests
     scans them anyway, for manual review.
 
+  * Site JS pointers (site/assets/js/): the rebuilt site names a feed with
+    fetchFeed("<name>") and reads it by RFC 6901 JSON Pointer string
+    (`readPointer(doc, "/stake/self")`, `data-source-pointer`). Every
+    string literal of pointer shape in that directory is a read; each
+    non-numeric segment is a field name that must exist in the vocabulary of
+    some feed that the same directory names (a "/api/<file>.json" literal,
+    i.e. feed-urls.js). Pointer reads cannot be tied to ONE feed by name, so
+    the vocabulary is the union of the named feeds — an over-approximation
+    that can only suppress findings. A pointer with no feed named at all is
+    flagged (safe side). Page paths ("/journal/"), "/api/…json" URLs and
+    commented-out text are not pointers. Pointers assembled at run time
+    (template strings, concatenation) are NOT analyzed.
+
+  * Site JS dot reads (SITE_JS_FEED_READERS): functions in site/assets/js/ get
+    feed JSON as an argument and read it as `validator.startTime`. A table maps
+    each file to the feeds it receives; every file must be listed (an unlisted
+    file is HIGH). For a listed file, each `.name` / `?.name` read that is not a
+    call must be in JS_BUILTINS, JS_HOST_NAMES, a key the site JS builds itself
+    (`key:` or shorthand `{ key }`), an `import * as` namespace read, or the
+    vocabulary of the file's feeds — else HIGH. An unknown feed, a feed with no
+    vocabulary, or an unreadable file is HIGH.
+
 `--coverage` prints every artifact, its vocabulary sources, and how many read
 sites were skipped and why, so the blind spots stay visible rather than
 implicit.
@@ -114,6 +136,7 @@ unjustified waiver is itself an error (exit 2). Waivers are for genuinely
 dynamic or externally-defined names, not for "we'll fix it later".
 """
 
+import collections
 import json
 import os
 import re
@@ -144,6 +167,72 @@ VAR_DIR_PATH_RE = re.compile(
     r"([A-Za-z0-9][A-Za-z0-9._]*-[A-Za-z0-9._-]*\.jsonl?)\b")
 
 
+# The browser JS of the rebuilt site. `public/` is still read too: the live
+# pages are served from it until the rebuild replaces them.
+SITE_JS_DIR_PARTS = ("site", "assets", "js")
+
+# Which feeds each file under site/assets/js/ receives as an ARGUMENT and reads
+# with dot access (`validator.startTime`, `row.uptime_pct`). Key: path relative
+# to site/assets/js/ with "/" separators. Value: feed file names (artifact ids
+# of this checker). A part that never receives feed JSON (formatting, i18n,
+# URLs, generic JSON-Pointer helpers) has the empty tuple. Every .js under that
+# directory MUST be listed: an unlisted file is a HIGH finding, so a new part
+# cannot read feed fields unchecked. To add a part: add one line here naming the
+# feeds its functions take as arguments (read the function, and the public/
+# renderer it was moved from).
+SITE_JS_FEED_READERS = {
+    "constants.js": (),
+    "art-anchor-chain.js": (),
+    "art-anchor-tree.js": (),
+    "art-outage-net.js": (),
+    "art-stake-layers.js": (),
+    "art-validator-field.js": (),
+    "cycle-bars.js": (),
+    "day-strip.js": (),
+    "site-nav.js": (),
+    "svg-element.js": (),
+    "css-palette.js": (),
+    "derived-values.js": ("validator.json", "uptime-cycles.json"),
+    "feed-client.js": (),
+    "feed-urls.js": (),
+    "format.js": (),
+    "incidents-model.js": ("incidents.json",),
+    "incidents-view.js": (),
+    "page-incidents.js": ("incidents.json",),
+    "journal-view.js": ("uptime-cycles.json",),
+    "page-journal.js": (),
+    "network-charts.js": ("peers.json",),
+    "peer-map.js": ("peer-geo.json",),
+    "prism-model.js": ("uptime-cycles.json", "anchor-history.jsonl",
+                       "validator.json"),
+    "home-model.js": ("validator.json", "uptime-cycles.json",
+                      "anchor-history.jsonl", "known-outages.json"),
+    "draw-on-view.js": (),
+    "parallax.js": (),
+    "page-delegate.js": (),
+    "reward-calculator-view.js": (),
+    "source-drawer.js": (),
+    "uptime-band.js": (),
+    "i18n.js": (),
+    "i18n/en.js": (),
+    "i18n/ja.js": (),
+    "journal-model.js": ("uptime-cycles.json",),
+    "live-status.js": ("validator.json",),
+    "network-stats.js": ("peers.json",),
+    "page-home.js": (),
+    "page-network.js": (),
+    "record-strip-model.js": ("uptime-cycles.json", "uptime-recent.json",
+                              "node-health-recent.json", "anchor-history.jsonl",
+                              "validator.json"),
+    "reward-calculator.js": (),
+    "source-drawer-model.js": (),
+}
+
+
+def site_js_root(repo):
+    return os.path.join(repo, *SITE_JS_DIR_PARTS)
+
+
 def walk_files(root, exts):
     out = []
     if not os.path.isdir(root):
@@ -169,6 +258,7 @@ def collect_sources(repo, include_tests):
     if include_tests:
         shell += walk_files(os.path.join(repo, "tests"), (".sh",))
     js = walk_files(os.path.join(repo, "public"), (".js",))
+    js += walk_files(site_js_root(repo), (".js",))
     js = [p for p in js if not os.path.basename(p).endswith(".min.js")]
     return shell, python, js
 
@@ -749,6 +839,13 @@ JS_BUILTINS = {
     "toISOString", "getTime", "valueOf", "keys", "values", "entries",
 }
 
+# Host (browser) names the site JS reads off DOM elements and globalThis. Not
+# language surface (JS_BUILTINS), not feed fields. Only names the site JS reads.
+# ownerDocument: DOM Node property (peer-map.js, journal-view.js read it off the
+# container element to create nodes); not a feed field.
+JS_HOST_NAMES = {"textContent", "dataset", "setInterval", "clearInterval",
+                 "ownerDocument"}
+
 FETCH_RE = re.compile(r"""fetch\s*\(\s*['"]([^'"]*?/api/[A-Za-z0-9._/-]+)['"]""")
 # `.then(function (d) {`, `.then(d => `, `.then((d) => `
 THEN_PARAM_RE = re.compile(
@@ -948,6 +1045,205 @@ def find_js_reads(text, artifacts):
 
 
 # ---------------------------------------------------------------------------
+# JSON Pointer reads in the rebuilt site's JS (site/assets/js/)
+# ---------------------------------------------------------------------------
+
+# A string literal that is exactly an RFC 6901 pointer: "/stake/self",
+# "/list/0/gamma". Characters outside [A-Za-z0-9_~] (a "." in "/api/x.json", a
+# trailing "/" in "/journal/", "$" of a template) mean it is not a pointer.
+POINTER_LITERAL_RE = re.compile(r"""(["'`])(/[A-Za-z0-9_~]+(?:/[A-Za-z0-9_~]+)*)\1""")
+FEED_URL_LITERAL_RE = re.compile(
+    r"""["'`][^"'`\s]*/api/([A-Za-z0-9][A-Za-z0-9._-]*\.jsonl?)["'`]""")
+INDEX_SEGMENT_RE = re.compile(r"^[0-9]+$")
+
+
+def decode_pointer_segment(segment):
+    return segment.replace("~1", "/").replace("~0", "~")
+
+
+def find_pointer_reads(text):
+    """Yield (offset, pointer, [field names]) for every pointer literal.
+
+    Numeric segments are array indexes, not field names, and are dropped.
+    """
+    for m in POINTER_LITERAL_RE.finditer(text):
+        pointer = m.group(2)
+        names = [decode_pointer_segment(seg) for seg in pointer[1:].split("/")]
+        yield m.start(), pointer, [n for n in names if not INDEX_SEGMENT_RE.match(n)]
+
+
+def feeds_named_in(texts, artifacts):
+    """Artifacts whose /api/<file> URL appears as a literal in any of `texts`."""
+    named = set()
+    for text in texts:
+        for m in FEED_URL_LITERAL_RE.finditer(text):
+            if m.group(1) in artifacts:
+                named.add(m.group(1))
+    return named
+
+
+def pointer_findings(site_js_text, artifacts, vocab, waived):
+    """(analyzed_count, [(path, offset, pointer, key, feeds)]) for the site JS.
+
+    Safe side: a key is excused only if it is in the vocabulary (or waived) of a
+    feed the directory names. No feed named -> nothing is excused.
+    """
+    feeds = feeds_named_in(site_js_text.values(), artifacts)
+    known = set()
+    for aid in feeds:
+        known |= vocab.get(aid, set())
+    analyzed, found = 0, []
+    for path, text in site_js_text.items():
+        for offset, pointer, names in find_pointer_reads(text):
+            analyzed += 1
+            for key in names:
+                if key in known or any((aid, key) in waived for aid in feeds):
+                    continue
+                found.append((path, offset, pointer, key, feeds))
+    return analyzed, found
+
+
+# ---------------------------------------------------------------------------
+# Dot-access reads in the rebuilt site's JS (SITE_JS_FEED_READERS)
+# ---------------------------------------------------------------------------
+
+# `.name` and `?.name`, not `...spread`, not followed by `(` (a call is a method,
+# not a field read).
+DOT_READ_RE = re.compile(r"(?<!\.)(?:\?\.|\.)([A-Za-z_$][\w$]*)(?![\w$])(?!\s*\()")
+# Shorthand object keys: `{ a, b }` builds the keys a and b (CONSTRUCT_KEY_RE
+# only sees `key:`). Over-approximation: it also matches a comma list of bare
+# names; that can only suppress a finding.
+SHORTHAND_KEY_RE = re.compile(r"[{,]\s*([A-Za-z_$][\w$]*)\s*(?=[,}])")
+NAMESPACE_IMPORT_RE = re.compile(r"\bimport\s*\*\s*as\s+([A-Za-z_$][\w$]*)")
+RECEIVER_RE = re.compile(r"([A-Za-z_$][\w$]*)\s*\??$")
+
+
+def blank_js_strings(text):
+    """Blank the inside of '…', "…" and `…` literals (length and newlines kept).
+
+    Code inside a template's ${…} stays visible: it is a real read. Run it on
+    text whose comments are already blanked (strip_js_comments).
+    """
+    out = list(text)
+    stack = []  # "T" = inside a template literal, [depth] = inside a ${…}
+    quote = None
+    i, n = 0, len(text)
+
+    def blank(k):
+        if out[k] != "\n":
+            out[k] = " "
+
+    while i < n:
+        c = text[i]
+        top = stack[-1] if stack else None
+        if quote or top == "T":
+            if c == "\\":
+                blank(i)
+                if i + 1 < n:
+                    blank(i + 1)
+                i += 2
+                continue
+            if quote and c == quote:
+                quote = None
+            elif top == "T" and c == "`":
+                stack.pop()
+            elif top == "T" and text.startswith("${", i):
+                stack.append([0])
+                i += 2
+                continue
+            else:
+                blank(i)
+            i += 1
+            continue
+        if c in "'\"":
+            quote = c
+        elif c == "`":
+            stack.append("T")
+        elif isinstance(top, list) and c == "{":
+            top[0] += 1
+        elif isinstance(top, list) and c == "}":
+            if top[0] == 0:
+                stack.pop()
+            else:
+                top[0] -= 1
+        i += 1
+    return "".join(out)
+
+
+def list_dot_reads(text):
+    """[(offset, name)] for each `.name` / `?.name` read in comment-stripped
+    `text`, strings blanked, minus reads off an `import * as ns` namespace."""
+    code = blank_js_strings(text)
+    namespaces = set(NAMESPACE_IMPORT_RE.findall(code))
+    reads = []
+    for m in DOT_READ_RE.finditer(code):
+        receiver = RECEIVER_RE.search(code[:m.start()])
+        if receiver and receiver.group(1) in namespaces:
+            continue
+        reads.append((m.start(1), m.group(1)))
+    return reads
+
+
+def list_constructed_names(site_js_text):
+    """Names the site JS itself builds as object keys (its own shapes)."""
+    names = set()
+    for text in site_js_text.values():
+        names.update(CONSTRUCT_KEY_RE.findall(text))
+        names.update(SHORTHAND_KEY_RE.findall(blank_js_strings(text)))
+    return names
+
+
+def is_readable(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            fh.read(1)
+        return True
+    except OSError:
+        return False
+
+
+def site_js_property_findings(site_js_text, unreadable, table, root, artifacts,
+                              vocab, waived):
+    """[(class, relative name, offset, key, feeds)] for dot reads in site JS.
+
+    Safe side: a file not in `table` is a finding; a file the table gives feeds
+    is checked, and a name is excused only by JS_BUILTINS, a key the site JS
+    builds itself, or the vocabulary (or waiver) of the feeds the table names.
+    An unreadable file, an unknown feed, or a feed with no vocabulary is a
+    finding too. `site_js_text` is {path: comment-stripped text}.
+    """
+    found = []
+    constructed = list_constructed_names(site_js_text)
+    for path, text in sorted(site_js_text.items()):
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
+        if rel not in table:
+            found.append(("site_unclassified", rel, 0, rel, ()))
+            continue
+        feeds = tuple(table[rel])
+        if path in unreadable:
+            found.append(("site_unreadable", rel, 0, rel, feeds))
+            continue
+        if not feeds:
+            continue
+        for aid in feeds:
+            if aid not in artifacts:
+                found.append(("site_feed_gate", rel, 0, aid, feeds))
+            elif not vocab.get(aid):
+                found.append(("site_feed_gate", rel, 0, aid, feeds))
+        known = set()
+        for aid in feeds:
+            known |= vocab.get(aid, set())
+        for offset, name in list_dot_reads(text):
+            if (name in JS_BUILTINS or name in JS_HOST_NAMES
+                    or name in constructed or name in known):
+                continue
+            if any((aid, name) in waived for aid in feeds):
+                continue
+            found.append(("site_property", rel, offset, name, feeds))
+    return found
+
+
+# ---------------------------------------------------------------------------
 # Waivers
 # ---------------------------------------------------------------------------
 
@@ -978,12 +1274,25 @@ def load_waivers(repo):
 # Main
 # ---------------------------------------------------------------------------
 
-SEVERITY_OF = {"first_guarded": "CRITICAL", "bare": "HIGH", "alternative": "LOW"}
+SEVERITY_OF = {"pointer": "CRITICAL", "first_guarded": "CRITICAL",
+               "bare": "HIGH", "alternative": "LOW",
+               "site_property": "HIGH", "site_unclassified": "HIGH",
+               "site_unreadable": "HIGH", "site_feed_gate": "HIGH"}
 RATIONALE_OF = {
+    "pointer": ("JSON Pointer segment matches no writer key of any feed the site "
+                "names — readPointer() answers undefined without an error, the "
+                "2026-08-04 disguise"),
     "first_guarded": ("primary key of a fallback chain matches no writer key — "
                       "the default silently substitutes forever, exactly as in "
                       "the 2026-08-04 near-miss"),
     "bare": "unguarded read of a key no writer emits — evaluates to null/undefined",
+    "site_property": ("dot read in site/assets/js of a name no feed the table "
+                      "(SITE_JS_FEED_READERS) names carries — undefined, no error"),
+    "site_unclassified": ("file under site/assets/js is not in SITE_JS_FEED_READERS "
+                          "— its feed reads cannot be checked"),
+    "site_unreadable": "file under site/assets/js could not be read — not checked",
+    "site_feed_gate": ("SITE_JS_FEED_READERS names a feed that is unknown or has "
+                       "no vocabulary — nothing to check its reads against"),
     "alternative": ("dead fallback: this alternative matches no writer key "
                     "(harmless today, but it obscures which name is authoritative)"),
 }
@@ -992,6 +1301,84 @@ SEV_ORDER = ["CRITICAL", "HIGH", "LOW"]
 
 def line_of(text, offset):
     return text.count("\n", 0, offset) + 1
+
+
+Inputs = collections.namedtuple(
+    "Inputs", "shell_text py_text js_text artifacts programs bindings stats")
+
+
+def load_inputs(repo, include_tests):
+    """Read the repository's code once: what the vocabulary and the readers share."""
+    shell_files, py_files, js_files = collect_sources(repo, include_tests)
+    shell_raw = {p: read_text(p) for p in shell_files}
+    shell_text = {p: strip_full_line_comments(t) for p, t in shell_raw.items()}
+    py_text = {p: read_text(p) for p in py_files}
+    js_raw = {p: read_text(p) for p in js_files}
+    js_text = {p: strip_js_comments(t) for p, t in js_raw.items()}
+
+    # Discovery reads RAW text (comments included): a state-file path that only
+    # ever appears in a comment still proves the artifact exists, and losing it
+    # would silently shrink coverage. Analysis below uses the stripped text.
+    artifacts = discover_artifacts(
+        repo, list(shell_raw.values()) + list(py_text.values()) + list(js_raw.values()))
+
+    stats = {}
+    programs = {p: [c[1] for c in find_jq_calls(t, stats)]
+                for p, t in shell_text.items()}
+    bindings = {p: bind_variables(t, artifacts) for p, t in shell_text.items()}
+    return Inputs(shell_text, py_text, js_text, artifacts, programs, bindings, stats)
+
+
+def build_field_vocabulary(inputs):
+    """(vocab, sources, writers), each keyed by artifact (feed).
+
+    vocab    {feed: set of field names}: example, live and schema files, the
+             shell writers' jq programs and quoted keys, the python writers'
+             quoted keys. Only ever widens: a source that cannot be read adds
+             nothing and the other sources stay.
+    sources  {feed: set of where a name came from}: example, live, schema,
+             writer-script, writer-python.
+    writers  {feed: list of writer script paths}.
+    """
+    artifacts = inputs.artifacts
+    vocab = {aid: set() for aid in artifacts}
+    sources = {aid: set() for aid in artifacts}
+
+    def absorb(aid, fn, arg, label):
+        before = len(vocab[aid])
+        fn(arg, vocab[aid])
+        if len(vocab[aid]) > before:
+            sources[aid].add(label)
+
+    for aid, meta in artifacts.items():
+        for path in meta["samples"]:
+            absorb(aid, keys_from_sample_file, path, "example")
+        for path in meta["live"]:
+            absorb(aid, keys_from_sample_file, path, "live")
+        for path in meta["schemas"]:
+            absorb(aid, keys_from_schema_file, path, "schema")
+
+    writers = {aid: [] for aid in artifacts}
+    for path, text in inputs.shell_text.items():
+        for aid in writer_artifacts(text, inputs.bindings[path], artifacts):
+            writers[aid].append(path)
+            before = len(vocab[aid])
+            keys_from_writer_text(text, inputs.programs[path], vocab[aid])
+            if len(vocab[aid]) > before:
+                sources[aid].add("writer-script")
+    # Python emitters (peer-geo.py, peer-analytics.py, embedded python3 -c):
+    # attribute by mention, since they write through open()/json.dump rather
+    # than a shell redirect. Over-attribution only widens vocabulary.
+    for path, text in inputs.py_text.items():
+        for aid in artifact_hits(text, artifacts):
+            if aid not in writers:
+                continue
+            writers[aid].append(path)
+            before = len(vocab[aid])
+            keys_from_writer_text(text, [], vocab[aid])
+            if len(vocab[aid]) > before:
+                sources[aid].add("writer-python")
+    return vocab, sources, writers
 
 
 def main(argv):
@@ -1023,62 +1410,11 @@ def main(argv):
         sys.stderr.write("ERROR: no scripts/ under repo root: %s\n" % repo)
         return 2
 
-    shell_files, py_files, js_files = collect_sources(repo, include_tests)
-    shell_raw = {p: read_text(p) for p in shell_files}
-    shell_text = {p: strip_full_line_comments(t) for p, t in shell_raw.items()}
-    py_text = {p: read_text(p) for p in py_files}
-    js_raw = {p: read_text(p) for p in js_files}
-    js_text = {p: strip_js_comments(t) for p, t in js_raw.items()}
-
-    # Discovery reads RAW text (comments included): a state-file path that only
-    # ever appears in a comment still proves the artifact exists, and losing it
-    # would silently shrink coverage. Analysis below uses the stripped text.
-    artifacts = discover_artifacts(
-        repo, list(shell_raw.values()) + list(py_text.values()) + list(js_raw.values()))
-
-    stats = {}
-    programs = {p: [c[1] for c in find_jq_calls(t, stats)]
-                for p, t in shell_text.items()}
-    bindings = {p: bind_variables(t, artifacts) for p, t in shell_text.items()}
-
-    # ---- vocabulary --------------------------------------------------------
-    vocab = {aid: set() for aid in artifacts}
-    sources = {aid: set() for aid in artifacts}
-
-    def absorb(aid, fn, arg, label):
-        before = len(vocab[aid])
-        fn(arg, vocab[aid])
-        if len(vocab[aid]) > before:
-            sources[aid].add(label)
-
-    for aid, meta in artifacts.items():
-        for path in meta["samples"]:
-            absorb(aid, keys_from_sample_file, path, "example")
-        for path in meta["live"]:
-            absorb(aid, keys_from_sample_file, path, "live")
-        for path in meta["schemas"]:
-            absorb(aid, keys_from_schema_file, path, "schema")
-
-    writers = {aid: [] for aid in artifacts}
-    for path, text in shell_text.items():
-        for aid in writer_artifacts(text, bindings[path], artifacts):
-            writers[aid].append(path)
-            before = len(vocab[aid])
-            keys_from_writer_text(text, programs[path], vocab[aid])
-            if len(vocab[aid]) > before:
-                sources[aid].add("writer-script")
-    # Python emitters (peer-geo.py, peer-analytics.py, embedded python3 -c):
-    # attribute by mention, since they write through open()/json.dump rather
-    # than a shell redirect. Over-attribution only widens vocabulary.
-    for path, text in py_text.items():
-        for aid in artifact_hits(text, artifacts):
-            if aid not in writers:
-                continue
-            writers[aid].append(path)
-            before = len(vocab[aid])
-            keys_from_writer_text(text, [], vocab[aid])
-            if len(vocab[aid]) > before:
-                sources[aid].add("writer-python")
+    inputs = load_inputs(repo, include_tests)
+    shell_text, js_text = inputs.shell_text, inputs.js_text
+    artifacts, programs, bindings = inputs.artifacts, inputs.programs, inputs.bindings
+    stats = inputs.stats
+    vocab, sources, writers = build_field_vocabulary(inputs)
 
     waived, waiver_errors = load_waivers(repo)
     if waiver_errors:
@@ -1175,6 +1511,27 @@ def main(argv):
                 line = line_of(text, read_off if read_off >= 0 else offset)
                 record(aid, key, cls, rel, line,
                        "read off the fetch('%s') response" % aid, "js")
+
+    site_root = site_js_root(repo) + os.sep
+    site_js_text = {p: t for p, t in js_text.items() if p.startswith(site_root)}
+    pointer_sites, pointer_misses = pointer_findings(
+        site_js_text, artifacts, vocab, waived)
+    analyzed += pointer_sites
+    for path, offset, pointer, key, feeds in pointer_misses:
+        label = ", ".join(sorted(feeds)) or "(no feed named in site/assets/js)"
+        record(label, key, "pointer", os.path.relpath(path, repo),
+               line_of(site_js_text[path], offset),
+               "JSON Pointer %s" % pointer, "js")
+
+    unreadable = {p for p in site_js_text if not is_readable(p)}
+    for cls, rel, offset, key, feeds in site_js_property_findings(
+            site_js_text, unreadable, SITE_JS_FEED_READERS, site_js_root(repo),
+            artifacts, vocab, waived):
+        path = os.path.join(site_js_root(repo), *rel.split("/"))
+        analyzed += 1
+        record(", ".join(feeds) or "(not in SITE_JS_FEED_READERS)", key, cls,
+               os.path.relpath(path, repo), line_of(site_js_text[path], offset),
+               "dot read in site/assets/js (SITE_JS_FEED_READERS)", "js")
 
     # One line of code that reads one bad key is ONE finding. The same
     # property often appears twice at a site under different guard contexts

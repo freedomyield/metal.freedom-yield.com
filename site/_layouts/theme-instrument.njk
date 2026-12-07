@@ -1,0 +1,10 @@
+---
+layout: base.njk
+---
+<header class="site-head">
+{% include "site-nav.njk" %}
+</header>
+<main id="main">
+{{ content | safe }}
+</main>
+{% include "footer.njk" %}
