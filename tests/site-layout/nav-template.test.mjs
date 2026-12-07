@@ -5,9 +5,12 @@ import assert from 'node:assert/strict';
 import nunjucks from 'nunjucks';
 import { translateKey, pageUrlFor, findPageBySlug } from '../../eleventy.config.mjs';
 import pages from '../../site/_data/pages.js';
-import nav from '../../site/_data/nav.js';
+import { pathToFileURL } from 'node:url';
 import site from '../../site/_data/site.js';
 import i18n from '../../site/_data/i18n.js';
+
+// 壊しの試し用: NAV_DATA_FILE（絶対パス）で nav の写しに差し替えられる。
+const nav = (await import(process.env.NAV_DATA_FILE ? pathToFileURL(process.env.NAV_DATA_FILE).href : '../../site/_data/nav.js')).default;
 
 const INCLUDES_DIR = new URL('../../site/_includes/', import.meta.url).pathname;
 const GLOBAL_COUNT = 5;
@@ -82,15 +85,52 @@ test('P3: 「Metal を預ける」の入口をナビに置かない（項目は 
   assert.equal(linksIn(html, 'site-nav__link').length, GLOBAL_COUNT);
 });
 
-test('フッター: nav.footer の全項目と、3 つの外へのリンクを出す', () => {
+test('フッター: nav.footer と footerRow の全項目と、3 つの外へのリンクを出す', () => {
   for (const lang of ['en', 'ja']) {
     const html = render('footer.njk', lang, 'home');
     const hrefs = linksIn(html, 'site-footer__link').map(hrefOf);
-    const internal = nav.footer.flatMap((block) => block.slugs).map((s) => urlOf(s, lang));
-    assert.deepEqual(hrefs.slice(0, internal.length), internal, lang);
-    assert.deepEqual(hrefs.slice(internal.length), Object.values(site.externalLinks), lang);
+    const internal = [...nav.footer.flatMap((block) => block.slugs), ...nav.footerRow].map((s) => urlOf(s, lang));
+    assert.deepEqual([...hrefs.slice(0, internal.length - nav.footerRow.length), ...hrefs.slice(-nav.footerRow.length)], internal, lang);
+    assert.deepEqual(hrefs.slice(internal.length - nav.footerRow.length, hrefs.length - nav.footerRow.length), Object.values(site.externalLinks), lang);
     assert.match(html, /rel="noopener noreferrer" target="_blank"/);
   }
+});
+
+const rowOf = (html) => sectionOf(html, '<ul class="site-footer__row"', '</ul>');
+
+test('W18F P1: footer の h2 の数 = nav.footer の組の数 + 1（外のリンク）', () => {
+  for (const lang of ['en', 'ja']) {
+    const html = render('footer.njk', lang, 'home');
+    assert.equal((html.match(/<h2 /g) ?? []).length, nav.footer.length + 1, lang);
+  }
+});
+
+test('W18F P2: .site-footer__row のリンクは footerRow の順・数と同じで、href は pageUrl と同じ。外のリンクの組の後に在る', () => {
+  assert.deepEqual(nav.footerRow, ['institutions', 'inquiry', 'sitemap']);
+  for (const lang of ['en', 'ja']) {
+    const html = render('footer.njk', lang, 'home');
+    const row = rowOf(html);
+    assert.deepEqual(linksIn(row, 'site-footer__link').map(hrefOf), nav.footerRow.map((s) => urlOf(s, lang)), lang);
+    assert.ok(html.indexOf('<ul class="site-footer__row"') > html.lastIndexOf('</section>'), `${lang} 並びは組の下`);
+  }
+});
+
+test('W18F P2b: 1 行の並びでも、今いるページに aria-current="page" が付く', () => {
+  for (const lang of ['en', 'ja']) for (const slug of nav.footerRow) {
+    const current = linksIn(rowOf(render('footer.njk', lang, slug)), 'site-footer__link').filter((a) => a.includes('aria-current="page"')).map(hrefOf);
+    assert.deepEqual(current, [urlOf(slug, lang)], `${lang}/${slug}`);
+  }
+});
+
+test('W18F P3: footer の中で同じ href のリンクが 2 回出ない', () => {
+  for (const lang of ['en', 'ja']) {
+    const hrefs = linksIn(render('footer.njk', lang, 'home'), 'site-footer__link').map(hrefOf);
+    assert.equal(new Set(hrefs).size, hrefs.length, lang);
+  }
+});
+
+test('W18F P4: 英語の footer に日本語の字が 0', () => {
+  assert.doesNotMatch(render('footer.njk', 'en', 'home'), /[\u3040-\u30ff\u3400-\u9fff]/);
 });
 
 test('5.1a: 入口のページは aria-current="page"、その下のページ（pages.js の group）は data-current-section だけ。どちらも無いページには印が 0', () => {

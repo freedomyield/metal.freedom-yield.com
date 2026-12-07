@@ -15,5 +15,8 @@
         <li><a class="site-footer__link" href="{{ site.externalLinks.renewalCalendarIcs }}" type="text/calendar">{{ "footer.external.renewalCalendar" | t }}</a></li>
       </ul>
     </section>
+    <ul class="site-footer__row">
+{% for rowSlug in nav.footerRow %}      <li><a class="site-footer__link" href="{{ rowSlug | pageUrl }}"{% if rowSlug == slug %} aria-current="page"{% endif %}>{{ ("page." + rowSlug + ".title") | t }}</a></li>
+{% endfor %}    </ul>
   </nav>
 </footer>
