@@ -1,0 +1,11 @@
+<footer class="site-footer">
+  <p class="site-footer__note">{{ "footer.note" | t }}</p>
+  <nav class="site-footer__nav" aria-label="{{ 'nav.footerLabel' | t }}">
+{% for block in nav.footer %}    <section class="site-footer__group">
+      <h2 class="site-footer__heading">{{ ("nav.group." + block.group) | t }}</h2>
+      <ul class="site-footer__list">
+{% for footSlug in block.slugs %}        <li><a class="site-footer__link" href="{{ footSlug | pageUrl }}"{% if footSlug == slug %} aria-current="page"{% endif %}>{{ ("page." + footSlug + ".title") | t }}</a></li>
+{% endfor %}      </ul>
+    </section>
+{% endfor %}  </nav>
+</footer>
