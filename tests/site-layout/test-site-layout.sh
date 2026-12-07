@@ -11,10 +11,11 @@ ok()  { echo "PASS: $1"; pass=$((pass+1)); }
 bad() { echo "FAIL: $1"; fail=$((fail+1)); }
 
 # slug は paper と instrument を 1 つずつ（pages.js の値）。write_page <lang> <slug> <title>
+# 第 4 引数は front matter に足す行（pageScript・pageStyles。無くてよい）。
 write_page() {
-  printf -- '---\nslug: %s\ntitle: %s\n---\n<p>layout test</p>\n' "$2" "$3" > "$root/site/content/$1/__layout-test-$2.njk"
+  printf -- '---\nslug: %s\ntitle: %s\n%s\n---\n<p>layout test</p>\n' "$2" "$3" "${4:-}" > "$root/site/content/$1/__layout-test-$2.njk"
 }
-cleanup() { rm -rf "$out" "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk; }
+cleanup() { rm -rf "$out" "$out-bad" "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk; }
 trap cleanup EXIT
 cleanup
 
@@ -22,7 +23,9 @@ cleanup
 if node --test "$here/translate.test.mjs" >/dev/null 2>&1; then ok "辞書と純関数の試験"; else bad "辞書と純関数の試験"; fi
 
 # 2. 試しのページを build（重い処理。呼ぶ側が loadavg と時刻を見る）
-for s in 404 sitemap; do write_page en "$s" "Layout test"; write_page ja "$s" "レイアウトの試し"; done
+assets_fm=$'pageScript: true\npageStyles: ["prism.css", "glyph-field.css"]'
+write_page en 404 "Layout test" "$assets_fm"; write_page ja 404 "レイアウトの試し" "$assets_fm"
+write_page en sitemap "Layout test"; write_page ja sitemap "レイアウトの試し"
 if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="tests/site-layout/.tmp-out" >"$here/.tmp-build.log" 2>&1); then ok "build が通る"; else bad "build が通らない"; tail -5 "$here/.tmp-build.log"; fi
 rm -f "$here/.tmp-build.log"
 
@@ -31,6 +34,15 @@ if node "$here/check-layout-output.mjs" "$out"; then ok "lang・theme・nav・fo
 
 # 4. 英語のページの門
 if node "$root/tests/site-lang/check-site-lang.mjs" "$out" >/dev/null 2>&1; then ok "英語のページの門（site-lang）"; else bad "英語のページの門"; fi
+
+# 4b. ページの JS と部品の CSS の link（A）・assets の写し（C）
+if node "$here/check-page-assets.mjs" "$out"; then ok "page-<slug>.js と pageStyles の link が順に在る・assets が写る"; else bad "ページの assets の検査"; fi
+
+# 4c. pageStyles に ../ が入ったら build が止まる（B）
+rm -f "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk
+write_page en 404 "Layout test" 'pageStyles: ["../x.css"]'
+if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="tests/site-layout/.tmp-out-bad" >"$here/.tmp-build.log" 2>&1); then bad "pageStyles に ../ で build が止まらない"; else ok "pageStyles に ../ で build が止まる"; fi
+rm -f "$here/.tmp-build.log"
 
 # 5. 後始末の後に作業ツリーが汚れていない
 cleanup
