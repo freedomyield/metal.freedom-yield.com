@@ -81,7 +81,9 @@ const STRIP_NOTE_Y = 176;
 const STRIP_ID_PREFIX = "day-strip";
 const KNOWN_DAY_STATES = new Set(Object.values(DAY_STATES));
 
-const stripTickX = (index) => STRIP_SIDE_MARGIN + index * STRIP_PITCH + STRIP_PITCH / 2;
+// 帯の x の割り付け（累積の線 uptime-band.js も同じ割り付けを使い、目盛りと線の x を揃える）。
+export const dayStripTickX = (index) => STRIP_SIDE_MARGIN + index * STRIP_PITCH + STRIP_PITCH / 2;
+export const dayStripViewWidth = (columnCount) => STRIP_SIDE_MARGIN * 2 + columnCount * STRIP_PITCH;
 const dayStateOf = (day) => (day && KNOWN_DAY_STATES.has(day.state) ? day.state : DAY_STATES.UNKNOWN);
 
 // 0 未満・数でない・有限でない → 0。小数は切り捨て。桁違いに大きい数は上限で止める。
@@ -117,13 +119,13 @@ function buildSeriousNotes(svg, days) {
   return days.flatMap((day, index) => {
     const isRunStart = dayStateOf(day) === DAY_STATES.SERIOUS && dayStateOf(days[index - 1]) !== DAY_STATES.SERIOUS;
     if (!isRunStart) return [];
-    return [createSvgElement(svg, "text", { class: "day-strip__note", x: stripTickX(index), y: STRIP_NOTE_Y, "text-anchor": "start" }, seriousNoteText(day))];
+    return [createSvgElement(svg, "text", { class: "day-strip__note", x: dayStripTickX(index), y: STRIP_NOTE_Y, "text-anchor": "start" }, seriousNoteText(day))];
   });
 }
 
 function buildCycleMarks(svg, starts) {
   return starts.flatMap((start) => {
-    const x = stripTickX(start.dayIndex) - STRIP_PITCH / 2;
+    const x = dayStripTickX(start.dayIndex) - STRIP_PITCH / 2;
     const nodes = [
       createSvgElement(svg, "line", { class: "day-strip__cycle-line", x1: x, y1: STRIP_CYCLE_TOP_Y, x2: x, y2: STRIP_BASE_Y }),
       createSvgElement(svg, "text", { class: "day-strip__cycle", x, y: STRIP_CYCLE_LABEL_Y, "text-anchor": "start" }, `c${start.cycleNumber}`),
@@ -145,12 +147,12 @@ function buildFutureFrame(svg, dayCount, futureDayCount) {
 
 // 目盛りは左から描く覆い（art-grow）の中に置く。動かすかどうかは CSS と外側の [data-draw] が決める。
 function drawStrip(svg, days, futureDayCount, cycleStarts) {
-  const width = STRIP_SIDE_MARGIN * 2 + (days.length + futureDayCount) * STRIP_PITCH;
+  const width = dayStripViewWidth(days.length + futureDayCount);
   const reveal = createSvgElement(svg, "rect", { class: "art-grow day-strip__reveal", x: 0, y: 0, width, height: STRIP_VIEW_HEIGHT });
   const clip = createSvgElement(svg, "clipPath", { id: `${STRIP_ID_PREFIX}-reveal` });
   clip.append(reveal);
   const ticks = createSvgElement(svg, "g", { "clip-path": `url(#${STRIP_ID_PREFIX}-reveal)` });
-  ticks.append(...days.map((day, index) => createStateTick(svg, stripTickX(index), dayStateOf(day))));
+  ticks.append(...days.map((day, index) => createStateTick(svg, dayStripTickX(index), dayStateOf(day))));
   const base = createSvgElement(svg, "line", { class: "day-strip__base", x1: STRIP_SIDE_MARGIN, y1: STRIP_BASE_Y + 0.5, x2: width - STRIP_SIDE_MARGIN, y2: STRIP_BASE_Y + 0.5 });
   const cursor = createSvgElement(svg, "line", { class: "day-strip__cursor", x1: 0, y1: STRIP_CURSOR_TOP_Y, x2: 0, y2: STRIP_BASE_Y, visibility: "hidden" });
   svg.setAttribute("viewBox", `0 0 ${width} ${STRIP_VIEW_HEIGHT}`);
@@ -204,7 +206,7 @@ export function createDayStrip(svg, { days, futureDayCount, cycleStarts, onSelec
   const lastIndex = days.length - 1;
   const select = (index) => {
     selectedIndex = index;
-    const x = stripTickX(index);
+    const x = dayStripTickX(index);
     cursor.setAttribute("x1", x);
     cursor.setAttribute("x2", x);
     cursor.removeAttribute("visibility");

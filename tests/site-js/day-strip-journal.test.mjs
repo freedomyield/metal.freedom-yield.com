@@ -276,3 +276,89 @@ test("(P1) CSS: .is-waiting・transition・animation は全て prefers-reduced-m
   }
   assert.ok(css.slice(start).includes(".is-waiting .day-strip__reveal"));
 });
+
+// ---------- 帯に渡す形（record-strip-model.js の planDayStrip）と累積の線の割り付け（uptime-band.js）----------
+const { readFileSync: readFixture } = await import("node:fs");
+const { buildStripModel, countSeriousDays, planDayStrip } = await import("../../site/assets/js/record-strip-model.js");
+const { buildDayStripUptimeBand } = await import("../../site/assets/js/uptime-band.js");
+const { MOBILE_STRIP_DAYS, REWARD_UPTIME_PCT, CUMULATIVE_BAND_MIN_PCT, CUMULATIVE_BAND_MAX_PCT } = await import("../../site/assets/js/constants.js");
+
+const fixtureUrl = (name) => new URL(`./fixtures/record-strip/${name}`, import.meta.url);
+const readJson = (name) => JSON.parse(readFixture(fixtureUrl(name), "utf8"));
+const readJsonLines = (name) => readFixture(fixtureUrl(name), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const utcUnix = (y, m, d) => Date.UTC(y, m - 1, d) / 1000;
+const NOW_FIXTURE_END = utcUnix(2026, 10, 10);
+const NOW_CYCLE7 = utcUnix(2026, 11, 20);
+const stripModelAt = (nowUnix) => buildStripModel({
+  uptimeCycles: readJson("uptime-cycles.json"),
+  uptimeRecent: readJson("uptime-recent.json"),
+  nodeHealthRecent: readJson("node-health-recent.json"),
+  anchorHistory: readJsonLines("anchor-history.jsonl"),
+  validator: readJson("validator.json"),
+}, nowUnix);
+
+test("(帯の形) planDayStrip: 広い幅は 90 日・cycle 7 の残り 17 日・窓の中の cycle の始まりの日の番号", () => {
+  const model = stripModelAt(NOW_CYCLE7);
+  const plan = planDayStrip(model, { isNarrow: false });
+  assert.equal(plan.days.length, 90);
+  assert.equal(plan.futureDayCount, 17);
+  assert.deepEqual(plan.cycleStarts.map((s) => s.cycleNumber), [5, 6, 7]);
+  for (const start of plan.cycleStarts) {
+    const startDate = plan.days[start.dayIndex].dateUtc;
+    assert.ok(["2026-09-04", "2026-10-07", "2026-11-06"].includes(startDate), startDate);
+  }
+  assert.equal(plan.seriousDayCount90, countSeriousDays(model.days));
+});
+
+test("(帯の形) planDayStrip: 刻印の印は model の anchor が在る cycle だけ", () => {
+  const model = stripModelAt(NOW_CYCLE7);
+  const without = { ...model, cycles: model.cycles.map((c) => (c.cycleN === 6 ? { ...c, anchor: null } : c)) };
+  const byNumber = (plan) => Object.fromEntries(plan.cycleStarts.map((s) => [s.cycleNumber, s.hasAnchor]));
+  assert.equal(byNumber(planDayStrip(without, { isNarrow: false }))[6], false);
+  const withCurrent = { ...model, current: { ...model.current, anchor: "a".repeat(64) } };
+  assert.equal(byNumber(planDayStrip(withCurrent, { isNarrow: false }))[7], true);
+});
+
+test("(帯の形) planDayStrip: 狭い幅は直近 30 日・窓の外の cycle は出さない・重い日の数は 90 日のまま", () => {
+  const model = stripModelAt(NOW_CYCLE7);
+  const plan = planDayStrip(model, { isNarrow: true });
+  assert.equal(plan.days.length, MOBILE_STRIP_DAYS);
+  assert.deepEqual(plan.days, model.days.slice(-MOBILE_STRIP_DAYS));
+  assert.deepEqual(plan.cycleStarts.map((s) => s.cycleNumber), [7]);
+  assert.equal(plan.seriousDayCount90, countSeriousDays(model.days));
+});
+
+test("(帯の形) planDayStrip: 今の cycle が欠け・始まっていない時は残りの日 0・壊れた model でも落ちない", () => {
+  const model = stripModelAt(NOW_FIXTURE_END);
+  assert.equal(planDayStrip({ ...model, current: {} }, { isNarrow: false }).futureDayCount, 0);
+  const notStarted = { ...model, current: { ...model.current, startUnix: utcUnix(2026, 12, 1), endUnix: utcUnix(2026, 12, 31) } };
+  assert.equal(planDayStrip(notStarted, { isNarrow: false }).futureDayCount, 0);
+  const empty = planDayStrip(null, { isNarrow: false });
+  assert.deepEqual(empty, { days: [], futureDayCount: 0, cycleStarts: [], seriousDayCount90: 0 });
+});
+
+test("(線の割り付け) buildDayStripUptimeBand: 幅と x は帯の目盛りと同じ・cycle の境で切る・80% の線は式どおり", () => {
+  const model = stripModelAt(NOW_FIXTURE_END);
+  const plan = planDayStrip(model, { isNarrow: false });
+  const band = buildDayStripUptimeBand(plan, model.cumulative);
+  const svg = fakeSvg();
+  createDayStrip(svg, { ...plan, onSelect() {} });
+  assert.equal(band.widthPx, viewWidthOf(svg));
+  const ticks = ticksOf(svg);
+  const lastPoint = band.segments.at(-1).at(-1);
+  assert.equal(lastPoint.x, tickX(ticks.at(-1)));
+  assert.equal(band.segments.length, 2);
+  const span = CUMULATIVE_BAND_MAX_PCT - CUMULATIVE_BAND_MIN_PCT;
+  assert.ok(Math.abs(band.rewardLineY - band.heightPx * (1 - (REWARD_UPTIME_PCT - CUMULATIVE_BAND_MIN_PCT) / span)) < 1e-9);
+});
+
+test("(線の割り付け) buildDayStripUptimeBand: 帯に無い日の点は落とす・欠けた入力は空の線", () => {
+  const model = stripModelAt(NOW_FIXTURE_END);
+  const narrow = { ...planDayStrip(model, { isNarrow: false }), days: model.days.slice(-5) };
+  const band = buildDayStripUptimeBand(narrow, model.cumulative);
+  const dates = new Set(narrow.days.map((d) => d.dateUtc));
+  const inWindow = model.cumulative.filter((row) => dates.has(row.dateUtc)).length;
+  assert.equal(band.segments.flat().length, inWindow);
+  assert.ok(inWindow > 0 && inWindow < model.cumulative.length);
+  assert.deepEqual(buildDayStripUptimeBand(null, null).segments, []);
+});
