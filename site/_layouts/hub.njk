@@ -12,9 +12,9 @@ layout: theme-paper.njk
       <p class="hub__lead">{{ "hub.lead" | t }}</p>
     </div>
   </header>
+  <div class="hub__body">
 {% if bandPhotoName %}{% set bandPhoto = photos.byName[bandPhotoName] %}{% set bandColumn = true %}{% include "photo-band.njk" %}
-{% endif %}  <div class="hub__body">
-    <div class="hub__groups">
+{% endif %}    <div class="hub__groups">
 {% for groupKey in groups %}    <section class="hub__group" data-group="{{ groupKey }}" aria-labelledby="hub-group-{{ groupKey }}">
       <h2 class="hub__group-title" id="hub-group-{{ groupKey }}">{{ ("nav.group." + groupKey) | t }}</h2>
       <ul class="hub__list">

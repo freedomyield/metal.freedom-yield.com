@@ -63,7 +63,7 @@ img, svg, canvas { max-inline-size: 100%; }
   will-change: transform;
 }
 .photo-band--column {
-  inline-size: min(var(--photo-column-inline-size), 100% - 2 * var(--gutter));
+  inline-size: min(var(--photo-column-inline-size), 100%);
   height: auto;
   aspect-ratio: 3 / 2;
   margin-block: 2.5rem;

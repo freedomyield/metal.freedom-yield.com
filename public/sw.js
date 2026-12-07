@@ -4,7 +4,7 @@
 // network-only (never cached, never answered from cache).
 "use strict";
 
-const CACHE_VERSION = "c036bba52d73";
+const CACHE_VERSION = "c714e507c292";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -12,7 +12,7 @@ const SHELL_ASSETS = [
 	"/",
 	"/about-metal/",
 	"/assets/apple-touch-icon.png",
-	"/assets/css/base.94dfe005.css",
+	"/assets/css/base.09dd1c19.css",
 	"/assets/css/day-strip.c815481d.css",
 	"/assets/css/doc-changelog.12d27a02.css",
 	"/assets/css/doc-document.b82d1a74.css",
