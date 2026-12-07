@@ -182,6 +182,7 @@ SITE_JS_DIR_PARTS = ("site", "assets", "js")
 # renderer it was moved from).
 SITE_JS_FEED_READERS = {
     "constants.js": (),
+    "css-palette.js": (),
     "derived-values.js": ("validator.json", "uptime-cycles.json"),
     "feed-client.js": (),
     "feed-urls.js": (),
