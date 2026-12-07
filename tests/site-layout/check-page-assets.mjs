@@ -1,10 +1,10 @@
-// check-page-assets.mjs <dir> — 試しのページ 404（pageScript・pageStyles 2 つ）の生成物と assets の写しを検査する（lane W03P）。
+// check-page-assets.mjs <dir> — 試しのページ sitemap（pageScript・pageStyles 2 つ）の生成物と assets の写しを検査する（lane W03P）。
 // 失敗は 場所:理由 だけを出す。1 つでも落ちたら exit 1。
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pages from '../../site/_data/pages.js';
 
-const SLUG = '404';
+const SLUG = 'sitemap';
 const STYLE_NAMES = ['prism.css', 'glyph-field.css'];
 const COPIED_FILES = ['assets/js/constants.js', 'assets/css/tokens.css'];
 const URL_FIELD_BY_LANG = { en: 'urlEn', ja: 'urlJa' };
