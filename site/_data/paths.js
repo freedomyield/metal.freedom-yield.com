@@ -7,4 +7,7 @@ export default Object.freeze({
   identityUrl: "/api/identity.json",
   identitySignatureUrl: "/api/identity.json.sig",
   identityPqSignatureUrl: "/api/identity.json.mldsa87.sig",
+  // ロゴのマークの正本（64 の格子）と、16px の favicon 専用の形（16 の格子）。ヘッダー・favicon・アイコン・og はここから作る
+  brandMarkSvg: "site/assets/brand/mark.svg",
+  brandMarkSmallSvg: "site/assets/brand/mark-16.svg",
 });

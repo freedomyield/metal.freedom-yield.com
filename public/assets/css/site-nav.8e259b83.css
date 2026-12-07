@@ -50,12 +50,19 @@
 
 .site-nav__brand {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
   padding-block: 0.5rem;
+  letter-spacing: -0.01em;
   color: var(--color-text-primary);
   font-size: var(--text-body);
   font-weight: var(--weight-button);
   text-decoration: none;
 }
+
+/* ロゴのマーク: 64 の格子の形を 24px で。色はマークだけの紫（アクセントの青とは別） */
+.site-nav__mark { flex: none; inline-size: 1.5rem; block-size: 1.5rem; fill: var(--color-brand-mark); }
 
 .site-nav__menu { flex: 1; display: flex; align-items: center; gap: 1.5rem; }
 
