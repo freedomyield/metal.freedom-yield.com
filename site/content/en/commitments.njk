@@ -1,0 +1,104 @@
+---
+slug: commitments
+title: "Operator commitments"
+updated: "2026-10-29"
+summary: "Nine explicit commitments — written so that breaking any of them is observable from the outside. These are not aspirational marketing statements; each is a behaviour a third party can audit by reading this site, the on-chain record, and the public repository."
+description: "Nine explicit commitments the operator of this Metal Blockchain validator holds itself to — renewal transparency, incident disclosure, non-custodial operation, decommission notice, and more."
+pageStyles: ["doc-policy.css"]
+sections:
+  - { id: the-ten-commitments, heading: "The ten commitments" }
+  - { id: reference, heading: "Reference" }
+---
+<section class="policy__section" aria-labelledby="{{ sections[0].id }}">
+<h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
+<article>
+<h3>Renewal transparency</h3>
+<p>Every monthly cycle's <code>AddPermissionlessValidatorTx</code> ID is published with an explorer link on the
+<a href="{{ 'journal' | pageUrl }}">cycle journal</a>. Each entry includes period start / end, self-stake amount, fee, and the
+canonical explorer URL — so anyone can reconstruct the full renewal history from the public site without trusting
+any number rendered here.</p>
+</article>
+
+<article>
+<h3>Public incident disclosure</h3>
+<p>Every SEV-1 / SEV-2 incident is documented on the <a href="{{ 'incidents' | pageUrl }}">incidents page</a> with timeline, root
+cause, and impact within 24 hours of resolution. The underlying JSON at <a href="/api/incidents.json"><code>/api/incidents.json</code></a>
+is the source of truth — an empty list means an empty list, not a curated one.</p>
+<p>The numeric response targets for an open incident are:</p>
+<ul>
+<li><strong>Detect</strong>: ≤ 30 minutes from event onset (= the validator-host cron polls metalgo every 5 minutes; the upper bound is six ticks).</li>
+<li><strong>Acknowledge</strong>: ≤ 2 hours from detection on Japan business hours, ≤ 8 hours otherwise. An acknowledgement is an explicit <code>/incidents/</code> entry plus a <code>/api/incidents.json</code> update marking the incident open.</li>
+<li><strong>Status update cadence</strong>: every 4 hours while the incident is open, until resolved.</li>
+<li><strong>Resolve or escalate to disclosure</strong>: ≤ 24 hours (= aligned with the disclosure commitment above).</li>
+</ul>
+<p>These are goodwill operational targets, not contractual SLAs. The validator-host's own integrity always takes precedence over the response cadence (see <em>Validator health first</em> below). The mirrored numeric values are at <a href="/api/evidence.json"><code>/api/evidence.json</code></a> under <code>.operator_commitments.incident_sla</code>.</p>
+</article>
+
+<article>
+<h3>Non-custodial operation</h3>
+<p>Delegations remain in delegators' wallets at all times. The operator can never withdraw, transfer, or freeze
+delegated METAL. The Avalanche-derived P-Chain protocol returns delegated stake to its owner at cycle end
+regardless of operator action or inaction.</p>
+</article>
+
+<article>
+<h3>No inflated infrastructure claims</h3>
+<p>Production-grade VPS that meets the Metallicus minimum recommendation. No "institutional-ready", "multi-region",
+"enterprise SLA", or "subnet operator" claims that exceed delivered reality. Current capacity is documented in
+<a href="{{ 'continuity' | pageUrl }}">continuity</a> and <a href="{{ 'risk-disclosure' | pageUrl }}">risk disclosure</a>.</p>
+</article>
+
+<article>
+<h3>Validator health first</h3>
+<p>When observability, UX polish, or new features would compete with <code>metalgo</code> health for resources,
+the validator process wins. Documented in <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">docs/CONSTITUTION.md</a>
+§2. In practice this means non-essential dashboards are degraded or paused before <code>metalgo</code> is ever
+constrained.</p>
+</article>
+
+<article>
+<h3>Web / validator separation</h3>
+<p>The validator host and the public web host are independent. A web outage does not affect <code>metalgo</code>
+uptime; a validator outage does not break the public site. Each side can be observed and recovered without touching
+the other — see <a href="{{ 'continuity' | pageUrl }}">continuity</a> for the full scenario walkthrough.</p>
+</article>
+
+<article>
+<h3>No retail campaign focus</h3>
+<p>No SEO push, no growth content, no paid acquisition. The audience is institutional readers performing due
+diligence, not retail delegators chasing yield. This page being <code>noindex</code> is consistent with that —
+search engines are not the distribution channel.</p>
+</article>
+
+<article>
+<h3>Reasonable decommission notice policy</h3>
+<p>If this operator stops running the validator, a public notice is committed with at least 90 days advance
+lead time so delegators can rebalance. The notice appears on this site and as a commit in the public repository,
+both of which are timestamped and externally observable.</p>
+</article>
+
+<article>
+<h3>Security-sensitive information is not publicly exposed</h3>
+<p>Host paths, IP addresses, SSH credentials, BasicAuth hashes, ntfy topics, and similar are classified SECRET
+under <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">docs/CONSTITUTION.md</a>
+§4.1 and never appear in the public repository, site content, issues, or commit messages. Public surfaces show
+validator state, not the infrastructure that produces it.</p>
+</article>
+
+<article>
+<h3>24-hour inquiry response target on business days</h3>
+<p>Incoming inquiries to <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> receive a first
+response within 24 hours on Japan business days (excluding weekends and Japanese national holidays). The
+first response either substantively answers the question or sets a clear bilateral next step; a single line
+acknowledging receipt is not the target. The inquiry surface and the structured information requested are
+documented on the <a href="{{ 'inquiry' | pageUrl }}">inquiry page</a> — no name or organisation is required to send one.</p>
+</article>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[1].id }}">
+<h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
+<p>The constitutional document these commitments derive from is published at
+<a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">docs/CONSTITUTION.md</a>
+in the public repository. The companion to this page — what the operator does <em>not</em> claim and the limits a
+reasonable evaluator should know — is the <a href="{{ 'risk-disclosure' | pageUrl }}">risk disclosure</a>.</p>
+</section>
