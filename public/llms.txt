@@ -50,6 +50,7 @@ identity.json is signed with a dedicated ed25519 operator identity key and with 
 
 - [Open data page](https://metal.freedom-yield.com/data/): Human-readable description of every file, with update times and example requests.
 - [Open data page (Japanese)](https://metal.freedom-yield.com/ja/data/): The same page in Japanese.
+- [For institutions](https://metal.freedom-yield.com/institutions/): Operating documents in four groups: the evidence for choosing us, our commitments and policies, risks and safety, and how to reach us.
 - [validator.example.json](https://metal.freedom-yield.com/api/validator.example.json): Example of validator.json.
 - [evidence.example.json](https://metal.freedom-yield.com/api/evidence.example.json): Example of evidence.json.
 - [cycle-history.example.jsonl](https://metal.freedom-yield.com/api/cycle-history.example.jsonl): Example of cycle-history.jsonl.
