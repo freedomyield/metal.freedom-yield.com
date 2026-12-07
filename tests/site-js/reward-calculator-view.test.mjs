@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { mountRewardCalculator } from "../../site/assets/js/reward-calculator-view.js";
 import { calculateReward } from "../../site/assets/js/reward-calculator.js";
 
@@ -106,4 +107,14 @@ test("(E) 式を部品に書かない（calculateReward を使う）", () => {
   const src = readFileSync(VIEW_PATH, "utf8");
   assert.match(src, /calculateReward/);
   assert.doesNotMatch(src, /\/\s*365|\*\s*0\.0\d/);
+});
+
+const TOKENS_COMMIT = "2611617";
+
+test("(F) CSS の var(--名) は全て tokens.css（2611617）に定義が在る", () => {
+  const tokens = execFileSync("git", ["show", `${TOKENS_COMMIT}:site/assets/css/tokens.css`], { encoding: "utf8" });
+  const defined = new Set([...tokens.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1]));
+  const used = new Set([...readFileSync(CSS_PATH, "utf8").matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]));
+  assert.ok(used.size > 0);
+  for (const name of used) assert.ok(defined.has(name), `tokens.css に無い: ${name}`);
 });
