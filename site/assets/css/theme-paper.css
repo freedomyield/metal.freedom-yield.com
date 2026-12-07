@@ -1,31 +1,25 @@
-/* Light pages: documents, data, verification. The head is a dark plate. */
-[data-theme="paper"] {
-  background: var(--paper);
-  color: var(--paper-ink);
-}
-
+/* Pages that were light: documents, data, verification. Same light look as theme-instrument.css.
+   The head is still a dark plate until design 6.8 is rewritten (D4). */
 [data-theme="paper"] a {
-  color: var(--paper-accent);
+  color: var(--color-accent-text);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
 [data-theme="paper"] hr {
   border: 0;
-  border-block-start: 1px solid var(--paper-rule);
+  border-block-start: 1px solid var(--color-line);
 }
 
 [data-theme="paper"] small,
-[data-theme="paper"] figcaption { color: var(--paper-ink-2); }
-
-[data-theme="paper"] :focus-visible { outline-color: var(--paper-accent); }
+[data-theme="paper"] figcaption { color: var(--color-text-secondary); }
 
 .paper-head {
   background: var(--ground-deep);
-  color: var(--ink);
+  color: var(--color-bg-page);
 }
-.paper-head a { color: var(--ink); }
-.paper-head :focus-visible { outline-color: var(--focus); }
+.paper-head a { color: var(--color-bg-page); }
+.paper-head :focus-visible { outline-color: var(--color-bg-page); }
 
 /* the 2px line where the dark plate meets the paper */
 .paper-head__edge {

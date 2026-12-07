@@ -12,7 +12,7 @@ import {
   STRIP_ENTRANCE_MS,
 } from "./constants.js";
 
-const PALETTE_KEYS = Object.freeze(["ink", "inkSoft", "inkFaint", "hairline", "glow", "glowHot", "glowCold", "ember", "nodata", "unconfirmed"]);
+const PALETTE_KEYS = Object.freeze(["colorTextPrimary", "colorTextSecondary", "colorLine", "glow", "glowHot", "glowCold", "ember", "nodata", "unconfirmed"]);
 const GLYPH_FONT_FAMILY = "ui-monospace, SFMono-Regular, Menlo, monospace";
 const DIM_RAMP = Object.freeze(["·", ":", "-", "=", "+", "*"]);
 const SERIOUS_GLYPH = "0";
@@ -225,7 +225,7 @@ export function createGlyphField(canvas, { layout, palette, lang, isReducedMotio
     const { columns, columnPx, baseY, widthPx } = state.layout;
     const axisY = baseY + state.geometry.rowPx * 0.5;
     const totalColumns = columns.length + state.layout.futureColumns.length;
-    context.strokeStyle = cssOf(colors.hairline, 0.4);
+    context.strokeStyle = cssOf(colors.colorLine, 0.4);
     context.lineWidth = 1;
     context.beginPath();
     context.moveTo(0, axisY);
@@ -233,7 +233,7 @@ export function createGlyphField(canvas, { layout, palette, lang, isReducedMotio
     context.stroke();
     context.font = `300 ${LABEL_FONT_PX}px ${GLYPH_FONT_FAMILY}`;
     context.textAlign = "left";
-    context.fillStyle = cssOf(colors.inkFaint);
+    context.fillStyle = cssOf(colors.colorTextSecondary);
     for (const mark of state.layout.cycleMarks) {
       context.setLineDash([2, 4]);
       context.beginPath();
@@ -254,7 +254,7 @@ export function createGlyphField(canvas, { layout, palette, lang, isReducedMotio
     context.lineTo(x, state.layout.baseY + state.geometry.rowPx * 0.5);
     context.stroke();
     context.textAlign = "right";
-    context.fillStyle = cssOf(colors.inkFaint);
+    context.fillStyle = cssOf(colors.colorTextSecondary);
     context.font = `300 ${LABEL_FONT_PX}px ${GLYPH_FONT_FAMILY}`;
     context.fillText(t("strip.today", lang), columnX(lastIndex()) + state.layout.columnPx * 0.5, plotTopY() - 12);
   }

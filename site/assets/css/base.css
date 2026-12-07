@@ -1,4 +1,4 @@
-/* Plain element defaults. Colors come from the theme files, never from here. */
+/* Plain element defaults on one light ground (design 6.2, 6.3, 6.9). Colors come from tokens.css. */
 *,
 *::before,
 *::after { box-sizing: border-box; }
@@ -8,23 +8,28 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   min-block-size: 100vh;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
   font-family: var(--font-sans);
-  font-size: var(--step-1);
-  font-weight: 400;
+  font-size: var(--text-body);
+  font-weight: var(--weight-body);
   line-height: var(--line-body);
   -webkit-font-smoothing: antialiased;
 }
+:lang(ja) { font-feature-settings: "palt"; }
 
 h1, h2, h3, h4, h5, h6 {
   margin: 0 0 0.6em;
   color: inherit;
-  font-weight: 300;
-  line-height: 1.3;
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--line-heading);
+  text-wrap: balance;
 }
-h1 { font-size: var(--step-5); }
-h2 { font-size: var(--step-4); }
-h3 { font-size: var(--step-3); }
-h4, h5, h6 { font-size: var(--step-2); }
+:lang(ja) :is(h1, h2, h3, h4, h5, h6) { word-break: keep-all; }
+/* the old step-5 and step-4 became one size; the home hero title is set by its own class */
+h1, h2 { font-size: var(--text-section-title); }
+h3, h4, h5, h6 { font-size: var(--text-lead); }
 
 p, li, dd, blockquote { max-inline-size: var(--measure); }
 p { margin: 0 0 1em; }
@@ -35,18 +40,39 @@ img, svg, canvas { max-inline-size: 100%; }
 
 [hidden] { display: none !important; }
 
+.figure {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-figure);
+  letter-spacing: var(--tracking-figure);
+}
 .num { font-variant-numeric: tabular-nums; }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--color-accent-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* first Tab stop: jump to the main text */
+.skip-link {
+  position: absolute;
+  inset-inline-start: -999px;
+  inset-block-start: 0;
+}
+.skip-link:focus {
+  inset-inline-start: 0;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--color-bg-page);
+  color: var(--color-accent-text);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
