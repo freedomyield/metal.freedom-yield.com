@@ -3,33 +3,33 @@
   display: grid;
   gap: var(--gutter);
   max-width: 40rem;
-  color: var(--ink);
+  color: var(--color-text-primary);
 }
 
 .reward-calc__inputs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--step-2);
+  gap: var(--text-lead);
 }
 
 .reward-calc__field {
   display: grid;
-  gap: var(--step-0);
+  gap: var(--text-label);
 }
 
 .reward-calc__input {
   width: 100%;
   min-height: 2.75rem;
-  padding: var(--step-0) var(--step-1);
+  padding: var(--text-label) var(--text-body);
   font: inherit;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  background: var(--glass);
-  border: 1px solid var(--hairline);
+  color: var(--color-text-primary);
+  background: var(--color-bg-quiet);
+  border: 1px solid var(--color-line);
 }
 
 .reward-calc__input:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
 }
 
@@ -46,11 +46,11 @@
 
 .reward-calc__results {
   display: grid;
-  gap: var(--step-1);
+  gap: var(--text-body);
 }
 
 .reward-calc__expected {
-  font-size: var(--step-5);
+  font-size: var(--text-section-title);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
@@ -58,9 +58,9 @@
 .reward-calc__range {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--step-2);
+  gap: var(--text-lead);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-soft);
+  color: var(--color-text-secondary);
 }
 
 .reward-calc__meta {

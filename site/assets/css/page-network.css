@@ -9,59 +9,59 @@
 }
 
 .network__head h1 {
-  font-size: var(--step-6);
+  font-size: var(--text-section-title);
   letter-spacing: 0.01em;
 }
 
 .network__lead {
-  color: var(--ink-soft);
-  font-size: var(--step-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-lead);
 }
 
 .network__facts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--step-2) calc(var(--gutter) * 1.5);
-  margin: var(--step-2) 0 0;
+  gap: var(--text-lead) calc(var(--gutter) * 1.5);
+  margin: var(--text-lead) 0 0;
 }
 
 .network__fact dt {
-  color: var(--ink-faint);
-  font-size: var(--step-0);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
 }
 
 .network__fact dd {
   margin: 0;
-  font-size: var(--step-4);
+  font-size: var(--text-section-title);
   font-weight: 300;
 }
 
 .network__status {
-  margin: var(--step-1) 0 0;
+  margin: var(--text-body) 0 0;
   color: var(--ember);
 }
 
 .network__section h2 {
-  padding-block-start: var(--step-1);
-  border-block-start: 1px solid var(--hairline);
+  padding-block-start: var(--text-body);
+  border-block-start: 1px solid var(--color-line);
 }
 
 .network__note {
-  color: var(--ink-soft);
-  font-size: var(--step-0);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
 }
 
 /* 地図 */
 .network-map {
   inline-size: 100%;
   block-size: clamp(20rem, 58vh, 36rem);
-  border: 1px solid var(--hairline);
-  background: var(--ground-lift);
+  border: 1px solid var(--color-line);
+  background: var(--color-bg-quiet);
 }
 
 .network-map .leaflet-container,
 .network-map.leaflet-container {
-  background: var(--ground-lift);
+  background: var(--color-bg-quiet);
   font-family: var(--font-sans);
 }
 
@@ -70,45 +70,45 @@
 }
 
 .network-map .leaflet-control-attribution {
-  color: var(--ink-soft);
-  background: var(--glass);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-quiet);
 }
 
-.network-map .leaflet-control-attribution a { color: var(--ink); }
+.network-map .leaflet-control-attribution a { color: var(--color-text-primary); }
 
 .network-map .leaflet-bar a {
-  color: var(--ink);
-  background: var(--ground-deep);
-  border-color: var(--hairline);
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+  border-color: var(--color-line);
 }
 
-.network-map .leaflet-bar a:hover { background: var(--ground-lift); }
+.network-map .leaflet-bar a:hover { background: var(--color-bg-quiet); }
 
 .network-map .leaflet-tooltip {
-  color: var(--ink);
-  background: var(--ground-deep);
-  border-color: var(--hairline);
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+  border-color: var(--color-line);
 }
 
 .network-map__caption {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--step-0) var(--step-2);
+  gap: var(--text-label) var(--text-lead);
   align-items: baseline;
-  margin: var(--step-0) 0 0;
-  color: var(--ink-soft);
-  font-size: var(--step-0);
+  margin: var(--text-label) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
 }
 
 .network-map__legend {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--step-0) var(--step-2);
+  gap: var(--text-label) var(--text-lead);
 }
 
 .network-map__key {
   display: inline-flex;
-  gap: var(--step-0);
+  gap: var(--text-label);
   align-items: center;
 }
 
@@ -138,18 +138,18 @@
   gap: calc(var(--gutter) * 1.25);
 }
 
-.network-rows { margin: 0 0 var(--step-1); }
+.network-rows { margin: 0 0 var(--text-body); }
 
 .network-rows__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--step-1);
+  gap: var(--text-body);
   align-items: baseline;
-  padding-block: var(--step-0);
-  border-block-end: 1px solid var(--hairline);
+  padding-block: var(--text-label);
+  border-block-end: 1px solid var(--color-line);
 }
 
-.network-rows dt { color: var(--ink-soft); }
+.network-rows dt { color: var(--color-text-secondary); }
 
 .network-rows dd {
   margin: 0;
@@ -165,7 +165,7 @@
 
 .network-rows__id {
   overflow-wrap: anywhere;
-  font-size: var(--step-0);
+  font-size: var(--text-label);
 }
 
 /* 出典と限界 */
@@ -174,19 +174,19 @@
 .network-notes__item {
   display: grid;
   grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
-  gap: var(--step-1);
-  padding-block: var(--step-0);
-  border-block-end: 1px solid var(--hairline);
+  gap: var(--text-body);
+  padding-block: var(--text-label);
+  border-block-end: 1px solid var(--color-line);
 }
 
-.network-notes dt { color: var(--ink-faint); }
+.network-notes dt { color: var(--color-text-secondary); }
 
 .network-notes dd { margin: 0; }
 
 .network-notes__feeds {
-  margin: var(--step-0) 0 0;
-  padding-inline-start: var(--step-2);
-  color: var(--ink-soft);
+  margin: var(--text-label) 0 0;
+  padding-inline-start: var(--text-lead);
+  color: var(--color-text-secondary);
 }
 
 @media (max-width: 40rem) {
