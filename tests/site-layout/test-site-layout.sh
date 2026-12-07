@@ -15,7 +15,7 @@ bad() { echo "FAIL: $1"; fail=$((fail+1)); }
 write_page() {
   printf -- '---\nslug: %s\ntitle: %s\n%s\n---\n<p>layout test</p>\n' "$2" "$3" "${4:-}" > "$root/site/content/$1/__layout-test-$2.njk"
 }
-cleanup() { rm -rf "$out" "$out-bad" "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk; }
+cleanup() { rm -rf "$out" "$out-bad" "$here/.tmp-old-home.html" "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk; }
 trap cleanup EXIT
 cleanup
 
@@ -24,13 +24,19 @@ if node --test "$here/translate.test.mjs" >/dev/null 2>&1; then ok "辞書と純
 
 # 2. 試しのページを build（重い処理。呼ぶ側が loadavg と時刻を見る）
 assets_fm=$'pageScript: true\npageStyles: ["prism.css", "glyph-field.css"]'
-write_page en sitemap "Layout test" "$assets_fm"; write_page ja sitemap "レイアウトの試し" "$assets_fm"
+write_page en sitemap "Layout test" "$assets_fm"$'\ndescription: A layout test page.'; write_page ja sitemap "レイアウトの試し" "$assets_fm"$'\ndescription: レイアウトの試しのページ。'
 write_page en verify "Layout test"; write_page ja verify "レイアウトの試し"
 if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="tests/site-layout/.tmp-out" >"$here/.tmp-build.log" 2>&1); then ok "build が通る"; else bad "build が通らない"; tail -5 "$here/.tmp-build.log"; fi
 rm -f "$here/.tmp-build.log"
 
 # 3. 生成物の検査
 if node "$here/check-layout-output.mjs" "$out"; then ok "lang・theme・nav・footer・インライン 0"; else bad "生成物の検査"; fi
+
+# 3b. 全てのページの head と footer が旧と同じ働き（W03H。旧のホームは作り直しの前の commit の物）
+old_home_commit="07f413e"
+git -C "$root" show "$old_home_commit:public/index.html" > "$here/.tmp-old-home.html"
+if node "$here/check-head-footer.mjs" "$out" "$here/.tmp-old-home.html"; then ok "全ページの robots・旧の head の物・footer の外へのリンク・インライン 0"; else bad "head と footer の検査"; fi
+rm -f "$here/.tmp-old-home.html"
 
 # 4. 英語のページの門
 if node "$root/tests/site-lang/check-site-lang.mjs" "$out" >/dev/null 2>&1; then ok "英語のページの門（site-lang）"; else bad "英語のページの門"; fi
