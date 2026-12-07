@@ -1,5 +1,5 @@
 // 障害の記録の並べ替えと状態の決め方。DOM に触らない。
-// public/assets/incidents.js の並べ方（検知日の降順）と、feed の値の読み方（大小の字を揃える）を移した。
+// 移した元の旧の incidents.js（2026-12-07 に消した）の並べ方（検知日の降順）と、feed の値の読み方（大小の字を揃える）を移した。
 // 想定外の状態・重大度は "unknown"（調査中や緑に倒さない。安全な側）。
 const UNKNOWN = "unknown";
 const DATE_PREFIX = /^\d{4}-\d{2}-\d{2}/;

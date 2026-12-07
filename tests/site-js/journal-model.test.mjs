@@ -5,7 +5,7 @@ import {
 	sortCyclesNewestFirst, summarizeCycles, describeNotes,
 } from "../../site/assets/js/journal-model.js";
 
-// 期待の値は public/assets/journal.js の今の式で先に出した値。
+// 期待の値は 移した元の旧の journal.js（2026-12-07 に消した）の式で先に出した値。
 test("formatDateRange: 日付の頭 10 字を矢印で結ぶ・欠けは —", () => {
 	assert.equal(formatDateRange("2026-05-19T04:00:00Z", "2026-06-19T04:00:00Z"), "2026-05-19 → 2026-06-19");
 	assert.equal(formatDateRange("", "2026-06-19T04:00:00Z"), "—");

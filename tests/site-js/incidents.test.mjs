@@ -32,7 +32,7 @@ function collectByClass(node, cls, out = []) {
 
 const liveDoc = JSON.parse(readFileSync("public/api/incidents.json", "utf8"));
 
-// 今の public/assets/incidents.js の並べ方（日付の降順・localeCompare）をそのまま写した基準。
+// 移した元の旧の incidents.js（2026-12-07 に消した）の並べ方（日付の降順・localeCompare）をそのまま写した基準。
 function legacyOrderIds(doc) {
 	return doc.incidents.slice().sort((a, b) =>
 		(b.detectionDate || "").localeCompare(a.detectionDate || "")).map((i) => i.id);

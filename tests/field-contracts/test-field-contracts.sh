@@ -484,7 +484,7 @@ cp -R "${REPO_ROOT}/site/assets/js" "$MIRROR/site/assets/js"
 restore_mirror() {
 	cp "${REPO_ROOT}/scripts/gen-anchor-source.sh" "$MIRROR/scripts/gen-anchor-source.sh"
 	cp "${REPO_ROOT}/scripts/gen-cycle-history.sh" "$MIRROR/scripts/gen-cycle-history.sh"
-	cp "${REPO_ROOT}/public/assets/incidents.js"   "$MIRROR/public/assets/incidents.js"
+	cp "${REPO_ROOT}/site/assets/js/incidents-model.js" "$MIRROR/site/assets/js/incidents-model.js"
 	cp "${REPO_ROOT}/site/assets/js/derived-values.js" "$MIRROR/site/assets/js/derived-values.js"
 }
 
@@ -519,13 +519,13 @@ run "$MIRROR"
 	&& ok "B3 gen-cycle-history .detectionDate -> .date regression is caught" \
 	|| bad "B3 cycle-history mutation (rc=$RC): $OUT"
 
-# ---- B4: regress today's incidents.js fix ----------------------------------
+# ---- B4: regress today's incidents page fix (now in site/assets/js/incidents-model.js) ----------------------------------
 restore_mirror
-sed -i.bak 's|inc\.detectionDate|inc.date|g' "$MIRROR/public/assets/incidents.js"
+sed -i.bak 's|incident\.detectionDate|incident.detectionDatee|g' "$MIRROR/site/assets/js/incidents-model.js"
 run "$MIRROR"
-[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "\[js\]" \
-	&& ok "B4 incidents.js detectionDate -> date regression is caught" \
-	|| bad "B4 incidents.js mutation (rc=$RC): $OUT"
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "HIGH  site/assets/js/incidents-model.js" && echo "$OUT" | grep -q "\.detectionDatee" \
+	&& ok "B4 incidents-model.js detectionDate misread is caught" \
+	|| bad "B4 incidents-model.js mutation (rc=$RC): $OUT"
 
 # ---- B5: a misspelled pointer in the real derived-values.js is caught ------
 restore_mirror
