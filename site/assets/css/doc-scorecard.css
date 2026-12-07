@@ -3,8 +3,6 @@
 .scorecard__eyebrow {
   margin: 0 0 0.75rem;
   font-size: var(--step-0);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   opacity: 0.72;
 }
 
