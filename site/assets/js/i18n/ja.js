@@ -61,6 +61,7 @@ export default {
   "nav.footerLabel": "サイトの一覧",
   "nav.skip": "本文へ移動",
   "nav.langSwitchLabel": "このページを英語で読む",
+  "nav.langLabel": "言語",
   "footer.note": "数あるノードのひとつです。記録は、誰でも照らせる JSON で公開しています。",
   "footer.external.heading": "関連",
   "footer.external.explorer": "Metal のエクスプローラ",

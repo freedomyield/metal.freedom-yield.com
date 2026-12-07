@@ -1,0 +1,15 @@
+{% set pageGroup = (slug | pageBySlug).group %}<div class="site-nav" data-site-nav>
+  <div class="site-nav__bar">
+    <a class="site-nav__brand" href="{{ 'home' | pageUrl }}"{% if slug == "home" %} aria-current="page"{% endif %}>{{ "site.brand" | t }}</a>
+    <button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu"><span class="site-nav__toggle-icon" aria-hidden="true"></span><span>{{ "nav.menu" | t }}</span></button>
+    <nav class="site-nav__menu" id="site-nav-menu" aria-label="{{ 'nav.label' | t }}">
+      <ul class="site-nav__links">
+{% for navSlug in nav.global %}        <li><a class="site-nav__link" href="{{ navSlug | pageUrl }}"{% if navSlug == slug %} aria-current="page"{% elif pageGroup and pageGroup in (nav.sections[navSlug] or []) %} data-current-section{% endif %}>{{ ("nav." + navSlug) | t }}</a></li>
+{% endfor %}      </ul>
+      <ul class="site-nav__lang" aria-label="{{ 'nav.langLabel' | t }}">
+{% for langCode in site.langs %}{% if langCode == lang %}        <li><a class="site-nav__lang-link" href="{{ slug | pageUrl(langCode) }}" hreflang="{{ langCode }}" lang="{{ langCode }}" aria-current="true">{{ langCode | upper }}</a></li>
+{% else %}        <li><a class="site-nav__lang-link" href="{{ slug | pageUrl(langCode) }}" hreflang="{{ langCode }}" lang="{{ langCode }}" aria-label="{{ 'nav.langSwitchLabel' | t }}">{{ "nav.langSwitch" | t }}</a></li>
+{% endif %}{% endfor %}      </ul>
+    </nav>
+  </div>
+</div>

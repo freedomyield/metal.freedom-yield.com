@@ -61,6 +61,7 @@ export default {
   "nav.footerLabel": "Site map",
   "nav.skip": "Skip to the main content",
   "nav.langSwitchLabel": "Read this page in Japanese",
+  "nav.langLabel": "Language",
   "footer.note": "One node among many. Records are published as JSON that anyone can check.",
   "footer.external.heading": "Related",
   "footer.external.explorer": "Metal explorer",
