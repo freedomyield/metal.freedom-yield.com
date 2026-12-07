@@ -1,0 +1,47 @@
+---
+slug: journal
+title: 運用日誌
+pageScript: true
+pageStyles: ["live-status.css", "glyph-field.css", "journal.css", "source-drawer.css", "page-journal.css"]
+---
+<article class="journal-page">
+  <header class="journal-page__head">
+{% include "live-status.njk" %}
+    <h1 class="journal-page__title">{{ "page.journal.title" | t }}</h1>
+    <p class="journal-page__lead">{{ "journal.page.lead" | t }}</p>
+    <dl class="journal-facts" aria-label="{{ 'journal.page.summaryLabel' | t }}">
+      <div class="journal-facts__item"><dt>{{ "journal.page.sinceLabel" | t }}</dt><dd>{{ "journal.page.sinceValue" | t }}</dd></div>
+      <div class="journal-facts__item"><dt>{{ "journal.page.cyclesClosedLabel" | t }}</dt><dd data-journal-field="cycleCount">—</dd></div>
+      <div class="journal-facts__item"><dt>{{ "journal.page.medianLabel" | t }}</dt><dd data-journal-field="medianUptime">—</dd></div>
+      <div class="journal-facts__item"><dt>{{ "journal.page.sourceLabel" | t }}</dt><dd><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd></div>
+    </dl>
+  </header>
+
+  <section class="journal-strip" aria-labelledby="journal-strip-title">
+    <h2 id="journal-strip-title" class="journal-section__title">{{ "journal.page.stripHeading" | t }}</h2>
+    <p class="journal-strip__serious" data-serious-days></p>
+    <div class="glyph-field">
+      <svg class="glyph-field__uptime" data-uptime-band aria-hidden="true" focusable="false"></svg>
+      <canvas class="glyph-field__canvas" data-glyph-canvas tabindex="0" role="img" aria-label="{{ 'journal.page.stripCanvasLabel' | t }}"></canvas>
+    </div>
+    <p class="journal-strip__readout" data-strip-readout aria-live="polite">{{ "journal.page.stripReadoutHint" | t }}</p>
+    <p class="journal-strip__message" data-strip-message role="status"></p>
+  </section>
+
+  <div class="journal-ledger">
+    <section class="journal-ledger__col" aria-labelledby="journal-chain-title">
+      <h2 id="journal-chain-title" class="journal-section__title">{{ "journal.page.chainHeading" | t }}</h2>
+      <div data-cycle-chain></div>
+    </section>
+    <section class="journal-ledger__col" aria-labelledby="journal-notes-title">
+      <h2 id="journal-notes-title" class="journal-section__title">{{ "journal.page.notesHeading" | t }}</h2>
+      <div data-journal-notes></div>
+    </section>
+  </div>
+
+  <section class="journal-about" aria-labelledby="journal-about-title">
+    <h2 id="journal-about-title" class="journal-section__title">{{ "journal.page.aboutHeading" | t }}</h2>
+    <p>{{ "journal.page.aboutBody1" | t }}</p>
+    <p>{{ "journal.page.aboutBody2" | t }}</p>
+  </section>
+</article>

@@ -192,6 +192,7 @@ SITE_JS_FEED_READERS = {
     "incidents-model.js": ("incidents.json",),
     "incidents-view.js": (),
     "journal-view.js": ("uptime-cycles.json",),
+    "page-journal.js": (),
     "network-charts.js": ("peers.json",),
     "peer-map.js": ("peer-geo.json",),
     "prism-cards.js": (),
