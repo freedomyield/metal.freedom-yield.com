@@ -131,4 +131,7 @@ export default {
   "policy.updated": "Last updated",
   "policy.issuer": "Issued by",
   "policy.tocLabel": "Sections on this page",
+  "document.updated": "Last updated",
+  "document.issuer": "Issued by",
+  "document.tocLabel": "Sections on this page",
 };

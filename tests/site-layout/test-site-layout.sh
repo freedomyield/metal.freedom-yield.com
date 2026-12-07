@@ -12,8 +12,10 @@ bad() { echo "FAIL: $1"; fail=$((fail+1)); }
 
 # slug は paper と instrument を 1 つずつ（pages.js の値）。write_page <lang> <slug> <title>
 # 第 4 引数は front matter に足す行（pageScript・pageStyles。無くてよい）。
+# 試しのページは本物のページと同じ slug を使うので、出力先に接頭辞（test_prefix）を付けて本物の URL とぶつからないようにする。
+test_prefix="__layout-test"
 write_page() {
-  printf -- '---\nslug: %s\ntitle: %s\n%s\n---\n<p>layout test</p>\n' "$2" "$3" "${4:-}" > "$root/site/content/$1/__layout-test-$2.njk"
+  printf -- '---\nslug: %s\ntitle: %s\n%s\neleventyComputed:\n  permalink: "/%s{{ slug | pageUrl(lang) }}"\n---\n<p>layout test</p>\n' "$2" "$3" "${4:-}" "$test_prefix" > "$root/site/content/$1/__layout-test-$2.njk"
 }
 cleanup() { rm -rf "$out" "$out-bad" "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk; }
 trap cleanup EXIT
@@ -30,13 +32,13 @@ if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="test
 rm -f "$here/.tmp-build.log"
 
 # 3. 生成物の検査
-if node "$here/check-layout-output.mjs" "$out"; then ok "lang・theme・nav・footer・インライン 0"; else bad "生成物の検査"; fi
+if node "$here/check-layout-output.mjs" "$out/$test_prefix"; then ok "lang・theme・nav・footer・インライン 0"; else bad "生成物の検査"; fi
 
 # 4. 英語のページの門
-if node "$root/tests/site-lang/check-site-lang.mjs" "$out" >/dev/null 2>&1; then ok "英語のページの門（site-lang）"; else bad "英語のページの門"; fi
+if node "$root/tests/site-lang/check-site-lang.mjs" "$out/$test_prefix" >/dev/null 2>&1; then ok "英語のページの門（site-lang）"; else bad "英語のページの門"; fi
 
 # 4a. 型の名で layout が選ばれる（A: pledge は上書き無しで policy・B: 型のファイルが無ければ theme）
-if node "$here/check-layout-select.mjs" "$out"; then ok "layout を型の名で選ぶ（pledge=policy・型無し=theme）"; else bad "layout の選び方"; fi
+if node "$here/check-layout-select.mjs" "$out" "$test_prefix"; then ok "layout を型の名で選ぶ（pledge=policy・型無し=theme）"; else bad "layout の選び方"; fi
 
 # 4a2. 2 つの 11tydata に処理の写しが無い（C）。pledge の上書きも無い（3）
 copies=$(grep -c "pages.find\|theme-\${" "$root/site/content/en/en.11tydata.js" "$root/site/content/ja/ja.11tydata.js" | awk -F: '{s+=$2} END{print s}')
@@ -44,7 +46,10 @@ overrides=$(grep -c "layout:" "$root/site/content/en/pledge.njk" "$root/site/con
 if [ "$copies" = "0" ] && [ "$overrides" = "0" ]; then ok "11tydata に写しが無い・pledge に layout の上書きが無い"; else bad "写し $copies 件・上書き $overrides 件"; fi
 
 # 4b. ページの JS と部品の CSS の link（A）・assets の写し（C）
-if node "$here/check-page-assets.mjs" "$out"; then ok "page-<slug>.js と pageStyles の link が順に在る・assets が写る"; else bad "ページの assets の検査"; fi
+if node "$here/check-page-assets.mjs" "$out" "$test_prefix"; then ok "page-<slug>.js と pageStyles の link が順に在る・assets が写る"; else bad "ページの assets の検査"; fi
+
+# 4b2. 文書の型のページ 5 つ（本物のページ。$out の build に入っている）
+if node "$here/check-document-pages.mjs" "$out"; then ok "文書の型: document の layout・css の link・目次と見出しの id"; else bad "文書の型のページの検査"; fi
 
 # 4c. pageStyles に ../ が入ったら build が止まる（B）
 rm -f "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk

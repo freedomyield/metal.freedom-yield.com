@@ -131,4 +131,7 @@ export default {
   "policy.updated": "最終更新",
   "policy.issuer": "発行",
   "policy.tocLabel": "このページの節",
+  "document.updated": "最終更新",
+  "document.issuer": "発行",
+  "document.tocLabel": "このページの節",
 };
