@@ -1,22 +1,15 @@
-/* Dark pages: home, record, delegation, network, 404. */
-[data-theme="instrument"] {
-  background:
-    radial-gradient(ellipse 60% 70% at 64% 48%, var(--ground-lift), transparent 70%),
-    var(--ground-deep);
-  color: var(--ink);
-}
-
+/* Pages that were dark (home, record, delegation, network, 404). Same light look as theme-paper.css.
+   The two files become one when design 7 is rewritten (D4). */
 [data-theme="instrument"] a {
-  color: var(--ink);
-  text-decoration-color: var(--ink-faint);
+  color: var(--color-accent-text);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-[data-theme="instrument"] a:hover { text-decoration-color: var(--ink); }
 
 [data-theme="instrument"] hr {
   border: 0;
-  border-block-start: 1px solid var(--hairline);
+  border-block-start: 1px solid var(--color-line);
 }
 
 [data-theme="instrument"] small,
-[data-theme="instrument"] figcaption { color: var(--ink-soft); }
+[data-theme="instrument"] figcaption { color: var(--color-text-secondary); }

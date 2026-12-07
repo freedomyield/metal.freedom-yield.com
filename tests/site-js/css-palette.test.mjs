@@ -5,9 +5,10 @@ import { readPalette } from "../../site/assets/js/css-palette.js";
 import { FEED_URLS } from "../../site/assets/js/feed-urls.js";
 
 const PALETTE_KEYS = [
-  "ink", "inkSoft", "inkFaint", "hairline", "glass", "groundDeep", "groundLift",
-  "focus", "glow", "glowHot", "glowCold", "ember", "nodata", "unconfirmed",
+  "colorTextPrimary", "colorTextSecondary", "colorLine", "colorAccentText",
+  "glow", "glowHot", "glowCold", "ember", "nodata", "unconfirmed",
 ];
+const REMOVED_KEYS = ["ink", "inkSoft", "inkFaint", "hairline", "glass", "groundDeep", "groundLift", "focus"];
 const toKebab = (key) => key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
 
 function fakeGetComputedStyle(overrides = {}) {
@@ -19,10 +20,11 @@ function fakeGetComputedStyle(overrides = {}) {
   });
 }
 
-test("A: all 14 keys are filled and trimmed", () => {
+test("A: all 10 keys are filled and trimmed, and the old keys are gone", () => {
   const palette = readPalette({}, { getComputedStyleImpl: fakeGetComputedStyle() });
   assert.deepEqual(Object.keys(palette).sort(), [...PALETTE_KEYS].sort());
   for (const key of PALETTE_KEYS) assert.equal(palette[key], "#000000");
+  for (const key of REMOVED_KEYS) assert.equal(key in palette, false, key);
 });
 
 test("A2: each key reads the kebab-case CSS variable", () => {
