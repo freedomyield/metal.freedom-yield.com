@@ -944,6 +944,11 @@ case "$t10c_recovery9" in
 	*) fail "T10c 7c exit 9: the recovery must name 'exits 10', 'same as the tx_id in the fragment' and 'decision stays with the operator'" ;;
 esac
 
+t10c_meaning5="$(fyc_exit_meaning sign-anchor-event.sh 5 2>/dev/null || true)"
+case "$t10c_meaning5" in
+	*"the project keystore is locked"*"helper exits 2 to 8"*) pass "T10c 7c exit 5: the meaning names a locked project keystore as a cause and keeps the helper's 2 to 8 range" ;;
+	*) fail "T10c 7c exit 5: the meaning must name 'the project keystore is locked' and keep 'helper exits 2 to 8'" ;;
+esac
 echo
 echo "=== T11: observed exit codes, measured by running the scripts ==="
 # Each probe uses an unrecognized argument; see SAFETY OF THE T11 PROBES.
