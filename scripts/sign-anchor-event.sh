@@ -218,9 +218,10 @@ write_output_fragment() {
 # may still land. Only exit 0 with exactly one 64-hex line on stdout is a success.
 # Everything not in the table is UNKNOWN (fail closed: "may have landed").
 #
-# sae_is_tx_id <stdout> — rc 0 iff the text is exactly 64 lowercase hex digits (the
-# wrapper's stdout with its trailing newline already stripped by the $(...) capture;
-# any other line, space or character makes it false). Pure: no I/O.
+# sae_is_tx_id <text> — rc 0 iff the text is exactly 64 lowercase hex digits (any other
+# line, newline, space or character makes it false; the caller decides what is trimmed
+# before: the exit 0 class gets the trimmed TX_ID, the exit 9 fragment one newline off the
+# raw stdout). Pure: no I/O.
 # The hex digits are listed, not written as a range: a range matches full-width
 # digits under this machine's UTF-8 locale.
 sae_is_tx_id() {
@@ -543,13 +544,16 @@ sae_build_receipt_fragment() {
 		}'
 }
 
-# sae_leave_unconfirmed_fragment <wrapper rc> <wrapper stdout> — for unit 8. Only when the
-# wrapper exited 9 and its stdout is exactly one tx id: the fragment goes to $OUTPUT_FILE
-# (never stdout) and stderr says so. Any other rc or stdout writes nothing. Never fatal:
-# the caller exits 9 whatever happens here (a failed jq must not become another exit code).
+# sae_leave_unconfirmed_fragment <wrapper rc> <wrapper raw stdout> — for unit 8. Only when the
+# wrapper exited 9 and its raw stdout (trailing newlines NOT trimmed) is exactly one tx id,
+# with at most one newline after it: the fragment goes to $OUTPUT_FILE (never stdout) and
+# stderr says so. Any other rc or stdout (a second line, a blank line, nothing) writes
+# nothing. Never fatal: the caller exits 9 whatever happens here (a failed jq must not
+# become another exit code).
 sae_leave_unconfirmed_fragment() {
-	local rc="$1" out="$2" fragment
+	local rc="$1" raw="$2" out fragment
 	[ "$rc" = "9" ] || return 0
+	out="${raw%$'\n'}"
 	sae_is_tx_id "$out" || return 0
 	if ! fragment="$(sae_build_receipt_fragment "$out")"; then
 		echo "WARN: could not build the unconfirmed fragment for tx_id=${out}; no fragment written" >&2
@@ -569,14 +573,19 @@ SAFE_ARGS=(--tx="$TX_FILE" --chain="$CHAIN")
 [ -n "$DRY_RUN_LOG" ]      && SAFE_ARGS+=(--dry-run-log="$DRY_RUN_LOG")
 [ "$NON_INTERACTIVE" = "1" ] && SAFE_ARGS+=(--non-interactive)
 
-TX_ID=""
-BROADCAST_RC=0
-TX_ID="$(bash "$SAFE_BROADCAST" "${SAFE_ARGS[@]}")" || BROADCAST_RC=$?
+# The wrapper's stdout is captured raw (a sentinel "x<rc>" is appended inside the capture, so
+# no trailing newline is trimmed and the exit status is kept). TX_ID is the same text the plain
+# capture gave before (trailing newlines trimmed): the exit 0 path and the class use only it.
+# Only the exit 9 fragment reads the raw text (sae_leave_unconfirmed_fragment).
+TX_RAW="$(rc=0; bash "$SAFE_BROADCAST" "${SAFE_ARGS[@]}" || rc=$?; printf 'x%s' "$rc")"
+BROADCAST_RC="${TX_RAW##*x}"
+TX_RAW="${TX_RAW%x*}"
+TX_ID="$(printf '%s' "$TX_RAW")"
 OUTCOME_CLASS="$(sae_wrapper_outcome_class "$BROADCAST_RC" "$TX_ID")"
 case "$OUTCOME_CLASS" in
 	submitted)        ;;
 	not_sent)         sae_report_not_sent "$BROADCAST_RC"; exit 5 ;;
-	unknown)          sae_report_unknown "$BROADCAST_RC"; sae_leave_unconfirmed_fragment "$BROADCAST_RC" "$TX_ID"; exit 9 ;;
+	unknown)          sae_report_unknown "$BROADCAST_RC"; sae_leave_unconfirmed_fragment "$BROADCAST_RC" "$TX_RAW"; exit 9 ;;
 	inscribed)        sae_report_inscribed "$BROADCAST_RC"; exit 10 ;;
 	absence_unproven) sae_report_absence_unproven "$BROADCAST_RC"; exit 11 ;;
 	attempt_live)     sae_report_attempt_live "$BROADCAST_RC"; exit 11 ;;

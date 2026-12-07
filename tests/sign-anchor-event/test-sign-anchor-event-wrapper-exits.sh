@@ -340,6 +340,10 @@ case_no_fragment "t_rc9_two_lines: rc 9, the id, a blank line, then text -> no f
 a-line-after-the-blank"
 case_no_fragment "t_rc9_two_lines: rc 9, a line before the id -> no fragment" 9 "a-line-before
 ${SAMPLE_TX}"
+# the id and then blank lines only: the wrapper's stdout is read without trimming its trailing newlines
+NL=$'\n'
+case_no_fragment "t_rc9_two_lines: rc 9, the id then one blank line (id, LF, LF) -> no fragment" 9 "${SAMPLE_TX}${NL}${NL}"
+case_no_fragment "t_rc9_two_lines: rc 9, the id then two blank lines -> no fragment" 9 "${SAMPLE_TX}${NL}${NL}${NL}"
 case_no_fragment "t_rc9_two_lines: rc 9, the id then trailing text on its line -> no fragment" 9 "${SAMPLE_TX} trailing"
 
 # t_rc9_empty: rc 9 + stdout that is not one 64-hex id -> no fragment
