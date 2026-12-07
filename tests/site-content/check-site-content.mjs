@@ -74,18 +74,46 @@ export function splitIntoBlocks(mainHtml) {
   return marked.split(BLOCK_BREAK).map((part) => collapseSpaces(decodeEntities(part))).filter((part) => part !== '');
 }
 
-// 旧の塊の並びが、新の塊の並びを " " でつないだ本文に順に現れるか。表の対（旧→新）で置き換わった塊も通す。
+// 新の塊を " " でつないだ本文の中で、塊の始まりと終わりの位置の集合。
+function blockEdges(newBlocks) {
+  const starts = new Set();
+  const ends = new Set();
+  let position = 0;
+  for (const block of newBlocks) {
+    starts.add(position);
+    position += block.length;
+    ends.add(position);
+    position += 1;
+  }
+  return { starts, ends };
+}
+
+// cursor 以降で、text が新の塊の境で始まり境で終わる最初の位置。無ければ -1。境が分からない形（空の text）も -1。
+function findAtBlockEdges(newText, text, cursor, edges) {
+  if (text === '') return -1;
+  for (let at = newText.indexOf(text, cursor); at >= 0; at = newText.indexOf(text, at + 1)) {
+    if (edges.starts.has(at) && edges.ends.has(at + text.length)) return at;
+  }
+  return -1;
+}
+
+// 旧の塊の並びが、新の塊の並びを " " でつないだ本文に、新の塊の境で始まり境で終わる形で順に現れるか。
+// 1 つの旧の塊が 2 つ以上の新の塊にまたがるのは許す。表の対（旧→新）で置き換わった塊も同じ境で照らす。
 // 戻り値: 現れなかった旧の塊の並び。
 export function findMissingBlocks(oldBlocks, newBlocks, changedEntries) {
   const newText = newBlocks.join(' ');
+  const edges = blockEdges(newBlocks);
   const missing = [];
   let cursor = 0;
   for (const oldBlock of oldBlocks) {
-    const at = newText.indexOf(oldBlock, cursor);
+    const at = findAtBlockEdges(newText, oldBlock, cursor, edges);
     if (at >= 0) { cursor = at + oldBlock.length; continue; }
-    const pair = changedEntries.find((entry) => entry.old === oldBlock && newText.indexOf(entry.new, cursor) >= 0);
-    if (pair) cursor = newText.indexOf(pair.new, cursor) + pair.new.length;
-    else missing.push(oldBlock);
+    const pairEnd = changedEntries
+      .filter((entry) => entry.old === oldBlock)
+      .map((entry) => { const where = findAtBlockEdges(newText, entry.new, cursor, edges); return where < 0 ? -1 : where + entry.new.length; })
+      .find((end) => end >= 0);
+    if (pairEnd === undefined) missing.push(oldBlock);
+    else cursor = pairEnd;
   }
   return missing;
 }

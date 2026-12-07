@@ -2,38 +2,29 @@
 // canvas 1 枚・WebGLRenderer 1 つ。addons は持たない（ドラッグ・慣性・にじみはここで書く）。
 // 色は呼ぶ側の palette と SPECTRUM だけ。値の置き場は constants.js。
 
-import {
-  BEAM_ANGLE_RANGE_DEG, NARROW_VIEWPORT_MAX_PX, PIXEL_RATIO_MAX_NARROW, PIXEL_RATIO_MAX_WIDE,
-  PRISM_RESUME_SPIN_SECONDS, PRISM_SPIN_PERIOD_SECONDS, SPECTRUM, UNCONFIRMED_LIGHT_SCALE,
-} from "./constants.js";
+import { BEAM_ANGLE_RANGE_DEG, NARROW_VIEWPORT_MAX_PX, PIXEL_RATIO_MAX_NARROW, PIXEL_RATIO_MAX_WIDE, SPECTRUM } from "./constants.js";
+import { CAP_HEIGHT_RATIO, HALF_HEIGHT_RATIO, facetHalfStep, ringPoint, sideCorners } from "./prism-geometry.js";
+import { lightScaleFor } from "./prism-model.js";
+import { advanceMotion, beginDrag as beginMotionDrag, createMotionState, endDrag as endMotionDrag, pinFacet as pinMotion } from "./prism-motion.js";
 
 // ---- この部品だけの定義（見た目の調整値。状態の意味は持たない）----
 const BASE_TILT_RADIANS = 0.3;
 const DRAG_TILT_RANGE_RADIANS = 0.15;
 const DRAG_RADIANS_PER_PX = 0.009;
-const INERTIA_DECAY_PER_SECOND = 2.4;
-const SPIN_CATCH_UP_PER_SECOND = 1.2;
 const CLICK_MAX_TRAVEL_PX = 5;
 const BEAM_FOLLOW_PER_SECOND = 4;
-const PIN_EASE_PER_SECOND = 3.2;
 const FAN_START_RADIANS = 0.16;
 const FAN_SPREAD_RADIANS = 0.5;
 const PULSE_PERIOD_SECONDS = 2.6;
 const BLINK_PERIOD_SECONDS = 2.4;
 const CAMERA_FOV_DEGREES = 30;
 const MAX_FRAME_SECONDS = 0.1;
-const CRYSTAL = Object.freeze({ radius: 1, halfHeight: 0.95, capHeight: 0.8 });
+const CRYSTAL = Object.freeze({ radius: 1, halfHeight: HALF_HEIGHT_RATIO, capHeight: CAP_HEIGHT_RATIO });
 const OUTLINE_OPACITY = 0.5;
 const GLOW_TEXTURE_PX = 64;
 const TAU = Math.PI * 2;
 
-const wrapAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-
-// 光の強さ。active の時だけ 1。それ以外と想定外は安全な側（落とす）。
-export function lightScaleForLiveState(liveState) {
-  return liveState === "active" ? 1 : UNCONFIRMED_LIGHT_SCALE;
-}
 
 // 画面の中の置き場所（広い画面は右寄り）。
 export function placementFor(widthPx, heightPx) {
@@ -108,10 +99,8 @@ const FAN_FRAGMENT = `
     gl_FragColor = vec4(vColor, alpha * uStrength);
   }`;
 
-// ---- 形（W06S の prism-geometry.js と重なる所: ringPoint の角の計算・面の 4 隅の座標。W06S が持つなら後で寄せる）----
-function ringPoint(angle, y) {
-  return [CRYSTAL.radius * Math.sin(angle), y, CRYSTAL.radius * Math.cos(angle)];
-}
+// ---- 形（角の座標と面の 4 隅は prism-geometry.js の ringPoint・sideCorners）----
+const crystalRingPoint = (angle, y) => ringPoint(CRYSTAL.radius, angle, y);
 
 function makeGlowTexture(THREE) {
   const size = GLOW_TEXTURE_PX;
@@ -129,7 +118,8 @@ function makeGlowTexture(THREE) {
 
 function buildSideGeometry(THREE, index, facetCount, spectrumRgb) {
   const middle = index * (TAU / facetCount);
-  const [left, right] = [middle - Math.PI / facetCount, middle + Math.PI / facetCount];
+  const halfStep = facetHalfStep(facetCount);
+  const [left, right] = [middle - halfStep, middle + halfStep];
   const positions = [];
   const colors = [];
   const normals = [];
@@ -137,7 +127,7 @@ function buildSideGeometry(THREE, index, facetCount, spectrumRgb) {
   spectrumRgb.forEach((rgb, row) => {
     const y = CRYSTAL.halfHeight - (2 * CRYSTAL.halfHeight * row) / (spectrumRgb.length - 1);
     [left, right].forEach((angle) => {
-      positions.push(...ringPoint(angle, y));
+      positions.push(...crystalRingPoint(angle, y));
       colors.push(...rgb);
       normals.push(Math.sin(middle), 0, Math.cos(middle));
     });
@@ -155,12 +145,7 @@ function buildSideGeometry(THREE, index, facetCount, spectrumRgb) {
 }
 
 function buildSideOutline(THREE, index, facetCount, facet, palette) {
-  const middle = index * (TAU / facetCount);
-  const [left, right] = [middle - Math.PI / facetCount, middle + Math.PI / facetCount];
-  const corners = [
-    ringPoint(left, CRYSTAL.halfHeight), ringPoint(right, CRYSTAL.halfHeight),
-    ringPoint(right, -CRYSTAL.halfHeight), ringPoint(left, -CRYSTAL.halfHeight),
-  ];
+  const corners = sideCorners(CRYSTAL.radius, index * (TAU / facetCount), facetHalfStep(facetCount), CRYSTAL.halfHeight);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute([0, 1, 1, 2, 2, 3, 3, 0].flatMap((corner) => corners[corner]), 3));
   const common = { color: new THREE.Color(palette.ink), opacity: OUTLINE_OPACITY, ...additive(THREE) };
@@ -178,11 +163,11 @@ function buildCaps(THREE, facetCount, palette) {
   const linePoints = [];
   const fillPoints = [];
   for (let index = 0; index < facetCount; index += 1) {
-    const left = index * (TAU / facetCount) - Math.PI / facetCount;
+    const left = index * (TAU / facetCount) - facetHalfStep(facetCount);
     const right = left + TAU / facetCount;
     [CRYSTAL.halfHeight, -CRYSTAL.halfHeight].forEach((y, capIndex) => {
-      linePoints.push(...ringPoint(left, y), ...apexes[capIndex]);
-      fillPoints.push(...ringPoint(left, y), ...ringPoint(right, y), ...apexes[capIndex]);
+      linePoints.push(...crystalRingPoint(left, y), ...apexes[capIndex]);
+      fillPoints.push(...crystalRingPoint(left, y), ...crystalRingPoint(right, y), ...apexes[capIndex]);
     });
   }
   const lineGeometry = new THREE.BufferGeometry();
@@ -350,43 +335,28 @@ function createStage(THREE, canvas, facets, palette) {
   return { resize, draw, pickAt, dispose };
 }
 
-// ---- 動き（回転・慣性・固定・ドラッグ。DOM に触らない）----
+// ---- 動き（回転・慣性・固定は prism-motion.js の状態。ここは WebGL の版だけの傾き・ビームの揺れ・ドラッグの測りを足す。DOM に触らない）----
 function createMotion(facetCount, isReducedMotion) {
-  const stepRadians = TAU / Math.max(1, facetCount);
-  const spinRadiansPerSecond = TAU / PRISM_SPIN_PERIOD_SECONDS;
-  const state = {
-    turn: -Math.max(0, facetCount - 1) * stepRadians, velocity: spinRadiansPerSecond, tiltOffset: 0,
-    swing: 0, swingTarget: 0, pinnedIndex: null, lastTouchMs: -Infinity, drag: null,
-  };
+  const state = Object.assign(createMotionState(facetCount), { tiltOffset: 0, swing: 0, swingTarget: 0 });
+  let drag = null;
 
   function advance(nowMs, elapsedSeconds) {
-    if (state.drag) return;
-    if (state.pinnedIndex !== null) {
-      const gap = wrapAngle(-state.pinnedIndex * stepRadians - state.turn);
-      state.turn += isReducedMotion ? gap : gap * Math.min(1, PIN_EASE_PER_SECOND * elapsedSeconds);
-      state.velocity = 0;
-      return;
-    }
-    if (isReducedMotion) return;
-    const isResting = nowMs - state.lastTouchMs < PRISM_RESUME_SPIN_SECONDS * 1000;
-    state.velocity = isResting
-      ? state.velocity * Math.exp(-INERTIA_DECAY_PER_SECOND * elapsedSeconds)
-      : state.velocity + (spinRadiansPerSecond - state.velocity) * Math.min(1, SPIN_CATCH_UP_PER_SECOND * elapsedSeconds);
-    state.turn += state.velocity * elapsedSeconds;
+    if (drag) return;
+    advanceMotion(state, elapsedSeconds, nowMs, facetCount);
+    if (isReducedMotion || state.isDragging || state.pinnedIndex !== null) return;
     state.swing += (state.swingTarget - state.swing) * Math.min(1, BEAM_FOLLOW_PER_SECOND * elapsedSeconds);
   }
 
   function beginDrag(event) {
-    state.drag = { startX: event.clientX, startY: event.clientY, startTurn: state.turn, lastX: event.clientX, lastMs: event.timeStamp, travel: 0 };
+    drag = { startX: event.clientX, startY: event.clientY, startTurn: state.turn, lastX: event.clientX, lastMs: event.timeStamp, travel: 0 };
   }
 
   function dragTo(event) {
-    const drag = state.drag;
     drag.travel = Math.max(drag.travel, Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY));
     if (drag.travel < CLICK_MAX_TRAVEL_PX) return;
-    state.pinnedIndex = null; // 次のドラッグが始まったら、選んだ面の固定を外す
+    beginMotionDrag(state); // 次のドラッグが始まったら、選んだ面の固定を外す（prism-motion）
     const elapsedSeconds = Math.max(0.001, (event.timeStamp - drag.lastMs) / 1000);
-    state.velocity = ((event.clientX - drag.lastX) * DRAG_RADIANS_PER_PX) / elapsedSeconds;
+    drag.velocity = ((event.clientX - drag.lastX) * DRAG_RADIANS_PER_PX) / elapsedSeconds;
     drag.lastX = event.clientX;
     drag.lastMs = event.timeStamp;
     state.turn = drag.startTurn + (event.clientX - drag.startX) * DRAG_RADIANS_PER_PX;
@@ -395,11 +365,12 @@ function createMotion(facetCount, isReducedMotion) {
 
   // ドラッグを終える。押しただけ（動きが小さい）なら true。
   function endDrag(nowMs) {
-    const drag = state.drag;
-    state.drag = null;
-    state.lastTouchMs = nowMs;
-    if (isReducedMotion) state.velocity = 0;
-    return Boolean(drag) && drag.travel < CLICK_MAX_TRAVEL_PX;
+    const finished = drag;
+    drag = null;
+    const wasMoved = Boolean(finished) && finished.travel >= CLICK_MAX_TRAVEL_PX;
+    if (wasMoved) endMotionDrag(state, nowMs, isReducedMotion ? 0 : finished.velocity);
+    else state.lastTouchMs = nowMs;
+    return Boolean(finished) && !wasMoved;
   }
 
   function followPointerHeight(clientY, viewportHeight) {
@@ -407,7 +378,11 @@ function createMotion(facetCount, isReducedMotion) {
     state.swingTarget = (clientY / viewportHeight - 0.5) * 2 * ((BEAM_ANGLE_RANGE_DEG * Math.PI) / 180);
   }
 
-  return { state, advance, beginDrag, dragTo, endDrag, followPointerHeight, pin(index) { state.pinnedIndex = index; } };
+  return {
+    state, advance, beginDrag, dragTo, endDrag, followPointerHeight,
+    isDragging: () => drag !== null,
+    pin: (index, nowMs) => pinMotion(state, index, nowMs, facetCount, isReducedMotion),
+  };
 }
 
 // ---- 入口 ----
@@ -416,7 +391,7 @@ export function createPrism(canvas, options, THREE) {
   const onContextLost = options.onContextLost || (() => {});
   const stage = createStage(THREE, canvas, facets, palette);
   const motion = createMotion(facets.length, isReducedMotion);
-  let lightScale = lightScaleForLiveState(options.liveState);
+  let lightScale = lightScaleFor(options.liveState);
   let highlightedIndex = null;
   let pendingPinIndex = null;
   let frameRequest = null;
@@ -458,7 +433,7 @@ export function createPrism(canvas, options, THREE) {
   }
 
   function pinFacet(index) {
-    motion.pin(index);
+    motion.pin(index, performance.now());
     highlightedIndex = index;
     requestStill();
   }
@@ -470,7 +445,7 @@ export function createPrism(canvas, options, THREE) {
 
   function onPointerMove(event) {
     motion.followPointerHeight(event.clientY, window.innerHeight);
-    if (motion.state.drag) { motion.dragTo(event); requestStill(); return; }
+    if (motion.isDragging()) { motion.dragTo(event); requestStill(); return; }
     if (event.target === canvas) canvas.classList.toggle("is-pointing", stage.pickAt(event.clientX, event.clientY) !== null);
   }
 
@@ -517,11 +492,11 @@ export function createPrism(canvas, options, THREE) {
       const index = facets.findIndex((facet) => facet.cycleNumber === cycleNumber);
       if (index < 0 || isDestroyed) return;
       // ドラッグの間は面を回さず、ドラッグが終わってから効かせる。
-      if (motion.state.drag) { pendingPinIndex = index; return; }
+      if (motion.isDragging()) { pendingPinIndex = index; return; }
       pinFacet(index);
     },
     setLiveState(liveState) {
-      lightScale = lightScaleForLiveState(liveState);
+      lightScale = lightScaleFor(liveState);
       requestStill();
     },
     destroy() {

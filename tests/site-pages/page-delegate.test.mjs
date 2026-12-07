@@ -5,12 +5,17 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import pages from "../../site/_data/pages.js";
+import site from "../../site/_data/site.js";
 import { mountDelegatePage } from "../../site/assets/js/page-delegate.js";
 
 const OUT = process.env.DELEGATE_OUT;
 const DASH = "—";
 const SOURCE_VALUE_COUNT = 3;
 const CALC_OUT_NAMES = ["expected", "lowEnd", "highEnd", "apy", "period"];
+// 全てのページの決まり（lane W03H）: head に noindex、script は GA の 2 本（site.js の値）の他に無い
+const ROBOTS_NOINDEX = '<meta name="robots" content="noindex, nofollow">';
+const GA_SCRIPT_SRCS = [site.analytics.gtagScriptUrl, site.analytics.gtagInitPath].sort();
+const headOf = (html) => html.slice(0, html.indexOf("</head>"));
 
 function fakeButton() {
   return { textContent: "…", dataset: {} };
@@ -144,9 +149,11 @@ for (const lang of ["en", "ja"]) {
     const html = readOut("404", lang);
     commonChecks(html, lang);
     assert.ok(html.includes('<body data-theme="instrument" data-page="404">'));
-    assert.ok(!/<script\b/i.test(html), "404 に script が在る");
-    assert.ok(html.slice(0, html.indexOf("</head>")).includes('<meta name="robots" content="noindex, nofollow">'), "404 の head に noindex が無い");
-    assert.ok(!readOut("delegate", lang).includes('name="robots"'), "delegate に robots の meta が在る");
+    const scriptSrcs = [...html.matchAll(/<script\b[^>]*>/gi)].map(([tag]) => (tag.match(/\ssrc="([^"]*)"/) ?? [])[1]);
+    assert.deepEqual(scriptSrcs.sort(), GA_SCRIPT_SRCS, "404 に GA の 2 本の他の script が在る");
+    for (const robotsSlug of ["404", "delegate"]) {
+      assert.ok(headOf(readOut(robotsSlug, lang)).includes(ROBOTS_NOINDEX), `${robotsSlug} の head に noindex が無い（全てのページの決まり）`);
+    }
     const mainHtml = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
     for (const slug of ["home", "data", "selection-evidence", "subnet-readiness"]) {
       const target = pages.find((page) => page.slug === slug)[URL_FIELD[lang]];
