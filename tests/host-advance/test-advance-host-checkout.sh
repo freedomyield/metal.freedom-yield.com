@@ -59,8 +59,9 @@ trap notify_fake_cleanup EXIT
 # + clone, mirroring tests/host-drift/test-check-host-drift.sh's fixture style.
 BASE=""; ORIGIN=""; CLONE=""
 GITQ=(-c user.email=t@t -c user.name=t -c commit.gpgsign=false)
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 build_pair() {
-	BASE="$(mktemp -d -t host-advance-test.XXXXXX)"
+	BASE="$(tg_make_tmpdir host-advance-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	ORIGIN="$BASE/origin.git"
 	CLONE="$BASE/clone"
 	notify_fake_reset_rec
@@ -83,7 +84,7 @@ build_pair() {
 	git clone -q "$ORIGIN" "$CLONE" 2>/dev/null
 	git -C "$CLONE" "${GITQ[@]}" remote set-url origin "$ORIGIN"
 }
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 # FY_LIVE=1 is what makes the recording stub actually get called: since the
 # C3 inversion (scripts/lib/side-effects.sh, 2026-08-06) alert DELIVERY is

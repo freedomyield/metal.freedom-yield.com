@@ -45,8 +45,9 @@ ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
 # macOS `mktemp -t` ignores TMPDIR (it asks the OS), which a safe-run sandbox denies.
-BASE="$(mktemp -d "${TMPDIR:?TMPDIR must be set}/field-contracts-test.XXXXXX")"
-cleanup() { rm -rf "$BASE"; }
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+BASE="$(tg_make_tmpdir field-contracts-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$BASE"; }
 trap cleanup EXIT
 
 # run <repo> [args...] -> sets RC and OUT

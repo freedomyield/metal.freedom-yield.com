@@ -45,8 +45,9 @@ DAG_HEX="$(printf 'a%.0s' $(seq 1 64))"
 TX_HEX="$(printf 'b%.0s' $(seq 1 64))"
 
 BASE=""; ROOT=""
-setup()    { BASE="$(mktemp -d -t subdir-allowlist-test.XXXXXX)"; ROOT="$BASE/webroot/api"; mkdir -p "$ROOT"; }
-teardown() { rm -rf "$BASE"; BASE=""; }
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+setup()    { BASE="$(tg_make_tmpdir subdir-allowlist-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; ROOT="$BASE/webroot/api"; mkdir -p "$ROOT"; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 # recv <command-string> <payload-file> -> writes rc to $RC, output to $OUT
 recv() {

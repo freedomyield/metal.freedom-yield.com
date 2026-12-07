@@ -62,8 +62,9 @@ for cmd in flock sha256sum jq curl date; do
 done
 
 # Per-run sandbox dir.
-TMP=$(mktemp -d -t fy-int-XXXXXX)
-trap 'chmod -R u+rwX "$TMP" 2>/dev/null; rm -rf "$TMP"' EXIT
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir fy-int)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'chmod -R u+rwX "$TMP" 2>/dev/null; tg_remove_tmpdir "$TMP"' EXIT
 
 # === Pre-flight: production path guard ==================================
 # Refuse if any path we plan to use touches a forbidden location. This is a
@@ -123,7 +124,7 @@ echo "  sandbox OK ($TMP)" >&2
 echo "" >&2
 
 # === Snapshot production paths so we can verify non-touch at the end ===
-SNAP=$(mktemp -d -p "$TMP" snap-XXXXXX)
+SNAP="$(tg_make_tmpdir snap "$TMP")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 PROD_STATE=/var/lib/freedom-yield/anomaly-state.json
 PROD_LOCK=/var/lib/freedom-yield/locks/check-anomalies.lock
 PROD_COUNTER=/var/lib/freedom-yield/anomaly-contention-counter
@@ -269,7 +270,7 @@ except Exception as e:
     print('mini-http-server error:', e, file=sys.stderr)
 " >/dev/null 2>&1 &
 WEB_PID=$!
-trap 'kill $WEB_PID 2>/dev/null; chmod -R u+rwX "$TMP" 2>/dev/null; rm -rf "$TMP"' EXIT
+trap 'kill $WEB_PID 2>/dev/null; chmod -R u+rwX "$TMP" 2>/dev/null; tg_remove_tmpdir "$TMP"' EXIT
 sleep 0.5  # give python time to bind
 
 export WEB_URL="http://127.0.0.1:$WEB_PORT"

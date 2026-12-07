@@ -30,9 +30,10 @@ bad() { t_fail "$1"; }
 # ---- fixtures ---------------------------------------------------------------
 DIR=""
 BK=""
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 setup() {
-	DIR="$(mktemp -d "${TMPDIR:-/tmp}/cron-markers-test.XXXXXX")"
-	BK="$(mktemp -d "${TMPDIR:-/tmp}/cron-markers-bk.XXXXXX")"
+	DIR="$(tg_make_tmpdir cron-markers-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+	BK="$(tg_make_tmpdir cron-markers-bk)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 
 	# real production defect shape, quoted verbatim in the H2 brief: a
 	# 3-command && chain whose >> redirect only ever covered the last
@@ -130,7 +131,7 @@ EOF
 	cp "$DIR/metal-node-info" "$DIR/metal-node-info.disabled"
 	cp "$DIR/metal-node-info" "$DIR/metal-node-info.orig"
 }
-teardown() { rm -rf "$DIR" "$BK"; DIR=""; BK=""; }
+teardown() { tg_remove_tmpdir "$DIR"; tg_remove_tmpdir "$BK"; DIR=""; BK=""; }
 
 run_installer() {
 	FYD_CRON_DIR="$DIR" FYD_BACKUP_DIR="$BK" bash "$INSTALLER" "$@"

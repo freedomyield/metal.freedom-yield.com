@@ -16,8 +16,9 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 INSTALLER_SRC="$REPO_ROOT/scripts/install-web-host-external-watch.sh"
 TEST="$REPO_ROOT/tests/install-web-host-external-watch/test-install-web-host-external-watch.sh"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/install-web-watch-mutants.XXXXXX")"
-trap 'chmod -R u+rwx "$WORK" 2>/dev/null; rm -rf "$WORK"' EXIT
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir install-web-watch-mutants)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'chmod -R u+rwx "$WORK" 2>/dev/null; tg_remove_tmpdir "$WORK"' EXIT
 
 MUTANT_INDEX=0
 SURVIVED=0

@@ -31,11 +31,12 @@ N1="NodeID-aaaa1111"
 N2="NodeID-bbbb2222"
 
 DIR=""
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 setup() {
-	DIR="$(mktemp -d -t watch-inst-test.XXXXXX)"
+	DIR="$(tg_make_tmpdir watch-inst-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	printf '{"%s": {"active": true}, "%s": {"active": false}}' "$N1" "$N2" > "$DIR/state.json"
 }
-teardown() { rm -rf "$DIR"; DIR=""; }
+teardown() { tg_remove_tmpdir "$DIR"; DIR=""; }
 run_installer() {
 	FYD_ETC_DIR="$DIR/etc" FYD_STATE_FILE="$DIR/state.json" bash "$INSTALLER" "$@"
 }

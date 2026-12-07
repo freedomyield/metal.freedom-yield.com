@@ -78,8 +78,9 @@ fi
 pass() { t_pass "$1"; }
 fail() { t_fail "$1"; }
 
-TMP="$(mktemp -d -t runner-roster-test.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir runner-roster-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 # Number of glob-discoverable suites each fixture repo gets. The first one
 # is the stdin eater; the rest are inert.

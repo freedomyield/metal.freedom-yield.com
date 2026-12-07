@@ -15,8 +15,9 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SRC="$REPO_ROOT/scripts"
 TEST_DIR="$REPO_ROOT/tests/notify-send"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/notify-send-mutants.XXXXXX")"
-trap 'chmod -R u+rwx "$WORK" 2>/dev/null; rm -rf "${WORK:?}"' EXIT
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir notify-send-mutants)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'chmod -R u+rwx "$WORK" 2>/dev/null; tg_remove_tmpdir "$WORK"' EXIT
 NL=$'\n'
 TAB=$'\t'
 

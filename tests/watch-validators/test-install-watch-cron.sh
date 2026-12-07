@@ -27,8 +27,9 @@ bad() { FAIL=$((FAIL + 1)); echo "FAIL  $1"; }
 CHECKER="${REPO_ROOT}/scripts/check-cron-file.sh"
 
 DIR=""
-setup()    { DIR="$(mktemp -d -t watch-cron-test.XXXXXX)"; }
-teardown() { rm -rf "$DIR"; DIR=""; }
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+setup()    { DIR="$(tg_make_tmpdir watch-cron-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; }
+teardown() { tg_remove_tmpdir "$DIR"; DIR=""; }
 run_installer() {
 	FYD_CRON_FILE="$DIR/cron-file" FYD_BACKUP_DIR="$DIR/backups" FYD_REPO_DIR="$DIR/repo" \
 		bash "$INSTALLER" "$@"

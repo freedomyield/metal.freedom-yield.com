@@ -21,8 +21,9 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$REPO/tests/lib/assert.sh"
 INIT="$REPO/scripts/anomaly-state-init.sh"
 
-TMP=$(mktemp -d)
-trap 'chmod -R u+rwX "$TMP" 2>/dev/null; rm -rf "$TMP"' EXIT
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir state-init)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'chmod -R u+rwX "$TMP" 2>/dev/null; tg_remove_tmpdir "$TMP"' EXIT
 
 # When running as root with privilege-drop tests, the unprivileged user
 # must be able to traverse $TMP. mktemp -d creates dirs as 0700 root.
@@ -74,7 +75,7 @@ skip() {
 # new_env <name> — set up a per-case mktemp env, return paths via globals.
 new_env() {
   local name="$1"
-  CASE_DIR=$(mktemp -d -p "$TMP" "case-${name}.XXXX")
+  CASE_DIR="$(tg_make_tmpdir "case-${name}" "$TMP")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
   STATE_DIR="$CASE_DIR/state"
   LOCK_DIR="$CASE_DIR/locks"
   COUNTER="$CASE_DIR/counter"

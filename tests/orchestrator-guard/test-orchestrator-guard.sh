@@ -95,8 +95,9 @@ scan_target() {
 # than a check that has never been proven capable of firing.
 # ============================================================
 
-TMPDIR_SELFTEST="$(mktemp -d -t orchestrator-guard-selftest.XXXXXX)"
-cleanup() { rm -rf "$TMPDIR_SELFTEST"; }
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+TMPDIR_SELFTEST="$(tg_make_tmpdir orchestrator-guard-selftest)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$TMPDIR_SELFTEST"; }
 trap cleanup EXIT
 
 # 1a. Absent file -> MISSING (not CLEAN). Proves the function tells the two

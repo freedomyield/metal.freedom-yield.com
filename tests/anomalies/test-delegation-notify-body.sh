@@ -71,8 +71,9 @@ ok()   { t_pass "$1"; }
 bad()  { FAILURES+=("$1${2:+ — $2}"); t_fail "$1" ${2:+"$2"}; }
 skip() { SKIP=$((SKIP + 1)); printf 'SKIP  %s%s\n' "$1" "${2:+ — $2}"; }
 
-TMP="$(mktemp -d -t fy-deleg-body.XXXXXX)"
-trap 'notify_fake_cleanup; rm -rf "$TMP"' EXIT
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir fy-deleg-body)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'notify_fake_cleanup; tg_remove_tmpdir "$TMP"' EXIT
 
 BIN="${TMP}/bin"
 mkdir -p "$BIN"

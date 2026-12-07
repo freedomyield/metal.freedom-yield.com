@@ -42,8 +42,9 @@ check_eq() {
 	fi
 }
 
-TMP="$(mktemp -d -t apply-external-link-attrs-test.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir apply-external-link-attrs-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 # tid_line <file> <data-tid value> — print the single line of <file>
 # containing data-tid="<value>" (there is always exactly one per fixture).

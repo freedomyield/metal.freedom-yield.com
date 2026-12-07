@@ -90,8 +90,9 @@ DAG_OTHER="deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
 
 BASE=""; FIXTURE_REPO=""; TEST_HOME=""; NO_CFG_DIR=""
 CURL_STUB=""; CURL_LOG=""
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 setup() {
-	BASE="$(mktemp -d -t preview-cycle-anchor-broadcast-test.XXXXXX)"
+	BASE="$(tg_make_tmpdir preview-cycle-anchor-broadcast-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	TEST_HOME="$BASE/fake-home"                # satisfies the §3.5 keystore guard
 	mkdir -p "$TEST_HOME"
 	NO_CFG_DIR="$BASE/no-such-fy-config-dir"    # guaranteed absent -> [3/5] exit 3
@@ -137,7 +138,7 @@ printf '%s' "$code"
 STUBEOF
 	chmod +x "$CURL_STUB"
 }
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 write_pub_source() {
 	# write_pub_source <outfile> <dag_root_computed_hex>
