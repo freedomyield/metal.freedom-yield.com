@@ -1,6 +1,6 @@
 // ホームの絵 3「cycle の棒」（設計書 6.4 の 3）と、同じ中身の表の行。縦の軸は floorPct（報酬の基準）から 100%。
 // 低い値は黒い棒・今の cycle は点線の枠・全ての cycle に valueText を字で添える。model だけを読んで描く。色は home-art-record.css。
-import { beginArt, clearArt, createSvgElement, isCountInRange } from "./day-strip.js";
+import { labelSvgImage, clearSvg, createSvgElement, isCountInRange } from "./svg-element.js";
 
 const ID_PREFIX = "art-cycle-bars";
 const AXIS_MAX_PCT = 100;
@@ -51,7 +51,7 @@ export function renderCycleBars(svg, model) {
   const cycles = Array.isArray(model?.cycles) ? model.cycles.filter(isUsableCycle) : [];
   const floorPct = model?.floorPct;
   const isFloorUsable = typeof floorPct === "number" && Number.isFinite(floorPct) && floorPct < AXIS_MAX_PCT;
-  if (!isCountInRange(cycles.length, CYCLE_COUNT_MAX) || !isFloorUsable) return clearArt(svg);
+  if (!isCountInRange(cycles.length, CYCLE_COUNT_MAX) || !isFloorUsable) return clearSvg(svg);
   const width = BAR_LEFT_X + (cycles.length - 1) * BAR_PITCH + BAR_WIDTH + RIGHT_MARGIN;
   const axis = [
     createSvgElement(svg, "text", { class: "art-cycle-bars__axis", x: AXIS_LABEL_X, y: BAR_TOP_Y + 4 }, `${AXIS_MAX_PCT}%`),
@@ -59,7 +59,7 @@ export function renderCycleBars(svg, model) {
     createSvgElement(svg, "line", { class: "art-cycle-bars__rule", x1: FLOOR_RULE_X1, y1: BAR_BASE_Y, x2: width - RIGHT_MARGIN / 2, y2: BAR_BASE_Y }),
   ];
   const columns = cycles.flatMap((cycle, index) => buildCycleColumn(svg, cycle, index, floorPct));
-  svg.replaceChildren(...beginArt(svg, ID_PREFIX, `0 0 ${width} ${VIEW_HEIGHT}`, model), ...axis, ...columns);
+  svg.replaceChildren(...labelSvgImage(svg, { idBase: ID_PREFIX, viewBox: `0 0 ${width} ${VIEW_HEIGHT}`, label: model.label, description: model.description }), ...axis, ...columns);
 }
 
 // 同じ cycles から表の行を作る（行 = cycle 番号・valueText）。今の cycle の「途中」は呼ぶ側が valueText に入れて渡す。

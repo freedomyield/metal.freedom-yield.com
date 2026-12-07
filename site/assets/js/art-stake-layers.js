@@ -1,6 +1,6 @@
 // 預けられた量の層（ホームの絵 10）。黒＝自分の stake・灰＝預けられた量・点線の枠＝受け入れられる上限。
 // 幅は上限に対する割合。model だけを読んで描く（取得しない・色の値を書かない・字は model の label と description だけ）。
-import { createSvgNode, clearSvg, paintImage } from "./art-anchor-tree.js";
+import { createSvgElement, clearSvg, labelSvgImage } from "./svg-element.js";
 
 const PART_NAME = "art-stake-layers";
 const BAR = { x: 20, y: 15, width: 720, height: 56, radius: 14 };
@@ -23,11 +23,11 @@ function buildLayerWidths({ selfStake, delegatedStake, maxStake }) {
 const formatWidth = (value) => Number(value.toFixed(1));
 
 function layerRect(svg, className, x, width) {
-  return createSvgNode(svg, "rect", { class: `${PART_NAME}__${className}`, x: formatWidth(x), y: BAR.y, width: formatWidth(width), height: BAR.height, rx: BAR.radius });
+  return createSvgElement(svg, "rect", { class: `${PART_NAME}__${className}`, x: formatWidth(x), y: BAR.y, width: formatWidth(width), height: BAR.height, rx: BAR.radius });
 }
 
 function buildLayers(svg, widths) {
-  const group = createSvgNode(svg, "g", { class: `art-grow ${PART_NAME}__fill` });
+  const group = createSvgElement(svg, "g", { class: `art-grow ${PART_NAME}__fill` });
   if (widths.selfWidth > 0) group.append(layerRect(svg, "self", BAR.x, widths.selfWidth));
   const delegatedX = BAR.x + widths.selfWidth + LAYER_GAP;
   const delegatedWidth = widths.delegatedWidth - LAYER_GAP;
@@ -41,10 +41,11 @@ export function renderStakeLayers(svg, model) {
     clearSvg(svg);
     return;
   }
-  const root = createSvgNode(svg, "g", { class: PART_NAME });
+  const root = createSvgElement(svg, "g", { class: PART_NAME });
   root.append(
-    createSvgNode(svg, "rect", { class: `${PART_NAME}__cap`, x: BAR.x, y: BAR.y, width: BAR.width, height: BAR.height, rx: BAR.radius }),
+    createSvgElement(svg, "rect", { class: `${PART_NAME}__cap`, x: BAR.x, y: BAR.y, width: BAR.width, height: BAR.height, rx: BAR.radius }),
     buildLayers(svg, buildLayerWidths({ selfStake, delegatedStake, maxStake })),
   );
-  paintImage(svg, { partName: PART_NAME, viewBox: VIEWBOX, label, description, root });
+  const idBase = svg.getAttribute("id") || PART_NAME;
+  svg.replaceChildren(...labelSvgImage(svg, { idBase, viewBox: VIEWBOX, label, description, describeSeparately: true }), root);
 }
