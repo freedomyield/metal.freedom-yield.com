@@ -106,8 +106,16 @@ ignored, and then the real finding is ignored with it.
     that can only suppress findings. A pointer with no feed named at all is
     flagged (safe side). Page paths ("/journal/"), "/api/…json" URLs and
     commented-out text are not pointers. Pointers assembled at run time
-    (template strings, concatenation) and plain dot-access on already-fetched
-    objects (`validator.startTime`) are NOT analyzed.
+    (template strings, concatenation) are NOT analyzed.
+
+  * Site JS dot reads (SITE_JS_FEED_READERS): functions in site/assets/js/ get
+    feed JSON as an argument and read it as `validator.startTime`. A table maps
+    each file to the feeds it receives; every file must be listed (an unlisted
+    file is HIGH). For a listed file, each `.name` / `?.name` read that is not a
+    call must be in JS_BUILTINS, JS_HOST_NAMES, a key the site JS builds itself
+    (`key:` or shorthand `{ key }`), an `import * as` namespace read, or the
+    vocabulary of the file's feeds — else HIGH. An unknown feed, a feed with no
+    vocabulary, or an unreadable file is HIGH.
 
 `--coverage` prints every artifact, its vocabulary sources, and how many read
 sites were skipped and why, so the blind spots stay visible rather than
@@ -802,6 +810,10 @@ JS_BUILTINS = {
     "toISOString", "getTime", "valueOf", "keys", "values", "entries",
 }
 
+# Host (browser) names the site JS reads off DOM elements and globalThis. Not
+# language surface (JS_BUILTINS), not feed fields. Only names the site JS reads.
+JS_HOST_NAMES = {"textContent", "dataset", "setInterval", "clearInterval"}
+
 FETCH_RE = re.compile(r"""fetch\s*\(\s*['"]([^'"]*?/api/[A-Za-z0-9._/-]+)['"]""")
 # `.then(function (d) {`, `.then(d => `, `.then((d) => `
 THEN_PARAM_RE = re.compile(
@@ -1066,6 +1078,10 @@ def pointer_findings(site_js_text, artifacts, vocab, waived):
 # `.name` and `?.name`, not `...spread`, not followed by `(` (a call is a method,
 # not a field read).
 DOT_READ_RE = re.compile(r"(?<!\.)(?:\?\.|\.)([A-Za-z_$][\w$]*)(?![\w$])(?!\s*\()")
+# Shorthand object keys: `{ a, b }` builds the keys a and b (CONSTRUCT_KEY_RE
+# only sees `key:`). Over-approximation: it also matches a comma list of bare
+# names; that can only suppress a finding.
+SHORTHAND_KEY_RE = re.compile(r"[{,]\s*([A-Za-z_$][\w$]*)\s*(?=[,}])")
 NAMESPACE_IMPORT_RE = re.compile(r"\bimport\s*\*\s*as\s+([A-Za-z_$][\w$]*)")
 RECEIVER_RE = re.compile(r"([A-Za-z_$][\w$]*)\s*\??$")
 
@@ -1141,6 +1157,7 @@ def list_constructed_names(site_js_text):
     names = set()
     for text in site_js_text.values():
         names.update(CONSTRUCT_KEY_RE.findall(text))
+        names.update(SHORTHAND_KEY_RE.findall(blank_js_strings(text)))
     return names
 
 
@@ -1185,7 +1202,8 @@ def site_js_property_findings(site_js_text, unreadable, table, root, artifacts,
         for aid in feeds:
             known |= vocab.get(aid, set())
         for offset, name in list_dot_reads(text):
-            if name in JS_BUILTINS or name in constructed or name in known:
+            if (name in JS_BUILTINS or name in JS_HOST_NAMES
+                    or name in constructed or name in known):
                 continue
             if any((aid, name) in waived for aid in feeds):
                 continue
