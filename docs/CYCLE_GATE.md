@@ -632,10 +632,7 @@ the values to pass on a given day are in the day-of value sheet above):
    1. **AI@Mac** — その entry を `public/api/incidents.json` の `incidents[]`
       の**先頭**に挿入する (newest-first)。**手で貼らない**:
       ```sh
-      P=docs/pending-disclosures/<id>.json
-      jq --slurpfile e "$P" '.incidents = ($e + .incidents)' \
-        public/api/incidents.json > /tmp/incidents.new \
-        && mv /tmp/incidents.new public/api/incidents.json
+      P=docs/pending-disclosures/<id>.json; N="$(bash scripts/transition-work-dir.sh ensure)/incidents.new"; jq --slurpfile e "$P" '.incidents = ($e + .incidents)' public/api/incidents.json > "$N" && mv "$N" public/api/incidents.json
       ```
       `jq .` は現行の `incidents.json` を byte-for-byte round-trip する
       (2026-08-18 実測) ので、この 1 行の差分は **entry の挿入だけ**になる。
@@ -1584,9 +1581,9 @@ the values to pass on a given day are in the day-of value sheet above):
    still served, store today's anchor's raw history and block responses in
    the published, git-tracked archive `public/api/legacy-a-chain/`:
    ```sh
-   curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o /tmp/fya-anchor-history.jsonl
-   bash scripts/archive-legacy-anchors.sh --from-file=/tmp/fya-anchor-history.jsonl
-   bash scripts/verify-legacy-anchor-archive.sh --history=/tmp/fya-anchor-history.jsonl
+   curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o "$(bash scripts/transition-work-dir.sh ensure)/fya-anchor-history.jsonl"
+   bash scripts/archive-legacy-anchors.sh --from-file="$(bash scripts/transition-work-dir.sh ensure)/fya-anchor-history.jsonl"
+   bash scripts/verify-legacy-anchor-archive.sh --history="$(bash scripts/transition-work-dir.sh ensure)/fya-anchor-history.jsonl"
    git add public/api/legacy-a-chain/ && git diff --cached --name-status
    git commit -m 'data(legacy-a-chain): archive the cycle <N+1> anchor while the legacy chain is served'
    git push && gh run watch
@@ -1634,8 +1631,8 @@ the values to pass on a given day are in the day-of value sheet above):
    ```
    Then prove it:
    ```sh
-   curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o /tmp/fya-anchor-history.jsonl
-   bash scripts/check-renewal-memo.sh <N+1> --history=/tmp/fya-anchor-history.jsonl
+   curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o "$(bash scripts/transition-work-dir.sh ensure)/fya-anchor-history.jsonl"
+   bash scripts/check-renewal-memo.sh <N+1> --history="$(bash scripts/transition-work-dir.sh ensure)/fya-anchor-history.jsonl"
    ```
    Done = exit 0 (`RESULT: COMPLETE`). The checker takes the expected anchor
    tx from the **published** ledger (the mainnet line whose `cycle_number`
@@ -1711,6 +1708,10 @@ needed for them.
   memo が欠けている・Phase 途中で止まっている間は「終わった」ことにしない
   (2026-09-04 は cycle 5 の memo が無く、2026-10-07 は cycle 6 の memo が
   Phase 1 で止まっていた)。memo への記録は⑤の確認の後に行う (⑤の結果を書くため)。
+- **後片付け: 転換の作業ファイルを消す** — step 11 の exit 0 の後に AI@Mac が
+  `bash scripts/transition-work-dir.sh clean` を打つ。名前の決まった作業ファイルだけを
+  消して置き場の dir ごと片付ける。**exit 1 なら、知らないファイルが残っているので消さず**、
+  監督・経営者に知らせる (勝手に消さない)。
 
 公開面の 3 ファイル (`anchor-receipt.json` / `anchor-history.jsonl` /
 `cycle-history.jsonl`) が**当 cycle の内容を配っていること**を curl で 1 度
