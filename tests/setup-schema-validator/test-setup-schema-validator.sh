@@ -51,6 +51,7 @@ fi
 
 # shellcheck source=../lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 pass() { t_pass "$(printf '%-70s' "$1")"; }
 fail() { t_fail "$(printf '%-70s' "$1")"; }
 check_eq() {
@@ -62,8 +63,8 @@ check_eq() {
 	fi
 }
 
-TMP="$(mktemp -d -t setup-schema-validator-test.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir setup-schema-validator-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 # Redirect HOME to an empty canary dir for the whole run (case 8 below
 # asserts it is still empty at the end) — a real npm/pip3 would touch

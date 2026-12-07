@@ -27,6 +27,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 SCRIPT="${REPO_ROOT}/scripts/sign-anchor-event.sh"
 ANCHOR_SRC="${REPO_ROOT}/public/api/anchor-source.example.json"
 
@@ -39,7 +40,7 @@ fail() { printf 'FAIL  %-70s\n' "$1" >&2; FAIL=$((FAIL + 1)); }
 [ -r "$ANCHOR_SRC" ] || { echo "FATAL: anchor-source example missing at $ANCHOR_SRC" >&2; exit 1; }
 
 # --- isolated config dir (never touch /etc/freedom-yield) ---
-CFG="$(mktemp -d -t fya-signhost-cfg.XXXXXX)"
+CFG="$(tg_make_tmpdir fya-signhost-cfg)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 echo "fakeanchor12" > "$CFG/xpr-account"
 echo "fakesink1"    > "$CFG/anchor-sink"
 echo "0.0001 XPR"   > "$CFG/xpr-quantity"
@@ -52,7 +53,7 @@ echo "0.0001 XPR"   > "$CFG/xpr-quantity"
 # a live operator artifact, not test scratch. See scripts/sign-anchor-event.sh
 # FY_SIGN_OUTPUT_DIR usage note and tests/sign-anchor-event/test-sign-anchor-event.sh
 # for the same fix applied there.
-SIGN_OUTPUT_DIR="$(mktemp -d -t fya-signhost-output.XXXXXX)"
+SIGN_OUTPUT_DIR="$(tg_make_tmpdir fya-signhost-output)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 export FY_SIGN_OUTPUT_DIR="$SIGN_OUTPUT_DIR"
 
 # Snapshot the real default path now (content hash, or ABSENT) so the
@@ -69,14 +70,14 @@ REAL_DEFAULT_TESTNET_BEFORE="$(real_default_hash "$REAL_DEFAULT_TESTNET")"
 # Symlink exactly the tools sign-anchor-event.sh uses up to the guard, but never
 # proton. Running with PATH=$FARM makes `command -v proton` fail deterministically
 # regardless of whether proton is installed on this host.
-FARM="$(mktemp -d -t fya-signhost-bin.XXXXXX)"
+FARM="$(tg_make_tmpdir fya-signhost-bin)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 for t in bash jq awk grep sed tr head cat mktemp rm dirname basename \
          sha256sum shasum printf date env cut sort wc; do
 	p="$(command -v "$t" 2>/dev/null || true)"
 	[ -n "$p" ] && ln -sf "$p" "$FARM/$t"
 done
 
-cleanup() { rm -rf "$CFG" "$FARM" "$SIGN_OUTPUT_DIR"; }
+cleanup() { tg_remove_tmpdir "$CFG"; tg_remove_tmpdir "$FARM"; tg_remove_tmpdir "$SIGN_OUTPUT_DIR"; }
 trap cleanup EXIT
 
 # Harness sanity: proton MUST be unreachable via the scrubbed PATH, otherwise the

@@ -96,6 +96,7 @@ done
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
@@ -200,8 +201,8 @@ fi
 # throwaway tmpdir, inject ONE shape into a copy of one installer (or a new
 # extension-less file), rescan that tmpdir's scripts/ only, and require the
 # count to flip from 1 to 2. Nothing under REPO_ROOT is touched.
-MUTDIR="$(mktemp -d -t cron-filename-guard-mut.XXXXXX)"
-cleanup() { rm -rf "$MUTDIR"; }
+MUTDIR="$(tg_make_tmpdir cron-filename-guard-mut)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$MUTDIR"; }
 trap cleanup EXIT
 
 reset_mutdir_scripts() {

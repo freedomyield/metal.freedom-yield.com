@@ -18,6 +18,7 @@ REPO="${GATE_REPO_ROOT:-$(cd "$HERE/../.." && pwd -P)}"
 INSTALLER="$REPO/scripts/install-web-host-external-watch.sh"
 # shellcheck source=tests/lib/assert.sh
 . "$REPO/tests/lib/assert.sh"
+. "$REPO/tests/lib/tmpdir-guard.sh"
 # shellcheck source=tests/lib/notify-fakes.sh
 . "$REPO/tests/lib/notify-fakes.sh"
 
@@ -27,8 +28,8 @@ for tool in jq base64 awk od; do command -v "$tool" >/dev/null 2>&1 || cannot_ru
 if [ "$(id -u)" = 0 ]; then cannot_run "must not run as root (the installer refuses a root watch account)"; fi
 
 TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
-T="$(mktemp -d "$TMP_BASE/web-watch-e2e.XXXXXX")" || { echo "FAIL  no temp dir"; exit 1; }
-trap 'notify_fake_cleanup; rm -rf "${T:?}"' EXIT
+T="$(tg_make_tmpdir web-watch-e2e "$TMP_BASE")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'notify_fake_cleanup; tg_remove_tmpdir "$T"' EXIT
 
 ME="$(id -un)"
 JQ_DIR="$(dirname "$(command -v jq)")"

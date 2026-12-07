@@ -7,12 +7,13 @@ OL="${REPO_SRC}/scripts/operator-local"
 . "${REPO_SRC}/tests/lib/pq-test-key.sh"
 # shellcheck source=../lib/assert.sh
 . "${REPO_SRC}/tests/lib/assert.sh"
+. "${REPO_SRC}/tests/lib/tmpdir-guard.sh"
 pass() { t_pass "$1"; }
 bad()  { t_fail "$1"; }
 skip_pass() { echo "SKIP: $1"; echo "RESULT: PASS"; exit 0; }
 fy_pq_prereq_or_skip skip_pass
 OSSL="$(fyipq__resolve_openssl)"
-WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir pq-identity-tools)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; trap 'tg_remove_tmpdir "$WORK"' EXIT
 KD="$WORK/keys"; FR="$WORK/repo"; mkdir -p "$FR/public/.well-known"
 printf 'test-passphrase-only\n' > "$WORK/pw"; chmod 600 "$WORK/pw"
 printf 'a-different-passphrase\n' > "$WORK/pw-wrong"; chmod 600 "$WORK/pw-wrong"

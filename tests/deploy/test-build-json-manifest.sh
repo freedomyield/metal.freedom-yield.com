@@ -40,6 +40,7 @@ WORKFLOW="${REPO}/.github/workflows/deploy.yml"
 
 # shellcheck source=../lib/assert.sh
 . "${REPO}/tests/lib/assert.sh"
+. "${REPO}/tests/lib/tmpdir-guard.sh"
 ok(){ t_pass "$1"; }
 no(){ t_fail "$1"; }
 
@@ -78,8 +79,8 @@ grep -q '> public/api/build.json' "${WORKFLOW}" \
 if ! command -v jq >/dev/null 2>&1; then
 	echo "SKIP: jq unavailable — cannot execute the extracted run: block"
 else
-	WORK="$(mktemp -d)"
-	trap 'rm -rf "${WORK}"' EXIT
+	WORK="$(tg_make_tmpdir build-json-manifest)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+	trap 'tg_remove_tmpdir "$WORK"' EXIT
 	{
 		printf '#!/usr/bin/env bash\nset -euo pipefail\n'
 		awk '
