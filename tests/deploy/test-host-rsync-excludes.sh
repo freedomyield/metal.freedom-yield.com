@@ -20,9 +20,9 @@
 # scripts/advance-host-checkout.sh to the host (so the host always executes
 # the version this exact push shipped, never a stale on-host copy) BEFORE
 # any rsync runs. Only after that does "Rsync public/ to VPS" ship the one
-# artifact git cannot deliver: the deploy-transformed, cache-busted public/
-# tree (cache-busting stamps ?v=<sha> into the runner's copy, deliberately
-# diverging it from the committed files). With nothing outside public/
+# artifact git cannot deliver: the runner's public/ tree (the committed,
+# hashed-asset build plus the untracked api/build.json the deploy writes;
+# build.json makes it differ from what git delivers). With nothing outside public/
 # shipped by rsync at all, the old four inline excludes (scripts/, logs/,
 # tests/, docs/, TOOLKIT.md) have no remaining purpose and are gone; the
 # feed excludes (shared SoT: deploy/feed-excludes.txt via the emitter,
