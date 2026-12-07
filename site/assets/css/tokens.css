@@ -51,6 +51,7 @@
   --nav-open-duration: 240ms;
 
   --measure: 40em;
+  --measure-column: 46rem; /* width of the text column: document body, home table, photo band column. photo-band.njk sizes repeats it (HTML cannot read this) */
   --gutter: clamp(20px, 4.4vw, 64px);
 }
 

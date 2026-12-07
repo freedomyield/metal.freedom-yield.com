@@ -298,7 +298,7 @@
 .home-links a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--color-accent-text); }
 
 /* ---- 3. 表で見る ---- */
-.home-table { max-width: 46rem; margin: var(--home-space-4) auto 0; }
+.home-table { max-width: var(--measure-column); margin: var(--home-space-4) auto 0; }
 
 .home-table summary {
   display: flex;
