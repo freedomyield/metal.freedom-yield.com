@@ -143,7 +143,9 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     </dl>
   </article>
 </section>
-
+{% endraw %}
+{% set bandPhoto = photos.byName["checking-together"] %}{% set bandColumn = true %}{% include "photo-band.njk" %}
+{% raw %}
 <section class="document__section">
   <h2 id="part-3">Full verifier procedure (seven steps)</h2>
   <p>The complete recipe — fetch artifacts → signature → fingerprint cross-check → three branch roots → DAG-root recompute → source/receipt equality → on-chain four-memo cross-check — is published in the repository as a reproducible runbook.</p>
