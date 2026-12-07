@@ -1,0 +1,110 @@
+/* 出所の引き出し。色は tokens.css の変数だけ（16 進・rgba は書かない） */
+:root {
+  --drawer-transition: 240ms; /* constants.js の DRAWER_TRANSITION_MS と同じ値 */
+}
+
+.source-value {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.source-drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 100;
+  box-sizing: border-box;
+  width: min(440px, 100vw);
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  background: var(--color-bg-quiet);
+  border-inline-start: 1px solid var(--color-line);
+  color: var(--color-text-primary);
+  backdrop-filter: blur(12px);
+  transform: translateX(0);
+  transition: transform var(--drawer-transition) ease-out;
+  @starting-style {
+    transform: translateX(100%);
+  }
+}
+
+.source-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.source-drawer__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.source-drawer__close {
+  background: none;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  padding: 0.25rem 0.75rem;
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.source-drawer__url,
+.source-drawer__observed,
+.source-drawer__failed {
+  margin: 0.75rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.source-drawer__json {
+  margin: 1rem 0 0;
+  padding: 0.5rem 0;
+  overflow-x: auto;
+  border-block: 1px solid var(--color-line);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.source-drawer__line {
+  display: block;
+  padding-inline: 0.5rem;
+}
+
+.source-drawer__line--hit {
+  background: var(--glow-cold);
+  color: var(--color-text-primary);
+}
+
+.source-drawer__heading {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.source-drawer__inputs {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.source-drawer__formula {
+  overflow-wrap: anywhere;
+}
+
+.source-drawer__open {
+  display: inline-block;
+  margin-top: 1rem;
+  color: var(--color-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .source-drawer {
+    transition: none;
+  }
+}

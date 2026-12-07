@@ -1,0 +1,130 @@
+/* 運用の記録のページ（暗い組・計器盤）。色は tokens.css の変数だけ。 */
+
+/* cycle の鎖: 左の縦の線に節を打ち、新しい cycle を上にする。 */
+.cycle-chain,
+.journal-log {
+	list-style: none;
+	margin: 0;
+	padding: 0 0 0 1.5rem;
+	border-left: 1px solid var(--color-line);
+	max-width: 44rem;
+}
+
+.cycle-chain__item,
+.journal-log__entry {
+	position: relative;
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 0.15rem 1.25rem;
+	padding: 0 0 1.75rem;
+	color: var(--color-text-primary);
+}
+
+.cycle-chain__item::before,
+.journal-log__entry::before {
+	content: "";
+	position: absolute;
+	left: calc(-1.5rem - 4px);
+	top: 0.6rem;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--color-text-secondary);
+}
+
+.cycle-chain__item[data-side="above"]::before { background: var(--glow); }
+.cycle-chain__item[data-side="below"]::before { background: var(--ember); }
+.cycle-chain__item[data-side="unknown"]::before { background: var(--nodata); }
+
+.cycle-chain__n,
+.journal-log__date {
+	margin: 0;
+	font-size: 1.125rem;
+	font-weight: 300;
+	letter-spacing: 0.02em;
+	color: var(--color-text-primary);
+}
+
+.cycle-chain__period,
+.journal-log__title {
+	grid-column: 1;
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--color-text-secondary);
+}
+
+.cycle-chain__label {
+	grid-column: 2;
+	grid-row: 1;
+	justify-self: end;
+	font-size: 0.75rem;
+	color: var(--color-text-secondary);
+}
+
+.cycle-chain__uptime {
+	grid-column: 2;
+	grid-row: 2;
+	justify-self: end;
+	padding: 0.1rem 0.4rem;
+	border: 1px solid var(--color-line);
+	border-radius: 4px;
+	background: var(--color-bg-quiet);
+	color: var(--color-text-primary);
+	font: inherit;
+	font-size: 1.25rem;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+}
+
+.cycle-chain__uptime:hover { border-color: var(--color-text-secondary); }
+
+.cycle-chain__verdict {
+	grid-column: 2;
+	grid-row: 3;
+	justify-self: end;
+	margin: 0;
+	font-size: 0.8125rem;
+	color: var(--color-text-secondary);
+}
+
+.cycle-chain__mark { margin-right: 0.35rem; }
+.cycle-chain__item[data-side="above"] .cycle-chain__mark { color: var(--glow); }
+.cycle-chain__item[data-side="below"] .cycle-chain__mark { color: var(--ember); }
+.cycle-chain__item[data-side="unknown"] .cycle-chain__mark { color: var(--nodata); }
+
+/* 日誌: 変更の履歴の型（日付の見出しの縦の流れ・状態の札）を暗い組で。 */
+.journal-log__badge {
+	grid-column: 2;
+	grid-row: 1;
+	justify-self: end;
+	padding: 0.05rem 0.5rem;
+	border: 1px solid var(--color-line);
+	border-radius: 999px;
+	font-size: 0.75rem;
+	color: var(--color-text-secondary);
+}
+
+.journal-log__entry[data-notes="recorded"] .journal-log__badge { border-color: var(--glow-cold); color: var(--color-text-primary); }
+
+.journal-log__body {
+	grid-column: 1 / -1;
+	margin: 0.4rem 0 0;
+	max-width: 60ch;
+	line-height: 1.65;
+	color: var(--color-text-primary);
+}
+
+.journal-log__body--empty { color: var(--color-text-secondary); }
+
+.journal-empty { color: var(--color-text-secondary); }
+
+.cycle-chain__uptime:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+
+@media (max-width: 30rem) {
+	.cycle-chain__item,
+	.journal-log__entry { grid-template-columns: 1fr; }
+	.cycle-chain__label,
+	.cycle-chain__uptime,
+	.cycle-chain__verdict,
+	.journal-log__badge { grid-column: 1; grid-row: auto; justify-self: start; }
+}

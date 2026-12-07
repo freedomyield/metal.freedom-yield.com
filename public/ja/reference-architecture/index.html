@@ -3,138 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>リファレンスアーキテクチャ — Freedom Yield Metal</title>
+<title>リファレンスアーキテクチャ — Metal Freedom Yield</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="小規模で透明性のある Metal Blockchain validator の技術リファレンス: 2 ホストトポロジ、片方向のデータフロー、鍵の分離、運用判断の背景にある原則。">
 <link rel="canonical" href="https://metal.freedom-yield.com/ja/reference-architecture/">
 <link rel="alternate" hreflang="en" href="https://metal.freedom-yield.com/reference-architecture/">
 <link rel="alternate" hreflang="ja" href="https://metal.freedom-yield.com/ja/reference-architecture/">
 <link rel="alternate" hreflang="x-default" href="https://metal.freedom-yield.com/reference-architecture/">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/assets/css/tokens.602b45a9.css">
+<link rel="stylesheet" href="/assets/css/base.60fcf3a7.css">
+<link rel="stylesheet" href="/assets/css/theme-paper.6d404400.css">
+<link rel="stylesheet" href="/assets/css/site-nav.8a23d521.css">
+<script src="/assets/js/site-nav.13086240.js"></script>
+<link rel="stylesheet" href="/assets/css/doc-policy.ac1395f1.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#07080c">
-<meta name="color-scheme" content="dark">
-<script defer src="/assets/main.js"></script>
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#faf7f2">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FY Metal">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Metal Freedom Yield">
+<meta property="og:title" content="リファレンスアーキテクチャ — Metal Freedom Yield">
+<meta property="og:description" content="小規模で透明性のある Metal Blockchain validator の技術リファレンス: 2 ホストトポロジ、片方向のデータフロー、鍵の分離、運用判断の背景にある原則。">
+<meta property="og:url" content="https://metal.freedom-yield.com/ja/reference-architecture/">
+<meta property="og:image" content="https://metal.freedom-yield.com/assets/og.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="リファレンスアーキテクチャ — Metal Freedom Yield">
+<meta name="twitter:description" content="小規模で透明性のある Metal Blockchain validator の技術リファレンス: 2 ホストトポロジ、片方向のデータフロー、鍵の分離、運用判断の背景にある原則。">
+<meta name="twitter:image" content="https://metal.freedom-yield.com/assets/og.svg">
 <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
 <link rel="dns-prefetch" href="https://www.googletagmanager.com">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GJY2EJE7BV"></script>
 <script defer src="/assets/gtag-init.js"></script>
-<link rel="preload" as="image" href="/assets/photos/circuit-board-960.webp" imagesrcset="/assets/photos/circuit-board-480.webp 480w, /assets/photos/circuit-board-960.webp 960w, /assets/photos/circuit-board.webp 1600w" imagesizes="50vw">
 </head>
-<body>
-<a href="#main" class="skip-link">メイン本文へスキップ</a>
+<body data-theme="paper" data-page="reference-architecture">
+<a class="skip-link" href="#main">本文へ移動</a>
 
-<nav class="topnav">
-	<div class="topnav-inner">
-		<a href="/ja/" class="brand">Freedom Yield · Metal</a>
-		<details class="nav-menu">
-			<summary class="nav-toggle" aria-label="メニューを開く / 閉じる">
-				<span class="hamburger-icon" aria-hidden="true"></span>
-			</summary>
-						<div class="nav">
-				<a href="/ja/#status">状態</a>
-				<a href="/ja/about-metal/">概要</a>
-				<div class="nav-dropdown">
-					<a href="/ja/selection-evidence/" class="nav-dropdown-toggle">機関向け</a>
-					<div class="nav-dropdown-menu">
-						<a href="/ja/selection-evidence/">選定エビデンス</a>
-						<a href="/ja/commitments/">運用者の commitment</a>
-						<a href="/ja/risk-disclosure/">リスク開示</a>
-						<a href="/ja/jurisdiction/">管轄姿勢</a>
-						<a href="/ja/security-posture/">セキュリティ姿勢</a>
-						<a href="/ja/continuity/">事業継続性</a>
-						<a href="/ja/pledge/">Transparent Validator Pledge</a>
-						<a href="/ja/subnet-readiness/">Subnet 適性</a>
-						<a href="/ja/reference-architecture/" aria-current="page">リファレンスアーキテクチャ</a>
-						<a href="/ja/subnet-pilot/">Subnet pilot</a>
-						<a href="/ja/decommission/">廃止予告ポリシー</a>
-						<a href="/ja/inquiry/">問い合わせ</a>
-					</div>
-				</div>
-				<div class="nav-dropdown">
-					<a href="/ja/delegate/" class="nav-dropdown-toggle">委任者向け</a>
-					<div class="nav-dropdown-menu">
-						<a href="/ja/delegate/">委任する</a>
-						<a href="/ja/#status">ライブ状態</a>
-						<a href="/ja/continuity/">事業継続性</a>
-					</div>
-				</div>
-				<div class="nav-dropdown">
-					<a href="/ja/data/" class="nav-dropdown-toggle">技術者向け</a>
-					<div class="nav-dropdown-menu">
-						<a href="/ja/data/">公開データ</a>
-						<a href="/ja/verify/">アイデンティティ検証</a>
-						<a href="/ja/journal/">運用日誌</a>
-						<a href="/ja/network/">ネットワーク観測</a>
-						<a href="/ja/incidents/">インシデントログ</a>
-					</div>
-				</div>
-				<a href="/reference-architecture/" class="nav-lang" data-ga-event="language_switch" data-ga-param-to="en">EN</a>
-			</div>
-		</details>
-	</div>
-</nav>
+<header class="site-head site-head--dark">
+<div class="site-nav" data-site-nav>
+  <div class="site-nav__bar">
+    <a class="site-nav__brand" href="/ja/">Metal Freedom Yield</a>
+    <button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu"><span class="site-nav__toggle-icon" aria-hidden="true"></span><span>メニュー</span></button>
+    <nav class="site-nav__menu" id="site-nav-menu" aria-label="メインのナビ">
+      <ul class="site-nav__links">
+        <li><a class="site-nav__link" href="/ja/delegate/">委任する</a></li>
+        <li><a class="site-nav__link" href="/ja/journal/">運用の記録</a></li>
+        <li><a class="site-nav__link" href="/ja/network/">ネットワーク</a></li>
+        <li><a class="site-nav__link" href="/ja/institutions/" data-current-section>機関の方へ</a></li>
+        <li><a class="site-nav__link" href="/ja/data/">データと検証</a></li>
+      </ul>
+      <ul class="site-nav__lang" aria-label="言語">
+        <li><a class="site-nav__lang-link" href="/reference-architecture/" hreflang="en" lang="en" aria-label="このページを英語で読む">EN</a></li>
+        <li><a class="site-nav__lang-link" href="/ja/reference-architecture/" hreflang="ja" lang="ja" aria-current="true">JA</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
 
-<header class="hero hero--simple hero--photo-reference">
-	<div class="container">
-		<p class="hero-eyebrow">運用の組み立て方</p>
-		<h1>リファレンスアーキテクチャ</h1>
-		<p class="hero-lead">
-			小規模な validator は小さく作るべきです。本ページでは、Freedom Yield が現在稼働している
-			トポロジ・データフロー・運用原則を記述します。目的は二つ — 評価者に技術的な一次資料を提供すること、
-			そして他の小規模運用者が参考にできるパターンを文書化すること。具体的なプロバイダ・IP・ホストパス は
-			意図的に開示しません。価値はパターンそのものにあります。
-		</p>
-	</div>
 </header>
-
-<main id="main" class="container">
-
-	<nav class="breadcrumb" aria-label="パンくず">
-		<ol>
-			<li><a href="/ja/">ホーム</a></li>
-			<li><a href="/ja/selection-evidence/">選定エビデンス</a></li>
-			<li aria-current="page">リファレンスアーキテクチャ</li>
-		</ol>
-	</nav>
+<main id="main" class="paper-body">
 
 
-	<div class="layout-with-sidebar">
-		<aside class="section-sidebar">
-			<details class="section-sidebar-details">
-				<summary class="section-sidebar-summary">
-					<span class="section-sidebar-eyebrow">機関向け</span>
-				</summary>
-				<nav class="section-sidebar-nav" aria-label="機関向け page navigation">
-					<ol class="section-sidebar-list">
-					<li><a href="/ja/selection-evidence/">選定エビデンス</a></li>
-					<li><a href="/ja/commitments/">運用者の commitment</a></li>
-					<li><a href="/ja/risk-disclosure/">リスク開示</a></li>
-					<li><a href="/ja/jurisdiction/">管轄姿勢</a></li>
-					<li><a href="/ja/security-posture/">セキュリティ姿勢</a></li>
-					<li><a href="/ja/continuity/">事業継続性</a></li>
-					<li><a href="/ja/pledge/">Transparent Validator Pledge</a></li>
-					<li><a href="/ja/subnet-readiness/">Subnet 適性</a></li>
-					<li><a href="/ja/reference-architecture/" aria-current="page">リファレンスアーキテクチャ</a></li>
-					<li><a href="/ja/subnet-pilot/">Subnet pilot</a></li>
-					<li><a href="/ja/decommission/">廃止予告ポリシー</a></li>
-					<li><a href="/ja/inquiry/">問い合わせ</a></li>
-					</ol>
-				</nav>
-			</details>
-		</aside>
-		<div class="layout-content">
-	<section class="card">
-		<figure class="card-figure" aria-hidden="true">
-			<img  src="/assets/photos/circuit-board.webp" srcset="/assets/photos/circuit-board-480.webp 480w, /assets/photos/circuit-board-960.webp 960w, /assets/photos/circuit-board.webp 1600w" sizes="(max-width: 600px) 100vw, (max-width: 1200px) 60vw, 800px" width="1600" height="1067" alt="" loading="lazy" decoding="async">
-		</figure>
-		<h2>2 ホストトポロジ</h2>
+<article class="policy">
+  <header class="policy__head paper-head">
+    <div class="policy__head-inner">
+      <h1 class="policy__title">リファレンスアーキテクチャ</h1>
+      <p class="policy__summary">小規模な validator は小さく作るべきです。本ページでは、Freedom Yield が現在稼働している トポロジ・データフロー・運用原則を記述します。目的は二つ — 評価者に技術的な一次資料を提供すること、 そして他の小規模運用者が参考にできるパターンを文書化すること。具体的なプロバイダ・IP・ホストパス は 意図的に開示しません。価値はパターンそのものにあります。</p>
+      <dl class="policy__meta">
+        <div class="policy__meta-item"><dt>最終更新</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+        <div class="policy__meta-item"><dt>発行</dt><dd>Metal Freedom Yield</dd></div>
+      </dl>
+    </div>
+  </header>
+  <div class="policy__layout">
+    <nav class="policy__toc" aria-label="このページの節">
+      <ol class="policy__toc-list">
+        <li><a class="policy__toc-link" href="#two-host-topology">2 ホストトポロジ</a></li>
+        <li><a class="policy__toc-link" href="#why-two-hosts">なぜ 2 ホストに分けたのか</a></li>
+        <li><a class="policy__toc-link" href="#validator-host-role">Validator host の役割</a></li>
+        <li><a class="policy__toc-link" href="#web-host-role">Web host の役割</a></li>
+        <li><a class="policy__toc-link" href="#one-way-data-flow">片方向のデータフロー</a></li>
+        <li><a class="policy__toc-link" href="#key-separation">鍵の分離</a></li>
+        <li><a class="policy__toc-link" href="#monitoring-alerting-persistence">監視・アラート・永続化</a></li>
+        <li><a class="policy__toc-link" href="#what-this-page-is-not">本ページが「ではない」もの</a></li>
+        <li><a class="policy__toc-link" href="#third-party-dependencies">third-party 依存</a></li>
+      </ol>
+    </nav>
+    <div class="policy__body">
+<section class="policy__section" aria-labelledby="two-host-topology">
+		<h2 class="policy__section-title" id="two-host-topology">2 ホストトポロジ</h2>
 		<p>本運用は 2 つの分離された商用 VPS インスタンス上で稼働しています。それぞれ役割・到達性プロファイル・障害時の影響範囲が異なります。</p>
-		<details class="data-example" open>
+		<details open>
 			<summary>トポロジ図</summary>
-			<pre class="cmd-box"><code>┌────────────────────────────────┐        ┌───────────────────────────────┐
+			<pre><code>┌────────────────────────────────┐        ┌───────────────────────────────┐
 │  Validator host  (APAC region) │        │  Web host  (Japan region)     │
 │                                │        │                               │
 │  metalgo (Metal mainnet)       │        │  Caddy (HTTPS, CSP)           │
@@ -151,8 +120,8 @@
 		<p>2 つのホストはサイジングが異なります。Validator host は単一ネットワークの <code>metalgo</code> ワークロード + 十分なマージン用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。</p>
 	</section>
 
-	<section class="card">
-		<h2>なぜ 2 ホストに分けたのか</h2>
+	<section class="policy__section" aria-labelledby="why-two-hosts">
+		<h2 class="policy__section-title" id="why-two-hosts">なぜ 2 ホストに分けたのか</h2>
 		<p>この分離は本構成における最も重大なアーキテクチャ判断であり、機能追加よりも先に存在します。理由は 3 つ:</p>
 		<ol>
 			<li><strong>Validator uptime が KPI</strong> — web 側障害(DDoS、CDN 問題、web サーバクラッシュ)が <code>metalgo</code> のコンセンサスシグナルに影響してはいけません。公開サイトを同一マシン上でホストすると両者が結合します。分離すれば結合は切れます。</li>
@@ -161,8 +130,8 @@
 		</ol>
 	</section>
 
-	<section class="card">
-		<h2>Validator host の役割</h2>
+	<section class="policy__section" aria-labelledby="validator-host-role">
+		<h2 class="policy__section-title" id="validator-host-role">Validator host の役割</h2>
 		<ul>
 			<li><code>metalgo</code> が P2P ポートに bind。Staking key はローカルに保管され、他プロセスから読まれることはない。</li>
 			<li>Cron 駆動のヘルスチェックを短い間隔で実施: peer 数・validator 状態・disk pressure・log 異常。</li>
@@ -180,8 +149,8 @@
 		</ul>
 	</section>
 
-	<section class="card">
-		<h2>Web host の役割</h2>
+	<section class="policy__section" aria-labelledby="web-host-role">
+		<h2 class="policy__section-title" id="web-host-role">Web host の役割</h2>
 		<ul>
 			<li>Caddy が静的サイトを配信。自動 HTTPS・HSTS・厳格な <code>Content-Security-Policy</code>(<code>default-src 'none'</code> をベースに各 directive ごとに narrow allowlist)。</li>
 			<li>Web フレームワークなし、アプリケーションサーバなし、DB なし — 面積は意図的に最小化。</li>
@@ -190,8 +159,8 @@
 		</ul>
 	</section>
 
-	<section class="card">
-		<h2>片方向のデータフロー</h2>
+	<section class="policy__section" aria-labelledby="one-way-data-flow">
+		<h2 class="policy__section-title" id="one-way-data-flow">片方向のデータフロー</h2>
 		<p>全てのデータは validator host から web host に流れます。Web host から validator host への read access はありません。Push チャネルは以下を使用:</p>
 		<ul>
 			<li>専用 ed25519 SSH key、 wrapper を起動する以外の権限なし。</li>
@@ -202,10 +171,10 @@
 		<p>Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。横移動は不可能です。</p>
 	</section>
 
-	<section class="card">
-		<h2>鍵の分離</h2>
+	<section class="policy__section" aria-labelledby="key-separation">
+		<h2 class="policy__section-title" id="key-separation">鍵の分離</h2>
 		<p>3 種類の鍵カテゴリ、 それぞれ別の場所で別の理由で保管:</p>
-		<dl class="data-meta">
+		<dl>
 			<dt>Validator staking + BLS 鍵</dt><dd>Validator host にのみ保管。Rotation runbook に従いホスト外に暗号化バックアップ。コンセンサス用にのみ <code>metalgo</code> が使用。</dd>
 			<dt>Operator identity 鍵</dt><dd>専用 ed25519、 operator の local ワークステーションにのみ保管。<code>ssh-keygen -Y</code> で off-chain identity manifest を署名するために使用。Validator host・web host のいずれにも置きません。スキーマと検証手順は <a href="/api/identity.example.json"><code>/api/identity.example.json</code></a> + <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/IDENTITY_VERIFICATION.md" rel="noopener noreferrer" target="_blank"><code>docs/IDENTITY_VERIFICATION.md</code></a> に記載。</dd>
 			<dt>Push 鍵</dt><dd>Validator host → web host、 ed25519、 forced-command wrapper にスコープ。Wrapper の allowlist から逸脱不可。</dd>
@@ -213,8 +182,8 @@
 		<p>Validator の signing key を off-chain 署名や外部認証に再利用することはありません。これは絶対遵守 — 運用上の署名対象ごとに、 その用途専用の鍵を用意します。</p>
 	</section>
 
-	<section class="card">
-		<h2>監視・アラート・永続化</h2>
+	<section class="policy__section" aria-labelledby="monitoring-alerting-persistence">
+		<h2 class="policy__section-title" id="monitoring-alerting-persistence">監視・アラート・永続化</h2>
 		<ul>
 			<li>Cron ベースのスケジュールチェックを短い間隔で実施。失敗は operator にモバイル push 通知。</li>
 			<li>Append-only 永続化ストリーム(JSONL): uptime サンプル・gini 履歴・peer 変化・fee market 履歴・node-health サンプル を記録。これらが長期 audit trail。</li>
@@ -223,15 +192,15 @@
 		</ul>
 	</section>
 
-	<section class="card">
-		<h2>本ページが「ではない」もの</h2>
+	<section class="policy__section" aria-labelledby="what-this-page-is-not">
+		<h2 class="policy__section-title" id="what-this-page-is-not">本ページが「ではない」もの</h2>
 		<p>本ページはコピー&ペースト可能なデプロイガイド、 完全な config ダンプ、 他運用者に同じプロバイダや同じ仕様を採用するよう推奨する文書、 すべての runbook の網羅記述、 のいずれでもありません。 構造上のリファレンス — 原則・トポロジ・ホスト間 invariant — を示すものです。 具体的なプロバイダ・IP・ホスト名・ポート・パス・認証情報は本サーフェスには意図的に載せていません。 類似パターンを採用する運用者は、 fresh な脅威モデルに基づき独自に判断してください。</p>
 	</section>
 
-	<section class="card" id="third-party-dependencies">
-		<h2>third-party 依存</h2>
+	<section class="policy__section" aria-labelledby="third-party-dependencies">
+		<h2 class="policy__section-title" id="third-party-dependencies">third-party 依存</h2>
 		<p>本番運用は以下の外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。</p>
-		<table class="evidence-table">
+		<table>
 			<thead>
 				<tr><th>サービス</th><th>目的</th><th>データ access</th><th>障害影響</th><th>代替</th></tr>
 			</thead>
@@ -250,69 +219,86 @@
 		<p>operator の鍵材料・delegator 資金・validator-signing 材料を custody する third-party は一つもありません。 上記各行には少なくとも 1 つの substitution 経路が記録されており、 トポロジは「validator host 以外の単一依存を失っても、 劣化するのは公開検証 surface であり validator 自体ではない」 という設計です。</p>
 	</section>
 
-		</div>
-	</div>
-</main>
+    </div>
+  </div>
+</article>
 
+</main>
 <footer class="site-footer">
-	<div class="container">
-		<div class="footer-grid">
-			<div class="footer-brand">
-				<h3>Freedom Yield · Metal</h3>
-				<p>Long-horizon validator on Metal Blockchain. Transparent uptime, public audit trail.</p>
-			</div>
-			<nav class="footer-col" aria-label="機関向け">
-				<h4>機関向け</h4>
-				<ul>
-					<li><a href="/ja/selection-evidence/">選定エビデンス</a></li>
-					<li><a href="/ja/commitments/">Commitment</a></li>
-					<li><a href="/ja/risk-disclosure/">リスク開示</a></li>
-					<li><a href="/ja/jurisdiction/">日本拠点姿勢</a></li>
-					<li><a href="/ja/subnet-readiness/">Subnet 適性</a></li>
-					<li><a href="/ja/reference-architecture/">リファレンスアーキテクチャ</a></li>
-					<li><a href="/ja/subnet-pilot/">Subnet pilot</a></li>
-					<li><a href="/ja/pledge/">Pledge</a></li>
-					<li><a href="/ja/security-posture/">セキュリティ姿勢</a></li>
-					<li><a href="/ja/decommission/">Decommission</a></li>
-					<li><a href="/ja/inquiry/">問い合わせ</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="委任者向け">
-				<h4>委任者向け</h4>
-				<ul>
-					<li><a href="/ja/delegate/">委任する</a></li>
-					<li><a href="/ja/#status">状態</a></li>
-					<li><a href="/ja/continuity/">事業継続性</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="技術者向け">
-				<h4>技術者向け</h4>
-				<ul>
-					<li><a href="/ja/verify/">アイデンティティ検証</a></li>
-					<li><a href="/ja/data/">公開データ</a></li>
-					<li><a href="/ja/journal/">運用日誌</a></li>
-					<li><a href="/ja/network/">ネットワーク</a></li>
-					<li><a href="/ja/incidents/">インシデント</a></li>
-				</ul>
-			</nav>
-			<nav class="footer-col" aria-label="関連">
-				<h4>関連</h4>
-				<ul>
-					<li><a href="/ja/sitemap/">サイトマップ</a></li>
-					<li><a href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain ↗</a></li>
-					<li><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">エクスプローラ ↗</a></li>
-					<li><a href="#acknowledgments">感謝</a></li>
-					<li><a href="mailto:info@metal.freedom-yield.com">お問い合わせ</a></li>
-				</ul>
-			</nav>
-		</div>
-		<hr class="footer-divider">
-		<p class="footer-disclaimer"><strong>免責事項:</strong> Freedom Yield は Metal Blockchain 上で運用される独立した third-party validator です。Metallicus Inc. または Metal Blockchain Foundation との提携・支援・後援・運営関係はありません。すべての商標は各保有者に帰属します。</p>
-		<div class="footer-bottom">
-			<p>Built in support of <a href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain</a>.</p>
-			<p>© 2026 Freedom Yield · Metal validator</p>
-		</div>
-	</div>
+  <p class="site-footer__note">数あるノードのひとつです。記録は、誰でも照らせる JSON で公開しています。</p>
+  <nav class="site-footer__nav" aria-label="サイトの一覧">
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Metal を預けたい方</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/delegate/">委任する</a></li>
+        <li><a class="site-footer__link" href="/ja/journal/">運用日誌</a></li>
+        <li><a class="site-footer__link" href="/ja/network/">ネットワーク観測</a></li>
+        <li><a class="site-footer__link" href="/ja/about-metal/">Metal Blockchain について</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">機関の方</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/institutions/">機関の方へ</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">選定の根拠</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/selection-evidence/">選定エビデンス</a></li>
+        <li><a class="site-footer__link" href="/ja/subnet-readiness/">Subnet 適性スコアカード</a></li>
+        <li><a class="site-footer__link" href="/ja/subnet-pilot/">Subnet pilot 受入意思</a></li>
+        <li><a class="site-footer__link" href="/ja/reference-architecture/" aria-current="page">リファレンスアーキテクチャ</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">約束と方針</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/pledge/">Transparent Validator Pledge</a></li>
+        <li><a class="site-footer__link" href="/ja/commitments/">運用者の commitment</a></li>
+        <li><a class="site-footer__link" href="/ja/decommission/">廃止予告ポリシー</a></li>
+        <li><a class="site-footer__link" href="/ja/continuity/">事業継続性</a></li>
+        <li><a class="site-footer__link" href="/ja/jurisdiction/">日本拠点姿勢</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">リスクと安全</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/risk-disclosure/">リスク開示</a></li>
+        <li><a class="site-footer__link" href="/ja/security-posture/">セキュリティ姿勢</a></li>
+        <li><a class="site-footer__link" href="/ja/incidents/">インシデント</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">問い合わせ</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/inquiry/">問い合わせ</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">データと検証</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/data/">公開データ</a></li>
+        <li><a class="site-footer__link" href="/ja/verify/">アイデンティティ検証</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">サイトマップ</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/sitemap/">サイトマップ</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">関連</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal のエクスプローラ</a></li>
+        <li><a class="site-footer__link" href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain</a></li>
+        <li><a class="site-footer__link" href="https://metal.freedom-yield.com/calendar/schedule.ics" type="text/calendar">cycle の更新の日のカレンダー（.ics）</a></li>
+      </ul>
+    </section>
+  </nav>
 </footer>
+
+
 </body>
 </html>
