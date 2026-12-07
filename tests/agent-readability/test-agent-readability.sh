@@ -371,10 +371,12 @@ check_hub_line() {
   sed -n "${line}p" "$f" | grep -q -E '^- \[[^]]+\]\([^)]+\): .+' || echo "hub line is not in the - [title](URL): description form"
 }
 check_hub_diff() {
+  local d rc
   [ -s "$BASE_LLMS" ] || { echo "cannot read $BASE_LLMS"; return 0; }
-  cp "$BASE_LLMS" "$TMP/h-base.txt"
-  diff "$TMP/h-base.txt" "$1" | grep -E '^[<>]' | grep -v -F "($HUB_URL)" | sed 's/^/line differs from base: /'
-  diff "$TMP/h-base.txt" "$1" | grep -E '^<' | sed 's/^/base line removed: /'
+  d="$(diff "$BASE_LLMS" "$1")"; rc=$?
+  [ "$rc" -le 1 ] || { echo "diff against $BASE_LLMS failed (rc=$rc)"; return 0; }
+  printf '%s\n' "$d" | grep -E '^[<>]' | grep -v -F "($HUB_URL)" | sed 's/^/line differs from base: /'
+  printf '%s\n' "$d" | grep -E '^<' | sed 's/^/base line removed: /'
 }
 check_hub_text() {
   python3 -I - "$1" "$HUB_URL" <<'PY'
