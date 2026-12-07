@@ -21,7 +21,7 @@ layout: theme-paper.njk
         <li class="hub__entry" data-slug="{{ entry.slug }}">
           <a class="hub__link" href="{{ entry.slug | pageUrl }}">{% if own %}{{ own.title }}{% else %}{{ ("hub.pageTitle." + entry.slug) | t }}{% endif %}</a>
 {% if entry.type %}          <span class="hub__type">{{ ("hub.type." + entry.type) | t }}</span>
-{% endif %}{% if own.summary %}          <p class="hub__summary">{{ own.summary }}</p>
+{% endif %}{% if own.summary %}          <p class="hub__summary">{{ own.summary | striptags }}</p>
 {% endif %}{% if own.updated %}          <p class="hub__updated-wrap">{{ "hub.updated" | t }} <time class="hub__updated" datetime="{{ own.updated }}">{{ own.updated }}</time></p>
 {% endif %}        </li>
 {% endif %}{% endfor %}      </ul>
