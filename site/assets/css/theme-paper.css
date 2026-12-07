@@ -1,0 +1,39 @@
+/* Light pages: documents, data, verification. The head is a dark plate. */
+[data-theme="paper"] {
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+
+[data-theme="paper"] a {
+  color: var(--paper-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+[data-theme="paper"] hr {
+  border: 0;
+  border-block-start: 1px solid var(--paper-rule);
+}
+
+[data-theme="paper"] small,
+[data-theme="paper"] figcaption { color: var(--paper-ink-2); }
+
+[data-theme="paper"] :focus-visible { outline-color: var(--paper-accent); }
+
+.paper-head {
+  background: var(--ground-deep);
+  color: var(--ink);
+}
+.paper-head a { color: var(--ink); }
+.paper-head :focus-visible { outline-color: var(--focus); }
+
+/* the 2px line where the dark plate meets the paper */
+.paper-head__edge {
+  block-size: 2px;
+  background: linear-gradient(90deg, var(--glow-cold), var(--glow), var(--glow-hot));
+}
+
+@media print {
+  .paper-head,
+  .paper-head__edge { display: none; }
+}
