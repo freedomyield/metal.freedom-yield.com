@@ -1,5 +1,5 @@
 // 運用の記録（サイクルの一覧）の計算。DOM に触らない。
-// public/assets/journal.js の式を変えずに写した（言語は引数 lang で受ける）。
+// 移した元の旧の journal.js（2026-12-07 に消した）の式を変えずに写した（言語は引数 lang で受ける）。
 const DASH = "—";
 
 export function formatDateRange(startIso, endIso) {

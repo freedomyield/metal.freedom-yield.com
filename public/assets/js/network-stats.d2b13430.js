@@ -1,5 +1,5 @@
 // network-stats.js — pure calculations moved unchanged from
-// public/assets/network.js (feeBucket, stakeBucket, the tally loop, the
+// the old network.js (retired 2026-12-07) (feeBucket, stakeBucket, the tally loop, the
 // bucket share). No DOM, no fetch. Display strings stay with the caller.
 
 export const FEE_BUCKET_KEYS = ["fee_2", "fee_2_5", "fee_5_10", "fee_10p"];
