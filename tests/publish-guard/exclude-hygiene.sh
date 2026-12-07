@@ -51,6 +51,13 @@ XG_RUN_ID="${XG_RUN_ID:-$$-$(date +%s)-${RANDOM:-0}}"
 export XG_RUN_ID
 XG_BACKUP_PREFIX="pubguard-exclude-backup-${XG_RUN_ID}"
 
+# XG_TMPD is the ONE place this machinery's temp files live, and the one name the
+# suite counts them under. BSD/macOS `mktemp -t` ignores $TMPDIR (it uses the
+# user's own temp dir), so a count under $TMPDIR missed the backups whenever
+# TMPDIR was not that dir (F2-4 FAILed, F2-2 passed for nothing). Every mktemp
+# here names its dir from XG_TMPD, no -t. No trailing slash.
+XG_TMPD="${TMPDIR:-/tmp}"; XG_TMPD="${XG_TMPD%/}"
+
 # xg_resolve <repo-dir>
 # `git rev-parse --git-path info/exclude` rather than a literal
 # "<repo>/.git/info/exclude": inside a linked worktree "<repo>/.git" is a FILE
@@ -77,7 +84,7 @@ xg_resolve() {
 xg_selfheal() {
 	local heal
 	if [ -n "$XG_EXCL" ] && [ -f "$XG_EXCL" ] && grep -q "^${XG_MARKER}" "$XG_EXCL"; then
-		heal="$(mktemp -t "pubguard-exclude-heal-${XG_RUN_ID}.XXXXXX")"
+		heal="$(mktemp "${XG_TMPD}/pubguard-exclude-heal-${XG_RUN_ID}.XXXXXX")"
 		grep -v "^${XG_MARKER}" "$XG_EXCL" > "$heal"
 		cat "$heal" > "$XG_EXCL"
 		rm -f "$heal"
@@ -93,7 +100,7 @@ xg_snapshot() {
 	XG_BACKUP=""
 	if [ -n "$XG_EXCL" ] && [ -f "$XG_EXCL" ]; then
 		XG_EXISTED=1
-		XG_BACKUP="$(mktemp -t "${XG_BACKUP_PREFIX}.XXXXXX")"
+		XG_BACKUP="$(mktemp "${XG_TMPD}/${XG_BACKUP_PREFIX}.XXXXXX")"
 		cp "$XG_EXCL" "$XG_BACKUP"
 	fi
 	return 0
