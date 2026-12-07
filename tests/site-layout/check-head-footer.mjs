@@ -1,4 +1,4 @@
-// check-head-footer.mjs <out-dir> <old-home-html> — 全ての生成ページの head と footer が旧と同じ働きを持つかを照らす（lane W03H）。
+// check-head-footer.mjs <out-dir> <old-home-html> <test-prefix> — 全ての生成ページの head と footer が旧と同じ働きを持つかを照らす（lane W03H）。
 // (A) 全てのページの head に robots noindex, nofollow
 // (B) 旧のホームの head の meta・link の name／property／rel の組（と GA の 2 本の script）が新しいホームに全て在る
 // (C) 全てのページの footer に 3 つの外へのリンク
@@ -21,9 +21,6 @@ const FOOTER_EXTERNAL_HREFS = [
 const RETIRED_HEAD_ASSETS = ['/styles.css', '/assets/main.js', '/assets/hero-3d/', '/assets/bg-3d.js', '/assets/vendor/leaflet/', '/assets/peer-map.js'];
 const HOME_FILE = 'index.html';
 const DESCRIPTION_KEYS = ['meta:description', 'meta:og:description', 'meta:twitter:description'];
-// test-site-layout.sh が作る試しのページ: sitemap は description を持ち、verify は持たない
-const DESCRIBED_FIXTURES = ['sitemap/index.html', 'ja/sitemap/index.html'];
-const UNDESCRIBED_FIXTURES = ['verify/index.html', 'ja/verify/index.html'];
 const SKIP_DIRS = new Set(['assets']);
 
 const problems = [];
@@ -108,7 +105,10 @@ function checkPage(outDir, file) {
   if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) fail(where, 'src の無い <script> がある');
 }
 
-const [outDir, oldHomeFile] = process.argv.slice(2);
+const [outDir, oldHomeFile, testPrefix] = process.argv.slice(2);
+// test-site-layout.sh が接頭辞の下に作る試し専用のページ: sitemap の試しは description を持ち、verify の試しは持たない。本物のページは全て「3 つ揃うか 0」だけで照らす
+const DESCRIBED_FIXTURES = [`${testPrefix}/sitemap/index.html`, `${testPrefix}/ja/sitemap/index.html`];
+const UNDESCRIBED_FIXTURES = [`${testPrefix}/verify/index.html`, `${testPrefix}/ja/verify/index.html`];
 const files = listHtmlFiles(outDir);
 if (files.length === 0) fail(outDir, '生成ページが 0');
 files.forEach((file) => checkPage(outDir, file));

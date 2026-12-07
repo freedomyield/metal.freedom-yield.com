@@ -37,7 +37,7 @@ if node "$here/check-layout-output.mjs" "$out/$test_prefix"; then ok "lang・the
 # 3b. 全てのページの head と footer が旧と同じ働き（W03H。旧のホームは作り直しの前の commit の物）
 old_home_commit="07f413e"
 git -C "$root" show "$old_home_commit:public/index.html" > "$here/.tmp-old-home.html"
-if node "$here/check-head-footer.mjs" "$out" "$here/.tmp-old-home.html"; then ok "全ページの robots・旧の head の物・footer の外へのリンク・インライン 0"; else bad "head と footer の検査"; fi
+if node "$here/check-head-footer.mjs" "$out" "$here/.tmp-old-home.html" "$test_prefix"; then ok "全ページの robots・旧の head の物・footer の外へのリンク・インライン 0"; else bad "head と footer の検査"; fi
 rm -f "$here/.tmp-old-home.html"
 
 # 4. 英語のページの門
