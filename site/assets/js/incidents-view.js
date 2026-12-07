@@ -32,14 +32,29 @@ function renderDay(doc, day, ctx) {
 	return li;
 }
 
+// 障害の無い期間の 1 行（日の列の中の 1 つの行）。
+function renderQuiet(doc, period, { lang, t }) {
+	const li = createEl(doc, "li", `${BLOCK}__quiet`);
+	li.append(createEl(doc, "p", `${BLOCK}__quiet-text`, t("incidents.quiet", lang, { from: period.fromUtc, to: period.toUtc })));
+	return li;
+}
+
+// 日の前（新しい側）の期間・日・日の後（古い側）の期間を、この順に並べる。
+function renderDayWithQuiet(doc, day, ctx) {
+	const rows = [renderDay(doc, day, ctx)];
+	if (day.quietNewer) rows.unshift(renderQuiet(doc, day.quietNewer, ctx));
+	if (day.quietOlder) rows.push(renderQuiet(doc, day.quietOlder, ctx));
+	return rows;
+}
+
 // 要る t の鍵: incidents.none・incidents.status.{investigating|remediating|resolved|unknown}・
-// incidents.severity.{critical|major|minor|info|unknown}・incidents.resolvedOn（{date}）
+// incidents.severity.{critical|major|minor|info|unknown}・incidents.resolvedOn（{date}）・incidents.quiet（{from}・{to}）
 export function renderIncidentTimeline(root, timeline, { lang, t, document: doc = globalThis.document }) {
 	if (timeline.length === 0) {
 		root.replaceChildren(createEl(doc, "p", `${BLOCK}__none`, t("incidents.none", lang)));
 		return;
 	}
 	const flow = createEl(doc, "ol", BLOCK);
-	flow.append(...timeline.map((day) => renderDay(doc, day, { lang, t })));
+	flow.append(...timeline.flatMap((day) => renderDayWithQuiet(doc, day, { lang, t })));
 	root.replaceChildren(flow);
 }

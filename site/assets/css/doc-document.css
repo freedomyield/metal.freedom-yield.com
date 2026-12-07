@@ -22,25 +22,26 @@
   max-inline-size: 34em;
 }
 
+/* 頭書き: doc-policy.css の .policy__meta と同じ作り（罫の下に、小さな名と太字の値を横に並べる） */
 .document__meta {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0;
-  inline-size: fit-content;
-  max-inline-size: 100%;
-  border: 1px solid color-mix(in srgb, var(--color-text-primary) 22%, transparent);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
-  backdrop-filter: blur(6px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 2rem 0 0;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--color-line);
 }
 
-.document__meta-item {
-  padding: 0.6rem 1.25rem;
-  border-inline-start: 1px solid color-mix(in srgb, var(--color-text-primary) 22%, transparent);
+.document__meta dt {
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
 }
-.document__meta-item:first-child { border-inline-start: 0; }
-.document__meta dt { font-size: var(--text-label); opacity: 0.72; }
-.document__meta dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.document__meta dd {
+  margin: 0;
+  font-weight: var(--weight-figure);
+  font-variant-numeric: tabular-nums;
+}
 
 .document__layout {
   display: grid;
@@ -187,8 +188,6 @@
 
 @media print {
   .document__head.paper-head { display: block; background: var(--color-bg-page); color: var(--color-text-primary); }
-  .document__meta { border-color: var(--color-line); background: none; backdrop-filter: none; }
-  .document__meta-item { border-color: var(--color-line); }
   .document__toc { display: none; }
   .document__layout { display: block; padding: 0; }
   .document__section { break-inside: avoid-page; }

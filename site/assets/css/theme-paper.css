@@ -21,9 +21,6 @@
   border-block-end: 1px solid var(--color-line);
 }
 
-/* the dark plate's edge is gone; types that still print the element get nothing from it */
-.paper-head__edge { display: none; }
-
 @media print {
   .paper-head {
     background: none;

@@ -132,8 +132,21 @@
 	color: var(--color-text-primary);
 }
 
+/* 障害の無い期間の 1 行（日の列の中。印も札も付けない） */
+.doc-changelog__quiet {
+	padding: 0 0 2rem 1.5rem;
+	font-size: var(--text-label);
+	color: var(--color-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.doc-changelog__quiet-text {
+	margin: 0;
+}
+
 @media (max-width: 40rem) {
-	.doc-changelog__day {
+	.doc-changelog__day,
+	.doc-changelog__quiet {
 		padding-left: 1rem;
 	}
 }
