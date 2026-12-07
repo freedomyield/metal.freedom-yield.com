@@ -58,6 +58,15 @@
 #           transaction_id; chain rejects (now 10); answer without any id (now 10);
 #           mainnet chain rejects (now 10)
 #     audit: log write fails (now 13: the journal cannot be read)
+#   2026-12-07 (7c hardening, W2): the wrapper now asks the keystore probe
+#   (`proton key:list`) right after the §3.5 guard, and prints the BROADCAST
+#   CONFIRMATION block in both modes. NO block of this file changed and none was
+#   deleted (0 blocks): the harness stub logs key:list to its own file
+#   (keylist.calls), not to calls.log, so the pinned call order is the same, and
+#   every scenario here ends before the confirmation block or before the push.
+#   The harness toolbox PATHs gained `timeout` (the probe needs it). The probe,
+#   the history confirmation of an unknown push and the block are pinned in
+#   test-safe-broadcast-outcome.sh (group W2).
 #   The block "keystore guard: HOME = login home → exit 8" stays in the golden
 #   file unchanged, but since 2026-11-27 (L7c) the wrapper is no longer run
 #   with HOME = the login home: the wrapper uses jq before its guard, so such a

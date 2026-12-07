@@ -48,6 +48,7 @@ sel() { [ -z "${OC_ONLY:-}" ] || printf '%s' "$1" | grep -Eq "^(${OC_ONLY})\$"; 
 
 # check <name> <rc> [err:<s>] [noerr:<s>] [out:<exact>] [call:<s>] [nocall:<s>]
 #       [calls:<s>=<n>] [nthfind:<n>=<s>] [audit:<s>] [noaudit] [alines:<n>] [noproton]
+#       [keylist:<n>]   (n = how many times the keystore probe asked `proton key:list`)
 check() {
 	local name="$1" want_rc="$2" a why="" k n
 	shift 2
@@ -68,6 +69,8 @@ check() {
 			alines:*) n="$(grep -c '' "$T/audit.log")"
 			          [ "$n" = "${a#alines:}" ] || why="audit has $n line(s), want ${a#alines:}" ;;
 			noproton) grep -q '^proton ' "$SBH_CALLS" && why="proton-cli stub was invoked: $(grep '^proton ' "$SBH_CALLS" | head -1)" ;;
+			keylist:*) n=0; [ ! -f "$T/keylist.calls" ] || n="$(grep -c '' "$T/keylist.calls")"
+			          [ "$n" = "${a#keylist:}" ] || why="key:list asked $n time(s), want ${a#keylist:}" ;;
 			nthfind:*) k="${a#nthfind:}"   # <n>=<text>: the n-th ahr_find_cycle_anchor call line holds <text>
 			          n="$(grep -F 'ahr_find_cycle_anchor ' "$SBH_CALLS" | sed -n "${k%%=*}p")"
 			          case "$n" in *"${k#*=}"*) ;; *) why="find call ${k%%=*} is '${n}', want text '${k#*=}'" ;; esac ;;
@@ -355,7 +358,8 @@ b3() { # <name> <mode> <rc> <outcome> [checks...]
 	local n="$1" m="$2" r="$3" o="$4"
 	shift 4
 	begin "$TT"
-	go "STUB_PUSH_MODE=$m" "STUB_HEAD_TIME=$HEAD1" "STUB_HEAD_TIME_2=$HEAD2" -- "${TARGS[@]}"
+	# one history round, no wait: an unknown outcome WITH a tx_id is looked up in history now
+	go "STUB_PUSH_MODE=$m" "STUB_HEAD_TIME=$HEAD1" "STUB_HEAD_TIME_2=$HEAD2" FYD_SB_CONFIRM_ATTEMPTS=1 FYD_SB_CONFIRM_INTERVAL=0 -- "${TARGS[@]}"
 	check "$n" "$r" "audit:outcome=$o" "err:expiration=$EXP2" "calls:proton transaction:push=1" "$@"
 }
 # the banner of an UNKNOWN outcome names E, the prefix and the earliest retry
@@ -371,7 +375,9 @@ b3 "B3-abort → 10" abort 10 unknown "${UNK[@]}"
 b3 "B3-garbage (deadline exceeded) → 10" garbage 10 unknown "${UNK[@]}"
 b3 "B3-crash (rc 1, assertion text on stderr) → 10" crash 10 unknown "${UNK[@]}"
 b3 "B3-noid ({}) → 10" noid 10 unknown "${UNK[@]}"
-b3 "B3-processed_soft (status soft_fail) → 10" processed_soft 10 unknown "${UNK[@]}"
+# a tx_id with a receipt that is not executed: looked up in history (nothing there) → 9, the tx_id on stdout
+b3 "B3-processed_soft (status soft_fail, tx_id present, history has nothing) → 9" processed_soft 9 unknown \
+	"err:BROADCAST OUTCOME UNKNOWN" "err:$EXP2" "err:fya1c3" "err:earliest possible retry" "out:$SBH_TXID" "audit:confirmed=0"
 b3 "B3-processed → 0 submitted" processed 0 submitted "out:$SBH_TXID"
 fi
 
@@ -398,12 +404,18 @@ check "B4-answer without any id → 10" 10 "err:BROADCAST OUTCOME UNKNOWN" "audi
 pvm_begin; pvm_run STUB_PUSH_MODE=crash
 check "B4-push crash → 10 (it was 6 before the guard)" 10 "err:BROADCAST OUTCOME UNKNOWN" "audit:outcome=unknown"
 pvm_begin; pvm_run STUB_PUSH_MODE=idonly
-check "B4-tx_id but history never confirms → 9 (unchanged)" 9 "err:is NOT confirmed" "audit:confirmed=0" "err:expiration=$EXP2"
+check "B4-tx_id but history never confirms → 9 (the tx_id is now on stdout too)" 9 "err:is NOT confirmed" "audit:confirmed=0" "err:expiration=$EXP2" "out:$SBH_TXID"
+check "B4-t_idonly_unconfirmed_stdout: id-only, never confirmed → exit 9, stdout = the tx_id (it was empty), no second push" 9 \
+	"out:$SBH_TXID" "calls:proton transaction:push=1" "err:a broadcast MAY have happened"
 pvm_begin; pvm_hist; pvm_run STUB_PUSH_MODE=idonly
 check "B4-tx_id confirmed in history → 0" 0 "out:$SBH_TXID" "audit:confirmed=1" "audit:outcome=submitted"
+# an RPC dump in the output makes the class unknown; the tx_id is then looked up in history (2026-12-07)
 pvm_begin; pvm_hist; pvm_run STUB_PUSH_MODE=idonly_with_dump
-check "B4-tx_id but the output carries an RPC dump → 10, no confirmation lookup" 10 \
-	"err:BROADCAST OUTCOME UNKNOWN" "nocall:get_transaction" "audit:outcome=unknown"
+check "B4-tx_id with an RPC dump, history names the tx with the same set → 0 (confirmed, stdout = tx_id)" 0 \
+	"out:$SBH_TXID" "err:CONFIRMED via" "audit:outcome=unknown" "audit:confirmed=1" "calls:proton transaction:push=1"
+pvm_begin; pvm_run STUB_PUSH_MODE=idonly_with_dump
+check "B4-tx_id with an RPC dump, history has nothing → 9 (never 0), stdout = tx_id" 9 \
+	"out:$SBH_TXID" "err:BROADCAST OUTCOME UNKNOWN" "audit:outcome=unknown" "audit:confirmed=0"
 # the history answer of the confirmation is exactly ONE object (jq -e decides by the last value)
 V13_OK="{\"trx_id\":\"$SBH_TXID\",\"executed\":true,\"actions\":[$act3]}"
 V13_FALSE="{\"trx_id\":\"$SBH_TXID\",\"executed\":false,\"actions\":[$act3]}"
@@ -667,6 +679,96 @@ check "MV-audit: log write fails, anchor shape → 13 (the journal cannot be rea
 	"nocall:proton transaction:push" "err:audit log"
 begin ''; go "PATH=$SBH_PATH_NOUSER" "FYD_BROADCAST_AUDIT_LOG=$T" -- --tx="$T/tx-upd.json" --chain=testnet-a --non-interactive
 check "MV-audit: log write fails, updateauth shape → 7 (kept), nothing sent" 7 "err:audit log write failed" "nocall:proton transaction:push"
+fi
+
+if sel W2; then
+echo "── W2 the keystore probe, history confirmation of an unknown push with a tx_id, the confirmation block ──"
+TAB="$(printf '\t')"
+# w2_begin <token> — begin + no history answer left over from the previous case
+w2_begin() { begin "$1"; rm -f "$T/hist/v2/$SBH_TXID.json"; }
+# w2_hist <executed:true|false> <act-json> — the history answer for the pushed tx
+w2_hist() { printf '{"trx_id":"%s","executed":%s,"actions":[%s]}\n' "$SBH_TXID" "$1" "$2" > "$T/hist/v2/$SBH_TXID.json"; }
+W2_FAST=(FYD_SB_CONFIRM_ATTEMPTS=2 FYD_SB_CONFIRM_INTERVAL=0)
+ACT_UPD='{"act":{"account":"eosio","name":"updateauth","data":{}}}'
+
+# ---- the keystore probe (P2): a keystore that is not clearly unlocked refuses before any proton call ----
+w2_begin "$TT"; go STUB_KEYLIST_MODE=locked -- "${TARGS[@]}"
+check "W2-t_locked_exit8: key:list sits on a password prompt → 8, no chain:set, no push, nothing logged" 8 \
+	"err:keystore is LOCKED or unreadable" "err:keystore-unlock-probe:" "keylist:1" "noproton" "nocall:chain:set" \
+	"nocall:proton transaction:push" "out:" noaudit
+w2_begin "$MT"; go STUB_KEYLIST_MODE=locked -- "${MARGS[@]}"
+check "W2-t_locked_exit8: the same on the mainnet path (gates 1/2/4 passed first) → 8, no proton call" 8 \
+	"err:keystore is LOCKED or unreadable" "keylist:1" "noproton" "out:" noaudit
+for m in no_keys prompt rc2; do
+	w2_begin "$TT"; go STUB_KEYLIST_MODE=$m -- "${TARGS[@]}"
+	check "W2-t_locked_exit8: key:list mode $m is not 'unlocked' either → 8, no proton call" 8 \
+		"err:keystore is LOCKED or unreadable" "keylist:1" "noproton" "out:" noaudit
+done
+w2_begin "$TT"; go -- "${TARGS[@]}"
+check "W2-t_locked_exit8: control — an unlocked keystore passes the probe → 0, one key:list" 0 "keylist:1" "out:$SBH_TXID"
+# the probe library must be there and say so (fail-closed, before any proton call)
+sbh_tree "$T/nokstree" "$ROOT/bin/safe-broadcast"
+rm -f "$T/nokstree/scripts/lib/keystore-unlock-probe.sh"
+w2_begin "$TT"; sbh_run - '' "$T/nokstree/bin/safe-broadcast" -- "${TARGS[@]}"
+check "W2-t_probe_lib_missing: the library file is gone → 4 'library unusable', no proton call" 4 \
+	"err:keystore-probe library unusable" "keylist:0" "noproton" "out:" noaudit
+sbh_tree "$T/emptykstree" "$ROOT/bin/safe-broadcast"
+: > "$T/emptykstree/scripts/lib/keystore-unlock-probe.sh"
+w2_begin "$TT"; sbh_run - '' "$T/emptykstree/bin/safe-broadcast" -- "${TARGS[@]}"
+check "W2-t_probe_lib_missing: a library that does not set KSP_LOADED=1 → 4, no proton call" 4 \
+	"err:keystore-probe library unusable" "keylist:0" "noproton" "out:" noaudit
+w2_begin "$TT"; go KSP_LOADED=1 -- "${TARGS[@]}"
+check "W2-t_probe_lib_missing: an exported KSP_LOADED=1 does not stand in for the library → the real one is read, 0" 0 "keylist:1"
+
+# ---- an unknown push WITH a tx_id is looked up in history (P3) ----
+w2_begin "$TT"; w2_hist true "$act3"; go STUB_PUSH_MODE=abi_line_then_processed "${W2_FAST[@]}" -- "${TARGS[@]}"
+check "W2-t_unknown_txid_confirmed: 'get abi for' line before the JSON, history names the tx with the same set → 0, stdout = tx_id" 0 \
+	"out:$SBH_TXID" "err:CONFIRMED via $BASE_TEST (round 1)" "audit:outcome=unknown" "audit:phase=confirm" \
+	"audit:confirmed=1${TAB}base=$BASE_TEST" "calls:proton transaction:push=1"
+w2_begin "$TT"; w2_hist true "$ACT_UPD"; go STUB_PUSH_MODE=abi_line_then_processed "${W2_FAST[@]}" -- "${TARGS[@]}"
+check "W2-t_unknown_txid_wrong_set: history names the tx but another {account,name} set → 9, stdout = tx_id" 9 \
+	"out:$SBH_TXID" "err:is not the outgoing one" "err:a broadcast MAY have happened" "audit:confirmed=0${TAB}base=none"
+w2_begin "$TT"; w2_hist false "$act3"; go STUB_PUSH_MODE=abi_line_then_processed "${W2_FAST[@]}" -- "${TARGS[@]}"
+check "W2-t_confirm_executed_false: history has the tx as executed:false → 9, stdout = tx_id" 9 \
+	"out:$SBH_TXID" "err:is NOT confirmed" "audit:confirmed=0${TAB}base=none"
+w2_begin "$TT"; go STUB_PUSH_MODE=abi_line_then_processed "${W2_FAST[@]}" -- "${TARGS[@]}"
+check "W2-t_unknown_txid_not_in_history: history has nothing → 9 (never 0), stdout = tx_id" 9 \
+	"out:$SBH_TXID" "err:not found in history after 2 round(s)" "audit:confirmed=0"
+w2_begin "$TT"; go STUB_PUSH_MODE=noid "${W2_FAST[@]}" -- "${TARGS[@]}"
+check "W2-t_unknown_no_txid: no tx_id → 10, stdout empty, not one history call" 10 \
+	"out:" "err:BROADCAST OUTCOME UNKNOWN" "calls:curl=0" "nocall:get_transaction" "audit:outcome=unknown"
+w2_begin "$TT"; w2_hist true "$act3"; go STUB_PUSH_MODE=crash "${W2_FAST[@]}" -- "${TARGS[@]}"
+check "W2-t_unknown_no_txid: rc 1 with no tx_id (history WOULD answer for the stub id) → 10, not one history call" 10 \
+	"out:" "calls:curl=0" "audit:outcome=unknown"
+w2_begin "$TT"; go STUB_PUSH_MODE=processed "${W2_FAST[@]}" -- "${TARGS[@]}"
+check "W2-t_receipt_executed_no_confirm: a clean executed receipt → 0 as before, history is not asked, no phase=confirm line" 0 \
+	"out:$SBH_TXID" "calls:curl=0" "alines:2"
+
+# ---- the confirmation block is printed in both modes; only the typed phrase is interactive ----
+w2_begin "$TT"; go -- "${TARGS[@]}"
+check "W2-t_noninteractive_block_printed: --non-interactive → the block is on stderr, no phrase asked, no read" 0 \
+	"err:BROADCAST CONFIRMATION" "err:action count: 1" "err:memo=fya1c3-test" "noerr:Type 'BROADCAST" "noerr:ABORTED" "out:$SBH_TXID"
+w2_begin "$MT"; go -- "${MARGS[@]}"
+check "W2-t_noninteractive_block_printed: the mainnet block names the gates verified" 0 \
+	"err:BROADCAST CONFIRMATION" "err:MAINNET gates verified: testnet-tx-id=$SBH_CYCLE4" "noerr:Type 'BROADCAST"
+w2_begin "$TT"; goi 'yes' -- --tx="$T/tx-c3.json" --chain=testnet-a
+check "W2-t_interactive_unchanged: interactive, a wrong word → 5, the phrase is asked, nothing pushed" 5 \
+	"err:BROADCAST CONFIRMATION" "err:Type 'BROADCAST testnet-a' to confirm" "err:ABORTED" "nocall:proton transaction:push" noaudit
+w2_begin "$TT"; goi 'BROADCAST testnet-a
+' -- --tx="$T/tx-c3.json" --chain=testnet-a
+check "W2-t_interactive_unchanged: interactive, the right word → 0" 0 "err:BROADCAST CONFIRMATION" "out:$SBH_TXID" "calls:proton transaction:push=1"
+
+# ---- the non-interactive token is good for 60 s: a slow gate 1 (2 x 15 s curl) does not outlive it (Review Focus 5) ----
+# Gate 2 reads the token's age against the clock; the time is faked on the file, never waited for.
+age_token() { # <seconds-old> — set the token's mtime that far back (local-time touch, second precision)
+	touch -t "$(date -v-"$1"S +%Y%m%d%H%M.%S 2>/dev/null || date -d "-$1 seconds" +%Y%m%d%H%M.%S)" "$FYD_BROADCAST_TOKEN_FILE"
+}
+w2_begin "$MT"; age_token 45; go -- "${MARGS[@]}"
+check "W2-t_gate1_slow_token_ok: a token made 45 s ago (a gate 1 that took 30 s still leaves it valid) → passes gate 2, 0" 0 \
+	"out:$SBH_TXID" "calls:proton transaction:push=1"
+w2_begin "$MT"; age_token 61; go -- "${MARGS[@]}"
+check "W2-t_gate1_slow_token_ok: a token made 61 s ago → 3 (expired), no proton call, nothing pushed" 3 \
+	"err:operator token expired" "noproton" "out:" noaudit
 fi
 
 echo "---"

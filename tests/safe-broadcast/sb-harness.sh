@@ -54,13 +54,24 @@
 #   STUB_PUSH_MODE=processed|processed_soft|idfield|idonly|noid|crash|
 #                  reject_assert|reject_assert_ansi|reject_net|dup|
 #                  dump_then_assert|abort|garbage|dup_assert|
-#                  assert_with_signal|idonly_with_dump
+#                  assert_with_signal|idonly_with_dump|abi_line_then_processed
 #                             what transaction:push prints (stdout, rc 0 —
 #                             the real CLI exits 0 even when the push fails);
 #                             only `crash` differs: one stderr line, rc 1
 #                             (it was called `fail` before the guard). The
 #                             stub saves its push argument in
 #                             $SBH_T/push-arg.json (overwritten per call)
+#   STUB_KEYLIST_MODE=open|locked|no_keys|prompt|rc2
+#                             what `proton key:list` answers (default open: 2
+#                             public keys, rc 0). locked = a password prompt on
+#                             stderr and no keys, rc 0 (the way a locked
+#                             keystore ends on a closed stdin); no_keys = rc 0
+#                             and nothing; prompt = keys AND a prompt; rc2 = a
+#                             failure. key:list is logged to $SBH_T/keylist.calls
+#                             and NOT to calls.log: the wrapper's keystore probe
+#                             is not part of the call order the equivalence
+#                             golden pins, and "nothing was called" checks read
+#                             both files
 #   STUB_HEALTH_FAIL=1        <base>/v2/health fails
 #   $SBH_T/health/<host>.json  body <base>/v2/health answers for that host
 #                             (default: healthy — all OK, head 1000, indexed 998)
@@ -173,6 +184,17 @@ case "$1" in
 			t="$(mktemp)"; jq --arg c "$cc" '.endpoints = [{"chain": $c, "endpoints": ["https://xpr-clone.example.net"]}]' "$c" > "$t" && mv "$t" "$c"
 		fi
 		exit 0 ;;
+	key:list)
+		echo "proton key:list" >> "$SBH_T/keylist.calls"
+		cat > /dev/null
+		case "${STUB_KEYLIST_MODE:-open}" in
+			open)    printf 'PUB_K1_6aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nPUB_K1_7bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n'; exit 0 ;;
+			locked)  printf 'Enter Password: ' >&2; exit 0 ;;
+			no_keys) exit 0 ;;
+			prompt)  printf 'PUB_K1_6aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n'; printf 'Enter Password: ' >&2; exit 0 ;;
+			rc2)     echo "Error: stub key:list failed" >&2; exit 2 ;;
+		esac
+		exit 99 ;;
 	transaction:push)
 		echo "proton transaction:push" >> "$SBH_CALLS"
 		printf '%s' "$2" > "$SBH_T/push-arg.json"
@@ -205,6 +227,11 @@ case "$1" in
 			idonly_with_dump)
 				printf '{"transaction_id":"%s"}\n' "$tx"
 				echo "    at ClientRequest.<anonymous> (node_modules/x.js:1:1)" ;;
+			# the 2026-12-07 shape: the CLI prints a line before its JSON, so the
+			# receipt is executed but stdout is not exactly one JSON object
+			abi_line_then_processed)
+				echo "get abi for fakeanchor12"
+				printf '{"transaction_id":"%s","processed":{"id":"%s","block_num":42,"receipt":{"status":"executed"}}}\n' "$tx" "$tx" ;;
 		esac
 		exit 0 ;;
 	*)
@@ -270,7 +297,7 @@ STUB
 	mkdir -p "$SBH_T/toolbox" "$SBH_T/path-noproton" "$SBH_T/path-nocurl"
 	local _t _p
 	for _t in bash sh jq cat grep sed tr head tail awk cut sort uniq wc id uname mktemp date stat \
-		sha256sum shasum dirname basename rm mv cp touch env printf ls mkdir; do
+		sha256sum shasum dirname basename rm mv cp touch env printf ls mkdir timeout; do
 		_p="$(command -v "$_t" 2>/dev/null)" || continue
 		case "$_p" in /*) ln -s "$_p" "$SBH_T/toolbox/$_t" ;; esac
 	done
@@ -386,6 +413,7 @@ sbh_tree() {
 	cp "$w" "$d/bin/safe-broadcast"
 	chmod +x "$d/bin/safe-broadcast"
 	cp "$root/scripts/lib/require-keystore-home.sh" "$root/scripts/lib/operator-paths.sh" "$d/scripts/lib/"
+	[ -f "$root/scripts/lib/keystore-unlock-probe.sh" ] && cp "$root/scripts/lib/keystore-unlock-probe.sh" "$d/scripts/lib/"
 	[ -f "$root/scripts/lib/a-chain-profile.sh" ] && cp "$root/scripts/lib/a-chain-profile.sh" "$d/scripts/lib/"
 	[ -f "$root/scripts/lib/url-host.sh" ] && cp "$root/scripts/lib/url-host.sh" "$d/scripts/lib/"
 	sbh_ahr_stub_lib "$d/scripts/lib/anchor-history-read.sh"
@@ -405,7 +433,7 @@ sbh_reset() {
 	# the guard stubs' state: the library stub's files, the chain:info call
 	# counter and the saved push argument (guarded: never rm an empty path)
 	if [ -n "${SBH_AHR_DIR-}" ] && [ -d "$SBH_AHR_DIR" ]; then rm -f "$SBH_AHR_DIR"/*; fi
-	rm -f "$SBH_T/chaininfo.count" "$SBH_T/push-arg.json"
+	rm -f "$SBH_T/chaininfo.count" "$SBH_T/push-arg.json" "$SBH_T/keylist.calls"
 }
 
 # sbh_run <name> <stdin> <wrapper> [VAR=value ...] -- <args ...>
