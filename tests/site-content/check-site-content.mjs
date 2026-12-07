@@ -10,7 +10,9 @@ const PAGE_FILE_NAME = 'index.html';
 const JA_DIR_NAME = 'ja';
 const HEAD_CHARS = 40;
 // 中身を読まない要素。それ以外の要素の文字は全て本文に数える。
-const SKIPPED_ELEMENTS = ['script', 'style', 'template'];
+// nav（パンくず・節の目次）と aside（元のページでは全て機関向けのページの一覧の横の欄）は道案内で開示の文ではない。
+// 新の nav・aside に移した文も本文に数えない（安全な側）。
+const SKIPPED_ELEMENTS = ['script', 'style', 'template', 'nav', 'aside'];
 // 開閉で文の塊を区切る要素。これ以外（a・span・strong など）は区切らない。
 const BLOCK_ELEMENTS = new Set([
   'address', 'article', 'aside', 'blockquote', 'body', 'br', 'caption', 'dd', 'details', 'dialog', 'div',
@@ -22,7 +24,8 @@ const NAMED_ENTITIES = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…',
   lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', middot: '·', copy: '©', larr: '←', rarr: '→',
 };
-const BLOCK_BREAK = '\n';
+// ブロックの境の印。ソースの改行は文の中の空白なので、境に使わない。
+const BLOCK_BREAK = '\u0000';
 
 const TAG_PATTERN = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:"[^"]*"|'[^']*'|[^'">])*>/g;
 const COMMENT_PATTERN = /<!--[\s\S]*?-->/g;

@@ -1,1 +1,8 @@
-[]
+[
+  { "page": "pledge", "old": "Full text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "Full text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
+  { "page": "pledge", "old": "Repository: github.com/freedomyield/metal.freedom-yield.com ↗", "new": "Repository: github.com/freedomyield/metal.freedom-yield.com" },
+  { "page": "pledge", "old": "Standard text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "Standard text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
+  { "page": "ja/pledge", "old": "本文: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "本文: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
+  { "page": "ja/pledge", "old": "リポジトリ: github.com/freedomyield/metal.freedom-yield.com ↗", "new": "リポジトリ: github.com/freedomyield/metal.freedom-yield.com" },
+  { "page": "ja/pledge", "old": "標準文書: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "標準文書: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" }
+]

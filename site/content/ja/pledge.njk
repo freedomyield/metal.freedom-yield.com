@@ -1,0 +1,96 @@
+---
+slug: pledge
+title: Transparent Validator Pledge
+updated: "2026-10-29"
+version: v1.0
+summary: ブロックチェーン validator 運用者向けの最小開示標準。CC0(パブリックドメイン)で公開。
+pageStyles: ["doc-policy.css"]
+sections:
+  - { id: what-it-is, heading: これは何か }
+  - { id: why, heading: 動機 }
+  - { id: articles, heading: 5 つの条文 }
+  - { id: specimen, heading: Freedom Yield は実装例として }
+  - { id: license, heading: ライセンス }
+  - { id: adopting, heading: 採用方法 }
+  - { id: contributing, heading: 貢献 }
+eleventyComputed:
+  layout: policy.njk
+---
+<p class="policy__lead">
+  uptime / インシデント / 手数料安定性 / 撤退告知 / 身元開示の 5 条文で構成。
+  どのチェーンのどの validator でも採用 / 改変 / fork 可能です。Freedom Yield は specimen(実装例)と提案者として publish しているのであって、authority として publish しているわけではありません。
+</p>
+
+<section class="policy__section" aria-labelledby="{{ sections[0].id }}">
+  <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
+  <p>
+    validator が delegator / 評価者 から都度の質疑なしに評価される状態を作るために、最低限 publish しておくと役に立つ artifacts を記述した
+    短いパブリックドメイン文書です。baseline であって ceiling ではありません。
+  </p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[1].id }}">
+  <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
+  <p>
+    どの validator のどの reviewer も、結局同じいくつかの質問にたどり着きます — uptime 履歴、インシデント対応、手数料の安定性、撤退通知、契約の相手は誰か。
+    最小開示パターンを共有することで、reviewer 側の摩擦が減り、選定時の不意打ちも減ります。匿名運用は引き続き valid な選択肢で、本 Pledge は public な姿勢を選んだ validator のためのものです。
+  </p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[2].id }}">
+  <h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
+  <ul class="policy__articles">
+    <li><strong>第 1 条 — uptime 実績記録。</strong>cycle 別の機械可読 uptime 記録、on-chain で第三者がクロスチェックできる形。</li>
+    <li><strong>第 2 条 — インシデント透明性。</strong>日時 / 重大度 / 影響範囲 / 根本原因 / 解決時間付きの運用インシデントログ。</li>
+    <li><strong>第 3 条 — 手数料の安定性。</strong>現在の手数料を publish、変更は定められた告知期間を置いて事前告知。</li>
+    <li><strong>第 4 条 — 撤退告知。</strong>運用停止の判断について、事前にコミットされた最小リードタイム。</li>
+    <li><strong>第 5 条 — 身元開示標準。</strong>ブランド名 / 安定した連絡先 / 国レベルの管轄 — それ以上は要求しない。</li>
+  </ul>
+  <p>
+    本文:
+    <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/TRANSPARENT_VALIDATOR_PLEDGE.md" rel="noopener noreferrer" target="_blank">docs/TRANSPARENT_VALIDATOR_PLEDGE.md</a>
+  </p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[3].id }}">
+  <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
+  <p>
+    Freedom Yield は本 Pledge を採用し、以下の mapping を publish します。他の adopter は別の mapping でも構いません — 必須 URL 構造は存在しません。
+  </p>
+  <ul>
+    <li><strong>第 1 条 — uptime 実績記録:</strong> <a href="{{ 'journal' | pageUrl }}">{{ 'journal' | pageUrl }}</a> + <a href="/api/uptime-cycles.json">/api/uptime-cycles.json</a></li>
+    <li><strong>第 2 条 — インシデント透明性:</strong> <a href="{{ 'incidents' | pageUrl }}">{{ 'incidents' | pageUrl }}</a> + <a href="/api/incidents.json">/api/incidents.json</a></li>
+    <li><strong>第 3 条 — 手数料の安定性:</strong> <a href="{{ 'commitments' | pageUrl }}">{{ 'commitments' | pageUrl }}</a>(手数料方針セクション)+ <a href="/api/validator.json">/api/validator.json</a></li>
+    <li><strong>第 4 条 — 撤退告知:</strong> <a href="{{ 'commitments' | pageUrl }}">{{ 'commitments' | pageUrl }}</a>(撤退告知セクション)— 90 日</li>
+    <li><strong>第 5 条 — 身元開示:</strong> <a href="{{ 'jurisdiction' | pageUrl }}">{{ 'jurisdiction' | pageUrl }}</a> + ブランド名「Freedom Yield」+ <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a></li>
+  </ul>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[4].id }}">
+  <h2 class="policy__section-title" id="{{ sections[4].id }}">{{ sections[4].heading }}</h2>
+  <p>
+    本 Pledge は <strong>CC0 1.0 Universal</strong> のもとパブリックドメインに置かれます。帰属表示不要。
+    fork / 派生物 / 翻訳すべて自由です。中央レジストリは存在せず、採用は adopter 側の URL 上で signal します。
+  </p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[5].id }}">
+  <h2 class="policy__section-title" id="{{ sections[5].id }}">{{ sections[5].heading }}</h2>
+  <ul>
+    <li>自サイトの安定 URL に、どのバージョンの Pledge に準拠しているかを宣言した compliance statement を publish する。</li>
+    <li>任意で、機械可読な adoption manifest(推奨ファイル名 <code>/api/pledge-adoption.json</code>)を、本文中のスキーマ例に従って publish する。</li>
+    <li>リポジトリの README から compliance URL にリンクし、reviewer が辿れるようにする。</li>
+  </ul>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[6].id }}">
+  <h2 class="policy__section-title" id="{{ sections[6].id }}">{{ sections[6].heading }}</h2>
+  <p>
+    改善・翻訳・fork のいずれも pull request で歓迎します。維持者の権限は編集上のものに限り、編集で解決できない不一致は fork で解決可能です。
+  </p>
+  <ul>
+    <li>リポジトリ: <a href="https://github.com/freedomyield/metal.freedom-yield.com" rel="noopener noreferrer" target="_blank">github.com/freedomyield/metal.freedom-yield.com</a></li>
+    <li>標準文書: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/TRANSPARENT_VALIDATOR_PLEDGE.md" rel="noopener noreferrer" target="_blank">docs/TRANSPARENT_VALIDATOR_PLEDGE.md</a></li>
+  </ul>
+  <p>本 Pledge は誰のものでもありません。役に立つ形で使ってください。</p>
+</section>

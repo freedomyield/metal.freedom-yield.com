@@ -230,4 +230,9 @@ export default {
   "page.network.noComparisonLabel": "比較はしません",
   "page.network.noComparison": "帯は、単純な数値の軸のどこに validator がいるかを示すだけです。特定の運用者の評価ではなく、そう読まれるものでもありません。",
   "network.feed.unavailable": "validator の数字を読み込めませんでした。しばらくしてからもう一度ご覧ください。",
+  "policy.version": "版",
+  "policy.published": "公開日",
+  "policy.updated": "最終更新",
+  "policy.issuer": "発行",
+  "policy.tocLabel": "このページの節",
 };

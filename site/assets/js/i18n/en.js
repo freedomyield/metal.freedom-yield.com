@@ -230,4 +230,9 @@ export default {
   "page.network.noComparisonLabel": "No comparison",
   "page.network.noComparison": "The bands describe where validators sit on simple numeric axes. They are not an assessment of any operator and should not be read as one.",
   "network.feed.unavailable": "The validator figures could not be loaded. Try again later.",
+  "policy.version": "Version",
+  "policy.published": "Published",
+  "policy.updated": "Last updated",
+  "policy.issuer": "Issued by",
+  "policy.tocLabel": "Sections on this page",
 };
