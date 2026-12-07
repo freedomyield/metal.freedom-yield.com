@@ -12,11 +12,17 @@ function fakeDoc({ withMap = true } = {}) {
   const mapBox = { name: "map" };
   const mapStatus = { name: "map-status", textContent: "" };
   const chartStatus = { name: "chart-status", textContent: "", hidden: true };
+  const feedFields = {
+    '[data-field="feed_gini"]': { textContent: "" },
+    '[data-field="feed_fee_market"]': { textContent: "" },
+    '[data-field="feed_changes"]': { textContent: "" },
+  };
   const bySelector = { main, "[data-peer-map-status]": mapStatus, "[data-network-status]": chartStatus };
   return {
     main, mapBox, mapStatus, chartStatus,
     getElementById: (id) => (id === "peer-map" && withMap ? mapBox : null),
-    querySelector: (selector) => bySelector[selector] ?? null,
+    querySelector: (selector) => bySelector[selector] ?? feedFields[selector] ?? null,
+    feedFields,
   };
 }
 
@@ -26,6 +32,7 @@ function setup({ feeds = { peers: PEERS, peerGeo: GEO }, leaflet = { name: "L" }
   const deps = {
     fetchFeedImpl: async (name) => {
       if (feeds[name] instanceof Error) throw feeds[name];
+      if (!(name in feeds)) throw new Error(`HTTP 404 ${name}`);
       return feeds[name];
     },
     renderCharts: charts ?? ((root, peersDoc, options) => { calls.charts.push([root, peersDoc, options]); }),
@@ -119,4 +126,30 @@ test("(J) no map element on the page: nothing is mounted and nothing throws", as
   await mountNetworkPage(doc, "en", deps);
   assert.equal(calls.map.length, 0);
   assert.equal(calls.charts.length, 1);
+});
+
+const GINI = '[data-field="feed_gini"]';
+const FEE_MARKET = '[data-field="feed_fee_market"]';
+const CHANGES = '[data-field="feed_changes"]';
+const ONLINE = "page.network.feedOnline|en";
+const PENDING = "page.network.feedPending|en";
+
+test("(K) only the optional feed that can be fetched says online; the others say not yet available", async () => {
+  const { doc, deps } = setup({ feeds: { peers: PEERS, peerGeo: GEO, feeMarket: { ok: true } } });
+  await mountNetworkPage(doc, "en", deps);
+  assert.equal(doc.feedFields[FEE_MARKET].textContent, ONLINE);
+  assert.equal(doc.feedFields[GINI].textContent, PENDING);
+  assert.equal(doc.feedFields[CHANGES].textContent, PENDING);
+});
+
+test("(L) optional feeds that throw all say not yet available", async () => {
+  const { doc, deps } = setup({ feeds: { peers: PEERS, peerGeo: GEO, peersGini: new Error("x"), feeMarket: new Error("x"), peersChanges: new Error("x") } });
+  await mountNetworkPage(doc, "en", deps);
+  for (const selector of [GINI, FEE_MARKET, CHANGES]) assert.equal(doc.feedFields[selector].textContent, PENDING);
+});
+
+test("(M) all three optional feeds fetched: all say online, in ja too", async () => {
+  const { doc, deps } = setup({ feeds: { peers: PEERS, peerGeo: GEO, peersGini: {}, feeMarket: {}, peersChanges: {} } });
+  await mountNetworkPage(doc, "ja", deps);
+  for (const selector of [GINI, FEE_MARKET, CHANGES]) assert.equal(doc.feedFields[selector].textContent, "page.network.feedOnline|ja");
 });

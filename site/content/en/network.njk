@@ -76,9 +76,9 @@ pageStyles: ["page-network.css"]
       <div class="network-notes__item"><dt>{{ "page.network.hiddenLabel" | t }}</dt><dd>{{ "page.network.hidden" | t }}</dd></div>
       <div class="network-notes__item"><dt>{{ "page.network.feedsLabel" | t }}</dt><dd>{{ "page.network.feeds" | t }}
         <ul class="network-notes__feeds">
-          <li><code>peers-gini.json</code> — {{ "page.network.feedPending" | t }}</li>
-          <li><code>fee-market.json</code> — {{ "page.network.feedPending" | t }}</li>
-          <li><code>peers-changes.json</code> — {{ "page.network.feedPending" | t }}</li>
+          <li><code>peers-gini.json</code> — <span data-field="feed_gini">{{ "page.network.feedPending" | t }}</span></li>
+          <li><code>fee-market.json</code> — <span data-field="feed_fee_market">{{ "page.network.feedPending" | t }}</span></li>
+          <li><code>peers-changes.json</code> — <span data-field="feed_changes">{{ "page.network.feedPending" | t }}</span></li>
         </ul></dd></div>
       <div class="network-notes__item"><dt>{{ "page.network.noComparisonLabel" | t }}</dt><dd>{{ "page.network.noComparison" | t }}</dd></div>
     </dl>

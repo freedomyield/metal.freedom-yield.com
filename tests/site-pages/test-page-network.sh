@@ -34,7 +34,7 @@ check_page() {
   grep -q 'src="/assets/vendor/leaflet/leaflet.js"' "$file" && ok "$label: Leaflet の vendor の写しを読む" || bad "$label: Leaflet の読み込み"
   # 入口と部品が書く data-field が全て在る
   local missing=0 f
-  for f in totalValidators generatedAt fee_2 fee_2_5 fee_5_10 fee_10p stake_2_10k stake_10_100k stake_100k_1m stake_1m_plus self_nodeId self_fee self_stake self_feeBucket self_stakeBucket; do
+  for f in totalValidators generatedAt fee_2 fee_2_5 fee_5_10 fee_10p stake_2_10k stake_10_100k stake_100k_1m stake_1m_plus self_nodeId self_fee self_stake self_feeBucket self_stakeBucket feed_gini feed_fee_market feed_changes; do
     grep -q "data-field=\"$f\"" "$file" || { echo "  無い: data-field=$f"; missing=1; }
   done
   [ "$missing" -eq 0 ] && ok "$label: data-field が全て在る" || bad "$label: data-field が足りない"
@@ -42,7 +42,7 @@ check_page() {
   if python3 -I - "$file" <<'PY'
 import re, sys
 html = open(sys.argv[1], encoding="utf8").read()
-bad = [m.group(1) for m in re.finditer(r'data-field="[^"]*"[^>]*>([^<]*)<', html) if m.group(1).strip() != "—"]
+bad = [m.group(1) for m in re.finditer(r'data-field="(?!feed_)[^"]*"[^>]*>([^<]*)<', html) if m.group(1).strip() != "—"]
 print("  中身が「—」でない data-field:", len(bad)) if bad else None
 sys.exit(1 if bad else 0)
 PY

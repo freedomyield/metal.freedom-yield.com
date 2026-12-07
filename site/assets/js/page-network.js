@@ -11,6 +11,12 @@ const MAP_ELEMENT_ID = "peer-map";
 const MAP_STATUS_SELECTOR = "[data-peer-map-status]";
 const CHARTS_STATUS_SELECTOR = "[data-network-status]";
 const CHARTS_ROOT_SELECTOR = "main";
+// 任意の feed（feed-urls.js の名 → 欄の data-field）。取れた時だけ「online」、既定は「まだ無い」
+const OPTIONAL_FEED_FIELDS = Object.freeze([
+  ["peersGini", "feed_gini"],
+  ["feeMarket", "feed_fee_market"],
+  ["peersChanges", "feed_changes"],
+]);
 
 const defaultDeps = {
   fetchFeedImpl: fetchFeed,
@@ -72,8 +78,20 @@ async function showMap(doc, lang, deps) {
   }
 }
 
+async function showOptionalFeed([feedName, field], doc, lang, deps) {
+  const element = doc.querySelector(`[data-field="${field}"]`);
+  if (!element) return;
+  const feedDoc = await loadFeedOrNull(feedName, deps.fetchFeedImpl);
+  const key = feedDoc === null ? "page.network.feedPending" : "page.network.feedOnline";
+  element.textContent = deps.t(key, lang);
+}
+
 export async function mountNetworkPage(doc, lang, deps = defaultDeps) {
-  await Promise.all([showCharts(doc, lang, deps), showMap(doc, lang, deps)]);
+  await Promise.all([
+    showCharts(doc, lang, deps),
+    showMap(doc, lang, deps),
+    ...OPTIONAL_FEED_FIELDS.map((entry) => showOptionalFeed(entry, doc, lang, deps)),
+  ]);
 }
 
 if (globalThis.document) {

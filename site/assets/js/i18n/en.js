@@ -161,6 +161,7 @@ export default {
   "page.network.feedsLabel": "More feeds",
   "page.network.feeds": "These analysis feeds exist in the data pipeline but are not served publicly yet:",
   "page.network.feedPending": "Not yet available",
+  "page.network.feedOnline": "online",
   "page.network.noComparisonLabel": "No comparison",
   "page.network.noComparison": "The bands describe where validators sit on simple numeric axes. They are not an assessment of any operator and should not be read as one.",
   "network.feed.unavailable": "The validator figures could not be loaded. Try again later.",

@@ -161,6 +161,7 @@ export default {
   "page.network.feedsLabel": "追加のフィード",
   "page.network.feeds": "次の分析のフィードは、データの流れの中にありますが、まだ公開していません。",
   "page.network.feedPending": "まだ公開していません",
+  "page.network.feedOnline": "オンライン",
   "page.network.noComparisonLabel": "比較はしません",
   "page.network.noComparison": "帯は、単純な数値の軸のどこに validator がいるかを示すだけです。特定の運用者の評価ではなく、そう読まれるものでもありません。",
   "network.feed.unavailable": "validator の数字を読み込めませんでした。しばらくしてからもう一度ご覧ください。",
