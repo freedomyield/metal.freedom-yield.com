@@ -2,6 +2,7 @@
 slug: home
 title: ホーム
 pageScript: true
+description: "Freedom Yield は Metal Blockchain(Metallicus 製 Layer-0、Avalanche fork)で validator を運営しています。長期的なネットワーク参加と稼働実績の公開を方針としています。"
 pageStyles: ["live-status.css", "prism.css", "prism-cards.css", "glyph-field.css", "source-drawer.css", "page-home.css"]
 ---
 {# ホーム（設計書 6.4）。数字は全て JS が JSON から入れる（HTML に数字を書かない）。部品の付け先は page-home.js の HOME_SELECTORS。 #}
@@ -20,7 +21,7 @@ pageStyles: ["live-status.css", "prism.css", "prism-cards.css", "glyph-field.css
     </div>
     <div class="home-figures__item">
       <dt class="home-figures__label">{{ "home.figure.anchorCount" | t }}</dt>
-      <dd class="home-figures__value"><button type="button" class="source-value home-figures__number" data-home-figure-anchor-count data-source-file="anchor-history.jsonl" data-source-pointer="" data-format="text">—</button> <span class="home-figures__unit">{{ "home.figure.anchorUnit" | t }}</span> <span class="home-figures__note" data-home-figure-anchored-since></span></dd>
+      <dd class="home-figures__value"><button type="button" class="source-value home-figures__number" data-home-figure-anchor-count data-derived="anchorCount" data-source-file="anchor-history.jsonl" data-source-pointer="" data-format="text">—</button> <span class="home-figures__unit">{{ "home.figure.anchorUnit" | t }}</span> <span class="home-figures__note" data-home-figure-anchored-since></span></dd>
     </div>
     <div class="home-figures__item">
       <dt class="home-figures__label">{{ "home.figure.uptime" | t }}</dt>
@@ -44,6 +45,10 @@ pageStyles: ["live-status.css", "prism.css", "prism-cards.css", "glyph-field.css
     <canvas class="glyph-field__canvas" data-home-glyph-field tabindex="0" role="img" aria-label="{{ 'home.record.canvasLabel' | t }}" aria-describedby="home-strip-readout"></canvas>
   </div>
   <p class="home-record__summary" data-home-serious-days></p>
+  <details class="home-record__table" data-home-strip-table>
+    <summary>{{ "strip.showTable" | t }}</summary>
+    <div class="home-record__table-body" data-home-strip-table-body></div>
+  </details>
   <p class="home-status" data-home-strip-status role="status"></p>
   <p class="home-record__more"><a href="{{ 'journal' | pageUrl }}">{{ "strip.showAll" | t }}</a></p>
 </section>

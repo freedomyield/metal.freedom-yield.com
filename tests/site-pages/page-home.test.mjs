@@ -2,6 +2,7 @@
 // 「どの部品をどの要素に、どの JSON で付けるか」と「取れない時に取れないの表示へ倒れるか」を照らす。
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +12,7 @@ import {
 import { buildFacets, countAnchors, firstAnchoredCycle } from "../../site/assets/js/prism-model.js";
 import { buildStripModel } from "../../site/assets/js/record-strip-model.js";
 import { buildFieldLayout } from "../../site/assets/js/glyph-field-layout.js";
-import { deriveLiveState, deriveOperatingDays } from "../../site/assets/js/derived-values.js";
+import { DERIVED_FORMULAS, deriveLiveState, deriveOperatingDays } from "../../site/assets/js/derived-values.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(HERE, "../site-js/fixtures/record-strip");
@@ -43,6 +44,7 @@ class FakeEl {
   fire(n, ev = {}) { (this.listeners[n] ?? []).forEach((f) => f({ preventDefault() { ev.prevented = true; }, ...ev })); }
   cloneNode() { const c = new FakeEl(this.tag, `${this.name}+clone`); c.attrs = { ...this.attrs }; return c; }
   replaceWith(other) { this.replacedBy = other; }
+  open = false;
   closest(selector) { return selector === "button.source-value" && this.isSourceValue ? this : null; }
   getBoundingClientRect() { return { width: 900, height: 320 }; }
 }
@@ -65,12 +67,17 @@ function makeParts({ webglThrows = false } = {}) {
   const prismHandle = (kind, canvas) => {
     const handle = { kind, canvas, selected: [], destroyed: 0 };
     handle.select = (n) => handle.selected.push(n);
-    handle.setLiveState = () => {};
+    handle.liveStates = [];
+    handle.setLiveState = (state) => handle.liveStates.push(state);
     handle.destroy = () => { handle.destroyed += 1; };
     return handle;
   };
   const parts = {
-    mountLiveStatus: (root, lang) => record("liveStatus", { root, lang }),
+    // 本物は feed を読んだ後に知らせるので、水晶より前に最初の状態が届く（水晶が無い間も受ける）。
+    mountLiveStatus: (root, lang, options) => {
+      options?.onStateChange?.({ state: "active" });
+      return record("liveStatus", { root, lang, options });
+    },
     createStaticPrism: (canvas, options) => record("staticPrism", { canvas, options, handle: prismHandle("static", canvas) }).handle,
     loadPrismRenderer: async () => ({
       kind: "webgl",
@@ -91,6 +98,7 @@ function makeParts({ webglThrows = false } = {}) {
     renderUptimeBand: (svg, band) => record("uptimeBand", { svg, band }),
     renderSourceValues: async (root, lang) => record("sourceValues", { root, lang }),
     openSourceDrawer: (trigger) => record("drawer", { trigger }),
+    renderGlyphFieldTable: (root, model, options) => record("table", { root, model, options }),
   };
   return { parts, calls, find: (name) => calls.filter((c) => c.name === name) };
 }
@@ -281,4 +289,69 @@ test("buildDayReadout: date, cumulative uptime of that day, peers and the day st
   assert.equal(text, "2026-09-29: uptime 85.00%, peers 0 (Serious)");
   const missing = buildDayReadout({ dateUtc: "2026-09-30", peerCount: null, state: "bogus" }, model, "en");
   assert.equal(missing, "2026-09-30: uptime —, peers — (Unconfirmed)");
+});
+
+// W10W: 状態の光・表で見る・刻んだ数の式・description
+
+test("live state: the first state and a change both reach the crystal; a replaced crystal gets the last state", async () => {
+  const { find, idle } = await mount();
+  const { onStateChange } = find("liveStatus")[0].options;
+  const [first] = find("staticPrism");
+  assert.deepEqual(first.handle.liveStates, ["active"], "the state notified before the crystal existed reaches it once");
+  onStateChange({ state: "stale" });
+  assert.deepEqual(first.handle.liveStates, ["active", "stale"]);
+  for (const fn of idle) await fn();
+  const [web] = find("webglPrism");
+  assert.equal(web.handle.liveStates.at(-1), "stale", "the crystal swapped in after the change gets the last state");
+});
+
+test("live state: a state before the crystal exists, and no crystal at all, do not throw", async () => {
+  const doc = makeDoc();
+  const { parts, find } = makeParts();
+  const { fetchFeedImpl } = fakeFetch(["validator"]);
+  await mountHomePage(doc, { lang: "en", parts, fetchFeedImpl, nowUnixImpl: () => NOW_UNIX, isReducedMotion: false, isNarrow: false, scheduleIdle: () => {} });
+  assert.doesNotThrow(() => find("liveStatus")[0].options.onStateChange({ state: "stale" }));
+});
+
+test("table: nothing is drawn until the details opens; opening draws the 90 days once from the strip model", async () => {
+  const { doc, find } = await mount();
+  assert.equal(find("table").length, 0);
+  const details = doc.el("stripTable");
+  details.fire("toggle");
+  assert.equal(find("table").length, 0, "a toggle while closed draws nothing");
+  details.open = true;
+  details.fire("toggle");
+  details.fire("toggle");
+  assert.equal(find("table").length, 1);
+  const [call] = find("table");
+  assert.equal(call.root, doc.el("stripTableBody"));
+  assert.equal(call.model.days.length, 90);
+  assert.deepEqual(call.model.days, buildStripModel(FEEDS, NOW_UNIX).days);
+  assert.equal(call.options.lang, "en");
+});
+
+test("table: no strip feeds, no table", async () => {
+  const { doc, find } = await mount({ missing: ["nodeHealthRecent"] });
+  doc.el("stripTable").open = true;
+  doc.el("stripTable").fire("toggle");
+  assert.equal(find("table").length, 0);
+});
+
+test("anchor count: the figure button asks the drawer for the anchorCount formula, which exists", () => {
+  for (const lang of ["en", "ja"]) {
+    const njk = readFileSync(join(HERE, `../../site/content/${lang}/index.njk`), "utf8");
+    const button = njk.match(/<button[^>]*data-home-figure-anchor-count[^>]*>/)[0];
+    assert.match(button, /data-derived="anchorCount"/);
+  }
+  assert.ok(DERIVED_FORMULAS.anchorCount.formula.length > 0);
+});
+
+test("description: the home front matter keeps the old description in en and ja", () => {
+  for (const [lang, oldFile] of [["en", "public/index.html"], ["ja", "public/ja/index.html"]]) {
+    const old = execFileSync("git", ["show", `07f413e:${oldFile}`], { encoding: "utf8" })
+      .match(/<meta name="description" content="([^"]*)"/)[1];
+    const njk = readFileSync(join(HERE, `../../site/content/${lang}/index.njk`), "utf8");
+    const front = njk.split("---")[1];
+    assert.ok(front.split("\n").includes(`description: "${old}"`), `${lang}: description`);
+  }
 });

@@ -229,3 +229,9 @@
   .home-button:hover,
   .home-button:active { transform: none; }
 }
+
+/* 「表で見る」: 開くまで中身は空。表そのものの組は glyph-field.css */
+.home-record__table { margin: 1rem 0 0; }
+.home-record__table summary { cursor: pointer; color: var(--ink-soft); }
+.home-record__table summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.home-record__table-body { margin-top: 0.75rem; overflow-x: auto; }

@@ -17,6 +17,7 @@ import { buildFieldLayout } from "./glyph-field-layout.js";
 import { createGlyphField } from "./glyph-field.js";
 import { buildUptimeBandPath, renderUptimeBand } from "./uptime-band.js";
 import { openSourceDrawer, renderSourceValues } from "./source-drawer.js";
+import { renderGlyphFieldTable } from "./glyph-field-table.js";
 
 // 型（site/content/{en,ja}/index.njk）と組の印。型の試験もこの表を読む。
 export const HOME_SELECTORS = Object.freeze({
@@ -30,6 +31,8 @@ export const HOME_SELECTORS = Object.freeze({
   uptimeBand: "[data-home-uptime-band]",
   stripReadout: "[data-home-strip-readout]",
   stripStatus: "[data-home-strip-status]",
+  stripTable: "[data-home-strip-table]",
+  stripTableBody: "[data-home-strip-table-body]",
   seriousDays: "[data-home-serious-days]",
   figureUptime: "[data-home-figure-uptime]",
   figureOperatingDays: "[data-home-figure-operating-days]",
@@ -49,8 +52,24 @@ const CYCLES_POINTER = "/cycles";
 
 const DEFAULT_PARTS = Object.freeze({
   mountLiveStatus, createStaticPrism, loadPrismRenderer, mountPrismCards, readPalette,
-  createGlyphField, renderUptimeBand, renderSourceValues, openSourceDrawer,
+  createGlyphField, renderUptimeBand, renderSourceValues, openSourceDrawer, renderGlyphFieldTable,
 });
+
+// 状態の知らせ（live-status）は水晶より先に届くことも、水晶が入れ替わる最中に届くこともある。最後の状態を持ち、水晶が付いたら渡す。
+function createLiveStateRelay() {
+  let lastState = null;
+  let sink = null;
+  return {
+    push(state) {
+      lastState = state;
+      sink?.(state);
+    },
+    attach(nextSink) {
+      sink = nextSink;
+      if (lastState !== null) sink(lastState);
+    },
+  };
+}
 
 function readNowUnix() {
   return Math.floor(Date.now() / MILLISECONDS_PER_SECOND);
@@ -113,6 +132,7 @@ function mountPrismSlot(firstCanvas, options, parts) {
   let canvas = firstCanvas;
   let current = null;
   let selected = null;
+  let lastLiveState = null;
   function replaceWith(create) {
     current?.destroy();
     current = null;
@@ -121,12 +141,14 @@ function mountPrismSlot(firstCanvas, options, parts) {
     canvas = fresh;
     current = create(fresh);
     if (selected !== null) current.select(selected);
+    if (lastLiveState !== null) current.setLiveState(lastLiveState);
   }
   const createStatic = (target) => parts.createStaticPrism(target, options);
   current = createStatic(canvas);
   return {
     remember(cycleNumber) { selected = cycleNumber; },
     select(cycleNumber) { selected = cycleNumber; current?.select(cycleNumber); },
+    setLiveState(state) { lastLiveState = state; current?.setLiveState(state); },
     async upgrade() {
       const renderer = await parts.loadPrismRenderer();
       if (renderer.kind !== "webgl") return;
@@ -141,7 +163,7 @@ function mountPrismSlot(firstCanvas, options, parts) {
 }
 
 function mountPrismArea(doc, context) {
-  const { lang, feeds, palette, parts, env } = context;
+  const { lang, feeds, palette, parts, env, liveStateRelay } = context;
   const el = (key) => doc.querySelector(HOME_SELECTORS[key]);
   if (palette === null || !hasAll(feeds, PRISM_FEEDS)) {
     markUnavailable(el("prismArea"), el("prismStatus"), lang);
@@ -153,6 +175,7 @@ function mountPrismArea(doc, context) {
   const onSelect = (cycleNumber) => { slot.remember(cycleNumber); cards?.select(cycleNumber); };
   const options = { facets, liveState, palette, lang, isReducedMotion: env.isReducedMotion, onSelect };
   const slot = mountPrismSlot(el("prismCanvas"), options, parts);
+  liveStateRelay.attach((state) => slot.setLiveState(state));
   const cardsRoot = el("prismCards");
   cards = parts.mountPrismCards(cardsRoot, facets, lang, { onPick: (cycleNumber) => slot.select(cycleNumber) });
   cardsRoot.addEventListener("click", (event) => {
@@ -194,6 +217,18 @@ function mountStripArea(doc, context) {
     field.selectDay(next);
   });
   el("seriousDays").textContent = t("strip.seriousDays90", lang, { n: layout.seriousDayCount90 });
+  mountStripTable(doc, stripModel, context);
+}
+
+// 「表で見る」: 開いた時に 1 度だけ、帯と同じ model から描く（取得を増やさない）。
+function mountStripTable(doc, stripModel, { lang, parts }) {
+  const details = doc.querySelector(HOME_SELECTORS.stripTable);
+  let isDrawn = false;
+  details.addEventListener("toggle", () => {
+    if (!details.open || isDrawn) return;
+    isDrawn = true;
+    parts.renderGlyphFieldTable(doc.querySelector(HOME_SELECTORS.stripTableBody), stripModel, { lang, t, document: doc });
+  });
 }
 
 function writeFigure(button, value) {
@@ -232,10 +267,13 @@ export async function mountHomePage(doc, {
   isNarrow = matchesMedia(NARROW_QUERY),
   scheduleIdle = scheduleAfterLoadIdle,
 } = {}) {
-  parts.mountLiveStatus(doc.querySelector(HOME_SELECTORS.liveStatus), lang);
+  const liveStateRelay = createLiveStateRelay();
+  parts.mountLiveStatus(doc.querySelector(HOME_SELECTORS.liveStatus), lang, {
+    onStateChange: (liveState) => liveStateRelay.push(liveState.state),
+  });
   const feeds = await loadFeeds(STRIP_FEEDS, fetchFeedImpl);
   const env = { nowUnix: nowUnixImpl(), isReducedMotion, isNarrow, scheduleIdle };
-  const context = { lang, feeds, palette: readPaletteOrNull(doc, parts), parts, env };
+  const context = { lang, feeds, palette: readPaletteOrNull(doc, parts), parts, env, liveStateRelay };
   mountFigures(doc, context);
   mountPrismArea(doc, context);
   mountStripArea(doc, context);
