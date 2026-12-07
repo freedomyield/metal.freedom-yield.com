@@ -79,7 +79,7 @@
 	header @long_assets Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
 
 	# CSS / JS は中キャッシュ + revalidate
-	@code path /styles.css /assets/*.css /assets/*.js
+	@code path /assets/*.css /assets/*.js
 	header @code Cache-Control "public, max-age=3600, must-revalidate"
 
 	# operator 状態ページの部品は毎回確認 (古い JS が残ると判定ロジックの修正が届かない。
