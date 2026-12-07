@@ -9,6 +9,13 @@ import { buildHomeModel } from "./home-model.cbc793a3.js";
 import { detectLang, t } from "./i18n.4745edf4.js";
 import { mountLiveStatus } from "./live-status.5fb1145d.js";
 import { startParallax } from "./parallax.a9951fbc.js";
+import * as anchorChainPart from "./art-anchor-chain.5369e436.js";
+import * as anchorTreePart from "./art-anchor-tree.e0bd6392.js";
+import * as outageNetPart from "./art-outage-net.345f40bc.js";
+import * as stakeLayersPart from "./art-stake-layers.bd35dabd.js";
+import * as validatorFieldPart from "./art-validator-field.64ca8828.js";
+import * as cycleBarsPart from "./cycle-bars.571e0d4f.js";
+import * as dayStripPart from "./day-strip.642d9198.js";
 import { openSourceDrawer, renderSourceValues } from "./source-drawer.135eeb75.js";
 
 // 型（site/content/{en,ja}/index.njk と site/_includes/home・figures）と組の印。型の試験もこの表を読む。
@@ -35,11 +42,8 @@ export const ART_BINDINGS = Object.freeze({
   stakeLayers: Object.freeze({ render: "renderStakeLayers" }),
 });
 
-// 絵の部品は他の lane が並行で作るので、読めない時もページ全体は止めない（その節だけ「取れない」）。
-const ART_MODULE_URLS = Object.freeze([
-  "./day-strip.js", "./cycle-bars.js", "./art-outage-net.js", "./art-validator-field.js",
-  "./art-anchor-tree.js", "./art-anchor-chain.js", "./art-stake-layers.js",
-]);
+// 絵の部品（名 → 関数）。静的 import なので hash-assets.mjs が名を書き換える。
+const ART_PARTS = Object.freeze(Object.assign({}, dayStripPart, cycleBarsPart, outageNetPart, validatorFieldPart, anchorTreePart, anchorChainPart, stakeLayersPart));
 
 const HOME_FEEDS = Object.freeze(["validator", "uptimeCycles", "anchorHistory", "knownOutages"]);
 const NARROW_QUERY = `(max-width: ${NARROW_VIEWPORT_MAX_PX}px)`;
@@ -56,11 +60,6 @@ function readNowUnix() {
 
 function matchesMedia(query) {
   return typeof globalThis.matchMedia === "function" && globalThis.matchMedia(query).matches;
-}
-
-async function loadArtParts() {
-  const settled = await Promise.allSettled(ART_MODULE_URLS.map((url) => import(url)));
-  return Object.assign({}, ...settled.filter((result) => result.status === "fulfilled").map((result) => result.value));
 }
 
 // 名 → 値。取れなかった feed は値を持たない。
@@ -135,7 +134,7 @@ function bindSources(doc, { lang, parts }) {
 export async function mountHomePage(doc, {
   lang = detectLang(doc),
   parts = DEFAULT_PARTS,
-  artParts = null,
+  artParts = ART_PARTS,
   fetchFeedImpl = fetchFeed,
   nowUnixImpl = readNowUnix,
   isNarrow = matchesMedia(NARROW_QUERY),
@@ -144,11 +143,11 @@ export async function mountHomePage(doc, {
   parts.startParallax(doc);
   parts.mountLiveStatus(doc.querySelector(HOME_SELECTORS.liveStatus), lang);
   bindSources(doc, { lang, parts });
-  const [feeds, loadedArtParts] = await Promise.all([loadFeeds(fetchFeedImpl), artParts ?? loadArtParts()]);
+  const feeds = await loadFeeds(fetchFeedImpl);
   const model = buildHomeModel(feeds, { nowUnix: nowUnixImpl(), lang });
   fillTexts(doc, model, lang);
   fillJsonExcerpt(doc, feeds.validator);
-  drawArts(doc, model, { lang, artParts: loadedArtParts, isNarrow });
+  drawArts(doc, model, { lang, artParts, isNarrow });
 }
 
 if (typeof globalThis.document !== "undefined" && globalThis.document.body?.dataset.page === "home") {
