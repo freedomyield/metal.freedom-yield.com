@@ -69,20 +69,22 @@ test("detectLang", () => {
   assert.equal(detectLang(undefined), "en");
 });
 
-// W05K: 水晶と記録の帯の新しい鍵（設計書 6.4・6.5）
-const PRISM_STRIP_KEYS = [
-  "prism.canvasLabel", "prism.tabsLabel", "prism.tab", "prism.card.title",
-  "prism.card.finalUptime", "prism.card.currentUptime", "prism.card.inProgress",
-  "prism.card.startAnchor", "prism.card.beforeAnchoring", "prism.card.period",
-  "strip.seriousDays90", "strip.today", "strip.remainingDays",
-];
+// W05K: 記録の帯の鍵（設計書 6.5）
+const STRIP_KEYS = ["strip.seriousDays90", "strip.today", "strip.remainingDays"];
 
-test("水晶と記録の帯の新しい鍵が両言語にある", () => {
-  for (const key of PRISM_STRIP_KEYS) {
+test("記録の帯の鍵が両言語にある", () => {
+  for (const key of STRIP_KEYS) {
     assert.ok(key in en && key in ja, key);
   }
-  assert.equal(t("prism.tab", "en", { n: 7 }), "Cycle 7");
   assert.equal(t("strip.seriousDays90", "ja", { n: 3 }), "直近 90 日で重い日 3 日");
+});
+
+// W13H: ホームの 11 の節の鍵（設計書 6.4）。数は全て差し込みで、辞書に数を直に書かない
+test("ホームの数を持つ見出しは差し込みで数を受ける", () => {
+  assert.equal(t("home.network.title", "en", { n: 185 }), "One of 185 validators.");
+  assert.equal(t("home.network.title", "ja", { n: 185 }), "185 台のうちの、1 台。");
+  assert.equal(t("home.days.title", "ja", { n: 202, date: "2026-05-19" }), "2026-05-19 から、202 日。");
+  assert.equal(t("home.cycles.inProgress", "en", { value: "99.99%" }), "99.99% (in progress)");
 });
 
 // W12I: 計算機・障害・日誌・ネットワークの鍵（40）

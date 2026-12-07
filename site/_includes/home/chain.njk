@@ -1,0 +1,15 @@
+{# 7 の節: 刻印は 1 つ前の刻印を指す（tx_id・prev_anchor_tx_id）。 #}
+<section class="home-section home-section--quiet home-story" id="home-chain" aria-labelledby="home-chain-title">
+  <div class="home-wrap">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-chain-title">{{ "home.chain.title" | t }}</h2>
+      <p class="home-section__lede" data-home-text="home.chain.lede">{{ "home.chain.lede" | t | replace("{n}", "—") }}</p>
+    </div>
+    <div class="home-chart-stage">
+      <div class="home-chart-stage__plane home-chart-stage__plane--page" data-parallax="0.12" aria-hidden="true"></div>
+      {% include "figures/anchor-chain.njk" %}
+    </div>
+    <p class="home-source"><a href="{{ 'verify' | pageUrl }}">{{ "home.chain.verifyLink" | t }}</a></p>
+    {% set sourceFile = "anchor-history.jsonl" %}{% set sourcePointer = "" %}{% set sourceDerived = "" %}{% include "home/source-line.njk" %}
+  </div>
+</section>

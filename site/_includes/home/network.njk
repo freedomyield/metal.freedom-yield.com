@@ -1,0 +1,11 @@
+{# 5 の節: Metal の validator の数。狭い幅では文が先の縦 1 列。 #}
+<section class="home-section home-section--quiet home-story" id="home-network" aria-labelledby="home-network-title">
+  <div class="home-wrap home-split">
+    <div class="home-split__text">
+      <h2 class="home-section__title" id="home-network-title" data-home-text="home.network.title">{{ "home.network.title" | t | replace("{n}", "—") }}</h2>
+      <p class="home-section__lede" data-home-text="home.network.lede">{{ "home.network.lede" | t | replace("{n}", "—") }}</p>
+      {% set sourceFile = "validator.json" %}{% set sourcePointer = "/networkSize/totalValidators" %}{% set sourceDerived = "" %}{% include "home/source-line.njk" %}
+    </div>
+    <div class="home-split__art"><div class="home-field-plane" data-parallax="0.14">{% include "figures/validator-field.njk" %}</div></div>
+  </div>
+</section>
