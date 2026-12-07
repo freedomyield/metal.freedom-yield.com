@@ -191,6 +191,7 @@
 .site-footer__nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2rem 1.5rem; }
 .site-footer__heading { margin: 0 0 0.5rem; color: var(--color-text-primary); font-size: var(--text-label); font-weight: var(--weight-button); line-height: var(--line-heading); }
 .site-footer__list { margin: 0; padding: 0; list-style: none; }
+.site-footer__row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0; padding: 0; list-style: none; }
 .site-footer__link { display: inline-flex; align-items: center; min-block-size: 2.75rem; color: var(--color-text-secondary); text-decoration: none; }
 .site-footer__link[aria-current="page"] { color: var(--color-text-primary); font-weight: var(--weight-button); }
 @media (hover: hover) {

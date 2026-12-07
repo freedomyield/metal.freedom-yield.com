@@ -1,6 +1,6 @@
 // /incidents/ の入口。どの部品をどの欄に付けるかだけを決める（設計書 7.3）。取得は fetchFeed・計算は incidents-model・描画は incidents-view。
 import { fetchFeed } from "./feed-client.1c8d719e.js";
-import { buildIncidentTimeline } from "./incidents-model.6dc5378b.js";
+import { buildIncidentTimeline } from "./incidents-model.7e8309e8.js";
 import { renderIncidentTimeline } from "./incidents-view.effb5880.js";
 import { formatDate } from "./format.4485b4bb.js";
 import { detectLang, t } from "./i18n.4745edf4.js";

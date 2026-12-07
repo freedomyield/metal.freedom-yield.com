@@ -3,7 +3,7 @@
 import {
   FEE_BUCKET_KEYS, STAKE_BUCKET_KEYS, feeBucket, stakeBucket,
   countTotalValidators, tallyBuckets, findOwnValidator, bucketSharePct,
-} from "./network-stats.e53c106d.js";
+} from "./network-stats.d2b13430.js";
 import { formatMetal } from "./format.4485b4bb.js";
 
 const JST_OFFSET_MS = 9 * 3600 * 1000;

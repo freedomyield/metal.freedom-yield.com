@@ -4,7 +4,7 @@
 // network-only (never cached, never answered from cache).
 "use strict";
 
-const CACHE_VERSION = "3b32c131c03c";
+const CACHE_VERSION = "57392fa3607c";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -29,7 +29,7 @@ const SHELL_ASSETS = [
 	"/assets/css/page-journal.858a24ab.css",
 	"/assets/css/page-network.57e3e271.css",
 	"/assets/css/reward-calculator.0237d712.css",
-	"/assets/css/site-nav.8a23d521.css",
+	"/assets/css/site-nav.cb3af071.css",
 	"/assets/css/source-drawer.db945b07.css",
 	"/assets/css/theme-instrument.8f7a0674.css",
 	"/assets/css/theme-paper.6d404400.css",
@@ -54,18 +54,18 @@ const SHELL_ASSETS = [
 	"/assets/js/i18n.4745edf4.js",
 	"/assets/js/i18n/en.84425a00.js",
 	"/assets/js/i18n/ja.c399ba0c.js",
-	"/assets/js/incidents-model.6dc5378b.js",
+	"/assets/js/incidents-model.7e8309e8.js",
 	"/assets/js/incidents-view.effb5880.js",
-	"/assets/js/journal-model.9664ea95.js",
-	"/assets/js/journal-view.ec9fb069.js",
+	"/assets/js/journal-model.c6e012c4.js",
+	"/assets/js/journal-view.035bc46f.js",
 	"/assets/js/live-status.5fb1145d.js",
-	"/assets/js/network-charts.9f52c7d5.js",
-	"/assets/js/network-stats.e53c106d.js",
+	"/assets/js/network-charts.a6e030dd.js",
+	"/assets/js/network-stats.d2b13430.js",
 	"/assets/js/page-delegate.05d6af4b.js",
 	"/assets/js/page-home.8db887a2.js",
-	"/assets/js/page-incidents.8952f869.js",
-	"/assets/js/page-journal.fae31a9e.js",
-	"/assets/js/page-network.84385510.js",
+	"/assets/js/page-incidents.e777ec8a.js",
+	"/assets/js/page-journal.fb932fdc.js",
+	"/assets/js/page-network.547c42ff.js",
 	"/assets/js/parallax.a9951fbc.js",
 	"/assets/js/peer-map.6d126ff7.js",
 	"/assets/js/prism-model.a027f69f.js",

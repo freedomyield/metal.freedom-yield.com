@@ -5,7 +5,7 @@ import { formatMetal } from "./format.4485b4bb.js";
 import { FIRST_ANCHORED_CYCLE } from "./record-strip-model.0aa87f54.js";
 import {
 	describeNotes, formatDateRange, formatDuration, formatUptime, sortCyclesNewestFirst,
-} from "./journal-model.9664ea95.js";
+} from "./journal-model.c6e012c4.js";
 
 const SOURCE_FILE = "uptime-cycles.json";
 const EXPLORER_URL_PREFIX = "https://";
