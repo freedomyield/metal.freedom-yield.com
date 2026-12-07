@@ -10,10 +10,11 @@
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/theme-{{ theme }}.css">
 <link rel="stylesheet" href="/assets/css/site-nav.css">
-</head>
+{% for styleName in pageStyles %}<link rel="stylesheet" href="{{ styleName | pageStyleHref }}">
+{% endfor %}</head>
 <body data-theme="{{ theme }}" data-page="{{ slug }}">
 <a class="skip-link" href="#main">{{ "nav.skip" | t }}</a>
 {{ content | safe }}
-{% if pageScript %}<script type="module" src="/assets/js/page-{{ type }}.js"></script>
+{% if pageScript %}<script type="module" src="/assets/js/page-{{ slug }}.js"></script>
 {% endif %}</body>
 </html>
