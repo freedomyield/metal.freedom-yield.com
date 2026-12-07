@@ -115,6 +115,10 @@
 #      scripts/lib/a-chain-profile.sh refused: file invalid, profile unknown,
 #      chain_id null, FYD_MAINNET_CHAIN_ID override differing, jq < 1.6) —
 #      bin/safe-broadcast would refuse the broadcast for the same reason
+#   12 this cycle's absence cannot be proven — scripts/check-cycle-anchor-
+#      absent.sh (run as a child in [4/5] with the dry-run log's memo_prefix)
+#      did not exit 0, or could not run, or the log has no memo_prefix. Do not
+#      unlock, do not authorize.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -155,6 +159,8 @@ fi
 
 REPO="${REPO:-$(cd "${SCRIPT_DIR}/.." && pwd)}"
 DRYLOG="${DRYLOG:-/tmp/fya-mainnet-dryrun.json}"
+# The absence check ([4/5]) is run as a child, never re-implemented here.
+ABSENT_CHECK_SCRIPT="${REPO}/scripts/check-cycle-anchor-absent.sh"
 # Chain values come from the SAME source bin/safe-broadcast's gates read
 # (config/a-chain-profiles.json via scripts/lib/a-chain-profile.sh, selected
 # by FYD_A_CHAIN_PROFILE_MAINNET / _TESTNET, defaults xpr-*), so this advisory
@@ -465,6 +471,27 @@ if command -v proton >/dev/null 2>&1; then
 else
   echo "  gate3 proton: not on PATH in this shell (safe-broadcast checks chain_id at broadcast time)"
 fi
+# Absence of THIS cycle's anchor — the same question, asked of the same code,
+# that 7c's check A asks. Anything but exit 0 (a child that is missing or
+# cannot run is 127/126) stops the preview BEFORE the operator is asked to
+# unlock or authorize. The prefix is read from the dry-run log, the exact
+# memo shape that would be signed; unreadable or empty -> stop (safe side).
+ABSENT_RC=0
+ABSENT_OUT=""
+ABSENT_PREFIX="$(jq -er '.memo_prefix' "$DRYLOG" 2>/dev/null)" || ABSENT_PREFIX=""
+if [ -z "$ABSENT_PREFIX" ]; then
+	ABSENT_RC=1
+	echo "  ✗ absence: the dry-run log has no memo_prefix — cannot ask the question" >&2
+else
+	ABSENT_OUT="$(bash "$ABSENT_CHECK_SCRIPT" --chain=mainnet-a --memo-prefix="$ABSENT_PREFIX")" || ABSENT_RC=$?
+fi
+if [ "$ABSENT_RC" -eq 0 ]; then
+	echo "  absence ${ABSENT_PREFIX}  ✓ ${ABSENT_OUT}"
+else
+	echo "  ✗ absence check exit ${ABSENT_RC} — this cycle's absence is NOT proven (reason above)" >&2
+	echo "    do not unlock, do not authorize; report to the operator (exit 12)" >&2
+	exit 12
+fi
 
 echo
 echo "── [5/5] STAGE 2 — broadcast command (review + authorize FIRST; do NOT auto-run here) ──"
@@ -482,17 +509,19 @@ echo "── [5/5] STAGE 2 — broadcast command (review + authorize FIRST; do N
 TOKEN_TX_SHA256="$(jq -c .tx "$DRYLOG" | sha256_pipe)"
 echo "  token tx_sha256 (binds to THIS exact tx): $TOKEN_TX_SHA256"
 cat <<CMD
-    printf '{"chain":"mainnet-a","tx_sha256":"%s"}' "$TOKEN_TX_SHA256" > /tmp/fyd-broadcast-token
-                                             # gate-2/2b (R16), valid 5 min (300s TTL) from now.
-                                             # chain+tx-bound; a bare touch is REFUSED for mainnet.
     HOME=~/${FYD_KEYSTORE_MAINNET_REL} proton key:unlock
+    # Token (gate-2/2b, R16: chain+tx-bound, a bare touch is REFUSED for mainnet) and
+    # the broadcast are ONE line: the non-interactive token is valid 60 s from the
+    # moment it is written. --non-interactive = no word is typed; the CONFIRMATION
+    # block is still printed to stderr.
+    printf '{"chain":"mainnet-a","tx_sha256":"%s"}' "$TOKEN_TX_SHA256" > /tmp/fyd-broadcast-token && \\
     FY_CONFIG_DIR=\$HOME/${FYD_BROADCAST_CONFIG_REL} HOME=~/${FYD_KEYSTORE_MAINNET_REL} \\
       bash scripts/sign-anchor-event.sh \\
         --chain=mainnet-a \\
         --anchor-source=$SOURCE_PATH \\
         --testnet-tx-id=$TESTNET_TX_ID \\
-        --dry-run-log=$DRYLOG
-    # safe-broadcast will show the tx and require typing verbatim:  BROADCAST mainnet-a
+        --dry-run-log=$DRYLOG \\
+        --non-interactive
 CMD
 
 echo
