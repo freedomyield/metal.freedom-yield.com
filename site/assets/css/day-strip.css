@@ -1,0 +1,41 @@
+/* 運用の記録のページの日ごとの帯（day-strip.js の createDayStrip）。設計書 6.5・6.9。
+   状態は印の形で分ける（良い＝灰の目盛り・重い＝黒い短い太い線・データ無し＝点線・未確認＝白抜き）。色は tokens.css の変数だけ。
+   動きは「見えた時に 1 回だけ左から描く」: 外側の [data-draw] に .is-waiting が付いた時だけ待ち、.is-drawn で描く。
+   印が無い時（JS が無い）・「動きを減らす」設定の時は、最初から描き終えた形。 */
+
+.day-strip {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  touch-action: pan-y;
+}
+
+.day-strip:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.day-strip__tick--good { stroke: var(--color-bar); stroke-width: 2; stroke-linecap: round; }
+.day-strip__tick--serious { stroke: var(--color-text-primary); stroke-width: 5; }
+.day-strip__tick--nodata { stroke: var(--color-text-secondary); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.day-strip__tick--unknown { fill: var(--color-bg-page); stroke: var(--color-text-primary); stroke-width: 1; }
+.day-strip__future { fill: none; stroke: var(--color-text-secondary); stroke-width: 1; stroke-dasharray: 3 3; }
+.day-strip__base { stroke: var(--color-line); stroke-width: 1; }
+.day-strip__cycle-line { stroke: var(--color-text-primary); stroke-width: 2; }
+.day-strip__anchor { fill: var(--color-text-primary); }
+.day-strip__cursor { stroke: var(--color-text-primary); stroke-width: 1; pointer-events: none; }
+.day-strip__cycle,
+.day-strip__note { fill: var(--color-text-primary); font-family: var(--font-sans); font-size: 13px; font-variant-numeric: tabular-nums; }
+.day-strip__cycle { font-weight: 600; }
+.day-strip__reveal { transform-box: fill-box; transform-origin: 0 50%; }
+
+/* 狭い幅: 図は幅 100% に縮むので、図の中の字を大きくして読める大きさに保つ */
+@media (max-width: 40rem) {
+  .day-strip__cycle,
+  .day-strip__note { font-size: 18px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .day-strip__reveal { transition: scale calc(var(--enter-duration) * 2) var(--ease-standard); }
+  .is-waiting .day-strip__reveal { scale: 0 1; }
+}
