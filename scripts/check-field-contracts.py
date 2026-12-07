@@ -212,6 +212,7 @@ SITE_JS_FEED_READERS = {
     "journal-model.js": ("uptime-cycles.json",),
     "live-status.js": ("validator.json",),
     "network-stats.js": ("peers.json",),
+    "page-network.js": (),
     "record-strip-model.js": ("uptime-cycles.json", "uptime-recent.json",
                               "node-health-recent.json", "anchor-history.jsonl",
                               "validator.json"),

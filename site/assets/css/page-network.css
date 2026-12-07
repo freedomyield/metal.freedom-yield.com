@@ -1,0 +1,194 @@
+/* ネットワークのページ（暗い組）。色・余白・字の大きさは tokens.css の変数だけ。
+   地図は暗い面に合わせ、Leaflet の既定の明るい部品をここで抑える。 */
+.network {
+  display: grid;
+  gap: calc(var(--gutter) * 1.25);
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: var(--gutter);
+}
+
+.network__head h1 {
+  font-size: var(--step-6);
+  letter-spacing: 0.01em;
+}
+
+.network__lead {
+  color: var(--ink-soft);
+  font-size: var(--step-2);
+}
+
+.network__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--step-2) calc(var(--gutter) * 1.5);
+  margin: var(--step-2) 0 0;
+}
+
+.network__fact dt {
+  color: var(--ink-faint);
+  font-size: var(--step-0);
+}
+
+.network__fact dd {
+  margin: 0;
+  font-size: var(--step-4);
+  font-weight: 300;
+}
+
+.network__status {
+  margin: var(--step-1) 0 0;
+  color: var(--ember);
+}
+
+.network__section h2 {
+  padding-block-start: var(--step-1);
+  border-block-start: 1px solid var(--hairline);
+}
+
+.network__note {
+  color: var(--ink-soft);
+  font-size: var(--step-0);
+}
+
+/* 地図 */
+.network-map {
+  inline-size: 100%;
+  block-size: clamp(20rem, 58vh, 36rem);
+  border: 1px solid var(--hairline);
+  background: var(--ground-lift);
+}
+
+.network-map .leaflet-container,
+.network-map.leaflet-container {
+  background: var(--ground-lift);
+  font-family: var(--font-sans);
+}
+
+.network-map .peer-map-tile {
+  filter: invert(1) hue-rotate(180deg) brightness(0.8) saturate(0.45);
+}
+
+.network-map .leaflet-control-attribution {
+  color: var(--ink-soft);
+  background: var(--glass);
+}
+
+.network-map .leaflet-control-attribution a { color: var(--ink); }
+
+.network-map .leaflet-bar a {
+  color: var(--ink);
+  background: var(--ground-deep);
+  border-color: var(--hairline);
+}
+
+.network-map .leaflet-bar a:hover { background: var(--ground-lift); }
+
+.network-map .leaflet-tooltip {
+  color: var(--ink);
+  background: var(--ground-deep);
+  border-color: var(--hairline);
+}
+
+.network-map__caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--step-0) var(--step-2);
+  align-items: baseline;
+  margin: var(--step-0) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--step-0);
+}
+
+.network-map__legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--step-0) var(--step-2);
+}
+
+.network-map__key {
+  display: inline-flex;
+  gap: var(--step-0);
+  align-items: center;
+}
+
+.network-map__dot {
+  display: inline-block;
+  border: 1px solid var(--nodata);
+  border-radius: 50%;
+}
+
+.network-map__dot--self {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  background: var(--glow);
+  border-color: var(--glow-hot);
+}
+
+.network-map__dot--peer {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  background: var(--nodata);
+}
+
+/* 2 つの分布 */
+.network__bands {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: calc(var(--gutter) * 1.25);
+}
+
+.network-rows { margin: 0 0 var(--step-1); }
+
+.network-rows__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--step-1);
+  align-items: baseline;
+  padding-block: var(--step-0);
+  border-block-end: 1px solid var(--hairline);
+}
+
+.network-rows dt { color: var(--ink-soft); }
+
+.network-rows dd {
+  margin: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.network-rows [data-own="true"] {
+  color: var(--glow-hot);
+  font-weight: 700;
+  border-block-end: 2px solid var(--glow);
+}
+
+.network-rows__id {
+  overflow-wrap: anywhere;
+  font-size: var(--step-0);
+}
+
+/* 出典と限界 */
+.network-notes { margin: 0; }
+
+.network-notes__item {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+  gap: var(--step-1);
+  padding-block: var(--step-0);
+  border-block-end: 1px solid var(--hairline);
+}
+
+.network-notes dt { color: var(--ink-faint); }
+
+.network-notes dd { margin: 0; }
+
+.network-notes__feeds {
+  margin: var(--step-0) 0 0;
+  padding-inline-start: var(--step-2);
+  color: var(--ink-soft);
+}
+
+@media (max-width: 40rem) {
+  .network-notes__item { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
