@@ -35,7 +35,14 @@
 #      command) to the audit log for tier-4 cross-check.
 #
 # Environment overrides:
-#   FYD_BROADCAST_TOKEN_FILE  — default /tmp/fyd-broadcast-token
+#   FYD_BROADCAST_TOKEN_FILE  — replaces the token path (tests). Without it the
+#                               token is <login home>/${FYD_BROADCAST_TOKEN_REL}
+#                               (the 700 transition work dir), resolved from the
+#                               same names as the script that writes it. This hook
+#                               does not receive the env of the command it guards,
+#                               so the place must be one fixed name. If it cannot
+#                               be resolved the guard treats the token as absent
+#                               (fails closed); it never creates the dir.
 #   FYD_BROADCAST_TOKEN_TTL   — default 300 (seconds)
 #   FYD_BROADCAST_AUDIT_LOG   — default /var/log/fyd-broadcast-audit.log;
 #                               if not writable, falls back to
@@ -52,7 +59,6 @@
 
 set -u
 
-TOKEN_FILE="${FYD_BROADCAST_TOKEN_FILE:-/tmp/fyd-broadcast-token}"
 TOKEN_TTL="${FYD_BROADCAST_TOKEN_TTL:-300}"
 AUDIT_LOG_PRIMARY="${FYD_BROADCAST_AUDIT_LOG:-/var/log/fyd-broadcast-audit.log}"
 # The fallback's name comes from the one definition file. A missing file
@@ -172,6 +178,27 @@ fi
 # --- sanctioned wrapper context (FYD_SAFE_BROADCAST=1) ---
 # The four gates already ran inside bin/safe-broadcast. Re-verify a fresh
 # operator token (tier-2 gate 2) as defense in depth before allowing.
+
+# The token's place comes from the same names as the script that writes it
+# (scripts/lib/operator-paths.sh, scripts/lib/transition-work-dir.sh). It is
+# resolved only here, on the sanctioned path, so every other command costs
+# nothing new. Any unread name or unresolvable login home leaves TOKEN_FILE
+# empty, and an empty token path is refused (no token means no broadcast);
+# nothing is created here.
+# shellcheck source=scripts/lib/transition-work-dir.sh
+. "$(dirname "$0")/lib/transition-work-dir.sh" 2>/dev/null || true
+TOKEN_FILE="${FYD_BROADCAST_TOKEN_FILE:-}"
+if [ -z "$TOKEN_FILE" ] && [ "${FTW_LOADED:-0}" = "1" ] && [ -n "${FYD_BROADCAST_TOKEN_REL:-}" ]; then
+	TOKEN_WORK_DIR="$(fyd_resolve_transition_work_dir 2>/dev/null)" || TOKEN_WORK_DIR=""
+	if [ -n "$TOKEN_WORK_DIR" ]; then
+		TOKEN_FILE="${TOKEN_WORK_DIR}/${FYD_BROADCAST_TOKEN_REL##*/}"
+	fi
+fi
+
+if [ -z "$TOKEN_FILE" ]; then
+	printf '=== PRIME_DIRECTIVE_VIOLATION ===\nbroadcast-guard: safe-broadcast context but the operator token path could not be resolved (login home or names unreadable); failing closed.\n' >&2
+	exit 2
+fi
 
 if [ ! -f "$TOKEN_FILE" ]; then
 	printf '=== PRIME_DIRECTIVE_VIOLATION ===\nbroadcast-guard: safe-broadcast context but operator token missing (%s); failing closed.\n' "$TOKEN_FILE" >&2
