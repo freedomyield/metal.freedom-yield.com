@@ -36,7 +36,7 @@ sed 's/group: "risk"/group: "misc"/' "$P" > "$work/bad-group.js"
 expect_fail "bad group" "$work/bad-group.js" "$N"
 sed 's/slug: "verify"/slug: "data"/' "$P" > "$work/dup.js"
 expect_fail "duplicate slug" "$work/dup.js" "$N"
-sed 's/"sitemap"\] }/"sitemap", "ghost"] }/' "$N" > "$work/nav-ghost.js"
+sed 's/"data", "verify"\] }/"data", "verify", "ghost"] }/' "$N" > "$work/nav-ghost.js"
 expect_fail "nav slug not in table" "$P" "$work/nav-ghost.js"
 # 表にだけ在る URL（institutions 以外）
 sed 's#/ja/pledge/#/ja/pledge-x/#' "$P" > "$work/ghost-url.js"
