@@ -1,6 +1,8 @@
 // 運用の記録のページの描く部品（設計書 5.2・6.5）。cycle の鎖と日誌を DOM に描く。
 // 取得はしない（読んだ JSON を引数で受ける）。計算は journal-model.js だけを使う。
 import { REWARD_UPTIME_PCT } from "./constants.js";
+import { formatMetal } from "./format.js";
+import { FIRST_ANCHORED_CYCLE } from "./record-strip-model.js";
 import {
 	describeNotes, formatDateRange, formatDuration, formatUptime, sortCyclesNewestFirst,
 } from "./journal-model.js";
@@ -118,4 +120,50 @@ export function renderJournalNotes(root, cyclesDoc, ctx) {
 	list.setAttribute("aria-label", ctx.t("journal.notesLabel", ctx.lang));
 	list.append(...entries.map(entry => createLogEntry(doc, entry, ctx)));
 	root.replaceChildren(list);
+}
+
+// ---------- cycle の棒を押した時に開く中身（設計書 6.5）----------
+// 期間・最終の稼働・自己 stake・委任の合計・始まりの刻印の tx（ハッシュだけ）。障害があった cycle は障害の記録へのリンク。
+const DETAIL_DASH = "—";
+const SITE_PATH_PREFIX = "/";
+
+// リンクはサイトの中の道（/ で始まり // で始まらない）の時だけ。障害は真偽の true の時だけ（安全な側）。
+function isSitePath(url) {
+	return typeof url === "string" && url.startsWith(SITE_PATH_PREFIX) && !url.startsWith(SITE_PATH_PREFIX.repeat(2));
+}
+
+function describeAnchor(cycle, anchorTxId, { lang, t }) {
+	if (Number.isInteger(cycle.cycle_n) && cycle.cycle_n < FIRST_ANCHORED_CYCLE) return t("journal.detail.beforeAnchoring", lang);
+	return typeof anchorTxId === "string" && anchorTxId !== "" ? anchorTxId : DETAIL_DASH;
+}
+
+// 値の字は dd の中に置く。tx のハッシュだけは code で包む（等幅で読み比べられるように）。
+function createDetailRow(doc, label, value, isTxHash = false) {
+	const row = createNode(doc, "div", "cycle-detail__row");
+	const valueNode = createNode(doc, "dd", "cycle-detail__value", isTxHash ? undefined : value);
+	if (isTxHash) valueNode.append(createNode(doc, "code", "cycle-detail__tx", value));
+	row.append(createNode(doc, "dt", "cycle-detail__label", label), valueNode);
+	return row;
+}
+
+export function renderCycleDetail(root, { cycle, anchorTxId, hasIncident, incidentsUrl } = {}, ctx) {
+	const doc = root.ownerDocument;
+	if (!cycle || typeof cycle !== "object") return root.replaceChildren();
+	const { lang, t } = ctx;
+	const anchorText = describeAnchor(cycle, anchorTxId, ctx);
+	const list = createNode(doc, "dl", "cycle-detail__list");
+	list.append(
+		createDetailRow(doc, t("journal.detail.period", lang), formatDateRange(cycle.start_iso, cycle.end_iso)),
+		createDetailRow(doc, t("journal.uptimeLabel", lang), formatUptime(cycle.final_uptime_pct)),
+		createDetailRow(doc, t("journal.detail.selfStake", lang), formatMetal(cycle.final_self_stake_metal, lang)),
+		createDetailRow(doc, t("journal.detail.delegated", lang), formatMetal(cycle.final_total_delegated_metal, lang)),
+		createDetailRow(doc, t("journal.detail.anchorTx", lang), anchorText, anchorText === anchorTxId),
+	);
+	const nodes = [createNode(doc, "h3", "cycle-detail__title", t("journal.cycleN", lang, { n: cycle.cycle_n })), list];
+	if (hasIncident === true && isSitePath(incidentsUrl)) {
+		const link = createNode(doc, "a", "cycle-detail__incident", t("journal.detail.incidentLink", lang));
+		link.setAttribute("href", incidentsUrl);
+		nodes.push(link);
+	}
+	root.replaceChildren(...nodes);
 }

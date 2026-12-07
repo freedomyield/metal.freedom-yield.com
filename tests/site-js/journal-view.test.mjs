@@ -5,7 +5,7 @@ import { TOKENS_PATH, collectDefinitions, findUndefinedUses } from "../../script
 
 // 壊しの試し用: 環境変数で別の写しを読む。ふだんは本物。
 const VIEW_PATH = process.env.JOURNAL_VIEW_PATH ?? "../../site/assets/js/journal-view.js";
-const { renderCycleChain, renderJournalNotes } = await import(VIEW_PATH);
+const { renderCycleChain, renderJournalNotes, renderCycleDetail } = await import(VIEW_PATH);
 
 const cyclesDoc = JSON.parse(readFileSync(new URL("./fixtures/record-strip/uptime-cycles.json", import.meta.url), "utf8"));
 
@@ -48,6 +48,12 @@ const TEXTS = {
 		"journal.explorerLink": "View on the explorer",
 		"journal.noteRecorded": "Notes recorded",
 		"journal.noteMissing": "No notes",
+		"journal.detail.period": "Period",
+		"journal.detail.selfStake": "Own stake",
+		"journal.detail.delegated": "Delegated in total",
+		"journal.detail.anchorTx": "Start anchor transaction",
+		"journal.detail.beforeAnchoring": "Before on-chain anchoring began",
+		"journal.detail.incidentLink": "Read the incident record",
 	},
 	ja: {
 		"journal.chainLabel": "cycle の鎖（新しい順）",
@@ -61,6 +67,12 @@ const TEXTS = {
 		"journal.explorerLink": "エクスプローラで見る",
 		"journal.noteRecorded": "記録あり",
 		"journal.noteMissing": "記録なし",
+		"journal.detail.period": "期間",
+		"journal.detail.selfStake": "自己 stake",
+		"journal.detail.delegated": "委任の合計",
+		"journal.detail.anchorTx": "始まりの刻印の tx",
+		"journal.detail.beforeAnchoring": "刻印の始まる前",
+		"journal.detail.incidentLink": "障害の記録を読む",
 	},
 };
 function fakeT(key, lang, values = {}) {
@@ -185,4 +197,58 @@ test("(G) javascript:・http://・null・無い・文字列でない時はリン
 		assert.equal(explorerLinks(mount(renderCycleChain, make(url), "en")).length, 0, String(url));
 	}
 	assert.equal(explorerLinks(mount(renderCycleChain, make("https://explorer.example/x"), "ja")).length, 1);
+});
+
+// ---------- cycle の棒を押した時に開く中身（設計書 6.5）----------
+const cycleOf = (n) => cyclesDoc.cycles.find(c => c.cycle_n === n);
+const TX = "ab".repeat(32);
+const detailOf = (detail, lang = "en") => {
+	const root = makeDocument().createElement("div");
+	renderCycleDetail(root, detail, { lang, t: fakeT });
+	return root;
+};
+const links = root => findAll(root, n => n.tagName === "a");
+
+test("(H) 中身: 期間・最終の稼働・自己 stake・委任の合計・始まりの刻印の tx（ハッシュだけ）", () => {
+	const cycle = cycleOf(5);
+	const root = detailOf({ cycle, anchorTxId: TX, hasIncident: false, incidentsUrl: "/incidents/" });
+	const text = root.textContent;
+	assert.ok(text.includes("Cycle 5"));
+	for (const label of ["Period", "Final uptime", "Own stake", "Delegated in total", "Start anchor transaction"]) assert.ok(text.includes(label), label);
+	assert.ok(text.includes("87.31") || text.includes(String(cycle.final_uptime_pct).slice(0, 4)));
+	assert.ok(text.includes("METAL"));
+	assert.ok(text.includes(TX));
+	assert.equal(links(root).length, 0);
+});
+
+test("(H) cycle 1・2 は「刻印の始まる前」・tx が無い cycle 3 以降は —", () => {
+	assert.ok(detailOf({ cycle: cycleOf(1), anchorTxId: null, hasIncident: false, incidentsUrl: null }).textContent.includes("Before on-chain anchoring began"));
+	const noTx = detailOf({ cycle: cycleOf(4), anchorTxId: null, hasIncident: false, incidentsUrl: null }).textContent;
+	assert.equal(noTx.includes("Before on-chain anchoring began"), false);
+	assert.ok(noTx.includes("—"));
+});
+
+test("(H) 障害があった cycle だけ /incidents/ へのリンク。道がサイトの中（/ 始まり）でなければ出さない", () => {
+	const cycle = cycleOf(5);
+	const withLink = detailOf({ cycle, anchorTxId: TX, hasIncident: true, incidentsUrl: "/incidents/" });
+	assert.deepEqual(links(withLink).map(a => a.getAttribute("href")), ["/incidents/"]);
+	for (const incidentsUrl of [null, undefined, "javascript:alert(1)", "https://example.org/", "//example.org/", 7]) {
+		assert.equal(links(detailOf({ cycle, anchorTxId: TX, hasIncident: true, incidentsUrl })).length, 0, String(incidentsUrl));
+	}
+	assert.equal(links(detailOf({ cycle, anchorTxId: TX, hasIncident: "yes", incidentsUrl: "/incidents/" })).length, 0);
+});
+
+test("(H) 欠けた値は —・cycle が無ければ中身を空にする・描き直しは前の中身を消す", () => {
+	const broken = { cycle_n: 9, start_iso: null, end_iso: null, final_uptime_pct: null, final_self_stake_metal: "x" };
+	assert.ok(detailOf({ cycle: broken, anchorTxId: null, hasIncident: false, incidentsUrl: null }).textContent.includes("—"));
+	const root = detailOf({ cycle: cycleOf(5), anchorTxId: TX, hasIncident: false, incidentsUrl: null });
+	renderCycleDetail(root, { cycle: null }, { lang: "en", t: fakeT });
+	assert.equal(root.children.length, 0);
+	assert.equal(root.textContent, "");
+});
+
+test("(H) 英語の中身に日本語が 0・日本語の中身には日本語が在る", () => {
+	const detail = { cycle: cycleOf(5), anchorTxId: TX, hasIncident: true, incidentsUrl: "/incidents/" };
+	assert.equal(/[\u3040-\u30ff\u4e00-\u9fff]/.test(allStrings(detailOf(detail, "en"))), false);
+	assert.ok(/[\u3040-\u30ff\u4e00-\u9fff]/.test(allStrings(detailOf(detail, "ja"))));
 });

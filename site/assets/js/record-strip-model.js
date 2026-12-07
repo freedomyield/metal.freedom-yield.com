@@ -195,3 +195,13 @@ export function planDayStrip(stripModel, { isNarrow = false } = {}) {
     seriousDayCount90: countSeriousDays(allDays),
   };
 }
+
+// 帯の窓の中で、[startUnix, endUnix) に掛かる日に重い日が在るか。欠け・窓の外は偽（言い過ぎない側）。
+export function hasSeriousDayInPeriod(stripModel, startUnix, endUnix) {
+  if (!isPlainObject(stripModel) || !Number.isInteger(startUnix) || !Number.isInteger(endUnix)) return false;
+  return listOf(stripModel.days).some((day) => {
+    if (!isPlainObject(day) || day.state !== DAY_STATES.SERIOUS) return false;
+    const dayStartUnix = Date.parse(`${day.dateUtc}T00:00:00Z`) / 1000;
+    return dayStartUnix + SECONDS_PER_DAY > startUnix && dayStartUnix < endUnix;
+  });
+}

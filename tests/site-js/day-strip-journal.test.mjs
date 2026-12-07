@@ -362,3 +362,16 @@ test("(線の割り付け) buildDayStripUptimeBand: 帯に無い日の点は落�
   assert.ok(inWindow > 0 && inWindow < model.cumulative.length);
   assert.deepEqual(buildDayStripUptimeBand(null, null).segments, []);
 });
+
+test("(障害の印) hasSeriousDayInPeriod: 帯の窓の中で、その期間に重い日が在る時だけ真・欠けは偽", async () => {
+  const { hasSeriousDayInPeriod } = await import("../../site/assets/js/record-strip-model.js");
+  const model = stripModelAt(NOW_FIXTURE_END);
+  const cycle5 = model.cycles.find((c) => c.cycleN === 5);
+  const cycle6 = model.cycles.find((c) => c.cycleN === 6);
+  assert.equal(hasSeriousDayInPeriod(model, cycle5.startUnix, cycle5.endUnix), true);
+  assert.equal(hasSeriousDayInPeriod(model, cycle6.startUnix, cycle6.endUnix), false);
+  for (const [start, end] of [[null, cycle5.endUnix], [cycle5.startUnix, "x"], [Number.NaN, 1]]) {
+    assert.equal(hasSeriousDayInPeriod(model, start, end), false);
+  }
+  assert.equal(hasSeriousDayInPeriod(null, cycle5.startUnix, cycle5.endUnix), false);
+});

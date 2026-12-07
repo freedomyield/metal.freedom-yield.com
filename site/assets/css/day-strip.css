@@ -29,6 +29,17 @@
 .day-strip__cycle { font-weight: 600; }
 .day-strip__reveal { transform-box: fill-box; transform-origin: 0 50%; }
 
+/* 帯の上の累積の稼働の線（uptime-band.js の buildDayStripUptimeBand）。帯と同じ幅の viewBox で、幅 100% に縮む */
+.uptime-band { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
+.uptime-band__line { fill: none; stroke: var(--color-text-primary); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.uptime-band__reward { stroke: var(--color-text-secondary); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+
+/* 凡例（帯の下。目盛りの上に重ねない） */
+.day-strip-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: var(--text-label); color: var(--color-text-secondary); }
+.day-strip-legend__item { display: inline-flex; align-items: center; gap: 0.5rem; }
+.day-strip-legend__mark { inline-size: 0.75rem; block-size: 1.5rem; }
+.day-strip-legend__mark--wide { inline-size: 1.5rem; }
+
 /* 狭い幅: 図は幅 100% に縮むので、図の中の字を大きくして読める大きさに保つ */
 @media (max-width: 40rem) {
   .day-strip__cycle,
