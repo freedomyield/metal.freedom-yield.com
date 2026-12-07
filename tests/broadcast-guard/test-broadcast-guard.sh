@@ -194,7 +194,8 @@ unset FYD_SAFE_BROADCAST
 # guard reads that file only for the audit log's fallback name; a missing file
 # must not end the hook early (any exit but 2 lets the tool call through).
 # GUARD_UNDER_TEST_NODEF=<path> runs these cases against another copy (mutants).
-NODEF_TREE="$(mktemp -d -t fyd-guard-nodef.XXXXXX)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+NODEF_TREE="$(tg_make_tmpdir fyd-guard-nodef)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 mkdir -p "$NODEF_TREE/scripts" "$NODEF_TREE/home"
 cp "$GUARD" "$NODEF_TREE/scripts/broadcast-guard.sh"
 GUARD_REAL="$GUARD"
@@ -224,7 +225,7 @@ else
 	FAIL=$((FAIL + 1))
 fi
 GUARD="$GUARD_REAL"
-rm -rf "$NODEF_TREE"
+tg_remove_tmpdir "$NODEF_TREE"
 
 # ---- W6r: with no FYD_BROADCAST_TOKEN_FILE the token is read from the 700 transition work dir ----
 # The hook does not receive the env of the command it guards, so its default place must be one
@@ -234,7 +235,7 @@ rm -rf "$NODEF_TREE"
 # sanctioned path, where the token is checked.
 # shellcheck source=scripts/lib/operator-paths.sh
 . "${REPO_ROOT}/scripts/lib/operator-paths.sh"
-W6R_ROOT="$(mktemp -d -t fyd-guard-w6r.XXXXXX)"
+W6R_ROOT="$(tg_make_tmpdir fyd-guard-w6r)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 W6R_LOGIN="${W6R_ROOT}/login"
 W6R_KEYHOME="${W6R_ROOT}/keyhome"
 W6R_TOKEN="${W6R_LOGIN}/${FYD_BROADCAST_TOKEN_REL}"
@@ -333,7 +334,7 @@ else
 	printf 'FAIL  %-60s (%s)\n' "t_guard_ignores_tmp_token: no non-comment line spells the old /tmp token path" "$OLD_TMP_HITS" >&2
 	FAIL=$((FAIL + 1))
 fi
-rm -rf "$W6R_ROOT"
+tg_remove_tmpdir "$W6R_ROOT"
 
 # ---- Summary ----
 echo

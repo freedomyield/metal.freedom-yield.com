@@ -101,8 +101,9 @@ command -v jq >/dev/null 2>&1 || { echo "FATAL: jq required" >&2; exit 1; }
 # shellcheck source=scripts/lib/cycle-context.sh
 . "$LIB"
 
-WORK="$(mktemp -d -t fyc-cycle-context.XXXXXX)"
-trap 'rm -rf "$WORK"' EXIT
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir fyc-cycle-context)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 # ---------------------------------------------------------------------------
 # Ledger fixture builders

@@ -19,10 +19,11 @@ set -uo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$REPO/tests/lib/assert.sh"
 
-TMP=$(mktemp -d)
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir candidate-state)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 . "$REPO/tests/lib/notify-fakes.sh"
 notify_fake_setup "$TMP" || exit 1
-trap 'notify_fake_cleanup; rm -rf "$TMP"' EXIT
+trap 'notify_fake_cleanup; tg_remove_tmpdir "$TMP"' EXIT
 
 export TMP
 # The fake curl/logger/stat go first on PATH for every subshell below.

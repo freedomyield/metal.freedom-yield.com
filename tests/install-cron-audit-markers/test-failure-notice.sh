@@ -23,9 +23,10 @@ line_of() { sed -n '4p' "$DIR/$1"; }
 # calls_in <name> — how many notice calls the file holds.
 calls_in() { grep -o 'notify-cron-rc.sh' "$DIR/$1" | wc -l | tr -d '[:space:]'; }
 
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 setup() {
-	DIR="$(mktemp -d "${TMPDIR:-/tmp}/cron-notice-test.XXXXXX")"
-	BK="$(mktemp -d "${TMPDIR:-/tmp}/cron-notice-bk.XXXXXX")"
+	DIR="$(tg_make_tmpdir cron-notice-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+	BK="$(tg_make_tmpdir cron-notice-bk)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	local mk='{ echo "=== NAME start $(date -u +\%FT\%TZ) ==="; bash /x/run.sh; rc=$?; echo "=== NAME end $(date -u +\%FT\%TZ) rc=$rc ==="; ENDTAIL} >> /home/cronuser/metal.freedom-yield.com/logs/x.log 2>&1'
 	mkfile metal-bare '0 1 * * * cronuser bash /x/run.sh >> /home/cronuser/metal.freedom-yield.com/logs/x.log 2>&1'
 	# metal-marked: markers + rc, no call (R2). metal-done: already has the right call.
@@ -41,7 +42,7 @@ setup() {
 	mkfile metal-bad_name '0 8 * * * cronuser bash /x/run.sh >> /home/cronuser/metal.freedom-yield.com/logs/x.log 2>&1'
 	cp "$DIR/metal-bare" "$DIR/metal-bare.bak"
 }
-teardown() { rm -rf "$DIR" "$BK"; }
+teardown() { tg_remove_tmpdir "$DIR"; tg_remove_tmpdir "$BK"; }
 run_installer() { FYD_CRON_DIR="$DIR" FYD_BACKUP_DIR="$BK" bash "$INSTALLER" "$@"; }
 snap() { local f; for f in "$DIR"/*; do printf '%s\n' "$f"; cat "$f"; done; }
 
@@ -62,7 +63,7 @@ teardown
 # ---- apply ---------------------------------------------------------------------
 setup
 KEEP="metal-done metal-wrongjob metal-tworedir metal-twoend metal-nobrace metal-bad_name metal-bare.bak"
-KEEP0="$(mktemp -d "${TMPDIR:-/tmp}/cron-notice-keep.XXXXXX")"
+KEEP0="$(tg_make_tmpdir cron-notice-keep)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 for k in $KEEP; do cp "$DIR/$k" "$KEEP0/$k"; done
 OUT="$(run_installer 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && t_pass "apply: exit 0" || t_fail "apply: exit 0" "rc=$RC"
@@ -103,11 +104,11 @@ OUT2="$(run_installer 2>&1)"
 	&& t_pass "R3 second run: still exactly one call per file" || t_fail "R3 second run: still exactly one call per file"
 grep -q 'summary: fixed 0,' <<<"$OUT2" && t_pass "R3 second run: summary says fixed 0" || t_fail "R3 second run: summary says fixed 0" "$OUT2"
 teardown
-rm -rf "$KEEP0"
+tg_remove_tmpdir "$KEEP0"
 
 # ---- F1: a file with no FY_LIVE=1 line is never given the call (it would run DRY and stay silent) --------
-DIR="$(mktemp -d "${TMPDIR:-/tmp}/cron-notice-live.XXXXXX")"
-BK="$(mktemp -d "${TMPDIR:-/tmp}/cron-notice-livebk.XXXXXX")"
+DIR="$(tg_make_tmpdir cron-notice-live)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+BK="$(tg_make_tmpdir cron-notice-livebk)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 NOLIVE=$'SHELL=/bin/bash\nPATH=/usr/local/bin:/usr/bin:/bin'
 MARKED='{ echo "=== X start $(date -u +\%FT\%TZ) ==="; bash /x/run.sh; rc=$?; echo "=== X end $(date -u +\%FT\%TZ) rc=$rc ==="; } >> /home/cronuser/metal.freedom-yield.com/logs/x.log 2>&1'
 printf '%s\n0 1 * * * cronuser %s\n' "$NOLIVE" "${MARKED//X/metal-nolive}" > "$DIR/metal-nolive"
@@ -140,8 +141,8 @@ teardown
 # notify-cron-rc.sh) are all there; a line without a call is auto-fixed only in the `>>` form; everything else is REVIEW.
 # Every case runs on a one-file dir and checks: file bytes, the summary counts, no backup, and the warn line for a review.
 V_JOB=metal-verdict
-V_DIR="$(mktemp -d "${TMPDIR:-/tmp}/cron-verdict.XXXXXX")"
-V_BK="$(mktemp -d "${TMPDIR:-/tmp}/cron-verdict-bk.XXXXXX")"
+V_DIR="$(tg_make_tmpdir cron-verdict)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+V_BK="$(tg_make_tmpdir cron-verdict-bk)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 V_REF="$V_DIR.ref"
 SINK_LOGGER='2>&1 | logger -t x'
 SINK_APPEND='>> /home/cronuser/metal.freedom-yield.com/logs/x.log 2>&1'
@@ -161,7 +162,7 @@ put_file() {
 # check_file <name> <compliant|review> — run the installer (apply) on the one-file dir and check the outcome.
 check_file() {
 	local name="$1" want="$2" out why="" counts
-	rm -rf "$V_BK"
+	tg_remove_tmpdir "$V_BK"
 	out="$(FYD_CRON_DIR="$V_DIR" FYD_BACKUP_DIR="$V_BK" bash "$INSTALLER" 2>&1)" || why="exit $?"
 	cmp -s "$V_DIR/$V_JOB" "$V_REF" || why="$why; file changed"
 	[ -e "$V_BK" ] && why="$why; backup written"
@@ -233,7 +234,7 @@ rm -rf "$V_DIR" "$V_BK" "$V_REF"
 # ---- C2: the cron files the repo's installers write are all compliant (read from the installers, not copied) ------
 # Each installer's `<<CRON` heredoc is rendered with this checkout as REPO_PATH, put in a dir under the job name the installer gives it,
 # and the audit installer is run on the dir with --dry-run: every one must be "already compliant" (the real shapes, logger and >>).
-R_DIR="$(mktemp -d "${TMPDIR:-/tmp}/cron-real.XXXXXX")"
+R_DIR="$(tg_make_tmpdir cron-real)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 R_COUNT=0
 for inst in install-metal-anchor-publish-health-cron.sh install-metal-host-drift-cron.sh install-metal-pulsevm-watch-cron.sh; do
 	job="${inst#install-}"; job="${job%-cron.sh}"

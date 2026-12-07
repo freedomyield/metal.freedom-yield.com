@@ -22,8 +22,9 @@ set -uo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 REAL="$REPO/scripts/operator-local/staker-backup-encrypt.sh"
 SCRIPT="${SCRIPT_UNDER_TEST:-$REAL}"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir staker-backup-encrypt)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 for t in openssl tar shasum; do
 	command -v "$t" >/dev/null 2>&1 || { [ -n "${CI:-}" ] && { echo "FAIL: $t missing"; exit 1; }; echo "SKIP: $t"; exit 0; }

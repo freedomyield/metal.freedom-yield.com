@@ -12,8 +12,9 @@ SCRIPTS_UNDER_TEST="${NOTIFY_SCRIPTS_UNDER_TEST:-$REPO_ROOT/scripts}"
 # shellcheck source=tests/lib/notify-fakes.sh
 . "$REPO_ROOT/tests/lib/notify-fakes.sh"
 
-TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/notify-flush-test.XXXXXX")"
-cleanup_all() { notify_fake_cleanup; chmod -R u+rwx "$TMP_ROOT" 2>/dev/null; rm -rf "${TMP_ROOT:?}"; }
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+TMP_ROOT="$(tg_make_tmpdir notify-flush-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup_all() { notify_fake_cleanup; chmod -R u+rwx "$TMP_ROOT" 2>/dev/null; tg_remove_tmpdir "$TMP_ROOT"; }
 trap cleanup_all EXIT
 notify_fake_setup "$TMP_ROOT"
 ROOT="$TMP_ROOT/root"

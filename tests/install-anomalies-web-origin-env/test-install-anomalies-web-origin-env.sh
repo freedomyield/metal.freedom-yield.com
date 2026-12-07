@@ -30,8 +30,9 @@ bad()  { t_fail "$1" ${2:+"$2"}; }
 skip() { SKIP=$((SKIP + 1)); echo "SKIP  $1${2:+ — $2}"; }
 mode_of() { stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"; }
 
-WORK="$(mktemp -d -t web-origin-env-test.XXXXXX)"
-trap 'rm -rf "$WORK"' EXIT
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir web-origin-env-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 CRON_DIR="$WORK/cron.d"
 F="$CRON_DIR/metal-anomalies"
 mkdir -p "$CRON_DIR"

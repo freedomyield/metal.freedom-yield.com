@@ -63,8 +63,9 @@ finish() {
 [ -r "$CYCLE_GATE_DOC" ] || { bad "docs/CYCLE_GATE.md not readable"; finish; }
 command -v jq >/dev/null 2>&1 || { bad "jq is required for this suite"; finish; }
 
-TMP="$(mktemp -d -t check-renewal-memo-test.XXXXXX)"
-cleanup() { rm -rf "$TMP"; }
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir check-renewal-memo-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$TMP"; }
 trap cleanup EXIT
 
 CYCLE=7

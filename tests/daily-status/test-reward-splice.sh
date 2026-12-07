@@ -56,8 +56,9 @@ assert_eq() {
 	fi
 }
 
-TMP="$(mktemp -d -t fy-daily-status-reward-splice.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir fy-daily-status-reward-splice)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 # ---- self-contained sandbox (mirrors mk_repo) ------------------------------
 S="${TMP}/sandbox"

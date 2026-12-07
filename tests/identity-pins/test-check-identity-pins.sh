@@ -58,8 +58,9 @@ sha() {
 #   deploy/publication.json         the kind-gate registry (see write_registry)
 # No baseline file is written by default; write_baseline adds one.
 BASE=""; FAKE=""; STUB_DIR=""; STATE=""; LOGFILE=""
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 build_fake_repo() {
-	BASE="$(mktemp -d -t identity-pins-test.XXXXXX)"
+	BASE="$(tg_make_tmpdir identity-pins-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	FAKE="$BASE/repo"
 	STUB_DIR="$BASE/served"
 	notify_fake_reset_rec
@@ -140,7 +141,7 @@ write_baseline() {
 	}' > "$FAKE/deploy/identity-pin-baseline.json"
 }
 
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 run_repo() {
 	FYD_REPO_ROOT="$FAKE" \
@@ -882,7 +883,7 @@ if [ ! -f "$K10_GEN" ]; then
 	bad "k10 scripts/operator-local/gen-identity.sh not found — the pinnability cross-check could not run"
 else
 
-K10_TMP="$(mktemp -d -t identity-pins-k10.XXXXXX)"
+K10_TMP="$(tg_make_tmpdir identity-pins-k10)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 
 # k10_extract_fn <file> <fn name> — the function's source verbatim, from its
 # `name() {` line to the first line that is exactly `}`. Same shape as
@@ -1052,7 +1053,7 @@ if k10_assert_extraction "$K10_SRC" kind_is_pinnable "k10"; then
 	fi
 fi
 
-rm -rf "$K10_TMP"
+tg_remove_tmpdir "$K10_TMP"
 fi
 
 # =============================================================================
@@ -1146,7 +1147,7 @@ K8_COUNT_STREAM_PINS_JQ="${K8_KIND_OF_JQ}"'
 '
 
 # ---- k8U: unit-proof of the transform AND its counter, on synthetic data ---
-K8U_BASE="$(mktemp -d -t identity-pins-k8u.XXXXXX)"
+K8U_BASE="$(tg_make_tmpdir identity-pins-k8u)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 K8U_REG="$K8U_BASE/publication.json"
 K8U_ID="$K8U_BASE/identity.json"
 jq -n '{publications: [
@@ -1188,10 +1189,10 @@ K8U_AFTER="$(jq -r --slurpfile reg "$K8U_REG" "$K8_COUNT_STREAM_PINS_JQ" "$K8U_B
 [ "$(jq -r '.artifact_manifest.fixed_json.sha256 // "ABSENT"' "$K8U_BASE/derived.json")" != "ABSENT" ] \
 	&& ok "k8U unit: transform KEEPS an unrelated kind=static payload pin (fixed_json.sha256)" \
 	|| bad "k8U unit: fixed_json.sha256 should have survived"
-rm -rf "$K8U_BASE"
+tg_remove_tmpdir "$K8U_BASE"
 
 # ---- k8: apply the SAME transform to the real files, assert the postcondition
-K8_BASE="$(mktemp -d -t identity-pins-k8.XXXXXX)"
+K8_BASE="$(tg_make_tmpdir identity-pins-k8)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 K8_REG="$K8_BASE/publication.json"
 K8_ID="$K8_BASE/identity.json"
 
@@ -1224,7 +1225,7 @@ echo "$OUT" | grep -qE '^(KIND-BASELINED|KIND-VIOLATION|KIND-UNKNOWN|KIND-INVALI
 	|| ok "k8 SIMULATED post-9/4 state: no kind-gate line remains (matches the intended step-4b end state)"
 echo "$OUT" | grep -q 'kind-new=0' \
 	&& ok "k8 SIMULATED post-9/4 state: summary reports kind-new=0" || bad "k8 summary kind-new=0 (out: $OUT)"
-rm -rf "$K8_BASE"
+tg_remove_tmpdir "$K8_BASE"
 
 # ---- case B-P5 (fetch-retry): live fetch passes --max-time 20 ---------------
 build_fake_repo
@@ -1250,7 +1251,7 @@ teardown
 # Exercised on a COPY of the checker in a scripts/ tree of its own that has the
 # real side-effects library (symlinked) but NO scripts/lib/fetch-retry.sh, so the
 # real library is never touched or moved and the side-effects check is passed.
-NOFR_DIR="$(mktemp -d -t identity-pins-nofr.XXXXXX)"
+NOFR_DIR="$(tg_make_tmpdir identity-pins-nofr)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 mkdir -p "$NOFR_DIR/scripts/lib"
 cp "$CHECKER" "$NOFR_DIR/scripts/check-identity-pins.sh"
 ln -sf "${REPO_ROOT}/scripts/lib/side-effects.sh" "$NOFR_DIR/scripts/lib/side-effects.sh"
@@ -1262,7 +1263,7 @@ NOFR_OUT="$(bash "$NOFR_DIR/scripts/check-identity-pins.sh" 2>&1)" || NOFR_RC=$?
 echo "$NOFR_OUT" | grep -q 'fetch-retry library not readable' \
 	&& ok "case B-P6 (fetch-retry lib): the refusal names the missing fetch-retry library" \
 	|| bad "case B-P6 (fetch-retry lib): refusal message missing (out: $NOFR_OUT)"
-rm -rf "$NOFR_DIR"
+tg_remove_tmpdir "$NOFR_DIR"
 
 # ---- case case B-P6b (fetch-retry lib): the library is readable but fails to load -> exit 5 --------
 # Same scripts/ tree as case B-P6, but scripts/lib/fetch-retry.sh EXISTS and has

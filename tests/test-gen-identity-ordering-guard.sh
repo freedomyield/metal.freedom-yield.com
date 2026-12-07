@@ -69,8 +69,9 @@ case "$HN" in
 	*validator*|*web*|*-prod*|*deploy*) skip_pass "production-looking host '$HN'";;
 esac
 
-WORK="$(mktemp -d -t fya-genid-guard.XXXXXX)"
-cleanup() { rm -rf "$WORK"; }
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)/tests/lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir fya-genid-guard)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$WORK"; }
 trap cleanup EXIT
 
 # Throwaway operator key, passphrase-free, OUTSIDE the repo (the in-repo key
