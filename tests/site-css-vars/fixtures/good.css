@@ -1,0 +1,2 @@
+.a { color: var(--ink); border: 1px solid var( --glow , red ); }
+/* var(--commented-out) is not a use */
