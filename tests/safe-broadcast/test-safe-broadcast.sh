@@ -104,6 +104,12 @@ case "$1" in
 			  head_block_time: ((now | floor | todate | rtrimstr("Z")) + ".500"),
 			  last_irreversible_block_time: (((now | floor) - 170 | todate | rtrimstr("Z")) + ".000")}'
 		exit 0 ;;
+	key:list)
+		# the wrapper's keystore probe (2026-12-07): an unlocked keystore lists
+		# its public keys; a locked one is exercised in test-safe-broadcast-outcome.sh
+		cat > /dev/null
+		printf 'PUB_K1_6aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n'
+		exit 0 ;;
 	*)          exit 0 ;;
 esac
 STUB
