@@ -8,6 +8,7 @@ export const FEED_URLS = Object.freeze({
   peers: "/api/peers.json",
   peerGeo: "/api/peer-geo.json",
   incidents: "/api/incidents.json",
+  knownOutages: "/api/known-outages.json",
   peersGini: "/api/peers-gini.json",
   feeMarket: "/api/fee-market.json",
   peersChanges: "/api/peers-changes.json",
