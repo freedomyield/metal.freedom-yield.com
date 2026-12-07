@@ -32,6 +32,9 @@ expect "nav and aside in the old main are not body text" 0 --old "$FX/old-nav" -
 expect "body text moved into a nav fails"         1 --old "$FX/old-en-only" --new "$FX/new-text-in-nav" --changed "$FX/changed-text-empty.json"
 expect "body text moved into an aside fails"      1 --old "$FX/old-en-only" --new "$FX/new-text-in-aside" --changed "$FX/changed-text-empty.json"
 expect "a source line break is not a block break" 1 --old "$FX/old-wrapped" --new "$FX/new-split-sentence" --changed "$FX/changed-text-empty.json"
+expect "words added before an old block fail"    1 --old "$FX/old" --new "$FX/new-prefix-words" --changed "$FX/changed-text-empty.json" --pages pledge
+expect "words added after an old block fail"     1 --old "$FX/old" --new "$FX/new-suffix-words" --changed "$FX/changed-text-empty.json" --pages pledge
+expect "words added before a table pair new side fail" 1 --old "$FX/old" --new "$FX/new-edited-prefixed" --changed "$FX/changed-text-edited.json" --pages pledge
 
 expect "shipped changed-text.json parses (public against itself)" 0 --old "$ROOT/public" --new "$ROOT/public"
 
