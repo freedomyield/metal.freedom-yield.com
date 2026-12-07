@@ -9,7 +9,7 @@ CSS="${W13C_CSS_DIR:-$REPO/site/assets/css}"
 FILES="doc-changelog doc-document doc-hub doc-ledger doc-policy doc-scorecard journal live-status page-delegate page-journal page-network reward-calculator source-drawer"
 # the one place that lists the names
 OLD_NAMES="ground-lift glass paper-raised paper ink paper-ink live live-dot ink-soft ink-faint paper-ink-2 hairline paper-rule focus paper-accent step-0 step-1 step-2 step-3 step-4 step-5 step-6 step-7 step-8"
-NEW_NAMES="color-bg-page color-bg-quiet color-text-primary color-text-secondary color-line color-bar color-accent-solid color-accent-text font-sans font-mono text-label text-body text-lead text-section-title text-hero-title figure-hero figure-side line-heading line-body line-lead tracking-heading tracking-figure weight-heading weight-figure weight-body weight-button ease-standard enter-duration enter-step focus-ring-width focus-ring-offset measure gutter"
+NEW_NAMES="color-bg-page color-bg-quiet color-text-primary color-text-secondary color-line color-bar color-accent-solid color-accent-text font-sans font-mono text-label text-body text-lead text-section-title text-hero-title figure-hero figure-side line-heading line-body line-lead tracking-heading tracking-figure weight-heading weight-figure weight-body weight-button ease-standard enter-duration enter-step focus-ring-width focus-ring-offset measure measure-column gutter"
 KEPT_NAMES="ground-deep glow glow-hot glow-cold ember nodata unconfirmed"
 
 ALLOWED=" $NEW_NAMES $KEPT_NAMES "
