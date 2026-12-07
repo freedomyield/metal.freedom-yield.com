@@ -1,4 +1,4 @@
-/* 規程の型（設計書 6.8）。頭の暗い板の色は theme-paper.css の .paper-head。ここは紙の組の変数だけ。
+/* 規程の型（設計書 6.8）。頭の明るい地は theme-paper.css の .paper-head。ここは頭の中の並びと本文の組。
    節の番号は CSS の数え（目次の ol と同じ 1. 2. …）。印刷では頭も紙の色で出し、目次を外す。 */
 .policy__head-inner {
   max-inline-size: 72rem;
@@ -7,48 +7,39 @@
 }
 
 .policy__title {
-  margin: 0 0 0.75rem;
+  margin: 0;
   font-size: var(--text-section-title);
-  font-weight: 200;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
+  font-weight: var(--weight-heading);
+  line-height: var(--line-heading);
+  letter-spacing: var(--tracking-heading);
 }
 
 .policy__summary {
-  margin: 0 0 2rem;
+  margin: 1rem 0 0;
+  max-inline-size: var(--measure);
+  color: var(--color-text-secondary);
   font-size: var(--text-lead);
-  font-weight: 300;
-  line-height: 1.6;
-  max-inline-size: 34em;
+  line-height: var(--line-lead);
 }
 
-/* 頭書き: 暗い板の上の薄いガラス。紙の色を透かして作る */
+/* 頭書き: 罫の下に、小さな名と太字の値を横に並べる。狭い幅では折り返す */
 .policy__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0;
-  margin: 0;
-  inline-size: fit-content;
-  max-inline-size: 100%;
-  border: 1px solid color-mix(in srgb, var(--color-text-primary) 22%, transparent);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
-  backdrop-filter: blur(6px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 2rem 0 0;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--color-line);
 }
-
-.policy__meta-item {
-  padding: 0.6rem 1.25rem;
-  border-inline-start: 1px solid color-mix(in srgb, var(--color-text-primary) 22%, transparent);
-}
-.policy__meta-item:first-child { border-inline-start: 0; }
 
 .policy__meta dt {
+  color: var(--color-text-secondary);
   font-size: var(--text-label);
-  opacity: 0.72;
 }
 
 .policy__meta dd {
   margin: 0;
+  font-weight: var(--weight-figure);
   font-variant-numeric: tabular-nums;
 }
 
@@ -79,11 +70,13 @@
 }
 
 .policy__toc-list li {
-  padding-block: 0.35rem;
   color: var(--color-text-secondary);
 }
 
 .policy__toc-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   color: var(--color-text-secondary);
   text-decoration: none;
 }
@@ -234,10 +227,16 @@
 }
 .policy__body summary {
   padding: 0.75rem 1rem;
+  min-block-size: 2.75rem;
+  box-sizing: border-box;
   cursor: pointer;
   font-weight: 600;
 }
-.policy__body summary:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+.policy__toc-link:focus-visible,
+.policy__body summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent-text);
+  outline-offset: var(--focus-ring-offset);
+}
 .policy__body details[open] summary { border-block-end: 1px solid var(--color-line); }
 
 /* 図（pre）: 等幅で、はみ出したら横に流す */
@@ -253,12 +252,9 @@
 
 @media print {
   .policy__head.paper-head {
-    display: block;
-    background: var(--color-bg-page);
-    color: var(--color-text-primary);
+    background: none;
+    border-block-end: 1px solid var(--color-line);
   }
-  .policy__meta { border-color: var(--color-line); background: none; backdrop-filter: none; }
-  .policy__meta-item { border-color: var(--color-line); }
   .policy__toc { display: none; }
   .policy__layout { display: block; padding: 0; }
   .policy__section { break-inside: avoid-page; }
