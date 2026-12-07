@@ -715,7 +715,13 @@ check "W2-t_probe_lib_missing: the library file is gone → 4 'library unusable'
 sbh_tree "$T/emptykstree" "$ROOT/bin/safe-broadcast"
 : > "$T/emptykstree/scripts/lib/keystore-unlock-probe.sh"
 w2_begin "$TT"; sbh_run - '' "$T/emptykstree/bin/safe-broadcast" -- "${TARGS[@]}"
-check "W2-t_probe_lib_missing: a library that does not set KSP_LOADED=1 → 4, no proton call" 4 \
+check "W2-t_probe_lib_missing: an empty library (no function) → 4, no proton call" 4 \
+	"err:keystore-probe library unusable" "keylist:0" "noproton" "out:" noaudit
+# the real library minus its KSP_LOADED=1 line: the function is there, the "I was read" mark is not
+sbh_tree "$T/nomarktree" "$ROOT/bin/safe-broadcast"
+grep -v '^KSP_LOADED=' "$ROOT/scripts/lib/keystore-unlock-probe.sh" > "$T/nomarktree/scripts/lib/keystore-unlock-probe.sh"
+w2_begin "$TT"; sbh_run - '' "$T/nomarktree/bin/safe-broadcast" -- "${TARGS[@]}"
+check "W2-t_probe_lib_missing: a library that defines the function but does not set KSP_LOADED=1 → 4, no proton call" 4 \
 	"err:keystore-probe library unusable" "keylist:0" "noproton" "out:" noaudit
 w2_begin "$TT"; go KSP_LOADED=1 -- "${TARGS[@]}"
 check "W2-t_probe_lib_missing: an exported KSP_LOADED=1 does not stand in for the library → the real one is read, 0" 0 "keylist:1"
