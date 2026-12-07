@@ -1,0 +1,46 @@
+/* ナビとフッター（設計書 5.1・5.2）。色は tokens.css の変数だけ。
+   スマホのナビは JS を使わない <details>。幅 760px 以下で畳み、広い画面は一覧を並べる。 */
+.skip-link { position: absolute; left: -999px; }
+.skip-link:focus { left: 0; z-index: 10; padding: .5rem 1rem; background: var(--ground-deep); color: var(--ink); outline: 2px solid var(--focus); }
+
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; padding: 1rem 1.25rem; color: var(--ink); }
+.site-nav a { color: inherit; text-decoration: none; }
+.site-nav a:focus-visible, .site-nav summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.site-nav__brand { font-weight: 500; margin-right: auto; }
+.site-nav__list { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+.site-nav__link { display: inline-block; padding: .5rem 0; color: var(--ink-soft); }
+.site-nav__link:hover, .site-nav__link[aria-current="page"] { color: var(--ink); }
+.site-nav__link[aria-current="page"] { border-bottom: 1px solid var(--ink); }
+.site-nav__lang { padding: .25rem .75rem; border: 1px solid var(--hairline); border-radius: 2px; }
+.site-nav__toggle { cursor: pointer; padding: .5rem .75rem; border: 1px solid var(--hairline); border-radius: 2px; list-style: none; }
+.site-nav__toggle::-webkit-details-marker { display: none; }
+
+/* 狭い画面: 開いた一覧は縦に積む */
+@media (max-width: 760px) {
+  .site-nav__menu { order: 3; flex-basis: 100%; }
+  .site-nav__list { flex-direction: column; background: var(--glass); padding: .5rem 1rem; margin-top: .5rem; }
+}
+
+/* 広い画面: <summary> を隠し、閉じていても一覧を出す。::details-content に対応しない版は
+   <summary> が残り、押して開ける（一覧が隠れたままにならない） */
+@media (min-width: 761px) {
+  @supports selector(::details-content) {
+    .site-nav__toggle { display: none; }
+    .site-nav__menu::details-content { content-visibility: visible; display: block; }
+  }
+}
+
+.site-footer { padding: 2rem 1.25rem 3rem; color: var(--ink-soft); }
+.site-footer__note { max-width: 40em; margin: 0 0 1.5rem; }
+.site-footer__nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; }
+.site-footer__heading { margin: 0 0 .5rem; font-size: 1rem; font-weight: 500; color: var(--ink); }
+.site-footer__list { margin: 0; padding: 0; list-style: none; }
+.site-footer__link { display: inline-block; padding: .25rem 0; color: var(--ink-soft); }
+.site-footer__link:hover, .site-footer__link[aria-current="page"] { color: var(--ink); }
+.site-footer__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* 紙のページの足: 明るい地では紙の文字の色 */
+[data-theme="paper"] .site-footer { color: var(--paper-ink-2); background: var(--paper); }
+[data-theme="paper"] .site-footer__heading { color: var(--paper-ink); }
+[data-theme="paper"] .site-footer__link { color: var(--paper-accent); }
+[data-theme="paper"] .site-footer__link[aria-current="page"] { color: var(--paper-ink); }

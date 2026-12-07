@@ -1,0 +1,11 @@
+{% set otherLang = "ja" if lang == "en" else "en" %}
+<nav class="site-nav" aria-label="{{ 'nav.label' | t }}">
+  <a class="site-nav__brand" href="{{ 'home' | pageUrl }}">{{ "site.brand" | t }}</a>
+  <details class="site-nav__menu">
+    <summary class="site-nav__toggle">{{ "nav.menu" | t }}</summary>
+    <ul class="site-nav__list">
+{% for navSlug in nav.global %}      <li class="site-nav__item"><a class="site-nav__link" href="{{ navSlug | pageUrl }}"{% if navSlug == slug %} aria-current="page"{% endif %}>{{ ("nav." + navSlug) | t }}</a></li>
+{% endfor %}    </ul>
+  </details>
+  <a class="site-nav__lang" href="{{ slug | pageUrl(otherLang) }}" hreflang="{{ otherLang }}" lang="{{ otherLang }}" aria-label="{{ 'nav.langSwitchLabel' | t }}">{{ "nav.langSwitch" | t }}</a>
+</nav>
