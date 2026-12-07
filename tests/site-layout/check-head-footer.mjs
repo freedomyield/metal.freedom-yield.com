@@ -18,7 +18,7 @@ const FOOTER_EXTERNAL_HREFS = [
   'https://metal.freedom-yield.com/calendar/schedule.ics',
 ];
 // 旧の head のうち、作り直しで役を終えた物（旧の CSS と旧の JS）。href／src の一部で照らす
-const RETIRED_HEAD_ASSETS = ['/styles.css', '/assets/main.js', '/assets/hero-3d/', '/assets/bg-3d.js', '/assets/vendor/leaflet/', '/assets/peer-map.js', '/assets/hero-3d-bg.svg'];
+const RETIRED_HEAD_ASSETS = ['/styles.css', '/assets/main.js', '/assets/hero-3d/', '/assets/bg-3d.js', '/assets/vendor/leaflet/', '/assets/peer-map.js'];
 const HOME_FILE = 'index.html';
 const DESCRIPTION_KEYS = ['meta:description', 'meta:og:description', 'meta:twitter:description'];
 const SKIP_DIRS = new Set(['assets']);
