@@ -36,7 +36,7 @@ expect "a source line break is not a block break" 1 --old "$FX/old-wrapped" --ne
 expect "shipped changed-text.json parses (public against itself)" 0 --old "$ROOT/public" --new "$ROOT/public"
 
 # 移したページ（後の lane はここに slug を足す）。元の HTML は build の前の commit から読む（安全な側）。
-CONTENT_PAGES="pledge"
+CONTENT_PAGES="pledge risk-disclosure security-posture subnet-pilot reference-architecture"
 SOURCE_COMMIT="07f413e"
 OLD_DIR="$HERE/.tmp-old"
 OUT_DIR="$HERE/.tmp-out"
