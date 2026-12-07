@@ -202,6 +202,7 @@ SITE_JS_FEED_READERS = {
     "prism-loader.js": (),
     "prism-model.js": ("uptime-cycles.json", "anchor-history.jsonl",
                        "validator.json"),
+    "prism-motion.js": (),
     "prism-static.js": (),
     "prism-webgl.js": (),
     "page-delegate.js": (),

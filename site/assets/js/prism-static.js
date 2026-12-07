@@ -1,27 +1,17 @@
 // 水晶の 2D の絵（canvas 2D。設計書 6.5・6.9・7.3）。入り口は WebGL の版と同じ形の createPrism。
 // 色は呼ぶ側から渡る palette と SPECTRUM だけ。透明度は globalAlpha か withAlpha で付ける。
-import {
-  SPECTRUM,
-  PRISM_ENTRANCE,
-  PRISM_SPIN_PERIOD_SECONDS,
-  PRISM_RESUME_SPIN_SECONDS,
-  BEAM_ANGLE_RANGE_DEG,
-} from "./constants.js";
+import { SPECTRUM, PRISM_ENTRANCE, BEAM_ANGLE_RANGE_DEG } from "./constants.js";
 import { t } from "./i18n.js";
 import {
   layoutFor,
   buildPrismGeometry,
   hitTestFacet,
   pixelRatioFor,
-  turnToFront,
-  lightScaleFor,
-  wrapAngle,
 } from "./prism-geometry.js";
+import { lightScaleFor } from "./prism-model.js";
+import { createMotionState, advanceMotion, beginDrag, endDrag, pinFacet } from "./prism-motion.js";
 
 const TAU = Math.PI * 2;
-const PIN_EASE_PER_SECOND = 3.2;
-const INERTIA_DECAY_PER_SECOND = 2.6;
-const INERTIA_STOP_RAD_PER_SECOND = 0.03;
 const INERTIA_MAX_RAD_PER_SECOND = 6;
 const CLICK_SLOP_PX = 4;
 const DASH_PATTERN = [5, 6];
@@ -30,7 +20,6 @@ const PULSES_PER_PATH = 3;
 const EDGE_BLINK_PERIOD_SECONDS = 2.4;
 const FAN_START_RADIANS = -0.16;
 const FAN_SPREAD_RADIANS = 0.5;
-const START_OFFSET_STEPS = 0.35;
 const TRANSPARENT = "transparent";
 const FINISHED_MS = Number.MAX_SAFE_INTEGER / 2;
 const HEX_COLOR = /^#([0-9a-f]{6})$/i;
@@ -50,51 +39,6 @@ export function withAlpha(color, alpha) {
   if (!parts) return TRANSPARENT;
   const own = parts[4] === undefined ? 1 : Number(parts[4]);
   return `#${toChannelHex(parts[1])}${toChannelHex(parts[2])}${toChannelHex(parts[3])}${toByteHex(clamp01(own) * clamp01(alpha))}`;
-}
-
-// ---- 動き（純粋に状態だけを進める。試験できる） ----
-
-export function createMotionState(facetCount) {
-  const startIndex = Math.max(0, facetCount - 1);
-  const stepRadians = facetCount > 0 ? TAU / facetCount : 0;
-  return {
-    turn: facetCount > 0 ? turnToFront(startIndex, facetCount) + stepRadians * START_OFFSET_STEPS : 0,
-    velocity: 0,
-    pinnedIndex: null,
-    isDragging: false,
-    lastTouchMs: -Infinity,
-  };
-}
-
-// 札・キーで選んだ面は、次のドラッグが始まるまで前に保つ（自転しない）。
-// 自転に戻るのは、ドラッグ（と慣性）が終わってから PRISM_RESUME_SPIN_SECONDS 後。ドラッグの間は進めない。
-export function beginDrag(motion) {
-  motion.isDragging = true;
-  motion.pinnedIndex = null;
-  motion.velocity = 0;
-}
-
-export function endDrag(motion, atMs, velocity) {
-  motion.isDragging = false;
-  motion.lastTouchMs = atMs;
-  motion.velocity = velocity;
-}
-
-export function advanceMotion(motion, elapsedSeconds, atMs, facetCount) {
-  if (motion.isDragging || facetCount < 1) return;
-  const sinceTouchSeconds = (atMs - motion.lastTouchMs) / 1000;
-  if (motion.pinnedIndex !== null) {
-    const gap = wrapAngle(turnToFront(motion.pinnedIndex, facetCount) - motion.turn);
-    motion.turn += gap * Math.min(1, PIN_EASE_PER_SECOND * elapsedSeconds);
-    return;
-  }
-  if (motion.velocity !== 0) {
-    motion.turn += motion.velocity * elapsedSeconds;
-    motion.velocity *= Math.exp(-INERTIA_DECAY_PER_SECOND * elapsedSeconds);
-    if (Math.abs(motion.velocity) < INERTIA_STOP_RAD_PER_SECOND) motion.velocity = 0;
-    return;
-  }
-  if (sinceTouchSeconds >= PRISM_RESUME_SPIN_SECONDS) motion.turn += (TAU / PRISM_SPIN_PERIOD_SECONDS) * elapsedSeconds;
 }
 
 // ---- 描く ----
@@ -346,10 +290,7 @@ export function createPrism(canvas, { facets, liveState, palette, lang, isReduce
   };
   const selectIndex = (index) => {
     view.selectedIndex = index;
-    motion.pinnedIndex = index;
-    motion.velocity = 0;
-    motion.lastTouchMs = nowMs();
-    if (isReducedMotion) motion.turn = turnToFront(index, facets.length);
+    pinFacet(motion, index, nowMs(), facets.length, isReducedMotion);
     redrawIfStill();
   };
 
