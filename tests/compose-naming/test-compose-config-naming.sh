@@ -31,8 +31,9 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+. "${REPO}/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir tmp)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 skip_or_fail() {
   if [ -n "${CI:-}" ]; then echo "FAIL: $1 (CI must run this suite)"; exit 1; fi

@@ -20,6 +20,9 @@
 #   1 — at least one assertion failed
 set -euo pipefail
 
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
+
 FP_OURS="SHA256:rQZNC53Jdp3Cgi0XXbFT+aLWOtB8eS0Iv6jQ7KazvIY"
 FP_OTHER="SHA256:0000000000000000000000000000000000000000000"
 NOW_UTC_FAKE="2099-01-01T00:00:00Z"
@@ -85,9 +88,8 @@ resolve_ledger_active_iat() {
 		| .key_iat
 	' "${ledger_file}" 2>/dev/null | tail -n 1
 }
-
-TMPDIR_TEST="$(mktemp -d)"
-trap 'rm -rf "${TMPDIR_TEST}"' EXIT
+TMPDIR_TEST="$(tg_make_tmpdir ledger-lookup-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMPDIR_TEST"' EXIT
 
 # ----------------------------------------------------------------------
 echo "Case 1: normal regen (single active entry, no env override)"

@@ -24,9 +24,10 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO}/tests/lib/tmpdir-guard.sh"
 SCRIPT="${COMPOSE_NAMING_SCRIPT_UNDER_TEST:-$REPO/scripts/check-compose-naming.sh}"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir tmp)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 command -v jq >/dev/null 2>&1 || {
   if [ -n "${CI:-}" ]; then echo "FAIL: jq not available (CI must run this suite)"; exit 1; fi

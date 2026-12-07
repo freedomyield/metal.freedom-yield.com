@@ -30,6 +30,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 CHECKER="${REPO_ROOT}/scripts/check-cron-file.sh"
 BOOTSTRAP="${REPO_ROOT}/scripts/vps-bootstrap.sh"
 
@@ -43,8 +44,8 @@ fi
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
-WORK="$(mktemp -d -t cron-gen-lint-test.XXXXXX)"
-teardown() { rm -rf "$WORK"; }
+WORK="$(tg_make_tmpdir cron-gen-lint-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+teardown() { tg_remove_tmpdir "$WORK"; }
 trap teardown EXIT
 
 lint_file_is_clean() {

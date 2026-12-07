@@ -37,6 +37,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 INSTALLER_SRC="${REPO_ROOT}/scripts/install-tier1-hook.sh"
 BROADCAST_GUARD_SRC="${REPO_ROOT}/scripts/broadcast-guard.sh"
 PUBLISH_GUARD_SRC="${REPO_ROOT}/scripts/publish-guard.sh"
@@ -76,7 +77,7 @@ normalize_hookset() {
 # via the installer's own "$(dirname "$0")/.." logic.
 new_scratch_repo() {
 	local dir
-	dir="$(mktemp -d -t fyd-tier1-installer-test.XXXXXX)"
+	dir="$(tg_make_tmpdir fyd-tier1-installer-test)" || return 1
 	mkdir -p "${dir}/scripts" "${dir}/.claude"
 	cp "$INSTALLER_SRC" "${dir}/scripts/install-tier1-hook.sh"
 	cp "$BROADCAST_GUARD_SRC" "${dir}/scripts/broadcast-guard.sh"
@@ -109,7 +110,7 @@ check() {
 }
 
 # ---- case 1: fresh install (no pre-existing settings.json) renders BOTH hooks ----
-SCRATCH1="$(new_scratch_repo)"
+SCRATCH1="$(new_scratch_repo)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 rm -f "${SCRATCH1}/.claude/settings.json"
 run_installer "$SCRATCH1" >"${SCRATCH1}/install.log" 2>&1
 RC1=$?
@@ -131,7 +132,7 @@ else
 fi
 
 # ---- case 2: re-run against the OLD broadcast-guard-only shape ADDS publish-guard ----
-SCRATCH2="$(new_scratch_repo)"
+SCRATCH2="$(new_scratch_repo)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cat > "${SCRATCH2}/.claude/settings.json" <<'OLD_EOF'
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
@@ -170,7 +171,7 @@ fi
 
 # ---- case 3: re-run against an already-correct settings.json preserves an
 #              UNRELATED pre-existing hook entry (merge is additive, not clobber) ----
-SCRATCH3="$(new_scratch_repo)"
+SCRATCH3="$(new_scratch_repo)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "$TRACKED_SETTINGS" "${SCRATCH3}/.claude/settings.json"
 # Graft an unrelated matcher onto the already-correct file to prove the
 # installer does not clobber anything it doesn't own.
@@ -194,7 +195,7 @@ fi
 
 # ---- case 4: self-check now asserts publish-guard, and FAILS when it is
 #              genuinely missing and cannot be safely merged (jq hidden) ----
-SCRATCH4="$(new_scratch_repo)"
+SCRATCH4="$(new_scratch_repo)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cat > "${SCRATCH4}/.claude/settings.json" <<'OLD_EOF'
 {
   "hooks": {
@@ -213,7 +214,7 @@ cat > "${SCRATCH4}/.claude/settings.json" <<'OLD_EOF'
 }
 OLD_EOF
 # Hide jq from PATH so the installer takes the no-merge-possible branch.
-NO_JQ_PATH="$(mktemp -d -t fyd-tier1-nojq-path.XXXXXX)"
+NO_JQ_PATH="$(tg_make_tmpdir fyd-tier1-nojq-path)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 for bin in bash sh cat chmod cp dirname echo grep mkdir mktemp mv printf rm sed tr wc; do
 	real="$(command -v "$bin" 2>/dev/null || true)"
 	[ -n "$real" ] && ln -sf "$real" "${NO_JQ_PATH}/${bin}"
@@ -235,14 +236,14 @@ else
 	check "no-jq + genuinely missing publish-guard: installer FAILS loudly instead of silently clobbering" 0
 	cat "${SCRATCH4}/install.log" >&2
 fi
-rm -rf "$NO_JQ_PATH"
+tg_remove_tmpdir "$NO_JQ_PATH"
 
 # ---- case 5 (the drift regression test): installer's rendered hook set on
 #              a FRESH install is byte-for-byte identical, after
 #              normalization, to the tracked repo .claude/settings.json.
 #              Any future drift between the installer template and the
 #              tracked file fails here. ----
-SCRATCH5="$(new_scratch_repo)"
+SCRATCH5="$(new_scratch_repo)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 rm -f "${SCRATCH5}/.claude/settings.json"
 run_installer "$SCRATCH5" >"${SCRATCH5}/install.log" 2>&1
 RC5=$?
@@ -263,7 +264,7 @@ else
 	cat "${SCRATCH5}/install.log" >&2
 fi
 
-rm -rf "$SCRATCH1" "$SCRATCH2" "$SCRATCH3" "$SCRATCH4" "$SCRATCH5"
+for _s in "$SCRATCH1" "$SCRATCH2" "$SCRATCH3" "$SCRATCH4" "$SCRATCH5"; do tg_remove_tmpdir "$_s"; done
 
 echo
 echo "test-install-tier1-hook.sh summary: ${PASS} PASS / ${FAIL} FAIL"

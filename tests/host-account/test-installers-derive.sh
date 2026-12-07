@@ -24,13 +24,14 @@
 
 set -u
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 PASS=0; FAIL=0
 . "${REPO_ROOT}/tests/lib/assert.sh"
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
-BASE="$(mktemp -d -t host-account-inst.XXXXXX)"
-trap 'rm -rf "$BASE"' EXIT
+BASE="$(tg_make_tmpdir host-account-inst)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$BASE"' EXIT
 ACCT=fixacct
 
 TREE="$BASE/tree"

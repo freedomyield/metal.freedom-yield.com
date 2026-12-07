@@ -39,6 +39,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 SCRIPT="${REPO_ROOT}/scripts/push-to-web-host.sh"
 
 if [ ! -f "$SCRIPT" ]; then
@@ -87,7 +88,7 @@ PEERS_STATE_DIR=""
 DAG_HEX="$(printf 'a%.0s' $(seq 1 64))"
 TX_HEX="$(printf 'b%.0s' $(seq 1 64))"
 setup() {
-	BASE="$(mktemp -d -t push-to-web-host-test.XXXXXX)"
+	BASE="$(tg_make_tmpdir push-to-web-host-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	STUBDIR="$BASE/bin"
 	FIXTURE_REPO="$BASE/repo"
 	KEY_FILE="$BASE/web_push_key"
@@ -131,7 +132,7 @@ STUBEOF
 
 	printf 'dummy-ed25519-key-material\n' > "$KEY_FILE"
 }
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 # run_push <filename>
 # Always pins REPO_BASE / WEB_PUSH_KEY / PATH / SSH stub log, and defaults

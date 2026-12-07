@@ -60,6 +60,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 . "$REPO_ROOT/tests/lib/assert.sh"
 GUARD_SCRIPT="${REPO_ROOT}/tests/run-all-tests.sh"
 
@@ -71,8 +72,8 @@ fi
 pass() { t_pass "$1"; }
 fail() { t_fail "$1"; }
 
-TMP="$(mktemp -d -t preflight-guard-test.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir preflight-guard-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 # === farm builder ============================================================
 # Every farm needs its own bash (a prefix `PATH=... bash ...` assignment

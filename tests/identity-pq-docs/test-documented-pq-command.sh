@@ -9,6 +9,7 @@
 # CHAIN: none. PRIME_DIRECTIVE: TESTNET-FIRST — safe, no broadcast pathway.
 set -u
 REPO_SRC="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_SRC}/tests/lib/tmpdir-guard.sh"
 . "${REPO_SRC}/tests/lib/pq-test-key.sh"
 # shellcheck source=tests/lib/assert.sh
 . "${REPO_SRC}/tests/lib/assert.sh"
@@ -48,7 +49,7 @@ done
 # --- run the documented line verbatim ---
 fy_pq_prereq_or_skip skip_pass
 OSSL="$(fyipq__resolve_openssl)"
-WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir work)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; trap 'tg_remove_tmpdir "$WORK"' EXIT
 mkdir -p "$WORK/keys" "$WORK/repo" "$WORK/run"; chmod 700 "$WORK/keys"
 fy_pq_make_master "$WORK/keys"
 fy_pq_install "$WORK/keys" "$WORK/repo"

@@ -64,14 +64,15 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO}/tests/lib/tmpdir-guard.sh"
 REAL_SCRIPT="$REPO/scripts/operator-local/backup-host-config.sh"
 # shellcheck source=../../scripts/lib/operator-paths.sh
 . "$REPO/scripts/lib/operator-paths.sh"
 SCRIPT="${BACKUP_SCRIPT_UNDER_TEST:-$REAL_SCRIPT}"
 ONLY="${BACKUP_TEST_ONLY:-}"
-TMP="$(mktemp -d)"
+TMP="$(tg_make_tmpdir tmp)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 POLL_PID=""
-cleanup() { [ -n "$POLL_PID" ] && kill "$POLL_PID" 2>/dev/null; rm -rf "$TMP"; }
+cleanup() { [ -n "$POLL_PID" ] && kill "$POLL_PID" 2>/dev/null; tg_remove_tmpdir "$TMP"; }
 trap cleanup EXIT
 
 skip_or_fail() {
