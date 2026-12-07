@@ -93,7 +93,12 @@ test("(B) 印の cycleNumber の順・hasAnchor は FIRST_ANCHORED_CYCLE 以上�
     assert.ok(mark.x >= 0 && mark.x <= SIZE_WIDE.widthPx, `x ${mark.x}`);
     if (mark.hasAnchor) assert.ok(mark.cycleNumber >= FIRST_ANCHORED_CYCLE);
   }
-  assert.deepEqual(layout.cycleMarks.map((m) => m.hasAnchor), [true, true, false]); // 7 は model に刻印の項目が無い
+  // 期待は写しの anchor-history の行から決める（cycle 5・6・7 の行がそれぞれ tx_id を持つ）
+  const anchoredCycles = new Set(readJsonLines("anchor-history.jsonl")
+    .filter((row) => typeof row.tx_id === "string" && row.tx_id.length > 0).map((row) => row.cycle_number));
+  assert.deepEqual(layout.cycleMarks.map((m) => m.hasAnchor),
+    layout.cycleMarks.map((m) => m.cycleNumber >= FIRST_ANCHORED_CYCLE && anchoredCycles.has(m.cycleNumber)));
+  assert.deepEqual(layout.cycleMarks.map((m) => m.hasAnchor), [true, true, true]); // 今の cycle（7）も刻印あり
 });
 
 test("(B) 印の x は、その cycle の始まりの日の列の左の縁（別の配列の添字ではない）", () => {
@@ -205,11 +210,20 @@ test("(D) peer null・行なしの日は nodata で高さ 0。peer 0 の日は s
 
 test("(D) 明るい粒の字は p_chain_height の下 4 桁・無ければ空（暗い粒だけ）", () => {
   const model = modelAt(NOW_FIXTURE_END);
+  const realLayout = buildFieldLayout(model, SIZE_WIDE);
+  const realColumn = (date) => realLayout.columns.find((c) => c.dateUtc === date);
+  // 実データの写し: model の pChainHeight（140130・140238）から下 4 桁が決まる
+  assert.deepEqual(realColumn("2026-10-09").glyphs, ["0", "1", "3", "0"]);
+  assert.deepEqual(realColumn("2026-10-10").glyphs, ["0", "2", "3", "8"]);
+  // 同じ日の pChainHeight だけを null にすると、その日の字だけが空になる
+  const nulled = model.days.map((d) => (d.dateUtc === "2026-10-09" ? { ...d, pChainHeight: null } : d));
+  const nulledLayout = buildFieldLayout({ ...model, days: nulled }, SIZE_WIDE);
+  assert.deepEqual(nulledLayout.columns.find((c) => c.dateUtc === "2026-10-09").glyphs, []);
+  assert.deepEqual(nulledLayout.columns.find((c) => c.dateUtc === "2026-10-10").glyphs, ["0", "2", "3", "8"]);
   const days = model.days.map((d) => (d.dateUtc === "2026-10-10" ? { ...d, pChainHeight: 140238 } : d));
   const layout = buildFieldLayout({ ...model, days }, SIZE_WIDE);
   const column = (date) => layout.columns.find((c) => c.dateUtc === date);
   assert.deepEqual(column("2026-10-10").glyphs, ["0", "2", "3", "8"]);
-  assert.deepEqual(column("2026-10-09").glyphs, []);
   assert.deepEqual(column("2026-09-25").glyphs, []); // serious は字を持たない
   const odd = days.map((d) => (d.dateUtc === "2026-10-10" ? { ...d, pChainHeight: "x" } : d));
   assert.deepEqual(buildFieldLayout({ ...model, days: odd }, SIZE_WIDE).columns.at(-1).glyphs, []);
