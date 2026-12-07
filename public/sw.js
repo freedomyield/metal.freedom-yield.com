@@ -4,7 +4,7 @@
 // network-only (never cached, never answered from cache).
 "use strict";
 
-const CACHE_VERSION = "57392fa3607c";
+const CACHE_VERSION = "aaa5f1de39c3";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -14,7 +14,7 @@ const SHELL_ASSETS = [
 	"/assets/apple-touch-icon.png",
 	"/assets/css/base.60fcf3a7.css",
 	"/assets/css/day-strip.c815481d.css",
-	"/assets/css/doc-changelog.f978e6e1.css",
+	"/assets/css/doc-changelog.12d27a02.css",
 	"/assets/css/doc-document.b82d1a74.css",
 	"/assets/css/doc-hub.395b416d.css",
 	"/assets/css/doc-ledger.07ee5a17.css",
@@ -62,7 +62,7 @@ const SHELL_ASSETS = [
 	"/assets/js/network-charts.a6e030dd.js",
 	"/assets/js/network-stats.d2b13430.js",
 	"/assets/js/page-delegate.05d6af4b.js",
-	"/assets/js/page-home.8db887a2.js",
+	"/assets/js/page-home.bed5e09a.js",
 	"/assets/js/page-incidents.e777ec8a.js",
 	"/assets/js/page-journal.fb932fdc.js",
 	"/assets/js/page-network.547c42ff.js",
