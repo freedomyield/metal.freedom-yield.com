@@ -21,7 +21,7 @@ export default [
   { slug: "incidents", type: "changelog", theme: "paper", group: "risk", urlEn: "/incidents/", urlJa: "/ja/incidents/", publishedOn: null },
   { slug: "inquiry", type: "document", theme: "paper", group: "contact", urlEn: "/inquiry/", urlJa: "/ja/inquiry/", publishedOn: null },
   { slug: "data", type: "document", theme: "paper", group: null, urlEn: "/data/", urlJa: "/ja/data/", publishedOn: null },
-  { slug: "verify", type: "document", theme: "paper", group: null, urlEn: "/verify/", urlJa: "/ja/verify/", publishedOn: null },
+  { slug: "verify", type: "document", theme: "paper", group: "data-verify", urlEn: "/verify/", urlJa: "/ja/verify/", publishedOn: null },
   { slug: "sitemap", type: "document", theme: "paper", group: null, urlEn: "/sitemap/", urlJa: "/ja/sitemap/", publishedOn: null },
   { slug: "404", type: "guide", theme: "instrument", group: null, urlEn: "/404.html", urlJa: "/ja/404.html", publishedOn: null },
 ];
