@@ -69,7 +69,6 @@ make node-down      # 停止 (data volume は維持)
 ├── public/                      # 静的サイト (EN + JA mirror)
 │   ├── index.html / ja/
 │   ├── data/                    # 全 JSON/JSONL feed のドキュメント
-│   ├── styles.css
 │   ├── 404.html / ja/404.html
 │   ├── robots.txt
 │   └── api/

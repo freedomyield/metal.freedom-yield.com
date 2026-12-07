@@ -71,7 +71,6 @@ make node-down      # stop (data volume kept)
 ├── public/                      # static site (EN + JA mirror)
 │   ├── index.html / ja/
 │   ├── data/                    # documents every JSON/JSONL feed below
-│   ├── styles.css
 │   ├── 404.html / ja/404.html
 │   ├── robots.txt
 │   └── api/

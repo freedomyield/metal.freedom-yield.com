@@ -1,4 +1,4 @@
-// 委任の報酬の見込み。式は public/assets/main.js の wireCalculator と同じ（変えていない）:
+// 委任の報酬の見込み。式は 旧の main.js（2026-12-07 に消した）の wireCalculator と同じ（変えていない）:
 //   net = amount * apy * (days / 365) * uptimeFactor * (1 - delegationFee)
 // DOM に触らない。
 

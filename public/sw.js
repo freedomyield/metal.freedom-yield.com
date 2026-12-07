@@ -4,7 +4,7 @@
 // network-only (never cached, never answered from cache).
 "use strict";
 
-const CACHE_VERSION = "cade985be3df";
+const CACHE_VERSION = "3b32c131c03c";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -61,7 +61,7 @@ const SHELL_ASSETS = [
 	"/assets/js/live-status.5fb1145d.js",
 	"/assets/js/network-charts.9f52c7d5.js",
 	"/assets/js/network-stats.e53c106d.js",
-	"/assets/js/page-delegate.d12a0c7c.js",
+	"/assets/js/page-delegate.05d6af4b.js",
 	"/assets/js/page-home.8db887a2.js",
 	"/assets/js/page-incidents.8952f869.js",
 	"/assets/js/page-journal.fae31a9e.js",
@@ -70,8 +70,8 @@ const SHELL_ASSETS = [
 	"/assets/js/peer-map.6d126ff7.js",
 	"/assets/js/prism-model.a027f69f.js",
 	"/assets/js/record-strip-model.0aa87f54.js",
-	"/assets/js/reward-calculator-view.fa7c5927.js",
-	"/assets/js/reward-calculator.262a49fb.js",
+	"/assets/js/reward-calculator-view.ad0603e4.js",
+	"/assets/js/reward-calculator.be19b2c5.js",
 	"/assets/js/site-nav.13086240.js",
 	"/assets/js/source-drawer-model.ecb58e92.js",
 	"/assets/js/source-drawer.135eeb75.js",

@@ -1,5 +1,5 @@
 // 委任の報酬の計算機の画面。View: root の中の入力を読み、結果の欄に描く。式は reward-calculator.js だけ。
-import { calculateReward } from "./reward-calculator.262a49fb.js";
+import { calculateReward } from "./reward-calculator.be19b2c5.js";
 import { AMOUNT_MIN_METAL, AMOUNT_MAX_METAL } from "./constants.6d7ff6b4.js";
 
 const EMPTY_MARK = "—";
