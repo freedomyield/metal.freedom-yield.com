@@ -1,8 +1,7 @@
 // 委任の報酬の計算機の画面。View: root の中の入力を読み、結果の欄に描く。式は reward-calculator.js だけ。
 import { calculateReward } from "./reward-calculator.js";
+import { AMOUNT_MIN_METAL, AMOUNT_MAX_METAL } from "./constants.js";
 
-const AMOUNT_MIN_METAL = 25;
-const AMOUNT_MAX_METAL = 3000000;
 const EMPTY_MARK = "—";
 const OUT_NAMES = ["expected", "lowEnd", "highEnd", "apy", "period"];
 const SELECTOR_AMOUNT = 'input[data-calc="amount"]';
