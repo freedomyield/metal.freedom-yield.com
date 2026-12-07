@@ -35,8 +35,8 @@ rm -f "$here/.tmp-build.log"
 if node "$here/check-layout-output.mjs" "$out/$test_prefix"; then ok "lang・theme・nav・footer・インライン 0"; else bad "生成物の検査"; fi
 
 # 3b. 全てのページの head と footer が旧と同じ働き（W03H。旧のホームは作り直しの前の commit の物）
-old_home_commit="07f413e"
-git -C "$root" show "$old_home_commit:public/index.html" > "$here/.tmp-old-home.html"
+old_home_fixture="$here/fixtures/home-07f413e.html"   # 元の commit 07f413e の写し
+cp "$old_home_fixture" "$here/.tmp-old-home.html"
 if node "$here/check-head-footer.mjs" "$out" "$here/.tmp-old-home.html" "$test_prefix"; then ok "全ページの robots・旧の head の物・footer の外へのリンク・インライン 0"; else bad "head と footer の検査"; fi
 rm -f "$here/.tmp-old-home.html"
 
