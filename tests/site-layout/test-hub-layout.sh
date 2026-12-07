@@ -74,6 +74,36 @@ while IFS=$'\t' read -r verdict name why; do
 	if [ "$verdict" = "PASS" ]; then t_pass "$name"; else t_fail "$name" "${why:-}"; fi
 done <<<"$render_out"
 
+# (P4) W17P: 要約にマークアップを含む文を与えても、字のマークアップ（&lt;a）を出さず素の文だけにする
+markup_out="$(cd "$root" && node --input-type=module - <<'JS'
+import fs from "node:fs";
+import nunjucks from "nunjucks";
+const root = process.env.ROOT_PATH;
+const { translateKey, pageUrlFor } = await import(`${root}/eleventy.config.mjs`);
+const pages = (await import(`${root}/site/_data/pages.js`)).default;
+const i18n = (await import(`${root}/site/_data/i18n.js`)).default;
+const source = fs.readFileSync(process.env.HUB_NJK_PATH, "utf8").replace(/^---\n[\s\S]*?\n---\n/, "");
+const groups = ["evidence", "commitments", "risk", "contact"];
+const env = new nunjucks.Environment(null, { autoescape: true });
+env.addFilter("t", function (key) { return translateKey(i18n, this.ctx.lang, key); });
+env.addFilter("pageUrl", function (slug, l) { return pageUrlFor(pages, slug, l ?? this.ctx.lang); });
+const all = pages.filter((p) => groups.includes(p.group)).map((p) => ({ data: { slug: p.slug, lang: "en", title: `T-${p.slug}`, summary: `Plain <a href="https://example.test/a/very/long/unbroken/path">linked words</a> end-${p.slug}` } }));
+const html = env.renderString(source, { lang: "en", title: "Hub", groups, machineLinks: [], pages, collections: { all } });
+const summaries = [...html.matchAll(/<p class="hub__summary">([^<]*(?:<[^>]*>[^<]*)*?)<\/p>/g)].map((m) => m[1]);
+console.log(`ESC\t${(html.match(/&lt;a/g) ?? []).length}`);
+console.log(`ANCHOR\t${summaries.filter((s) => /<a\b/.test(s)).length}`);
+console.log(`PLAIN\t${summaries.filter((s) => s.includes("Plain linked words end-")).length}`);
+console.log(`ROWS\t${summaries.length}`);
+JS
+)"
+esc_n="$(printf '%s\n' "$markup_out" | awk -F'\t' '$1=="ESC"{print $2}')"
+anchor_n="$(printf '%s\n' "$markup_out" | awk -F'\t' '$1=="ANCHOR"{print $2}')"
+plain_n="$(printf '%s\n' "$markup_out" | awk -F'\t' '$1=="PLAIN"{print $2}')"
+rows_n="$(printf '%s\n' "$markup_out" | awk -F'\t' '$1=="ROWS"{print $2}')"
+t_assert_eq "マークアップ入りの要約: 字の &lt;a が 0 件" "0" "${esc_n:-none}"
+t_assert_eq "マークアップ入りの要約: 要約の欄に <a が 0 件" "0" "${anchor_n:-none}"
+if [ -n "${rows_n:-}" ] && [ "${rows_n:-0}" -gt 0 ] && [ "${plain_n:-x}" = "$rows_n" ]; then t_pass "マークアップ入りの要約: 素の文だけが全ての行に出る"; else t_fail "マークアップ入りの要約: 素の文だけが全ての行に出る" "rows=${rows_n:-none} plain=${plain_n:-none}"; fi
+
 # (P2) doc-hub.css: 色の値が 0・古い名が 0
 if grep -nE '#[0-9a-fA-F]{3,8}\b|rgba?\(' "$hub_css" | grep -v '^[0-9]*:/\*' >/dev/null; then t_fail "doc-hub.css に色の値が無い"; else t_pass "doc-hub.css に色の値が無い"; fi
 old_names="ground-lift glass paper-raised paper ink paper-ink live live-dot ink-soft ink-faint paper-ink-2 hairline paper-rule focus paper-accent step-0 step-1 step-2 step-3 step-4 step-5 step-6 step-7 step-8 ground-deep glow glow-hot glow-cold ember nodata unconfirmed"
