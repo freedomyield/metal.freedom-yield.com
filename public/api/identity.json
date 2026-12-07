@@ -61,12 +61,12 @@
       "schema_sha256": "422e46f67869f7335bb95e34871331126a902c59ea3c684c17d984ce7db3141b"
     },
     "anchor_source_archive_json": {
-      "url": "https://metal.freedom-yield.com/api/archive/anchor-source-abaaded0710537c3b843d2d2bde1732a837c4187796cec93f6f94afea26067e5.json",
+      "url": "https://metal.freedom-yield.com/api/archive/anchor-source-8d688cbc6360b092954f4bcce512572a70302490eee87268045ebe497d6653a8.json",
       "kind": "record",
-      "sha256": "a7bba9621e6ec385305ad07c2e6f0a16dd24af7b975b4c48ff9f40c5f90abded"
+      "sha256": "7ef44b0d583fd5479c1e50d775b9ffd782d7cb95fad2122287f94c721a962afc"
     }
   },
-  "artifact_root": "2a25aef1cee13d39e89b3093158e46a08dfbcaa6d6efaeb533b1ca4aa70b231b",
+  "artifact_root": "4808e8d637119af46cb5f5d0f6ab5fc9d806469cf8a0b1214818156878226f48",
   "pin_policy": {
     "source": "https://github.com/freedomyield/metal.freedom-yield.com/blob/main/deploy/publication.json",
     "rule": "An artifact_manifest entry carries sha256 only when the publication registry declares its kind as 'static' (bytes change only when a commit changes them) or 'record' (the URL's name is derived from a digest of the content it addresses, so whatever that digest covers cannot change without the name changing too). A record's name binds only what its digest covers, and that need NOT be the whole file: for /api/archive/anchor-source-<64-hex>.json the name is the fold of the three DAG branches and does not cover computed_at, computed_by_script or computed_from_git_commit sitting beside them. The sha256 recorded here is what binds every byte, as of signing. A verifier whose fetch disagrees with that digest should re-derive the three branch roots before concluding anything: if they still fold to the value in the file name, the three branch objects are canonically identical to the ones that were anchored and the anchored DAG is unaffected — the difference lies somewhere outside them, and the fold does not say where. Entries with kind 'stream' are published with url + kind and NO sha256: their bytes change without a commit, so a digest fixed at signing time would be false within minutes. The absence of sha256 is a deliberate declaration, not an omission, and a verifier MUST NOT treat it as a broken manifest. The same rule is applied independently to schema_url / schema_sha256.",
@@ -77,5 +77,5 @@
     "anchor_receipt": "https://metal.freedom-yield.com/api/anchor-receipt.json",
     "anchor_history": "https://metal.freedom-yield.com/api/anchor-history.jsonl"
   },
-  "generated_at": "2026-11-06T04:15:57Z"
+  "generated_at": "2026-12-07T04:26:38Z"
 }
