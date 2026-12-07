@@ -1,0 +1,122 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mountNetworkPage } from "../../site/assets/js/page-network.js";
+
+const fakeT = (key, lang) => `${key}|${lang}`;
+const PALETTE = { glowHot: "HOT", glow: "GLOW", nodata: "NODATA" };
+const PEERS = { validators: [] };
+const GEO = { peers: [] };
+
+function fakeDoc({ withMap = true } = {}) {
+  const main = { name: "main" };
+  const mapBox = { name: "map" };
+  const mapStatus = { name: "map-status", textContent: "" };
+  const chartStatus = { name: "chart-status", textContent: "", hidden: true };
+  const bySelector = { main, "[data-peer-map-status]": mapStatus, "[data-network-status]": chartStatus };
+  return {
+    main, mapBox, mapStatus, chartStatus,
+    getElementById: (id) => (id === "peer-map" && withMap ? mapBox : null),
+    querySelector: (selector) => bySelector[selector] ?? null,
+  };
+}
+
+function setup({ feeds = { peers: PEERS, peerGeo: GEO }, leaflet = { name: "L" }, palette = PALETTE, charts, map, withMap } = {}) {
+  const doc = fakeDoc({ withMap });
+  const calls = { charts: [], map: [] };
+  const deps = {
+    fetchFeedImpl: async (name) => {
+      if (feeds[name] instanceof Error) throw feeds[name];
+      return feeds[name];
+    },
+    renderCharts: charts ?? ((root, peersDoc, options) => { calls.charts.push([root, peersDoc, options]); }),
+    mountMap: map ?? ((container, geoDoc, options) => { calls.map.push([container, geoDoc, options]); return 0; }),
+    readPaletteImpl: () => {
+      if (palette instanceof Error) throw palette;
+      return palette;
+    },
+    leaflet,
+    t: fakeT,
+  };
+  return { doc, calls, deps };
+}
+
+test("(A) charts get main and the peers feed; the map gets its element, the geo feed and a status element", async () => {
+  const { doc, calls, deps } = setup();
+  await mountNetworkPage(doc, "en", deps);
+  assert.equal(calls.charts.length, 1);
+  assert.equal(calls.charts[0][0], doc.main);
+  assert.equal(calls.charts[0][1], PEERS);
+  assert.equal(calls.charts[0][2].lang, "en");
+  assert.equal(calls.map.length, 1);
+  assert.equal(calls.map[0][0], doc.mapBox);
+  assert.equal(calls.map[0][1], GEO);
+  assert.equal(calls.map[0][2].statusElement, doc.mapStatus);
+  assert.equal(calls.map[0][2].L, deps.leaflet);
+  assert.equal(calls.map[0][2].lang, "en");
+});
+
+test("(B) marker styles come from the palette: own node bright, others quiet", async () => {
+  const { doc, calls, deps } = setup();
+  await mountNetworkPage(doc, "ja", deps);
+  const { styles } = calls.map[0][2];
+  assert.deepEqual(styles.self, { color: "HOT", fillColor: "GLOW" });
+  assert.deepEqual(styles.peer, { color: "NODATA", fillColor: "NODATA" });
+  assert.equal(calls.map[0][2].lang, "ja");
+});
+
+test("(C) peers feed fails: the unavailable text is shown, charts are not drawn, the map still draws", async () => {
+  const { doc, calls, deps } = setup({ feeds: { peers: new Error("down"), peerGeo: GEO } });
+  await mountNetworkPage(doc, "en", deps);
+  assert.equal(calls.charts.length, 0);
+  assert.equal(doc.chartStatus.textContent, "network.feed.unavailable|en");
+  assert.equal(doc.chartStatus.hidden, false);
+  assert.equal(calls.map.length, 1);
+});
+
+test("(D) a peers document that is not an object falls to the unavailable text", async () => {
+  const { doc, calls, deps } = setup({ feeds: { peers: "oops", peerGeo: GEO } });
+  await mountNetworkPage(doc, "en", deps);
+  assert.equal(calls.charts.length, 0);
+  assert.equal(doc.chartStatus.hidden, false);
+});
+
+test("(E) charts throw: the unavailable text is shown", async () => {
+  const { doc, deps } = setup({ charts: () => { throw new Error("bad shape"); } });
+  await mountNetworkPage(doc, "en", deps);
+  assert.equal(doc.chartStatus.textContent, "network.feed.unavailable|en");
+  assert.equal(doc.chartStatus.hidden, false);
+});
+
+test("(F) geo feed fails: the map is still mounted with null so it shows its own unavailable text", async () => {
+  const { doc, calls, deps } = setup({ feeds: { peers: PEERS, peerGeo: new Error("down") } });
+  await mountNetworkPage(doc, "en", deps);
+  assert.equal(calls.map.length, 1);
+  assert.equal(calls.map[0][1], null);
+});
+
+test("(G) Leaflet missing: no map is mounted and the map status says unavailable", async () => {
+  const { doc, calls, deps } = setup({ leaflet: null });
+  await mountNetworkPage(doc, "en", deps);
+  assert.equal(calls.map.length, 0);
+  assert.equal(doc.mapStatus.textContent, "network.map.unavailable|en");
+});
+
+test("(H) palette unreadable: no map is mounted and the map status says unavailable", async () => {
+  const { doc, calls, deps } = setup({ palette: new Error("empty") });
+  await mountNetworkPage(doc, "en", deps);
+  assert.equal(calls.map.length, 0);
+  assert.equal(doc.mapStatus.textContent, "network.map.unavailable|en");
+});
+
+test("(I) mounting the map throws: the map status says unavailable", async () => {
+  const { doc, deps } = setup({ map: () => { throw new Error("leaflet"); } });
+  await mountNetworkPage(doc, "en", deps);
+  assert.equal(doc.mapStatus.textContent, "network.map.unavailable|en");
+});
+
+test("(J) no map element on the page: nothing is mounted and nothing throws", async () => {
+  const { doc, calls, deps } = setup({ withMap: false });
+  await mountNetworkPage(doc, "en", deps);
+  assert.equal(calls.map.length, 0);
+  assert.equal(calls.charts.length, 1);
+});

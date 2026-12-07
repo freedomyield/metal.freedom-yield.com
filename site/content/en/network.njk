@@ -1,0 +1,86 @@
+---
+slug: network
+title: Network observatory
+pageScript: true
+pageStyles: ["page-network.css"]
+---
+<link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
+<script src="/assets/vendor/leaflet/leaflet.js"></script>
+<div class="network">
+  <header class="network__head">
+    <h1>{{ title }}</h1>
+    <p class="network__lead">{{ "page.network.lead" | t }}</p>
+    <dl class="network__facts">
+      <div class="network__fact"><dt>{{ "page.network.activeValidators" | t }}</dt><dd><span class="num" data-field="totalValidators">—</span></dd></div>
+      <div class="network__fact"><dt>{{ "page.network.observedAt" | t }}</dt><dd><span class="num" data-field="generatedAt">—</span></dd></div>
+    </dl>
+    <p class="network__status" data-network-status role="status" hidden></p>
+  </header>
+
+  <section class="network__section" aria-labelledby="network-map-heading">
+    <h2 id="network-map-heading">{{ "page.network.mapHeading" | t }}</h2>
+    <p>{{ "page.network.mapBody" | t }}</p>
+    <div id="peer-map" class="network-map" role="group" aria-label="{{ 'page.network.mapLabel' | t }}"></div>
+    <p class="network-map__caption">
+      <span class="network-map__legend">
+        <span class="network-map__key"><span class="network-map__dot network-map__dot--self" aria-hidden="true"></span>{{ "network.map.selfName" | t }}</span>
+        <span class="network-map__key"><span class="network-map__dot network-map__dot--peer" aria-hidden="true"></span>{{ "page.network.legendPeer" | t }}</span>
+      </span>
+      <span data-peer-map-status>{{ "page.network.mapLoading" | t }}</span>
+    </p>
+  </section>
+
+  <section class="network__section" aria-labelledby="network-size-heading">
+    <h2 id="network-size-heading">{{ "page.network.sizeHeading" | t }}</h2>
+    <p>{{ "page.network.sizeBody" | t }}</p>
+  </section>
+
+  <div class="network__bands">
+    <section class="network__section" aria-labelledby="network-fee-heading">
+      <h2 id="network-fee-heading">{{ "page.network.feeHeading" | t }}</h2>
+      <p>{{ "page.network.feeBody" | t }}</p>
+      <dl class="network-rows">
+{% for key in ["fee_2", "fee_2_5", "fee_5_10", "fee_10p"] %}        <div class="network-rows__row"><dt>{{ ("network.feeBucket." + key) | t }}</dt><dd><span class="num" data-field="{{ key }}">—</span></dd></div>
+{% endfor %}      </dl>
+      <p class="network__note">{{ "page.network.feeNote" | t }}</p>
+    </section>
+
+    <section class="network__section" aria-labelledby="network-stake-heading">
+      <h2 id="network-stake-heading">{{ "page.network.stakeHeading" | t }}</h2>
+      <p>{{ "page.network.stakeBody" | t }}</p>
+      <dl class="network-rows">
+{% for key in ["stake_2_10k", "stake_10_100k", "stake_100k_1m", "stake_1m_plus"] %}        <div class="network-rows__row"><dt>{{ ("network.stakeBucket." + key) | t }}</dt><dd><span class="num" data-field="{{ key }}">—</span></dd></div>
+{% endfor %}      </dl>
+      <p class="network__note">{{ "page.network.stakeNote" | t }}</p>
+    </section>
+  </div>
+
+  <section class="network__section" aria-labelledby="network-position-heading">
+    <h2 id="network-position-heading">{{ "page.network.positionHeading" | t }}</h2>
+    <p>{{ "page.network.positionBody" | t }}</p>
+    <dl class="network-rows">
+      <div class="network-rows__row"><dt>{{ "page.network.nodeId" | t }}</dt><dd><code class="network-rows__id" data-field="self_nodeId">—</code></dd></div>
+      <div class="network-rows__row"><dt>{{ "page.network.currentFee" | t }}</dt><dd><span class="num" data-field="self_fee">—</span></dd></div>
+      <div class="network-rows__row"><dt>{{ "page.network.currentStake" | t }}</dt><dd><span class="num" data-field="self_stake">—</span></dd></div>
+      <div class="network-rows__row"><dt>{{ "page.network.feeBand" | t }}</dt><dd><span data-field="self_feeBucket">—</span></dd></div>
+      <div class="network-rows__row"><dt>{{ "page.network.stakeBand" | t }}</dt><dd><span data-field="self_stakeBucket">—</span></dd></div>
+    </dl>
+  </section>
+
+  <section class="network__section" aria-labelledby="network-sources-heading">
+    <h2 id="network-sources-heading">{{ "page.network.sourceHeading" | t }}</h2>
+    <dl class="network-notes">
+      <div class="network-notes__item"><dt>{{ "page.network.sourceDataLabel" | t }}</dt><dd>{{ "page.network.sourceData" | t }}</dd></div>
+      <div class="network-notes__item"><dt>{{ "page.network.refreshLabel" | t }}</dt><dd>{{ "page.network.refresh" | t }}</dd></div>
+      <div class="network-notes__item"><dt>{{ "page.network.ageLabel" | t }}</dt><dd>{{ "page.network.age" | t }}</dd></div>
+      <div class="network-notes__item"><dt>{{ "page.network.hiddenLabel" | t }}</dt><dd>{{ "page.network.hidden" | t }}</dd></div>
+      <div class="network-notes__item"><dt>{{ "page.network.feedsLabel" | t }}</dt><dd>{{ "page.network.feeds" | t }}
+        <ul class="network-notes__feeds">
+          <li><code>peers-gini.json</code> — {{ "page.network.feedPending" | t }}</li>
+          <li><code>fee-market.json</code> — {{ "page.network.feedPending" | t }}</li>
+          <li><code>peers-changes.json</code> — {{ "page.network.feedPending" | t }}</li>
+        </ul></dd></div>
+      <div class="network-notes__item"><dt>{{ "page.network.noComparisonLabel" | t }}</dt><dd>{{ "page.network.noComparison" | t }}</dd></div>
+    </dl>
+  </section>
+</div>
