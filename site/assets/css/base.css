@@ -43,6 +43,38 @@ img, svg, canvas { max-inline-size: 100%; }
 
 [hidden] { display: none !important; }
 
+/* photo band (site/_includes/photo-band.njk). Edge to edge by default; --column sits in the text column.
+   --photo-band-bleed equals PARALLAX_MAX_SHIFT_PX in assets/js/constants.js: a parallax image is taller by that much
+   on both sides, so a shifted image never leaves a gap. The band itself never carries text. */
+.photo-band {
+  --photo-band-bleed: 80px;
+  --photo-column-inline-size: 46rem;
+  position: relative;
+  height: min(72svh, 44rem);
+  overflow: hidden;
+  background: var(--color-bg-quiet);
+}
+.photo-band__img { display: block; inline-size: 100%; block-size: 100%; max-inline-size: none; object-fit: cover; }
+.photo-band__img[data-parallax] {
+  position: absolute;
+  inset-inline: 0;
+  inset-block: calc(-1 * var(--photo-band-bleed));
+  block-size: calc(100% + 2 * var(--photo-band-bleed));
+  will-change: transform;
+}
+.photo-band--column {
+  inline-size: min(var(--photo-column-inline-size), 100% - 2 * var(--gutter));
+  height: auto;
+  aspect-ratio: 3 / 2;
+  margin-block: 2.5rem;
+  margin-inline: auto;
+  border-radius: 1.5rem;
+}
+@media (max-width: 40rem) {
+  .photo-band { height: min(56svh, 26rem); }
+  .photo-band--column { height: auto; margin-block: 1.75rem; border-radius: 1rem; }
+}
+
 .figure {
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-figure);
