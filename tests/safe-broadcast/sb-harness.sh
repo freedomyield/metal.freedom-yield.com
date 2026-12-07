@@ -108,7 +108,16 @@ sbh_cfg_path() {
 }
 
 sbh_init() {
-	SBH_T="$(mktemp -d -t sbh.XXXXXX)"
+	# An explicit template under $TMPDIR: `mktemp -t` on macOS ignores TMPDIR (it
+	# uses the user's own temp dir), which a sandbox (safe-run) refuses. If no dir
+	# was made, STOP. An empty SBH_T used to become `cd ""` = the current directory,
+	# and each suite's EXIT trap `rm -rf "$SBH_T"` then deleted the worktree the
+	# suite was started from (2026-12-07, inside safe-run).
+	SBH_T="$(mktemp -d "${TMPDIR:-/tmp}/sbh.XXXXXX")" || SBH_T=""
+	if [ -z "$SBH_T" ] || [ ! -d "$SBH_T" ]; then
+		echo "FATAL: sbh_init could not make its temp dir under ${TMPDIR:-/tmp} — refusing to run" >&2
+		exit 1
+	fi
 	SBH_T="$(cd "$SBH_T" && pwd -P)"
 	mkdir -p "$SBH_T/stub" "$SBH_T/home" "$SBH_T/hist/v1" "$SBH_T/hist/v2" "$SBH_T/hist/delay" "$SBH_T/health" "$SBH_T/ahr"
 	export SBH_T
@@ -283,7 +292,27 @@ esac
 echo '{}'
 exit 0
 STUB
-	chmod +x "$SBH_T/stub/proton" "$SBH_T/stub/curl"
+	# ---- stub: mktemp ----
+	# `mktemp -t <prefix>` on macOS ignores $TMPDIR and uses the user's own temp
+	# dir, which a sandbox (safe-run, the only way to run a mutation) refuses — the
+	# wrapper's push step could then never run there. Here `-t <prefix>` means
+	# "<prefix> under $TMPDIR", as GNU mktemp does; a bare `mktemp` (the proton
+	# stub's config rewrite) is a file under $TMPDIR too. Every other form is
+	# passed on unchanged; with TMPDIR unset nothing is changed at all.
+	cat > "$SBH_T/stub/mktemp" <<'STUB'
+#!/usr/bin/env bash
+# Test stub for mktemp (tests/safe-broadcast/sb-harness.sh).
+args=()
+if [ "$#" -eq 0 ] && [ -n "${TMPDIR:-}" ]; then args+=("${TMPDIR%/}/tmp.XXXXXX"); fi
+while [ "$#" -gt 0 ]; do
+	if [ "$1" = "-t" ] && [ "$#" -ge 2 ] && [ -n "${TMPDIR:-}" ]; then
+		args+=("${TMPDIR%/}/$2"); shift 2; continue
+	fi
+	args+=("$1"); shift
+done
+exec /usr/bin/mktemp "${args[@]}"
+STUB
+	chmod +x "$SBH_T/stub/proton" "$SBH_T/stub/curl" "$SBH_T/stub/mktemp"
 	export PATH="$SBH_T/stub:$PATH"
 	if [ "$(command -v proton)" != "$SBH_T/stub/proton" ] || [ "$(command -v curl)" != "$SBH_T/stub/curl" ]; then
 		echo "FATAL: proton/curl stubs are not first on PATH — refusing to run anything" >&2
