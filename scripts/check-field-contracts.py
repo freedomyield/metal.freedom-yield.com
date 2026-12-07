@@ -191,6 +191,7 @@ SITE_JS_FEED_READERS = {
     "glyph-field.js": (),
     "incidents-model.js": ("incidents.json",),
     "incidents-view.js": (),
+    "page-incidents.js": ("incidents.json",),
     "journal-view.js": ("uptime-cycles.json",),
     "page-journal.js": (),
     "network-charts.js": ("peers.json",),

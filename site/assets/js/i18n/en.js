@@ -90,6 +90,8 @@ export default {
   "calc.periodDays": "{days} days",
   "calc.rangeHint": "Enter an amount from {min} to {max} METAL.",
   "incidents.none": "No incidents recorded.",
+  "incidents.noneSince": "No incidents recorded since {date}.",
+  "incidents.loadError": "Could not load the incident log.",
   "incidents.status.investigating": "Investigating",
   "incidents.status.remediating": "Under remediation",
   "incidents.status.resolved": "Resolved",

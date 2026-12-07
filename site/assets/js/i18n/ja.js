@@ -90,6 +90,8 @@ export default {
   "calc.periodDays": "{days} 日",
   "calc.rangeHint": "{min} 〜 {max} METAL の範囲で入力してください。",
   "incidents.none": "記録された障害はありません。",
+  "incidents.noneSince": "{date} 以降、記録された障害はありません。",
+  "incidents.loadError": "障害の記録を読み込めませんでした。",
   "incidents.status.investigating": "調査中",
   "incidents.status.remediating": "対応中",
   "incidents.status.resolved": "解決",
