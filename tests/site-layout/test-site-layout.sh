@@ -25,7 +25,7 @@ cleanup
 if node --test "$here/translate.test.mjs" >/dev/null 2>&1; then ok "辞書と純関数の試験"; else bad "辞書と純関数の試験"; fi
 
 # 2. 試しのページを build（重い処理。呼ぶ側が loadavg と時刻を見る）
-assets_fm=$'pageScript: true\npageStyles: ["page-home.css", "glyph-field.css"]'
+assets_fm=$'pageScript: true\npageStyles: ["page-home.css", "live-status.css"]'
 write_page en sitemap "Layout test" "$assets_fm"$'\ndescription: A layout test page.'; write_page ja sitemap "レイアウトの試し" "$assets_fm"$'\ndescription: レイアウトの試しのページ。'
 write_page en verify "Layout test"; write_page ja verify "レイアウトの試し"
 if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="tests/site-layout/.tmp-out" >"$here/.tmp-build.log" 2>&1); then ok "build が通る"; else bad "build が通らない"; tail -5 "$here/.tmp-build.log"; fi

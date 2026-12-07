@@ -251,9 +251,9 @@ test("部品を付ける要素が無いページ: 例外を投げず、取れる
   assert.equal(calls.chain.length, 1);
 });
 
-test("入口は glyph-field・canvas を使わない（日の帯は SVG の createDayStrip）", () => {
+test("入口は canvas を使わない（日の帯は SVG の createDayStrip）", () => {
   const source = readFileSync(join(HERE, "..", "..", "site", "assets", "js", "page-journal.js"), "utf8");
-  assert.doesNotMatch(source, /glyph-field|createGlyphField|canvas|css-palette/);
+  assert.doesNotMatch(source, /canvas|css-palette/);
   assert.match(source, /createDayStrip/);
 });
 

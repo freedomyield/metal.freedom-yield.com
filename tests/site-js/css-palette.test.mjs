@@ -4,11 +4,9 @@ import { readFileSync } from "node:fs";
 import { readPalette } from "../../site/assets/js/css-palette.js";
 import { FEED_URLS } from "../../site/assets/js/feed-urls.js";
 
-const PALETTE_KEYS = [
-  "colorTextPrimary", "colorTextSecondary", "colorLine", "colorAccentText",
-  "glow", "glowHot", "glowCold", "ember", "nodata", "unconfirmed",
-];
-const REMOVED_KEYS = ["ink", "inkSoft", "inkFaint", "hairline", "glass", "groundDeep", "groundLift", "focus"];
+const PALETTE_KEYS = ["glow", "glowHot", "nodata"];
+const REMOVED_KEYS = ["ink", "inkSoft", "inkFaint", "hairline", "glass", "groundDeep", "groundLift", "focus",
+  "colorTextPrimary", "colorTextSecondary", "colorLine", "colorAccentText", "glowCold", "ember", "unconfirmed"];
 const toKebab = (key) => key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
 
 function fakeGetComputedStyle(overrides = {}) {
@@ -20,7 +18,7 @@ function fakeGetComputedStyle(overrides = {}) {
   });
 }
 
-test("A: all 10 keys are filled and trimmed, and the old keys are gone", () => {
+test("A: all 3 keys are filled and trimmed, and the old keys are gone", () => {
   const palette = readPalette({}, { getComputedStyleImpl: fakeGetComputedStyle() });
   assert.deepEqual(Object.keys(palette).sort(), [...PALETTE_KEYS].sort());
   for (const key of PALETTE_KEYS) assert.equal(palette[key], "#000000");
