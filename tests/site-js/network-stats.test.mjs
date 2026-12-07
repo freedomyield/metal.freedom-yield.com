@@ -1,5 +1,5 @@
 // Expected values were produced by running the ORIGINAL functions of
-// public/assets/network.js (feeBucket, stakeBucket extracted by regex and run
+// the old network.js (retired 2026-12-07) (feeBucket, stakeBucket extracted by regex and run
 // in node:vm; tally loop lines 96-109; share lines 43) on the same inputs.
 import test from "node:test";
 import assert from "node:assert/strict";
