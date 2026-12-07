@@ -9,12 +9,17 @@ out="$here/.tmp-institutions"
 pass=0; fail=0
 ok()  { echo "PASS: $1"; pass=$((pass+1)); }
 bad() { echo "FAIL: $1"; fail=$((fail+1)); }
-cleanup() { rm -rf "$out" "$here/.tmp-institutions.log" "$root"/site/content/en/__hub-test-*.njk "$root"/site/content/ja/__hub-test-*.njk; }
+hold="$here/.tmp-institutions-hold"
+cleanup() {
+  for held in "$hold"/*; do [ -e "$held" ] || continue; name=$(basename "$held"); mv "$held" "$root/site/content/${name%%__*}/${name#*__}"; done
+  rm -rf "$hold" "$out" "$here/.tmp-institutions.log" "$root"/site/content/en/__hub-test-*.njk "$root"/site/content/ja/__hub-test-*.njk
+}
 trap cleanup EXIT
 cleanup
 statusBefore=$(git -C "$root" status --porcelain -- public site/content)
 
-# 試しのページ: group を持つ slug のうち、site/content/en にまだ無い最初の 1 つ（題だけ・summary と updated 無し）
+# 試しのページ（題だけ・summary と updated 無し）: group を持つ slug のうち、site/content/en にまだ無い最初の 1 つ。
+# 全て移行済みなら、group を持つ最後の slug の本物のファイルを一時に退け（cleanup が戻す）、その slug を試しのページにする。
 probe=$(python3 -I - "$root" <<'PY'
 import re, sys, os
 root = sys.argv[1]
@@ -22,8 +27,14 @@ src = open(os.path.join(root, "site/_data/pages.js"), encoding="utf-8").read()
 for slug, group in re.findall(r'slug: "([^"]+)".*?group: ([^,]+),', src):
     if group.strip() != "null" and not os.path.exists(os.path.join(root, "site/content/en", slug + ".njk")):
         print(slug); break
+else:
+    print([slug for slug, group in re.findall(r'slug: "([^"]+)".*?group: ([^,]+),', src) if group.strip() != "null"][-1])
 PY
 )
+if [ -n "$probe" ] && [ -e "$root/site/content/en/$probe.njk" ]; then
+  mkdir -p "$hold"
+  for lang in en ja; do mv "$root/site/content/$lang/$probe.njk" "$hold/${lang}__$probe.njk"; done
+fi
 if [ -n "$probe" ]; then
   printf -- '---\nslug: %s\ntitle: Probe title\npageStyles: ["doc-hub.css"]\n---\n<p>probe</p>\n' "$probe" > "$root/site/content/en/__hub-test-probe.njk"
   printf -- '---\nslug: %s\ntitle: 試しの題\npageStyles: ["doc-hub.css"]\n---\n<p>probe</p>\n' "$probe" > "$root/site/content/ja/__hub-test-probe.njk"
