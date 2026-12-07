@@ -259,7 +259,7 @@ expect "S14 role_of_chain unknown"     "$(run 'acp_role_of_chain mainnet')" "3|"
 # ---------------- G: getters on default profiles ----------------
 expect "G01 mainnet chain_id"      "$(run 'acp_chain_id mainnet')" "0|$MAIN_CID"
 expect "G02 testnet chain_id"      "$(run 'acp_chain_id testnet')" "0|$TEST_CID"
-expect "G03 mainnet node_hosts"    "$(run 'acp_node_hosts mainnet')" "0|rpc.api.mainnet.metalx.com proton.cryptolions.io proton.eosusa.io"
+expect "G03 mainnet node_hosts"    "$(run 'acp_node_hosts mainnet')" "0|api-xprnetwork-main.saltant.io rpc.api.mainnet.metalx.com proton.cryptolions.io proton.eosusa.io"
 expect "G04 testnet node_hosts"    "$(run 'acp_node_hosts testnet')" "0|rpc.api.testnet.metalx.com proton-testnet.eoscafeblock.com test.proton.eosusa.io"
 expect "G05 mainnet history"       "$(run 'acp_history_bases mainnet')" "0|https://api-xprnetwork-main.saltant.io"
 expect "G06 testnet history"       "$(run 'acp_history_bases testnet')" "0|https://test.proton.eosusa.io"
