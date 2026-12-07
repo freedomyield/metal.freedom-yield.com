@@ -1,6 +1,6 @@
 // ホームの絵 4「外から届かなかった網」（設計書 6.4 の 4）。点と線の網（地図でない・データを持たない抽象の絵）と、7 日の帯。
 // 点の配置は決まった種の疑似乱数で、毎回同じ。真ん中の黒い点（この validator）から周りへの線が 1 回だけ切れて戻る動きは CSS（home-art-record.css）。
-import { beginArt, clearArt, createSvgElement, isCountInRange } from "./day-strip.js";
+import { labelSvgImage, clearSvg, createSvgElement, isCountInRange } from "./svg-element.js";
 
 const ID_PREFIX = "art-outage-net";
 const NET_SEED = 20261207;
@@ -83,7 +83,7 @@ const lineBetween = (svg, className, a, b) =>
   createSvgElement(svg, "line", { class: className, x1: fixed(a.x), y1: fixed(a.y), x2: fixed(b.x), y2: fixed(b.y) });
 
 export function renderOutageNet(svg, model) {
-  if (!model) return clearArt(svg);
+  if (!model) return clearSvg(svg);
   const points = scatterPoints();
   const edges = buildEdgePairs(points).map(([a, b]) => lineBetween(svg, "art-outage-net__edge", points[a], points[b]));
   const links = nearestIndexes(CENTER, points, OWN_LINK_COUNT).map((index) => lineBetween(svg, "art-outage-net__link", CENTER, points[index]));
@@ -93,7 +93,7 @@ export function renderOutageNet(svg, model) {
   edgeGroup.append(...edges);
   const linkGroup = createSvgElement(svg, "g", { class: "art-outage-net__links" });
   linkGroup.append(...links);
-  svg.replaceChildren(...beginArt(svg, ID_PREFIX, `0 0 ${NET_WIDTH} ${NET_HEIGHT}`, model), edgeGroup, linkGroup, ...dots, own);
+  svg.replaceChildren(...labelSvgImage(svg, { idBase: ID_PREFIX, viewBox: `0 0 ${NET_WIDTH} ${NET_HEIGHT}`, label: model.label, description: model.description }), edgeGroup, linkGroup, ...dots, own);
 }
 
 const isFraction = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
@@ -102,7 +102,7 @@ const isFraction = (value) => typeof value === "number" && Number.isFinite(value
 export function renderOutageWeek(svg, model) {
   const isUsable = model && isCountInRange(model.dayCount, WEEK_DAY_COUNT_MAX)
     && isFraction(model.outageStartFraction) && isFraction(model.outageEndFraction) && model.outageStartFraction < model.outageEndFraction;
-  if (!isUsable) return clearArt(svg);
+  if (!isUsable) return clearSvg(svg);
   const span = WEEK_RIGHT_X - WEEK_LEFT_X;
   const days = Array.from({ length: model.dayCount + 1 }, (_, k) => {
     const x = WEEK_LEFT_X + (k / model.dayCount) * span;
