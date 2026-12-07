@@ -145,9 +145,10 @@ for (const lang of ["en", "ja"]) {
     commonChecks(html, lang);
     assert.ok(html.includes('<body data-theme="instrument" data-page="404">'));
     assert.ok(!/<script\b/i.test(html), "404 に script が在る");
+    const mainHtml = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
     for (const slug of ["home", "data", "selection-evidence", "subnet-readiness"]) {
       const target = pages.find((page) => page.slug === slug)[URL_FIELD[lang]];
-      assert.ok(html.includes(`href="${target}"`), `404 のリンクが無い: ${slug}`);
+      assert.ok(mainHtml.includes(`href="${target}"`), `404 の本文にリンクが無い: ${slug}`);
     }
   });
 }
