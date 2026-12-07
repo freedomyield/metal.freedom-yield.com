@@ -12,6 +12,7 @@ root="${RETIRED_ASSETS_ROOT:-$(cd "$here/../.." && pwd)}"
 # 消した物（repo の道。dir は末尾 /）。消すたびに足す。
 RETIRED_PATHS=(
   "public/assets/hero-3d-bg.svg"
+  "public/assets/network-map.svg"
   "public/styles.css"
   "public/assets/main.js"
   "public/assets/hero-3d/"
