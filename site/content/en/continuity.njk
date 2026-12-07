@@ -1,0 +1,106 @@
+---
+slug: continuity
+title: "Continuity"
+updated: "2026-11-30"
+summary: "Plain answers to the scenarios that should worry anyone considering a long-term delegation: operator unavailability, key loss, network events, web outages. What's recoverable, what's not, and the time it takes. Written conservatively — the actual day is rarely worse than the page says."
+pageStyles: ["doc-policy.css"]
+sections:
+  - { id: tl-dr-for-delegators, heading: "TL;DR for delegators" }
+  - { id: validator-side-scenarios, heading: "Validator-side scenarios" }
+  - { id: operator-side-scenarios, heading: "Operator-side scenarios" }
+  - { id: network-side-scenarios, heading: "Network-side scenarios" }
+  - { id: web-transparency-side-scenarios, heading: "Web & transparency-side scenarios" }
+  - { id: the-bottom-line, heading: "The bottom line" }
+---
+<section class="policy__section" aria-labelledby="{{ sections[0].id }}">
+<h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
+<ul>
+<li><strong>No slashing on Metal Blockchain.</strong> Delegated stake is never burned or seized. Worst case is foregone rewards for one cycle.</li>
+<li><strong>Delegations unlock automatically when the cycle ends.</strong> Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule. The validator's existence is not required for that.</li>
+<li><strong>Self-stake recovery is on us, not delegators.</strong> Operator key loss affects the operator's own stake only.</li>
+<li><strong>Status is independently verifiable.</strong> If this site is down, query <a href="{{ 'data' | pageUrl }}"><code>api.metalblockchain.org</code></a> directly — same data, no middleman.</li>
+</ul>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[1].id }}">
+<h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
+<article>
+<h3>metalgo process crash or VM reboot</h3>
+<p>Handled. <code>metalgo</code> runs under systemd with <code>Restart=on-failure</code>; the host comes back from a reboot to a running validator in under 90 seconds. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number.</p>
+</article>
+
+<article>
+<h3>Hardware / hosting-provider outage</h3>
+<p>The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake and accrued rewards are unaffected — the validator simply reconnects when the host comes back. Persistent failure (provider-side data loss) is recoverable from staker-key backups; see the operator section below.</p>
+</article>
+
+<article>
+<h3>Disk fill, RAM pressure, peer count collapse</h3>
+<p>Monitored continuously. A separate alert pipeline → operator phone fires on disk &gt; 85%, RAM &gt; 90%, peer count &lt; ~50, or <code>metalgo</code> process absence. Most events are resolved before public uptime% would notice.</p>
+</article>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[2].id }}">
+<div><p>Chapter II People &amp; process</p><p>Operator-side scenarios</p><p>What happens when the human in the loop disappears — and why your stake still doesn't.</p></div>
+<h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
+<article>
+<h3>Operator is unavailable when a cycle closes</h3>
+<p>The renewal transaction is filed two days before the period end. If the operator becomes unable to file it, the validator simply expires at <code>endTime</code>. Self-stake and any unclaimed rewards return to the operator's P-Chain address. Active delegations from that cycle return to their delegators automatically — no operator action required. The validator can be re-registered later from a fresh <code>AddPermissionlessValidatorTx</code> once the operator is available again, or never. Nothing is destroyed by absence.</p>
+</article>
+
+<article>
+<h3>Staker key loss or compromise</h3>
+<p>The BLS staker key is backed up in three locations, two of which are geographically separated from the operator. Loss of all three would mean the validator becomes permanently inactive at the next period boundary — but the corresponding self-stake on the P-Chain still returns to the reward address (a separate wallet key whose security model is independent). A compromised staker key cannot move funds, only sign blocks; the worst outcome is impersonation of the node identity until period end.</p>
+</article>
+
+<article>
+<h3>Reward address (wallet) key loss</h3>
+<p>This is the only failure mode where self-stake could be unrecoverable. The reward address is a Metal Wallet web wallet (24-word mnemonic on the Avalanche derivation), with the seed backed up in a separate offline location from the staker keys. The two key materials never sit on the same medium.</p>
+</article>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[3].id }}">
+<h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
+<article>
+<h3>Metal Blockchain hard fork or upgrade</h3>
+<p>We follow Metallicus' canonical guidance — the validator runs the version the Foundation publishes for the active mainnet. Forks are signalled in advance with a coordinated upgrade window; the validator is upgraded inside that window or, if downtime is unavoidable, after it. Uptime% impact would be documented in the <a href="{{ 'incidents' | pageUrl }}">incident log</a> and reflected in the next <a href="{{ 'journal' | pageUrl }}">cycle journal</a> entry.</p>
+</article>
+
+<article>
+<h3>P-Chain halt or consensus issue</h3>
+<p>Outside operator control. We monitor for it, but the response is the same as every other validator's: wait for canonical guidance from Metallicus / the Metal Foundation, apply the prescribed remediation. No special operator-side action is possible during the halt itself.</p>
+</article>
+
+<article>
+<h3>Subnet validation joining</h3>
+<p>Phase 1 is mainnet-only. Joining a subnet is a deliberate decision that would be announced in the <a href="{{ 'about-metal' | pageUrl }}#roadmap">roadmap</a> and explained in the journal before any tx is filed. Subnet participation does not affect existing mainnet delegations.</p>
+</article>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[4].id }}">
+<h2 class="policy__section-title" id="{{ sections[4].id }}">{{ sections[4].heading }}</h2>
+<article>
+<h3>This website is down</h3>
+<p>The web host (web host) and the validator host (validator host) are completely independent. A web outage has zero effect on the validator. During an outage, anyone can query <code>api.metalblockchain.org</code> directly for the same validator state this site displays — see the <a href="{{ 'data' | pageUrl }}">Open data</a> page for the exact RPC method and filters.</p>
+</article>
+
+<article>
+<h3>Domain expiration or DNS compromise</h3>
+<p>Domain renewal is autopay'd well in advance of expiry; status is on the operator's monthly review checklist. The validator's existence is on-chain — the domain is just a presentation layer. If <code>metal.freedom-yield.com</code> ever stops resolving, the NodeID still validates blocks; only the public dashboard goes dark.</p>
+</article>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[5].id }}">
+<h2 class="policy__section-title" id="{{ sections[5].id }}">{{ sections[5].heading }}</h2>
+<p>
+Avalanche-derived chains (Metal included) were designed so that <strong>delegator funds are safe even when the validator
+operator behaves badly or vanishes entirely</strong>. The P-Chain returns delegated stake on schedule; there is no slashing
+that could harm a delegator's principal. The worst credible outcome of "Freedom Yield disappears tomorrow" is a single cycle's
+rewards foregone, which on the operating cadence we run is approximately one calendar month.
+</p>
+<p>
+What we add on top of that protocol-level safety: a public audit trail (incidents, journal, open data), a documented
+recovery model with backups in three independent locations, and the explicit commitment that decisions which would affect
+delegators are announced before they're executed — never after.
+</p>
+</section>

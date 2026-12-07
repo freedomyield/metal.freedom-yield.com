@@ -1,0 +1,70 @@
+---
+slug: decommission
+title: "Decommission policy"
+updated: "2026-10-29"
+summary: "If this validator is ever going to stop operating, the policy is to publish notice well in advance so that delegators have time to rebalance. The notice would appear simultaneously on this site and as a commit in the public repository — both externally observable, both timestamped. This page describes the policy itself, what it covers, and what it explicitly does not cover."
+pageStyles: ["doc-policy.css"]
+sections:
+  - { id: minimum-lead-time, heading: "Minimum lead time" }
+  - { id: how-the-notice-would-appear, heading: "How the notice would appear" }
+  - { id: why-90-days, heading: "Why 90 days" }
+  - { id: what-does-and-does-not-count-as-a-decommission, heading: "What does and does not count as a decommission" }
+  - { id: where-this-commitment-lives-in-the-documentation, heading: "Where this commitment lives in the documentation" }
+  - { id: what-this-page-is-not, heading: "What this page is not" }
+---
+<section class="policy__section" aria-labelledby="{{ sections[0].id }}">
+<h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
+<p>If this operator decides to stop running the validator, a public decommission notice is committed <strong>at least 90 days</strong> before the final cycle the validator will participate in. The 90-day floor is a unilateral operator commitment, not a regulatory or contractual obligation — but the commitment is observable, because the notice would appear in two timestamped places at once (see below), and any departure from the 90-day floor would itself be visible by comparing the notice timestamp to the final cycle's <code>endTime</code>.</p>
+<p>This commitment is recorded as commitment #8 on the <a href="{{ 'commitments' | pageUrl }}">operator commitments page</a> and is mapped to Article 4 of the <a href="{{ 'pledge' | pageUrl }}">Transparent Validator Pledge</a>.</p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[1].id }}">
+<h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
+<p>A decommission notice would be published on two independent surfaces in the same window:</p>
+<dl>
+<dt>This site</dt><dd>A prominent banner on this page and on the home page, plus a dated entry in the <a href="{{ 'journal' | pageUrl }}">cycle journal</a>. The site is the human-readable surface.</dd>
+<dt>The public repository</dt><dd>A commit modifying the content of this page (and any related public artifacts) with a commit message tagged <code>chore(decommission): notice — final cycle &lt;N&gt;, target end &lt;ISO date&gt;</code>. The commit is the machine-readable surface, and its author timestamp is externally verifiable.</dd>
+</dl>
+<p>Both surfaces would carry: the final cycle number the validator will complete, the target <code>endTime</code> for that cycle, the rationale at the level the operator can disclose, and the recommended action for current delegators. The notice never asks delegators to take action through this site — every reallocation step is performed in the delegator's own wallet on chain.</p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[2].id }}">
+<h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
+<p>The 90-day floor is chosen so that the typical delegator's cycle of attention is wide enough to catch the notice:</p>
+<ul>
+<li>The Avalanche-derived P-Chain protocol returns delegated stake to its owner at cycle end regardless of operator action; there is no slashing risk during a decommission window.</li>
+<li>A delegator who checks the validator surface monthly will see the notice for at least three cycles before the validator stops.</li>
+<li>Re-delegating to a different validator requires the delegator to wait for their current delegation period to end — typically a few weeks. 90 days gives comfortable headroom for that.</li>
+<li>If a delegator is institutional, the 90-day window aligns with most internal change-management cadences (board notice, signoff, treasury reallocation, audit trail).</li>
+</ul>
+<p>The Transparent Validator Pledge suggests "longer if the validator hosts large or institutional delegations" — an operator hosting a sizable institutional position would extend the notice accordingly. The 90-day commitment is a floor, not a ceiling.</p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[3].id }}">
+<h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
+<p>Several events look adjacent to a decommission but are <strong>not</strong> a decommission and do not trigger the 90-day notice:</p>
+<dl>
+<dt>Cycle end</dt><dd>The monthly cycle ending is normal operation. The operator re-registers a new cycle on the same NodeID; delegators see continuous service. Cycle history is on the <a href="{{ 'journal' | pageUrl }}">cycle journal</a>.</dd>
+<dt>Incident-driven downtime</dt><dd>A SEV-1 or SEV-2 incident is a downtime event handled under <a href="{{ 'incidents' | pageUrl }}">incidents</a>. The validator is restored on the same NodeID; this is not a decommission.</dd>
+<dt>Planned key rotation</dt><dd>A scheduled rotation that produces a new NodeID is treated as a continuity event documented in advance, not as a decommission. The runbook is at <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" target="_blank" rel="noopener noreferrer"><code>docs/KEY_ROTATION.md</code></a>.</dd>
+<dt>Host migration</dt><dd>Replacing the underlying validator host while keeping the same NodeID is a continuity event documented on <a href="{{ 'continuity' | pageUrl }}">continuity</a>. Not a decommission.</dd>
+<dt>Fee or self-stake change</dt><dd>A fee policy change is a commitment-level event with its own notice protocol (commitment #1, fee stability). It does not trigger this page's 90-day notice unless the operator also decides to exit.</dd>
+</dl>
+<p>The single condition that triggers a decommission notice is: <em>the operator has decided to stop running this validator on this NodeID, with no successor cycle planned</em>.</p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[4].id }}">
+<h2 class="policy__section-title" id="{{ sections[4].id }}">{{ sections[4].heading }}</h2>
+<ul>
+<li><a href="{{ 'commitments' | pageUrl }}">Operator commitments</a> — commitment #8 (the unilateral commitment).</li>
+<li><a href="{{ 'pledge' | pageUrl }}">Transparent Validator Pledge</a> — Article 4 (the open standard this commitment maps to).</li>
+<li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/TRANSPARENT_VALIDATOR_PLEDGE.md" target="_blank" rel="noopener noreferrer">docs/TRANSPARENT_VALIDATOR_PLEDGE.md</a> — the full Pledge text including the Freedom Yield specimen mapping.</li>
+<li><a href="{{ 'continuity' | pageUrl }}">Continuity</a> — adjacent events (host migration, incident response) that are explicitly distinguished from a decommission.</li>
+</ul>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[5].id }}">
+<h2 class="policy__section-title" id="{{ sections[5].id }}">{{ sections[5].heading }}</h2>
+<p>This page is not a contractual SLA. It is not a regulatory disclosure under any specific jurisdiction's law. It is a unilateral operator commitment — observable from outside, but enforced by the operator's own discipline, not by an external authority. An evaluator who needs a stronger guarantee than a unilateral commitment should treat this as one input among several, not as the only input.</p>
+<p>The page is also not an exit signal. <strong>No decommission is planned</strong> at the time of writing. The policy is documented in advance precisely so that, if it ever activates, the activation mechanism is already known and verifiable.</p>
+</section>
