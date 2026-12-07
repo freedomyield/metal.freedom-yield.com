@@ -126,4 +126,9 @@ export default {
   "network.stakeBucket.stake_10_100k": "10k〜100k METAL",
   "network.stakeBucket.stake_100k_1m": "100k〜1M METAL",
   "network.stakeBucket.stake_1m_plus": "1M 以上 METAL",
+  "policy.version": "版",
+  "policy.published": "公開日",
+  "policy.updated": "最終更新",
+  "policy.issuer": "発行",
+  "policy.tocLabel": "このページの節",
 };

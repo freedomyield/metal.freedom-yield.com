@@ -126,4 +126,9 @@ export default {
   "network.stakeBucket.stake_10_100k": "10k to 100k METAL",
   "network.stakeBucket.stake_100k_1m": "100k to 1M METAL",
   "network.stakeBucket.stake_1m_plus": "1M+ METAL",
+  "policy.version": "Version",
+  "policy.published": "Published",
+  "policy.updated": "Last updated",
+  "policy.issuer": "Issued by",
+  "policy.tocLabel": "Sections on this page",
 };
