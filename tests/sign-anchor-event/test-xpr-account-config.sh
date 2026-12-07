@@ -35,12 +35,13 @@ fi
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 SCRIPT="${REPO_ROOT}/scripts/sign-anchor-event.sh"
 FAKE_ANCHOR_ACCOUNT="fakeanchor12"   # fake mainnet anchor name; the one place it is set in this file
 [ -x "${SCRIPT}" ] || { echo "FAIL: ${SCRIPT} not executable" >&2; exit 1; }
 
-TMP="$(mktemp -d -t xpr-acct.XXXXXX)"
-trap 'rm -rf "${TMP}"' EXIT
+TMP="$(tg_make_tmpdir xpr-acct)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 STUB_BIN="${TMP}/bin"
 mkdir -p "${STUB_BIN}"

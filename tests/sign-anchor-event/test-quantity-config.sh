@@ -34,8 +34,9 @@ set -euo pipefail
 SCRIPT="$(cd "$(dirname "$0")/../.." && pwd)/scripts/sign-anchor-event.sh"
 [ -x "${SCRIPT}" ] || { echo "FAIL: ${SCRIPT} not executable" >&2; exit 1; }
 
-TMP="$(mktemp -d -t qty-reg.XXXXXX)"
-trap 'rm -rf "${TMP}"' EXIT
+. "$(cd "$(dirname "$0")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir qty-reg)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 # Stub proton: emits a fake tx_id and exits 0 so sign-anchor-event.sh
 # can parse a transaction-shaped output without contacting the network.

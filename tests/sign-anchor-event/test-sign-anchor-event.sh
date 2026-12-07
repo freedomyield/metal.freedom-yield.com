@@ -19,6 +19,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 SCRIPT="${REPO_ROOT}/scripts/sign-anchor-event.sh"
 FAKE_ANCHOR_ACCOUNT="fakeanchor12"   # fake mainnet anchor name; the one place it is set in this file
 
@@ -28,7 +29,7 @@ if [ ! -x "$SCRIPT" ]; then
 fi
 
 # Isolate config to a temp dir so we don't touch /etc/freedom-yield.
-TMP_CFG="$(mktemp -d -t fya-sign-cfg.XXXXXX)"
+TMP_CFG="$(tg_make_tmpdir fya-sign-cfg)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 TMP_ANCHOR_BAD_DAG="$(mktemp -t fya-sign-anchor.XXXXXX).json"
 TMP_ANCHOR_MISSING_CYCLE="$(mktemp -t fya-sign-anchor.XXXXXX).json"
 export FY_CONFIG_DIR="$TMP_CFG"
@@ -53,8 +54,8 @@ jq '.observations_branch.cycle_number_observed = 0' \
 # A hermetic `proton` stub (just enough to satisfy `command -v proton`; it
 # is never actually asked to sign or broadcast anything) plus a project
 # keystore HOME fixture, mirroring tests/safe-broadcast/test-safe-broadcast.sh.
-TEST_HOME="$(mktemp -d -t fya-sign-home.XXXXXX)"
-STUB_DIR="$(mktemp -d -t fya-sign-stub.XXXXXX)"
+TEST_HOME="$(tg_make_tmpdir fya-sign-home)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+STUB_DIR="$(tg_make_tmpdir fya-sign-stub)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cat > "$STUB_DIR/proton" <<'STUB'
 #!/usr/bin/env bash
 exit 0
@@ -79,7 +80,7 @@ export FYD_BROADCAST_TOKEN_FILE="$NO_TOKEN_FILE"
 # BEFORE any script invocation below (including run_case, whose first call
 # is further down this file), so every case in this file is redirected, not
 # just the --output-specific ones.
-TMP_OUTPUT_DIR="$(mktemp -d -t fya-sign-output.XXXXXX)"
+TMP_OUTPUT_DIR="$(tg_make_tmpdir fya-sign-output)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 export FY_SIGN_OUTPUT_DIR="$TMP_OUTPUT_DIR"
 
 # Belt + suspenders: snapshot the REAL default paths (content hash, or
@@ -97,7 +98,7 @@ REAL_DEFAULT_TESTNET_BEFORE="$(real_default_hash "$REAL_DEFAULT_TESTNET")"
 REAL_DEFAULT_MAINNET_BEFORE="$(real_default_hash "$REAL_DEFAULT_MAINNET")"
 
 cleanup() {
-	rm -rf "$TMP_CFG" "$TEST_HOME" "$STUB_DIR" "$TMP_OUTPUT_DIR"
+	tg_remove_tmpdir "$TMP_CFG"; tg_remove_tmpdir "$TEST_HOME"; tg_remove_tmpdir "$STUB_DIR"; tg_remove_tmpdir "$TMP_OUTPUT_DIR"
 	rm -f "$TMP_ANCHOR_BAD_DAG" "$TMP_ANCHOR_MISSING_CYCLE"
 }
 trap cleanup EXIT
@@ -210,7 +211,7 @@ fi
 # export: point it at a SEPARATE fresh dir for a single invocation, so this
 # case validates the env-var mechanism itself rather than piggybacking on
 # the suite-wide export happening to be correct.
-ENV_OVERRIDE_DIR="$(mktemp -d -t fya-sign-env-override.XXXXXX)"
+ENV_OVERRIDE_DIR="$(tg_make_tmpdir fya-sign-env-override)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 ENV_OVERRIDE_DRY_OUT="$(FY_SIGN_OUTPUT_DIR="$ENV_OVERRIDE_DIR" bash "$SCRIPT" --chain=mainnet-a \
 	--anchor-source="${REPO_ROOT}/public/api/anchor-source.example.json" --dry-run 2>/dev/null)"
 ENV_OVERRIDE_FILE="$ENV_OVERRIDE_DIR/fya-mainnet-sign-output.json"
@@ -221,8 +222,7 @@ else
 	printf 'FAIL  %-70s\n' "FY_SIGN_OUTPUT_DIR override: writes under override dir, matches stdout" >&2
 	FAIL=$((FAIL + 1))
 fi
-rm -rf "$ENV_OVERRIDE_DIR"
-
+tg_remove_tmpdir "$ENV_OVERRIDE_DIR"
 # Write failure (unwritable target dir) must WARN on stderr but NOT turn a
 # successful compose into a failure exit code.
 UNWRITABLE_OUTPUT="$TMP_OUTPUT_DIR/no-such-subdir/out.json"

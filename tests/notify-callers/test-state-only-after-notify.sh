@@ -27,6 +27,7 @@ set -uo pipefail
 exec </dev/null
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO/tests/lib/tmpdir-guard.sh"
 SRC="${NOTIFY_CALLERS_SRC:-$REPO/scripts}"
 
 PASS=0
@@ -40,13 +41,13 @@ for t in jq python3 timeout; do
   command -v "$t" >/dev/null 2>&1 || { echo "SKIP: $t not available"; exit 0; }
 done
 
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/fy-notify-callers.XXXXXX")"
+TMP="$(tg_make_tmpdir fy-notify-callers "${TMPDIR:-/tmp}")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 LISTENER_PID=""
 cleanup() {
   [ -n "$LISTENER_PID" ] && { kill "$LISTENER_PID"; wait "$LISTENER_PID"; } 2>/dev/null
   notify_fake_cleanup
   chmod -R u+rwX "$TMP" 2>/dev/null
-  rm -rf "$TMP"
+  tg_remove_tmpdir "$TMP"
 }
 trap cleanup EXIT
 

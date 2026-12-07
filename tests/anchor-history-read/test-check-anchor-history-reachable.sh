@@ -17,11 +17,12 @@ set -u
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=../lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
-WORK="$(mktemp -d -t ahr-reach.XXXXXX)"
-trap 'rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir ahr-reach)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 LEG_M="384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0"
 PV_M="$(printf 'ab%.0s' $(seq 1 32))"

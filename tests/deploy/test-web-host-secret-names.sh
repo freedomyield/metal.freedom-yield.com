@@ -25,9 +25,10 @@ set -uo pipefail
 exec </dev/null
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO/tests/lib/tmpdir-guard.sh"
 WORKFLOW="$REPO/.github/workflows/deploy.yml"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir web-host-secret-names)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 FAILURES=()
 # shellcheck source=../lib/assert.sh

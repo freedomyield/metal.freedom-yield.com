@@ -15,6 +15,7 @@ REPO_ROOT="${GATE_REPO_ROOT:-$(cd "$HERE/../.." && pwd -P)}"
 . "$HERE/lib-allow.sh"
 # shellcheck source=tests/lib/assert.sh
 . "$HERE/../lib/assert.sh"
+. "$HERE/../lib/tmpdir-guard.sh"
 
 ALLOW_REL="tests/notify-route-gates/no-ntfy.allow"
 ALLOW="$REPO_ROOT/$ALLOW_REL"
@@ -23,8 +24,8 @@ OLD_SERVICE="nt""fy"
 PATTERN="${OLD_SERVICE}\\.sh/|https://${OLD_SERVICE}|NT""FY_TOPIC_FILE|${OLD_SERVICE}-topic"
 
 TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
-T="$(mktemp -d "$TMP_BASE/gate-no-ntfy.XXXXXX")" || { echo "FAIL  no temp dir"; exit 1; }
-trap 'rm -rf "${T:?}"' EXIT
+T="$(tg_make_tmpdir gate-no-ntfy "$TMP_BASE")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$T"' EXIT
 
 # ---- the matcher itself: it must be binary (each case is a pair of a verdict and a reason) -------------------
 printf '%s\t%s\n' 'a/x.sh' 'fixed one' > "$T/allow1"

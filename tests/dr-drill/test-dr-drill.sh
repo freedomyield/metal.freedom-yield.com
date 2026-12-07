@@ -29,11 +29,12 @@ set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$REPO/tests/lib/assert.sh"
+. "$REPO/tests/lib/tmpdir-guard.sh"
 REAL_SCRIPT="$REPO/scripts/dr-drill.sh"
 SCRIPT="${DRILL_SCRIPT_UNDER_TEST:-$REAL_SCRIPT}"
 ONLY="${DRILL_TEST_ONLY:-}"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir dr-drill)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 skip_or_fail() {
 	if [ -n "${CI:-}" ]; then echo "FAIL: $1 (CI must run this suite)"; exit 1; fi

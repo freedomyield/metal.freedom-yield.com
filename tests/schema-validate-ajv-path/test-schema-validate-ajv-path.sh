@@ -15,6 +15,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 SCRIPTS=(
 	scripts/gen-anchor-source.sh
 	scripts/gen-anchor-receipt.sh
@@ -22,8 +23,8 @@ SCRIPTS=(
 	scripts/operator-local/commit-anchor-source.sh
 )
 
-TEST_DIR="$(mktemp -d -t schema-ajv-path.XXXXXX)"
-trap 'rm -rf "$TEST_DIR"' EXIT
+TEST_DIR="$(tg_make_tmpdir schema-ajv-path)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TEST_DIR"' EXIT
 mkdir -p "$TEST_DIR/bin" "$TEST_DIR/fn" "$TEST_DIR/tmp"
 
 # Fake ajv: mimics ajv-cli 5's extension-based parsing. Schema = {"required":[..]}.
@@ -61,7 +62,7 @@ STUB
 chmod +x "$TEST_DIR/bin/ajv"
 
 # Fake mktemp: BSD and GNU mktemp differ on whether TMPDIR is honoured for a
-# bare `mktemp -d`; force every temp dir the function makes into $TEST_DIR/tmp
+# bare directory-mode mktemp; force every temp dir the function makes into $TEST_DIR/tmp
 # so leaks are countable on both.
 REAL_MKTEMP="$(command -v mktemp)"
 cat > "$TEST_DIR/bin/mktemp" <<STUB

@@ -14,6 +14,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO_ROOT="${GATE_REPO_ROOT:-$(cd "$HERE/../.." && pwd -P)}"
 # shellcheck source=tests/lib/assert.sh
 . "$HERE/../lib/assert.sh"
+. "$HERE/../lib/tmpdir-guard.sh"
 
 PATTERNS_REL="tests/notify-route-gates/fixtures/no-ai.patterns.json"
 PATTERNS_PATH="${HYGIENE_PATTERNS_OVERRIDE:-$REPO_ROOT/$PATTERNS_REL}"
@@ -29,8 +30,8 @@ PATH_RE="['\"](/|\./|\.\./)[A-Za-z]"
 MUTATION_TARGET_REL="scripts/lib/notify-put.sh"
 
 TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
-TMP_ROOT="$(mktemp -d "$TMP_BASE/notify-hygiene.XXXXXX")" || { echo "FAIL  no temp dir"; exit 1; }
-trap 'rm -rf "${TMP_ROOT:?}"' EXIT
+TMP_ROOT="$(tg_make_tmpdir notify-hygiene "$TMP_BASE")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP_ROOT"' EXIT
 
 # a gate that cannot run fails, in CI or not (safe side: no SKIP that ends 0)
 if ! command -v jq >/dev/null 2>&1; then echo "FAIL: jq not available (the gate cannot run)"; exit 1; fi

@@ -48,6 +48,7 @@ fi
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 # shellcheck source=tests/lib/notify-fakes.sh
 . "$REPO_ROOT/tests/lib/notify-fakes.sh"
 # shellcheck source=tests/lib/notify-alert-view.sh
@@ -70,7 +71,7 @@ bad() { t_fail "$1"; }
 # 3=fetch-failed).
 HARNESS=""
 build_harness() {
-	HARNESS="$(mktemp -d -t anchor-pipe-e2e.XXXXXX)"
+	HARNESS="$(tg_make_tmpdir anchor-pipe-e2e)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	mkdir -p "$HARNESS/scripts/lib" "$HARNESS/public/api" "$HARNESS/calls"
 	cp "$ORCH" "$HARNESS/scripts/run-anchor-pipeline.sh"
 	# The orchestrator sources the side-effects library relative to its own
@@ -118,7 +119,7 @@ STUB
 }
 
 destroy_harness() {
-	[ -n "$HARNESS" ] && rm -rf "$HARNESS"
+	[ -n "$HARNESS" ] && tg_remove_tmpdir "$HARNESS"
 	HARNESS=""
 }
 

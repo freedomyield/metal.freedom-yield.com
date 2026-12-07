@@ -44,11 +44,12 @@ fi
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
-BASE="$(mktemp -d -t gen-cycle-history-test.XXXXXX)"
-trap 'rm -rf "$BASE"' EXIT
+BASE="$(tg_make_tmpdir gen-cycle-history-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$BASE"' EXIT
 
 # build <name> <cycles-json> <incidents-json> -> sets T
 build() {

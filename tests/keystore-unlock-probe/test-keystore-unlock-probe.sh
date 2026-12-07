@@ -15,10 +15,11 @@ set -u
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=../lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/ksp.XXXXXX")"
+WORK="$(tg_make_tmpdir ksp "${TMPDIR:-/tmp}")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 export TMPDIR="$WORK" # the library holds a stderr file here too
-trap 'rm -rf "$WORK"' EXIT
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 LIB="$REPO_ROOT/scripts/lib/keystore-unlock-probe.sh"
 CLI="$REPO_ROOT/scripts/check-keystore-unlocked.sh"
 # shellcheck source=../../scripts/lib/operator-paths.sh

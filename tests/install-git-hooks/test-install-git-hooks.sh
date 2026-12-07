@@ -23,13 +23,14 @@ fi
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
 # ---- fixtures ----------------------------------------------------------------
 WORK=""
 setup() {
-	WORK="$(mktemp -d -t install-git-hooks-test.XXXXXX)"
+	WORK="$(tg_make_tmpdir install-git-hooks-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	(cd "$WORK" && git init -q)
 	mkdir -p "$WORK/.githooks"
 	printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/.githooks/pre-commit"
@@ -37,7 +38,7 @@ setup() {
 	chmod +x "$WORK/.githooks/pre-commit" "$WORK/.githooks/pre-push"
 }
 teardown() {
-	rm -rf "$WORK"
+	tg_remove_tmpdir "$WORK"
 }
 
 run_installer() { (cd "$WORK" && bash "$INSTALLER" "$@"); }
@@ -104,14 +105,13 @@ RC=$?
 teardown
 
 # ---- case 6: outside a git repo must FAIL gracefully (no crash) -------------
-NOGIT="$(mktemp -d -t install-git-hooks-nogit.XXXXXX)"
+NOGIT="$(tg_make_tmpdir install-git-hooks-nogit)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 OUT="$(cd "$NOGIT" && bash "$INSTALLER" 2>&1)"
 RC=$?
 [ "$RC" -ne 0 ] \
 	&& ok "outside git repo: exit non-zero" \
 	|| bad "outside git repo: exit non-zero (actual=$RC)"
-rm -rf "$NOGIT"
-
+tg_remove_tmpdir "$NOGIT"
 # ---- summary ----------------------------------------------------------------------
 t_summary install-git-hooks || true
 if [ "$FAIL" -eq 0 ]; then

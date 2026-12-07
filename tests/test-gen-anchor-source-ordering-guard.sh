@@ -71,6 +71,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 SCRIPT="${REPO_ROOT}/scripts/gen-anchor-source.sh"
 
 PASS=0
@@ -91,8 +92,8 @@ command -v curl >/dev/null 2>&1 || skip_pass "curl unavailable"
 command -v jq   >/dev/null 2>&1 || skip_pass "jq unavailable"
 command -v base64 >/dev/null 2>&1 || skip_pass "base64 unavailable"
 
-WORK="$(mktemp -d -t fya-gas-guard.XXXXXX)"
-cleanup() { rm -rf "$WORK"; }
+WORK="$(tg_make_tmpdir fya-gas-guard)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$WORK"; }
 trap cleanup EXIT
 
 FIX="$WORK/fixtures"

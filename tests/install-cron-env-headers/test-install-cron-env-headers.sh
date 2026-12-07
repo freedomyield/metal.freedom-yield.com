@@ -24,6 +24,7 @@ fi
 
 # shellcheck source=../lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
@@ -31,8 +32,8 @@ bad() { t_fail "$1"; }
 DIR=""
 BK=""
 setup() {
-	DIR="$(mktemp -d -t cron-hdr-test.XXXXXX)"
-	BK="$(mktemp -d -t cron-hdr-bk.XXXXXX)"
+	DIR="$(tg_make_tmpdir cron-hdr-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+	BK="$(tg_make_tmpdir cron-hdr-bk)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 
 	# missing both, with leading comment block
 	cat > "$DIR/metal-missing-both" <<'EOF'
@@ -73,7 +74,7 @@ SHELL=/bin/sh
 45 6 * * * cronuser bash /some/wrong.sh
 EOF
 }
-teardown() { rm -rf "$DIR" "$BK"; DIR=""; BK=""; }
+teardown() { tg_remove_tmpdir "$DIR"; tg_remove_tmpdir "$BK"; DIR=""; BK=""; }
 
 run_installer() {
 	FYD_CRON_DIR="$DIR" FYD_BACKUP_DIR="$BK" bash "$INSTALLER" "$@"
@@ -234,8 +235,8 @@ teardown
 # checkout's scripts/ dir to exercise the new behavior in isolation.
 DIR2=""; BK2=""
 setup2() {
-	DIR2="$(mktemp -d -t cron-hdr-fy-live-test.XXXXXX)"
-	BK2="$(mktemp -d -t cron-hdr-fy-live-bk.XXXXXX)"
+	DIR2="$(tg_make_tmpdir cron-hdr-fy-live-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+	BK2="$(tg_make_tmpdir cron-hdr-fy-live-bk)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 
 	# side-effecting script (check-host-drift.sh, on the allowlist), SHELL/PATH
 	# present, FY_LIVE missing.
@@ -272,7 +273,7 @@ EOF
 0 6 * * * cronuser bash ${REPO_ROOT}/scripts/push-to-web-host.sh peer-geo.json
 EOF
 }
-teardown2() { rm -rf "$DIR2" "$BK2"; DIR2=""; BK2=""; }
+teardown2() { tg_remove_tmpdir "$DIR2"; tg_remove_tmpdir "$BK2"; DIR2=""; BK2=""; }
 run_installer2() {
 	FYD_CRON_DIR="$DIR2" FYD_BACKUP_DIR="$BK2" bash "$INSTALLER" "$@"
 }
@@ -368,8 +369,8 @@ teardown2
 # that only knows about *.bak-*.
 DIR3=""; BK3=""
 setup3() {
-	DIR3="$(mktemp -d -t cron-hdr-sidecar-test.XXXXXX)"
-	BK3="$(mktemp -d -t cron-hdr-sidecar-bk.XXXXXX)"
+	DIR3="$(tg_make_tmpdir cron-hdr-sidecar-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+	BK3="$(tg_make_tmpdir cron-hdr-sidecar-bk)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 
 	# real production basenames from the 2026-08-06 dry-run defect report —
 	# both missing FY_LIVE, which is exactly what made the installer want to
@@ -401,7 +402,7 @@ EOF
 0 3 * * * cronuser bash /some/normal.sh
 EOF
 }
-teardown3() { rm -rf "$DIR3" "$BK3"; DIR3=""; BK3=""; }
+teardown3() { tg_remove_tmpdir "$DIR3"; tg_remove_tmpdir "$BK3"; DIR3=""; BK3=""; }
 run_installer3() {
 	FYD_CRON_DIR="$DIR3" FYD_BACKUP_DIR="$BK3" bash "$INSTALLER" "$@"
 }

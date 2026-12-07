@@ -6,13 +6,14 @@ REPO_SRC="$(cd "$(dirname "$0")/../.." && pwd)"
 CHECK="${REPO_SRC}/scripts/check-identity-pq.sh"
 . "${REPO_SRC}/tests/lib/pq-test-key.sh"
 . "${REPO_SRC}/tests/lib/assert.sh"
+. "${REPO_SRC}/tests/lib/tmpdir-guard.sh"
 pass() { t_pass "$1"; }
 bad()  { t_fail "$1"; }
 skip_pass() { echo "SKIP: $1"; echo "RESULT: PASS"; exit 0; }
 fy_pq_prereq_or_skip skip_pass
 command -v jq >/dev/null 2>&1 || { echo "FATAL: jq missing" >&2; exit 1; }
 OSSL="$(fyipq__resolve_openssl)"
-WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir check-identity-pq)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; trap 'tg_remove_tmpdir "$WORK"' EXIT
 mkdir -p "$WORK/keys"; chmod 700 "$WORK/keys"
 fy_pq_make_master "$WORK/keys"
 

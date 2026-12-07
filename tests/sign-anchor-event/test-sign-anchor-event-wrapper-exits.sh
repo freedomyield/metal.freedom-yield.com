@@ -53,20 +53,21 @@ command -v jq >/dev/null 2>&1 || { echo "FATAL: jq required" >&2; exit 1; }
 
 # shellcheck source=tests/lib/assert.sh
 . "${REPO_ROOT}/tests/lib/assert.sh"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 
 # ---- the same rc lists as the rehearsal suite ---------------------------------
 RC_NOT_SENT="2 3 4 5 6 7 8"
 RC_UNKNOWN="9 10"
 RC_UNLISTED="1 14 126 127 130"
 
-TREE="$(mktemp -d -t fya-t3-sae-tree.XXXXXX)"
+TREE="$(tg_make_tmpdir fya-t3-sae-tree)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 STUB="${TREE}/stub"
-TEST_HOME="$(mktemp -d -t fya-t3-sae-home.XXXXXX)"
-CFG="$(mktemp -d -t fya-t3-sae-cfg.XXXXXX)"
-OUTDIR="$(mktemp -d -t fya-t3-sae-out.XXXXXX)"
+TEST_HOME="$(tg_make_tmpdir fya-t3-sae-home)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+CFG="$(tg_make_tmpdir fya-t3-sae-cfg)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+OUTDIR="$(tg_make_tmpdir fya-t3-sae-out)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 TOKEN_PATH="$(mktemp -u -t fya-t3-sae-token.XXXXXX)"
 # shellcheck disable=SC2329  # invoked by the EXIT trap
-cleanup() { rm -rf "$TREE" "$TEST_HOME" "$CFG" "$OUTDIR"; }
+cleanup() { tg_remove_tmpdir "$TREE"; tg_remove_tmpdir "$TEST_HOME"; tg_remove_tmpdir "$CFG"; tg_remove_tmpdir "$OUTDIR"; }
 trap cleanup EXIT
 
 mkdir -p "${TREE}/scripts/lib" "${TREE}/bin" "$STUB"
