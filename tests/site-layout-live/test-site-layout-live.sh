@@ -30,12 +30,18 @@ check "A8 aria-live=polite once" test "$(grep -oE 'aria-live="polite"' "$NJK" 2>
 
 # --- (B) css
 css_has() { grep -qE -- "$1" "$CSS" 2>/dev/null; }
+not_css_has() { test -s "$CSS" && ! grep -qE -- "$1" "$CSS" 2>/dev/null; }
 check "B0 css exists" test -s "$CSS"
 check "B1 no hex colors" test "$(grep -cE '#[0-9A-Fa-f]{3,8}\b' "$CSS" 2>/dev/null)" = "0"
 check "B2 no rgba(" test "$(grep -cE 'rgba?\(' "$CSS" 2>/dev/null)" = "0"
-for v in live live-dot unconfirmed; do
+# design 6.7 / 6.2: the state is words only; the live-status CSS reads no state-color variable.
+# (--unconfirmed stays: the CSS still uses it and the palette gate keeps its definition.)
+for v in color-text-secondary unconfirmed; do
   check "B3 uses var(--$v)" css_has "var\(--${v}\)"
   check "B4 tokens.css defines --$v" grep -qE -- "^\s*--${v}:" "$TOKENS"
+done
+for v in live live-dot glow glow-hot glow-cold ember nodata; do
+  check "B3 does not use var(--$v)" not_css_has "var\(--${v}\)"
 done
 check "B5 active selector" css_has '\[data-live-state="active"\]'
 check "B6 stale selector" css_has '\[data-live-state="stale"\]'
