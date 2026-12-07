@@ -186,6 +186,23 @@ SITE_JS_FEED_READERS = {
     "feed-client.js": (),
     "feed-urls.js": (),
     "format.js": (),
+    "glyph-field-layout.js": (),
+    "glyph-field.js": (),
+    "incidents-model.js": ("incidents.json",),
+    "incidents-view.js": (),
+    "journal-view.js": ("uptime-cycles.json",),
+    "network-charts.js": ("peers.json",),
+    "peer-map.js": ("peer-geo.json",),
+    "prism-cards.js": (),
+    "prism-geometry.js": (),
+    "prism-loader.js": (),
+    "prism-model.js": ("uptime-cycles.json", "anchor-history.jsonl",
+                       "validator.json"),
+    "prism-static.js": (),
+    "prism-webgl.js": (),
+    "reward-calculator-view.js": (),
+    "source-drawer.js": (),
+    "uptime-band.js": (),
     "i18n.js": (),
     "i18n/en.js": (),
     "i18n/ja.js": (),
@@ -812,7 +829,10 @@ JS_BUILTINS = {
 
 # Host (browser) names the site JS reads off DOM elements and globalThis. Not
 # language surface (JS_BUILTINS), not feed fields. Only names the site JS reads.
-JS_HOST_NAMES = {"textContent", "dataset", "setInterval", "clearInterval"}
+# ownerDocument: DOM Node property (peer-map.js, journal-view.js read it off the
+# container element to create nodes); not a feed field.
+JS_HOST_NAMES = {"textContent", "dataset", "setInterval", "clearInterval",
+                 "ownerDocument"}
 
 FETCH_RE = re.compile(r"""fetch\s*\(\s*['"]([^'"]*?/api/[A-Za-z0-9._/-]+)['"]""")
 # `.then(function (d) {`, `.then(d => `, `.then((d) => `

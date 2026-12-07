@@ -594,6 +594,24 @@ OUT="$(python3 "$BASE/mutant-host.py" --repo="$MIRROR" 2>&1)"; RC=$?
 	&& ok "B9 live-status.js's .dataset read is HIGH once dataset leaves JS_HOST_NAMES" \
 	|| bad "B9 live-status host mutation (rc=$RC): $OUT"
 
+# ---- B10: the real journal-view.js .ownerDocument read fails without ownerDocument
+restore_mirror
+mutant_checker owner '"clearInterval",
+                 "ownerDocument"}' '"clearInterval"}'
+OUT="$(python3 "$BASE/mutant-owner.py" --repo="$MIRROR" 2>&1)"; RC=$?
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "site/assets/js/journal-view.js" && echo "$OUT" | grep -q "\.ownerDocument " \
+	&& ok "B10 journal-view.js's .ownerDocument read is HIGH once ownerDocument leaves JS_HOST_NAMES" \
+	|| bad "B10 ownerDocument host mutation (rc=$RC): $OUT"
+
+# ---- B11: every real part has its row — dropping one row from the table is HIGH
+restore_mirror
+mutant_checker row '    "prism-geometry.js": (),
+' ''
+OUT="$(python3 "$BASE/mutant-row.py" --repo="$MIRROR" 2>&1)"; RC=$?
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "HIGH  site/assets/js/prism-geometry.js" \
+	&& ok "B11 a real part whose row is dropped from the table is HIGH" \
+	|| bad "B11 dropped-row mutation (rc=$RC): $OUT"
+
 restore_mirror
 
 # ---------------------------------------------------------------------------
