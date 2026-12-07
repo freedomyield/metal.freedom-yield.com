@@ -107,7 +107,7 @@ test("buildStripModel: 日は今日（UTC）から遡る 90 日で、古い順�
   assert.equal(model.days.at(-1).dateUtc, "2026-10-10");
   assert.equal(model.days[0].dateUtc, "2026-07-13");
   const early = model.days[0];
-  assert.deepEqual(early, { dateUtc: "2026-07-13", state: "nodata", peerCount: null, containerStatus: null });
+  assert.deepEqual(early, { dateUtc: "2026-07-13", state: "nodata", peerCount: null, containerStatus: null, pChainHeight: null });
   const dates = model.days.map((d) => d.dateUtc);
   assert.deepEqual(dates, [...dates].sort());
   assert.equal(new Set(dates).size, 90);
@@ -193,7 +193,8 @@ test("buildStripModel: tx_id が 63 字・大文字の行は刻印なし", () =>
 test("buildStripModel: current は validator の startTime・endTime", () => {
   const inputs = loadInputs();
   const model = buildStripModel(inputs, NOW_UNIX);
-  assert.deepEqual(model.current, { startUnix: inputs.validator.startTime, endUnix: inputs.validator.endTime });
+  assert.equal(model.current.startUnix, inputs.validator.startTime);
+  assert.equal(model.current.endUnix, inputs.validator.endTime);
 });
 
 test("buildStripModel: 出力のどこにも刻印のアカウント名の値・項目名が無い", () => {
@@ -212,7 +213,7 @@ test("buildStripModel: 入力が欠けても落ちず、安全な側（nodata・
   assert.ok(model.days.every((d) => d.state === "nodata"));
   assert.deepEqual(model.cycles, []);
   assert.deepEqual(model.cumulative, []);
-  assert.deepEqual(model.current, { startUnix: null, endUnix: null });
+  assert.deepEqual(model.current, { startUnix: null, endUnix: null, cycleNumber: null, anchor: null });
   const weird = buildStripModel(
     { uptimeCycles: { cycles: "x" }, uptimeRecent: { entries: [null, 5, { date: "2026-10-09" }] },
       nodeHealthRecent: { entries: [null, { date: 3 }] }, anchorHistory: "x", validator: [] },
@@ -252,4 +253,67 @@ test("seriousDayCount: 90 日の窓の外の重い日は数えない・入力が
   const later = Date.UTC(2027, 0, 20, 12, 0, 0) / 1000; // 窓の始まりが 09-28 より後
   assert.equal(buildStripModel(inputs, later).seriousDayCount, 0);
   assert.equal(buildStripModel({}, NOW_UNIX).seriousDayCount, 0);
+});
+
+// --- pChainHeight（日）と current.cycleNumber・current.anchor ---
+test("pChainHeight: 実データの写しの日に p_chain_height が入る・行の無い日は null", () => {
+  const model = buildStripModel(loadInputs(), NOW_UNIX);
+  assert.equal(dayOf(model, "2026-09-24").pChainHeight, 137609);
+  assert.equal(dayOf(model, "2026-09-29").pChainHeight, 138227);
+  assert.equal(model.days[0].pChainHeight, null);
+});
+
+test("pChainHeight: 欠け・負・小数・文字列・NaN・真偽値・object は null、0 は 0", () => {
+  const table = [
+    [undefined, null, "項目が無い"],
+    [null, null, "null"],
+    [-1, null, "負"],
+    [137609.5, null, "小数"],
+    ["137609", null, "文字列"],
+    [NaN, null, "NaN"],
+    [Infinity, null, "無限"],
+    [true, null, "真偽値"],
+    [{ n: 1 }, null, "object"],
+    [0, 0, "0 は整数"],
+    [137609, 137609, "正の整数"],
+  ];
+  for (const [value, expected, label] of table) {
+    const inputs = loadInputs();
+    inputs.nodeHealthRecent = { entries: [{
+      date: "2026-10-10", container_status: "running", peer_count: 261, p_chain_height: value,
+    }] };
+    assert.equal(dayOf(buildStripModel(inputs, NOW_UNIX), "2026-10-10").pChainHeight, expected, label);
+  }
+});
+
+test("current: 実データの写しで cycleNumber は 7・anchor は cycle 7 の刻印の tx", () => {
+  const inputs = loadInputs();
+  const { current } = buildStripModel(inputs, NOW_UNIX);
+  assert.equal(current.cycleNumber, 7);
+  const expected = inputs.anchorHistory.find((a) => a.cycle_number === 7).tx_id;
+  assert.match(expected, /^[0-9a-f]{64}$/);
+  assert.equal(current.anchor, expected);
+  assert.notEqual(current.anchor, inputs.anchorHistory.find((a) => a.cycle_number === 6).tx_id);
+});
+
+test("current.anchor: 今の cycle の刻印の行が無ければ null（前の cycle の物を取らない）", () => {
+  const inputs = loadInputs();
+  inputs.anchorHistory = inputs.anchorHistory.filter((a) => a.cycle_number !== 7);
+  const { current } = buildStripModel(inputs, NOW_UNIX);
+  assert.equal(current.cycleNumber, 7);
+  assert.equal(current.anchor, null);
+});
+
+test("current: cycle の番号を出せない時は cycleNumber も anchor も null", () => {
+  const noValidator = loadInputs();
+  noValidator.validator = {};
+  assert.deepEqual(
+    { n: buildStripModel(noValidator, NOW_UNIX).current.cycleNumber, a: buildStripModel(noValidator, NOW_UNIX).current.anchor },
+    { n: null, a: null },
+  );
+  const noCycles = loadInputs();
+  noCycles.uptimeCycles = { cycles: [] };
+  const { current } = buildStripModel(noCycles, NOW_UNIX);
+  assert.equal(current.cycleNumber, null);
+  assert.equal(current.anchor, null);
 });

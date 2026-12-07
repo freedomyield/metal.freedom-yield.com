@@ -3,6 +3,7 @@
 // 設計書 6.5（日の色は観測で決める）・7.2（日の状態の決め方）。
 
 import { isAnchorRow } from "./prism-model.js";
+import { deriveCycleNumber } from "./derived-values.js";
 
 export const DAY_STATES = Object.freeze({
   GOOD: "good",
@@ -76,6 +77,7 @@ function buildDays(nodeHealthRecent, windowDatesUtc) {
       state,
       peerCount: hasRow && isFiniteNumber(row.peer_count) ? row.peer_count : null,
       containerStatus: hasRow && typeof row.container_status === "string" ? row.container_status : null,
+      pChainHeight: hasRow && isNonNegativeInteger(row.p_chain_height) ? row.p_chain_height : null,
     };
   });
 }
@@ -122,11 +124,15 @@ function buildCycles(uptimeCycles, anchorHistory) {
     }));
 }
 
-function buildCurrent(validator) {
+// cycleNumber は derived-values.js の式をそのまま使う。出せなければ anchor も null。
+function buildCurrent(validator, uptimeCycles, anchorHistory) {
   const source = isPlainObject(validator) ? validator : {};
+  const cycleNumber = deriveCycleNumber(isPlainObject(uptimeCycles) ? uptimeCycles.cycles : null, validator);
   return {
     startUnix: Number.isInteger(source.startTime) ? source.startTime : null,
     endUnix: Number.isInteger(source.endTime) ? source.endTime : null,
+    cycleNumber,
+    anchor: cycleNumber === null ? null : findAnchorTxId(anchorHistory, cycleNumber),
   };
 }
 
@@ -142,6 +148,6 @@ export function buildStripModel(
     days,
     seriousDayCount: countSeriousDays(days),
     cumulative: buildCumulative(uptimeRecent, windowDatesUtc),
-    current: buildCurrent(validator),
+    current: buildCurrent(validator, uptimeCycles, anchorHistory),
   };
 }
