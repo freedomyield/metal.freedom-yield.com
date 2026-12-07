@@ -20,6 +20,12 @@
 #       Every non-zero outcome prints nothing on stdout, writes no output file,
 #       calls the wrapper exactly once with the three expected arguments and never
 #       calls proton. The override flag of the rehearsal script is NOT accepted here.
+#   F9  wrapper rc 9 + exactly one 64-hex line on stdout (outcome unknown, a tx id
+#       exists): the receipt fragment goes to the output file ONLY (stdout stays
+#       empty, the exit stays 9) and stderr says "UNCONFIRMED fragment written:".
+#       Any other rc 9 stdout (empty, 2+ lines, not 64 hex) and any other rc (10,
+#       the unlisted ones) writes no fragment. The fragment of the rc 0 path is
+#       byte for byte what it was before the build was moved into a function.
 #   X2  --help prints the header up to its last line (the exit table with 9, 10, 11).
 #   S1-realpaths  the real operator paths are untouched.
 #
@@ -233,6 +239,121 @@ case_nonzero "S1-rc0-another-line-after-the-id -> 9" 9 "$TESTNET_CHAIN" 0 "${SAM
 a-line-after" "$W9"
 case_nonzero "S1-rc0-id-then-trailing-text-on-the-line -> 9" 9 "$TESTNET_CHAIN" 0 "${SAMPLE_TX} trailing" "$W9"
 case_nonzero "S1-rc0-no-stdout-at-all -> 9" 9 "$TESTNET_CHAIN" 0 "@absent" "$W9"
+
+# ---- F9: the receipt fragment ---------------------------------------------------
+# The expected fragment for SAMPLE_TX / testnet-a / the example anchor source, captured from
+# the script before sae_build_receipt_fragment existed (the build was inline then). stdout is
+# the fragment plus one newline.
+GOLDEN="${TREE}/golden-testnet-fragment.json"
+cat > "$GOLDEN" <<'GOLDENEOF'
+{
+  "tx_id": "ab12cd34ab12cd34ab12cd34ab12cd34ab12cd34ab12cd34ab12cd34ab12cd34",
+  "chain": "metal-a-chain",
+  "network": "testnet-a",
+  "method": "hc_single_4_action_pack",
+  "schema_version": 1,
+  "cycle_number": 2,
+  "memo_prefix": "fya1c2",
+  "actions": [
+    {
+      "branch": "identity",
+      "memo": "fya1c2-id:f5e8f4e688e3962769eaf8cbbea844da18d7f42192711c61a6052c35f30eb3d5",
+      "root_hex": "f5e8f4e688e3962769eaf8cbbea844da18d7f42192711c61a6052c35f30eb3d5"
+    },
+    {
+      "branch": "observations",
+      "memo": "fya1c2-ob:09a76372340f61a57ed840a055fffe467a5b63b48cde87eaab2b0f1bba83fb10",
+      "root_hex": "09a76372340f61a57ed840a055fffe467a5b63b48cde87eaab2b0f1bba83fb10"
+    },
+    {
+      "branch": "artifacts",
+      "memo": "fya1c2-ar:e3f279d58a851d544f45f81a965a4b1f7eae0ff82c3b756053e69ace56b3a71e",
+      "root_hex": "e3f279d58a851d544f45f81a965a4b1f7eae0ff82c3b756053e69ace56b3a71e"
+    },
+    {
+      "branch": "dag_root_summary",
+      "memo": "fya1c2:88c0fb7ad09cb75b5d4748df12ea692cc15dca7d11b686d5ba867e0e739b8754",
+      "root_hex": "88c0fb7ad09cb75b5d4748df12ea692cc15dca7d11b686d5ba867e0e739b8754"
+    }
+  ],
+  "authorization": {
+    "actor": "fxanchor",
+    "permission": "anchor"
+  },
+  "sink": "fxsink",
+  "quantity": "0.0001 XPR"
+}
+GOLDENEOF
+
+# t_rc0_fragment_unchanged: the rc 0 fragment (stdout and the output file) is the old bytes
+run_sae 0 "$SAMPLE_TX" "$TESTNET_CHAIN"
+if [ "$GOT_RC" = "0" ] && cmp -s "$OUT_FILE" "$GOLDEN" && cmp -s "$OUTPUT_JSON" "$GOLDEN"; then
+	t_pass "t_rc0_fragment_unchanged: the rc 0 fragment is byte for byte the pre-refactor one (stdout and output file)"
+else
+	t_fail "t_rc0_fragment_unchanged: the rc 0 fragment is byte for byte the pre-refactor one (stdout and output file)" "rc=$GOT_RC"
+fi
+
+# t_rc9_txid_fragment_file_only: rc 9 + one 64-hex line -> the fragment in the output file only
+for chain in "$TESTNET_CHAIN" "$MAINNET_CHAIN"; do
+	for text in "$SAMPLE_TX" "${SAMPLE_TX}
+"; do
+		run_sae 9 "$text" "$chain"
+		if [ "$GOT_RC" = "9" ] && [ ! -s "$OUT_FILE" ] \
+			&& [ "$(jq -r '.tx_id' "$OUTPUT_JSON" 2>/dev/null)" = "$SAMPLE_TX" ] \
+			&& [ "$(jq -r '.network' "$OUTPUT_JSON" 2>/dev/null)" = "$chain" ] \
+			&& grep -qF -- "UNCONFIRMED fragment written: ${OUTPUT_JSON} tx_id=${SAMPLE_TX} — unit 8 decides" "$ERR_FILE" \
+			&& grep -qF -- "$W9" "$ERR_FILE" \
+			&& args_ok "$chain" && [ "$(proton_count)" = "0" ]; then
+			t_pass "t_rc9_txid_fragment_file_only (${chain}): exit 9, stdout empty, fragment in the output file, UNCONFIRMED line on stderr"
+		else
+			t_fail "t_rc9_txid_fragment_file_only (${chain}): exit 9, stdout empty, fragment in the output file, UNCONFIRMED line on stderr" "rc=$GOT_RC stdout_bytes=$(wc -c < "$OUT_FILE" | tr -d ' ')"
+		fi
+	done
+done
+# the rc 9 fragment has the same shape as the rc 0 one: byte for byte the golden (testnet-a)
+run_sae 9 "$SAMPLE_TX" "$TESTNET_CHAIN"
+if cmp -s "$OUTPUT_JSON" "$GOLDEN"; then
+	t_pass "t_rc9_fragment_same_shape_as_rc0: the rc 9 output file equals the rc 0 fragment"
+else
+	t_fail "t_rc9_fragment_same_shape_as_rc0: the rc 9 output file equals the rc 0 fragment"
+fi
+
+# case_no_fragment <name> <rc> <stdout> — exit 9, stdout empty, no output file, no UNCONFIRMED line
+case_no_fragment() {
+	local name="$1" rc="$2" text="$3" why
+	run_sae "$rc" "$text" "$TESTNET_CHAIN"
+	why="$(why_not 9 "$TESTNET_CHAIN" "$W9")"
+	if [ -z "$why" ] && ! grep -qF -- "UNCONFIRMED" "$ERR_FILE"; then
+		t_pass "$name"
+	else
+		t_fail "$name" "${why:-an UNCONFIRMED line was printed}"
+	fi
+}
+
+# t_rc9_two_lines: rc 9 + more than the one line -> no fragment (Review Focus 3)
+case_no_fragment "t_rc9_two_lines: rc 9, the id then a second line -> no fragment" 9 "${SAMPLE_TX}
+a-second-line"
+case_no_fragment "t_rc9_two_lines: rc 9, a blank line then the id -> no fragment" 9 "
+${SAMPLE_TX}"
+case_no_fragment "t_rc9_two_lines: rc 9, the id, a blank line, then text -> no fragment" 9 "${SAMPLE_TX}
+
+a-line-after-the-blank"
+case_no_fragment "t_rc9_two_lines: rc 9, a line before the id -> no fragment" 9 "a-line-before
+${SAMPLE_TX}"
+case_no_fragment "t_rc9_two_lines: rc 9, the id then trailing text on its line -> no fragment" 9 "${SAMPLE_TX} trailing"
+
+# t_rc9_empty: rc 9 + stdout that is not one 64-hex id -> no fragment
+case_no_fragment "t_rc9_empty: rc 9, empty stdout -> no fragment" 9 ""
+case_no_fragment "t_rc9_empty: rc 9, no stdout at all -> no fragment" 9 "@absent"
+case_no_fragment "t_rc9_empty: rc 9, 63 hex -> no fragment" 9 "$HEX63"
+case_no_fragment "t_rc9_empty: rc 9, 65 hex -> no fragment" 9 "$HEX65"
+case_no_fragment "t_rc9_empty: rc 9, uppercase hex -> no fragment" 9 "$UPPER"
+case_no_fragment "t_rc9_empty: rc 9, a full-width digit in 64 chars -> no fragment" 9 "$FULLWIDTH"
+
+# t_rc10_txid: any other rc, even with a valid id on stdout -> no fragment, exit 9
+for rc in 10 $RC_UNLISTED; do
+	case_no_fragment "t_rc10_txid: rc ${rc} with a valid id on stdout -> no fragment" "$rc" "$SAMPLE_TX"
+done
 
 # ---- S1: rc 2..8 -> 5 ------------------------------------------------------------
 for rc in $RC_NOT_SENT; do

@@ -53,7 +53,13 @@
 #      or 10, or with an unlisted code such as an interrupt, or it exited 0
 #      without exactly one 64-hex tx id on its stdout). Do NOT re-authorize
 #      or re-run until the last irreversible block time is past the
-#      expiration the helper printed, and the read-only absence checker passes
+#      expiration the helper printed, and the read-only absence checker passes.
+#      stdout stays empty. When the helper exited 9 with exactly one 64-hex tx
+#      id on its stdout (a tx id exists but the chain history did not confirm
+#      it), the receipt fragment is written to the --output file ONLY, never to
+#      stdout, and stderr says "UNCONFIRMED fragment written: <path> tx_id=<id>
+#      — unit 8 decides". That file is not a success: the chain may not hold
+#      the tx, and unit 8 (the step 8 check against the chain) decides
 #   10  ALREADY INSCRIBED: this cycle's anchor, or a later one, is already on
 #      chain and nothing was signed (the helper exited 11). Stop the day's
 #      inscription and reconcile at step 8
@@ -158,7 +164,7 @@ for arg in "$@"; do
 		--non-interactive)   NON_INTERACTIVE=1 ;;
 		--dry-run)           DRY_RUN=1 ;;
 		--output=*)          OUTPUT_FILE="${arg#*=}" ;;
-		-h|--help)           sed -n '2,134p' "$0" | sed 's/^# \?//'; exit 0 ;;
+		-h|--help)           sed -n '2,140p' "$0" | sed 's/^# \?//'; exit 0 ;;
 		*)                   echo "ERROR: unknown arg: $arg" >&2; exit 1 ;;
 	esac
 done
@@ -212,18 +218,26 @@ write_output_fragment() {
 # may still land. Only exit 0 with exactly one 64-hex line on stdout is a success.
 # Everything not in the table is UNKNOWN (fail closed: "may have landed").
 #
-# sae_wrapper_outcome_class <rc> <stdout> — prints the class word. Pure: no I/O.
+# sae_is_tx_id <stdout> — rc 0 iff the text is exactly 64 lowercase hex digits (the
+# wrapper's stdout with its trailing newline already stripped by the $(...) capture;
+# any other line, space or character makes it false). Pure: no I/O.
 # The hex digits are listed, not written as a range: a range matches full-width
 # digits under this machine's UTF-8 locale.
+sae_is_tx_id() {
+	[ "${#1}" -eq 64 ] || return 1
+	case "$1" in
+		*[!0123456789abcdef]*) return 1 ;;
+		*) return 0 ;;
+	esac
+}
+
+# sae_wrapper_outcome_class <rc> <stdout> — prints the class word. Pure: no I/O.
 sae_wrapper_outcome_class() {
 	local rc="$1" out="$2"
 	case "$rc" in
 		0)
-			if [ "${#out}" -eq 64 ]; then
-				case "$out" in
-					*[!0123456789abcdef]*) printf 'unknown' ;;
-					*) printf 'submitted' ;;
-				esac
+			if sae_is_tx_id "$out"; then
+				printf 'submitted'
 			else
 				printf 'unknown'
 			fi
@@ -493,6 +507,62 @@ fi
 # downstream wrapper. --dry-run above never reaches this point.
 require_project_keystore_home "$0" || exit 8
 
+# sae_build_receipt_fragment <tx_id> — stdout: the receipt fragment JSON (the shape in
+# the header). Called by the exit 0 path and by sae_leave_unconfirmed_fragment.
+sae_build_receipt_fragment() {
+	jq -n \
+		--arg tx_id "$1" \
+		--arg chain "$CHAIN" \
+		--argjson schema_version "$SCHEMA_VER" \
+		--argjson cycle_number "$CYCLE_NUM" \
+		--arg prefix "$PREFIX" \
+		--arg id_root "$IDENTITY_ROOT" \
+		--arg ob_root "$OBSERVATIONS_ROOT" \
+		--arg ar_root "$ARTIFACTS_ROOT" \
+		--arg dag_root "$DAG_ROOT" \
+		--arg from "$XPR_ACCOUNT" \
+		--arg to "$SINK" \
+		--arg qty "$QUANTITY" \
+		'{
+			tx_id: $tx_id,
+			chain: "metal-a-chain",
+			network: $chain,
+			method: "hc_single_4_action_pack",
+			schema_version: $schema_version,
+			cycle_number: $cycle_number,
+			memo_prefix: $prefix,
+			actions: [
+				{branch: "identity",         memo: "\($prefix)-id:\($id_root)",  root_hex: $id_root},
+				{branch: "observations",     memo: "\($prefix)-ob:\($ob_root)",  root_hex: $ob_root},
+				{branch: "artifacts",        memo: "\($prefix)-ar:\($ar_root)",  root_hex: $ar_root},
+				{branch: "dag_root_summary", memo: "\($prefix):\($dag_root)",    root_hex: $dag_root}
+			],
+			authorization: {actor: $from, permission: "anchor"},
+			sink: $to,
+			quantity: $qty
+		}'
+}
+
+# sae_leave_unconfirmed_fragment <wrapper rc> <wrapper stdout> — for unit 8. Only when the
+# wrapper exited 9 and its stdout is exactly one tx id: the fragment goes to $OUTPUT_FILE
+# (never stdout) and stderr says so. Any other rc or stdout writes nothing. Never fatal:
+# the caller exits 9 whatever happens here (a failed jq must not become another exit code).
+sae_leave_unconfirmed_fragment() {
+	local rc="$1" out="$2" fragment
+	[ "$rc" = "9" ] || return 0
+	sae_is_tx_id "$out" || return 0
+	if ! fragment="$(sae_build_receipt_fragment "$out")"; then
+		echo "WARN: could not build the unconfirmed fragment for tx_id=${out}; no fragment written" >&2
+		return 0
+	fi
+	write_output_fragment "$OUTPUT_FILE" "$fragment"
+	# write_output_fragment only warns on failure, so say "written" only when the file holds it
+	if [ "$(cat "$OUTPUT_FILE" 2>/dev/null)" = "$fragment" ]; then
+		echo "UNCONFIRMED fragment written: ${OUTPUT_FILE} tx_id=${out} — unit 8 decides" >&2
+	fi
+	return 0
+}
+
 # -------- delegate to bin/safe-broadcast --------
 SAFE_ARGS=(--tx="$TX_FILE" --chain="$CHAIN")
 [ -n "$TESTNET_TX_ID" ]    && SAFE_ARGS+=(--testnet-tx-id="$TESTNET_TX_ID")
@@ -506,7 +576,7 @@ OUTCOME_CLASS="$(sae_wrapper_outcome_class "$BROADCAST_RC" "$TX_ID")"
 case "$OUTCOME_CLASS" in
 	submitted)        ;;
 	not_sent)         sae_report_not_sent "$BROADCAST_RC"; exit 5 ;;
-	unknown)          sae_report_unknown "$BROADCAST_RC"; exit 9 ;;
+	unknown)          sae_report_unknown "$BROADCAST_RC"; sae_leave_unconfirmed_fragment "$BROADCAST_RC" "$TX_ID"; exit 9 ;;
 	inscribed)        sae_report_inscribed "$BROADCAST_RC"; exit 10 ;;
 	absence_unproven) sae_report_absence_unproven "$BROADCAST_RC"; exit 11 ;;
 	attempt_live)     sae_report_attempt_live "$BROADCAST_RC"; exit 11 ;;
@@ -514,36 +584,6 @@ case "$OUTCOME_CLASS" in
 esac
 
 # -------- emit JSON receipt fragment on stdout --------
-RECEIPT_JSON="$(jq -n \
-	--arg tx_id "$TX_ID" \
-	--arg chain "$CHAIN" \
-	--argjson schema_version "$SCHEMA_VER" \
-	--argjson cycle_number "$CYCLE_NUM" \
-	--arg prefix "$PREFIX" \
-	--arg id_root "$IDENTITY_ROOT" \
-	--arg ob_root "$OBSERVATIONS_ROOT" \
-	--arg ar_root "$ARTIFACTS_ROOT" \
-	--arg dag_root "$DAG_ROOT" \
-	--arg from "$XPR_ACCOUNT" \
-	--arg to "$SINK" \
-	--arg qty "$QUANTITY" \
-	'{
-		tx_id: $tx_id,
-		chain: "metal-a-chain",
-		network: $chain,
-		method: "hc_single_4_action_pack",
-		schema_version: $schema_version,
-		cycle_number: $cycle_number,
-		memo_prefix: $prefix,
-		actions: [
-			{branch: "identity",         memo: "\($prefix)-id:\($id_root)",  root_hex: $id_root},
-			{branch: "observations",     memo: "\($prefix)-ob:\($ob_root)",  root_hex: $ob_root},
-			{branch: "artifacts",        memo: "\($prefix)-ar:\($ar_root)",  root_hex: $ar_root},
-			{branch: "dag_root_summary", memo: "\($prefix):\($dag_root)",    root_hex: $dag_root}
-		],
-		authorization: {actor: $from, permission: "anchor"},
-		sink: $to,
-		quantity: $qty
-	}')"
+RECEIPT_JSON="$(sae_build_receipt_fragment "$TX_ID")"
 printf '%s\n' "$RECEIPT_JSON"
 write_output_fragment "$OUTPUT_FILE" "$RECEIPT_JSON"
