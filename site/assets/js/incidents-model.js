@@ -12,7 +12,7 @@ const STATUS_KEYS = Object.freeze({
 });
 const SEVERITY_KEYS = Object.freeze(["critical", "major", "minor", "info"]);
 const MS_PER_DAY = 86_400_000;
-const ONGOING = Number.POSITIVE_INFINITY;
+const ONGOING = Infinity;
 
 function readStatusKey(status) {
 	const key = String(status ?? "").toLowerCase();
@@ -50,7 +50,7 @@ function groupByDate(sortedItems) {
 	for (const item of sortedItems) {
 		const last = days[days.length - 1];
 		if (last && last.dateUtc === item.dateUtc) last.items.push(item);
-		else days.push({ dateUtc: item.dateUtc, items: [item] });
+		else days.push({ dateUtc: item.dateUtc, items: [item], quietNewer: null, quietOlder: null });
 	}
 	return days;
 }
@@ -94,10 +94,6 @@ function toSpans(days) {
 // 障害の無い期間（両端を含む日）を、日に quietNewer（その日より新しい側。最新の日は今日まで）・
 // quietOlder（最も古い日の古い側。観測の始まりまで）として付ける。読めない日付・重なり・継続中は期間を作らない。
 function attachQuietPeriods(days, { observedFromUtc, todayUtc }) {
-	for (const day of days) {
-		day.quietNewer = null;
-		day.quietOlder = null;
-	}
 	const spans = toSpans(days);
 	if (spans.length === 0) return;
 	const observedDay = toDayNumber(observedFromUtc);
