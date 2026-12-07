@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# tests/site-pages/test-page-institutions.sh — ハブ /institutions/（lane W09H）。
+# 1 つの未移行のページを「題だけの試しのページ」にして build し（public/ には書かず .tmp-institutions へ）、生成物を照らす。
+# CHAIN: none — non-broadcast. PRIME_DIRECTIVE: TESTNET-FIRST — safe.
+set -u
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+out="$here/.tmp-institutions"
+pass=0; fail=0
+ok()  { echo "PASS: $1"; pass=$((pass+1)); }
+bad() { echo "FAIL: $1"; fail=$((fail+1)); }
+cleanup() { rm -rf "$out" "$here/.tmp-institutions.log" "$root"/site/content/en/__hub-test-*.njk "$root"/site/content/ja/__hub-test-*.njk; }
+trap cleanup EXIT
+cleanup
+statusBefore=$(git -C "$root" status --porcelain -- public site/content)
+
+# 試しのページ: group を持つ slug のうち、site/content/en にまだ無い最初の 1 つ（題だけ・summary と updated 無し）
+probe=$(python3 -I - "$root" <<'PY'
+import re, sys, os
+root = sys.argv[1]
+src = open(os.path.join(root, "site/_data/pages.js"), encoding="utf-8").read()
+for slug, group in re.findall(r'slug: "([^"]+)".*?group: ([^,]+),', src):
+    if group.strip() != "null" and not os.path.exists(os.path.join(root, "site/content/en", slug + ".njk")):
+        print(slug); break
+PY
+)
+if [ -n "$probe" ]; then
+  printf -- '---\nslug: %s\ntitle: Probe title\npageStyles: ["doc-hub.css"]\n---\n<p>probe</p>\n' "$probe" > "$root/site/content/en/__hub-test-probe.njk"
+  printf -- '---\nslug: %s\ntitle: 試しの題\npageStyles: ["doc-hub.css"]\n---\n<p>probe</p>\n' "$probe" > "$root/site/content/ja/__hub-test-probe.njk"
+fi
+
+if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="tests/site-pages/.tmp-institutions" >"$here/.tmp-institutions.log" 2>&1); then ok "build が通る"; else bad "build が通らない"; tail -8 "$here/.tmp-institutions.log"; fi
+
+# (A)(B)(C) 生成物の検査（python3 標準）
+if python3 -I - "$out" "$probe" <<'PY'
+import re, sys, os
+out, probe = sys.argv[1], sys.argv[2]
+GROUPS = ["evidence", "commitments", "risk", "contact"]
+problems = []
+def entry(html, slug):
+    m = re.search(r'<li class="hub__entry" data-slug="%s">(.*?)</li>' % re.escape(slug), html, re.S)
+    return m.group(1) if m else None
+for lang, path in (("en", "institutions/index.html"), ("ja", "ja/institutions/index.html")):
+    try:
+        html = open(os.path.join(out, path), encoding="utf-8").read()
+    except OSError:
+        problems.append(f"{lang}: ページが無い"); continue
+    for g in GROUPS:
+        if f'data-group="{g}"' not in html: problems.append(f"{lang}: まとまり {g} が無い")
+    # (A) pledge: 題・型の札・updated・summary は各ページの front matter から
+    p = entry(html, "pledge")
+    if p is None: problems.append(f"{lang}: pledge の行が無い"); continue
+    src = open(os.path.join(os.path.dirname(out), "..", "..", "site/content", lang, "pledge.njk"), encoding="utf-8").read()
+    fm = dict(re.findall(r'^(updated|summary):\s*"?(.*?)"?\s*$', src, re.M))
+    if fm["summary"] not in p: problems.append(f"{lang}: pledge の summary が無い")
+    if f'<time class="hub__updated" datetime="{fm["updated"]}">' not in p: problems.append(f"{lang}: pledge の updated が無い")
+    if 'class="hub__type"' not in p: problems.append(f"{lang}: pledge の型の札が無い")
+    if 'href="/pledge/"' not in p and 'href="/ja/pledge/"' not in p: problems.append(f"{lang}: pledge のリンクが無い")
+    # (B) 題だけの行は、題とリンクだけ（summary・updated・型の札・「—」を出さない）
+    entries = re.findall(r'<li class="hub__entry" data-slug="([^"]+)">(.*?)</li>', html, re.S)
+    titleOnly = [s for s, body in entries if s != "pledge"]
+    if not titleOnly: problems.append(f"{lang}: 題だけの行が 1 つも無い")
+    for s, body in entries:
+        if s == "pledge": continue
+        # 試しのページ（front matter は在るが summary・updated が無い）は型の札だけ出してよい（型は pages.js の値）
+        for mark in ('hub__summary', 'hub__updated', 'hub__type', '—'):
+            if mark == 'hub__type' and s == probe: continue
+            if mark in body: problems.append(f"{lang}: {s} に {mark} が出ている")
+        if '<a class="hub__link" href="' not in body: problems.append(f"{lang}: {s} にリンクが無い")
+    if probe:
+        b = entry(html, probe)
+        want = "Probe title" if lang == "en" else "試しの題"
+        if b is None or want not in b: problems.append(f"{lang}: 試しのページの題が front matter から出ていない")
+    # 機械で読む方へ
+    if 'class="hub__machine"' not in html: problems.append(f"{lang}: 機械で読む方への節が無い")
+    for href in ("/llms.txt", "/api/openapi.json"):
+        if f'href="{href}"' not in html: problems.append(f"{lang}: {href} へのリンクが無い")
+    # (C) 英語に日本語 0・インラインの style／script 0
+    if lang == "en":
+        body = re.search(r'<main.*?</main>', html, re.S).group(0)
+        if re.search(r'[　-ヿ一-鿿＀-￯]', body): problems.append("en: 日本語の字が出ている")
+    if re.search(r'<style|\sstyle="|<script(?![^>]*\ssrc=)[^>]*>', html): problems.append(f"{lang}: インラインの style か script が在る")
+    if '>—<' in html: problems.append(f"{lang}: 「—」の埋めが在る")
+for p in problems: print(p, file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+then ok "4 つのまとまり・pledge の値・題だけの行・機械で読む方へ・日本語 0・インライン 0"; else bad "生成物の検査"; fi
+
+# CSS の変数の門
+if (cd "$root" && node scripts/site/check-css-vars.mjs site/assets/css/doc-hub.css >/dev/null 2>&1); then ok "doc-hub.css の変数が定義済み"; else bad "doc-hub.css の変数"; fi
+
+# (D) 後始末の後に public と site/content が汚れていない
+cleanup
+if [ "$(git -C "$root" status --porcelain -- public site/content)" = "$statusBefore" ] && [ -z "$(git -C "$root" status --porcelain -- public)" ]; then ok "public が空・site/content が試す前と同じ"; else bad "public か site/content が汚れている"; fi
+
+echo "institutions: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]
