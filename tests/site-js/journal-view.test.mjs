@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 
 // 壊しの試し用: 環境変数で別の写しを読む。ふだんは本物。
 const VIEW_PATH = process.env.JOURNAL_VIEW_PATH ?? "../../site/assets/js/journal-view.js";
