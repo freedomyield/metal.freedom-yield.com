@@ -131,4 +131,12 @@ export default {
   "policy.updated": "Last updated",
   "policy.issuer": "Issued by",
   "policy.tocLabel": "Sections on this page",
+  "scorecard.summaryLabel": "Posture across the axes",
+  "scorecard.stateMet": "In place",
+  "scorecard.stateDisclosed": "Limit disclosed",
+  "scorecard.stateBilateral": "By agreement",
+  "scorecard.stateOpen": "Not pre-built",
+  "scorecard.colItem": "Axis",
+  "scorecard.colState": "State",
+  "scorecard.colDetail": "Posture and evidence",
 };

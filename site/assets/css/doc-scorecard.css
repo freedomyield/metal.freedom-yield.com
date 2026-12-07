@@ -1,0 +1,119 @@
+/* 採点表の型（設計書 6.8）。頭は doc-policy.css の .policy__head を使う。ここは状態の棒と項目の表。
+   状態は言葉と記号と線の形で分ける（色だけにしない）。紙の組の変数だけを使う。 */
+.scorecard__eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: var(--step-0);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.scorecard__layout {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: 3rem var(--gutter) 5rem;
+}
+
+.scorecard__intro { color: var(--paper-ink-2); max-inline-size: var(--measure); }
+
+.scorecard__summary { margin-block: 0 2.5rem; }
+
+.scorecard__bar {
+  display: flex;
+  gap: 3px;
+  block-size: 0.75rem;
+}
+.scorecard__bar-part { display: block; flex: 1 1 0; border-radius: 2px; }
+.scorecard__bar-part[data-count="1"] { flex-grow: 1; }
+.scorecard__bar-part[data-count="2"] { flex-grow: 2; }
+.scorecard__bar-part[data-count="3"] { flex-grow: 3; }
+.scorecard__bar-part[data-count="4"] { flex-grow: 4; }
+.scorecard__bar-part[data-count="5"] { flex-grow: 5; }
+.scorecard__bar-part[data-count="6"] { flex-grow: 6; }
+.scorecard__bar-part[data-count="7"] { flex-grow: 7; }
+.scorecard__bar-part[data-count="8"] { flex-grow: 8; }
+.scorecard__bar-part--met { background: var(--paper-accent); }
+.scorecard__bar-part--disclosed { background: var(--paper-ink-2); }
+.scorecard__bar-part--bilateral { background: repeating-linear-gradient(135deg, var(--paper-ink-2) 0 3px, var(--paper-rule) 3px 6px); }
+.scorecard__bar-part--open { background: var(--paper-rule); }
+
+.scorecard__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step-0);
+  color: var(--paper-ink-2);
+}
+.scorecard__legend strong { color: var(--paper-ink); font-variant-numeric: tabular-nums; }
+
+/* 記号: 満ちた丸・半分・菱・空の丸。記号は飾りで、意味は隣の言葉が持つ */
+.scorecard__mark::before { margin-inline-end: 0.4em; color: var(--paper-accent); }
+.scorecard__legend-item--met .scorecard__mark::before { content: "\25CF"; }
+.scorecard__legend-item--disclosed .scorecard__mark::before { content: "\25D0"; }
+.scorecard__legend-item--bilateral .scorecard__mark::before { content: "\25C7"; }
+.scorecard__legend-item--open .scorecard__mark::before { content: "\25CB"; }
+
+.scorecard__section-title { font-size: var(--step-3); font-weight: 400; margin-block: 2.5rem 0.75rem; }
+.scorecard__lead { color: var(--paper-ink-2); max-inline-size: var(--measure); }
+
+.scorecard__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  border-block-start: 1px solid var(--paper-rule);
+}
+.scorecard__thead th {
+  padding: 0.6rem 1rem 0.6rem 0;
+  text-align: start;
+  font-size: var(--step-0);
+  font-weight: 600;
+  color: var(--paper-ink-2);
+  border-block-end: 1px solid var(--paper-rule);
+}
+.scorecard__row > * {
+  padding: 1.25rem 1rem 1.25rem 0;
+  vertical-align: top;
+  text-align: start;
+  border-block-end: 1px solid var(--paper-rule);
+}
+.scorecard__item { inline-size: 16rem; font-weight: 400; }
+.scorecard__item-title { margin: 0; font-size: var(--step-1); font-weight: 600; color: var(--paper-ink); }
+.scorecard__state { inline-size: 11rem; }
+
+.scorecard__tag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--paper-accent);
+  border-radius: 999px;
+  font-size: var(--step-0);
+  color: var(--paper-accent);
+}
+.scorecard__tag::before { margin-inline-end: 0.4em; }
+.scorecard__row--met .scorecard__tag::before { content: "\25CF"; }
+.scorecard__row--disclosed .scorecard__tag { border-style: double; border-width: 3px; }
+.scorecard__row--disclosed .scorecard__tag::before { content: "\25D0"; }
+.scorecard__row--bilateral .scorecard__tag { border-style: dashed; }
+.scorecard__row--bilateral .scorecard__tag::before { content: "\25C7"; }
+.scorecard__row--open .scorecard__tag { border-color: var(--paper-ink-2); color: var(--paper-ink-2); }
+.scorecard__row--open .scorecard__tag::before { content: "\25CB"; }
+
+.scorecard__detail p { margin: 0 0 0.75rem; }
+.scorecard__meta { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1.25rem; font-size: var(--step-0); }
+.scorecard__meta dt { color: var(--paper-ink-2); }
+.scorecard__meta dd { margin: 0; overflow-wrap: anywhere; }
+.scorecard__detail code { padding: 0.1em 0.35em; border-radius: 3px; background: var(--paper-raised); }
+
+@media (max-width: 760px) {
+  .scorecard__thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scorecard__table, .scorecard__table tbody, .scorecard__row, .scorecard__row > * { display: block; inline-size: auto; }
+  .scorecard__row { padding-block: 1rem; border-block-end: 1px solid var(--paper-rule); }
+  .scorecard__row > * { padding: 0.25rem 0; border: 0; }
+  .scorecard__meta { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  .scorecard__row { break-inside: avoid; }
+  .scorecard__bar-part--met, .scorecard__bar-part--disclosed { print-color-adjust: exact; }
+}

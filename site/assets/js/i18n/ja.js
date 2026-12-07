@@ -131,4 +131,12 @@ export default {
   "policy.updated": "最終更新",
   "policy.issuer": "発行",
   "policy.tocLabel": "このページの節",
+  "scorecard.summaryLabel": "各軸の現状",
+  "scorecard.stateMet": "整っている",
+  "scorecard.stateDisclosed": "限界を開示",
+  "scorecard.stateBilateral": "要協議",
+  "scorecard.stateOpen": "未事前構築",
+  "scorecard.colItem": "軸",
+  "scorecard.colState": "状態",
+  "scorecard.colDetail": "現状と根拠",
 };
