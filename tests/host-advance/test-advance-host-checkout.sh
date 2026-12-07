@@ -175,10 +175,10 @@ echo "$OUT" | grep -q 'advanced' \
 	|| ok "behind-clean: no alert fired"
 teardown
 
-# ---- case 3: behind>0, dirty public/ (cache-bust) → discards public/, advances, exit 0
+# ---- case 3: behind>0, dirty public/ (deploy rsync dirt) → discards public/, advances, exit 0
 build_pair
 push_origin_commits 2
-echo '<html>?v=stamped-cachebust</html>' > "$CLONE/public/index.html"
+echo '<html>rsync-dirt</html>' > "$CLONE/public/index.html"
 run_advancer >/tmp/.adv-out-$$.log 2>&1
 RC=$?
 OUT="$(cat /tmp/.adv-out-$$.log)"; rm -f /tmp/.adv-out-$$.log
@@ -191,8 +191,8 @@ ORIGIN_HEAD="$(git -C "$ORIGIN" rev-parse main)"
 	&& ok "behind-dirty-public: HEAD advanced to origin/main" \
 	|| bad "behind-dirty-public: HEAD advanced to origin/main"
 [ "$(git -C "$CLONE" status --porcelain -- public/)" = "" ] \
-	&& ok "behind-dirty-public: public/ cache-bust dirt discarded, tree clean" \
-	|| bad "behind-dirty-public: public/ cache-bust dirt discarded (status: $(git -C "$CLONE" status --porcelain -- public/))"
+	&& ok "behind-dirty-public: public/ rsync dirt discarded, tree clean" \
+	|| bad "behind-dirty-public: public/ rsync dirt discarded (status: $(git -C "$CLONE" status --porcelain -- public/))"
 teardown
 
 # ---- case 4: behind>0, dirty tracked file OUTSIDE public/ → only public/ discard-eligible;
@@ -449,7 +449,7 @@ teardown
 # ---- case 14 (plan A4 / brief item b): anchor-source.json worktree copy
 #      that is byte-identical to HEAD is ordinary discard territory —
 #      no capture, no anchor-specific alert, and the routine public/
-#      cache-bust dirt elsewhere still gets discarded normally. -----------
+#      rsync dirt elsewhere still gets discarded normally. -----------
 build_pair
 ANCHOR_ABS="$CLONE/public/api/anchor-source.json"
 SEED_ANCHOR_SNAPSHOT="$BASE/anchor-seed-snapshot.json"
@@ -457,14 +457,14 @@ cp "$ANCHOR_ABS" "$SEED_ANCHOR_SNAPSHOT"
 push_origin_commits 1 "docs/README.md" "origin-change"
 # Rewrite the file with IDENTICAL bytes (simulates gen-anchor-source.sh
 # having re-run and produced byte-identical output) + dirty an unrelated
-# public/ file the ordinary way (cache-bust marker). `cp`, not a `$(cat)`
+# public/ file the ordinary way (rsync dirt). `cp`, not a `$(cat)`
 # command substitution, preserves the seed's exact trailing newline —
 # capturing through a subshell would silently strip it and make this
 # "identical" rewrite NOT byte-identical after all (caught empirically:
 # the first version of this case falsely triggered anchor-source dirt
 # capture for exactly this reason).
 cp "$SEED_ANCHOR_SNAPSHOT" "$ANCHOR_ABS"
-echo '<html>?v=stamped-cachebust</html>' > "$CLONE/public/index.html"
+echo '<html>rsync-dirt</html>' > "$CLONE/public/index.html"
 run_advancer >/tmp/.adv-out-$$.log 2>&1
 RC=$?
 OUT="$(cat /tmp/.adv-out-$$.log)"; rm -f /tmp/.adv-out-$$.log
@@ -480,7 +480,7 @@ alerts | grep -qi 'anchor-source' \
 	&& bad "anchor-byte-identical: no anchor-specific alert fired (alerts: $(alerts))" \
 	|| ok "anchor-byte-identical: no anchor-specific alert fired"
 [ "$(git -C "$CLONE" status --porcelain -- public/)" = "" ] \
-	&& ok "anchor-byte-identical: public/ tree clean (cache-bust dirt discarded as usual)" \
+	&& ok "anchor-byte-identical: public/ tree clean (rsync dirt discarded as usual)" \
 	|| bad "anchor-byte-identical: public/ tree clean (status: $(git -C "$CLONE" status --porcelain -- public/))"
 [ ! -d "$CLONE/.anchor-source-preserve" ] \
 	&& ok "anchor-byte-identical: no durable preserve dir created (no real dirt existed)" \
