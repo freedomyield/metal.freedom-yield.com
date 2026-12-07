@@ -13,6 +13,8 @@ import { buildDrawerModel } from "./source-drawer-model.js";
 const DASH = "—";
 const SOURCE_VALUE_SELECTOR = "button.source-value[data-source-file][data-source-pointer]";
 const ESCAPE_KEY = "Escape";
+const TAB_KEY = "Tab";
+const FOCUSABLE_SELECTOR = "button, a[href]";
 
 const VALUE_FORMATTERS = Object.freeze({
   metal: formatMetal,
@@ -183,6 +185,25 @@ function closeDrawer(doc, state) {
   state.trigger.focus();
 }
 
+// 開いている間、Tab・Shift+Tab は引き出しの中の焦点を持てる要素だけで回す（aria-modal の約束）
+function keepFocusInside(event, doc, aside) {
+  const items = [...aside.querySelectorAll(FOCUSABLE_SELECTOR)];
+  if (items.length === 0) {
+    event.preventDefault();
+    return;
+  }
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = doc.activeElement;
+  if (event.shiftKey && (active === first || !items.includes(active))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (active === last || !items.includes(active))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 function mountDrawer(doc, lang, trigger) {
   const state = { closed: false, trigger, aside: makeElement(doc, "aside", "source-drawer") };
   const { header, close } = buildHeader(doc, lang, () => closeDrawer(doc, state));
@@ -192,6 +213,7 @@ function mountDrawer(doc, lang, trigger) {
   state.aside.setAttribute("aria-label", t("drawer.title", lang));
   state.aside.append(header, body);
   state.onKeydown = (event) => {
+    if (event.key === TAB_KEY) keepFocusInside(event, doc, state.aside);
     if (event.key !== ESCAPE_KEY) return;
     event.preventDefault();
     closeDrawer(doc, state);

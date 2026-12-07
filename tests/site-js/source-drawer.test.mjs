@@ -66,6 +66,9 @@ class FakeElement {
   walk() { return this.children.flatMap((child) => (child instanceof FakeElement ? [child, ...child.walk()] : [])); }
   findAll(className) { return this.walk().filter((el) => el.classes.has(className)); }
   querySelectorAll(selector) {
+    if (selector === "button, a[href]") {
+      return this.walk().filter((el) => el.tagName === "BUTTON" || (el.tagName === "A" && el.getAttribute("href") !== null));
+    }
     assert.ok(selector.includes("source-value"), `unexpected selector ${selector}`);
     return this.walk().filter((el) => el.tagName === "BUTTON" && el.classes.has("source-value")
       && el.dataset.sourceFile !== undefined && el.dataset.sourcePointer !== undefined);
@@ -220,6 +223,45 @@ test("other keys do not close the drawer", async () => {
   const { doc } = await openFor("home");
   doc.dispatch("keydown", { key: "Enter", preventDefault() {} });
   assert.equal(doc.drawers.length, 1);
+});
+
+// ---- (J) Tab の回し ----
+const tabEvent = (shiftKey) => ({ key: "Tab", shiftKey, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } });
+
+test("(J) Tab from the last element goes to the first; Shift+Tab from the first goes to the last", async () => {
+  const { doc, drawer } = await openFor("verify");
+  const first = drawer.findAll("source-drawer__close")[0];
+  const last = drawer.findAll("source-drawer__open")[0];
+  assert.equal(doc.activeElement, first);
+  last.focus();
+  const forward = tabEvent(false);
+  doc.dispatch("keydown", forward);
+  assert.equal(doc.activeElement, first);
+  assert.equal(forward.defaultPrevented, true);
+  const backward = tabEvent(true);
+  doc.dispatch("keydown", backward);
+  assert.equal(doc.activeElement, last);
+  assert.equal(backward.defaultPrevented, true);
+});
+
+test("(J) Tab in the middle is left to the browser; focus outside the drawer is pulled back in", async () => {
+  const { doc, drawer, trigger } = await openFor("verify");
+  const first = drawer.findAll("source-drawer__close")[0];
+  const middle = tabEvent(false);
+  doc.dispatch("keydown", middle);
+  assert.equal(middle.defaultPrevented, false);
+  assert.equal(doc.activeElement, first);
+  trigger.focus();
+  doc.dispatch("keydown", tabEvent(false));
+  assert.equal(doc.activeElement, first);
+});
+
+test("(J) while the fetch fails the loop still holds (close button and file link)", async () => {
+  const { doc, drawer } = await openFor("verify", { fetchFeedImpl: fetchFailing });
+  const last = drawer.findAll("source-drawer__open")[0];
+  last.focus();
+  doc.dispatch("keydown", tabEvent(false));
+  assert.equal(doc.activeElement, drawer.findAll("source-drawer__close")[0]);
 });
 
 // ---- (I) innerHTML・fetch ----
