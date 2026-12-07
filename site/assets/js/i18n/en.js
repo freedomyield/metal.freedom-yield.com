@@ -258,4 +258,12 @@ export default {
   "document.updated": "Last updated",
   "document.issuer": "Issued by",
   "document.tocLabel": "Sections on this page",
+  "scorecard.summaryLabel": "Posture across the axes",
+  "scorecard.stateMet": "In place",
+  "scorecard.stateDisclosed": "Limit disclosed",
+  "scorecard.stateBilateral": "By agreement",
+  "scorecard.stateOpen": "Not pre-built",
+  "scorecard.colItem": "Axis",
+  "scorecard.colState": "State",
+  "scorecard.colDetail": "Posture and evidence",
 };

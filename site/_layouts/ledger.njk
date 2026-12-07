@@ -1,0 +1,32 @@
+---
+layout: theme-paper.njk
+---
+{# 台帳の型（設計書 6.8）。暗い板の頭（題・1 行の要約・頭書き）と、左の節の目次と、1 行 1 証拠の帳簿。
+   front matter: slug・title・updated・summary・eyebrow（任意）・sections（[{ id, heading }]。目次と本文の見出しの正本）。
+   本文（content）は帳簿の本体。 #}
+{% set pageEntry = slug | pageBySlug %}
+<article class="ledger">
+  <header class="policy__head paper-head">
+    <div class="policy__head-inner">
+{% if eyebrow %}      <p class="ledger__eyebrow">{{ eyebrow }}</p>
+{% endif %}      <h1 class="policy__title">{{ title }}</h1>
+      <p class="policy__summary">{{ summary }}</p>
+      <dl class="policy__meta">
+{% if pageEntry.publishedOn %}        <div class="policy__meta-item"><dt>{{ "policy.published" | t }}</dt><dd><time datetime="{{ pageEntry.publishedOn }}">{{ pageEntry.publishedOn }}</time></dd></div>
+{% endif %}        <div class="policy__meta-item"><dt>{{ "policy.updated" | t }}</dt><dd><time datetime="{{ updated }}">{{ updated }}</time></dd></div>
+        <div class="policy__meta-item"><dt>{{ "policy.issuer" | t }}</dt><dd>{{ "site.brand" | t }}</dd></div>
+      </dl>
+    </div>
+  </header>
+  <div class="paper-head__edge" aria-hidden="true"></div>
+  <div class="policy__layout">
+{% if sections %}    <nav class="policy__toc" aria-label="{{ 'policy.tocLabel' | t }}">
+      <ol class="policy__toc-list">
+{% for section in sections %}        <li><a class="policy__toc-link" href="#{{ section.id }}">{{ section.heading }}</a></li>
+{% endfor %}      </ol>
+    </nav>
+{% endif %}    <div class="ledger__body">
+{{ content | safe }}
+    </div>
+  </div>
+</article>
