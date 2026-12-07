@@ -1,1 +1,20 @@
-[]
+[
+  { "page": "pledge", "old": "Full text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "Full text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
+  { "page": "pledge", "old": "Repository: github.com/freedomyield/metal.freedom-yield.com ↗", "new": "Repository: github.com/freedomyield/metal.freedom-yield.com" },
+  { "page": "pledge", "old": "Standard text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "Standard text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
+  { "page": "ja/pledge", "old": "本文: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "本文: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
+  { "page": "ja/pledge", "old": "リポジトリ: github.com/freedomyield/metal.freedom-yield.com ↗", "new": "リポジトリ: github.com/freedomyield/metal.freedom-yield.com" },
+  { "page": "ja/pledge", "old": "標準文書: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "標準文書: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
+  { "page": "about-metal", "old": "Official docsdocs.metalblockchain.org ↗", "new": "Official docsdocs.metalblockchain.org" },
+  { "page": "about-metal", "old": "Mainnet explorerexplorer.metalblockchain.org ↗", "new": "Mainnet explorerexplorer.metalblockchain.org" },
+  { "page": "about-metal", "old": "Tahoe testnet explorertahoe.metalscan.io ↗", "new": "Tahoe testnet explorertahoe.metalscan.io" },
+  { "page": "about-metal", "old": "Tahoe testnet faucetfaucet.metalblockchain.org ↗", "new": "Tahoe testnet faucetfaucet.metalblockchain.org" },
+  { "page": "about-metal", "old": "Metal Walletwallet.metalblockchain.org ↗", "new": "Metal Walletwallet.metalblockchain.org" },
+  { "page": "ja/about-metal", "old": "公式ドキュメントdocs.metalblockchain.org ↗", "new": "公式ドキュメントdocs.metalblockchain.org" },
+  { "page": "ja/about-metal", "old": "Mainnet explorerexplorer.metalblockchain.org ↗", "new": "Mainnet explorerexplorer.metalblockchain.org" },
+  { "page": "ja/about-metal", "old": "Tahoe testnet explorertahoe.metalscan.io ↗", "new": "Tahoe testnet explorertahoe.metalscan.io" },
+  { "page": "ja/about-metal", "old": "Tahoe testnet faucetfaucet.metalblockchain.org ↗", "new": "Tahoe testnet faucetfaucet.metalblockchain.org" },
+  { "page": "ja/about-metal", "old": "Metal Walletwallet.metalblockchain.org ↗", "new": "Metal Walletwallet.metalblockchain.org" },
+  { "page": "sitemap", "old": "日本語版/ja/ — Full Japanese mirror.", "new": "Japanese edition/ja/ — Full Japanese mirror." },
+  { "page": "sitemap", "old": "サイトマップ (JA)/ja/sitemap/ — This page, in Japanese.", "new": "Sitemap (Japanese)/ja/sitemap/ — This page, in Japanese." }
+]

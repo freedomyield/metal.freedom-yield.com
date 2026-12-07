@@ -1,0 +1,75 @@
+---
+slug: sitemap
+title: "Sitemap"
+updated: "2026-10-29"
+summary: "Every public page on this site, organised by audience cluster. Use this page if the global navigation does not cover what you are looking for, or to scan the full surface in one view."
+description: "Complete list of pages on the Freedom Yield Metal Blockchain validator site, organised by audience cluster: institutional / delegator / engineer."
+pageStyles: ["doc-document.css"]
+sections:
+  - { id: part-1, heading: "Top-level" }
+  - { id: part-2, heading: "For institutions" }
+  - { id: part-3, heading: "For delegators" }
+  - { id: part-4, heading: "For engineers" }
+  - { id: part-5, heading: "Bilingual mirror" }
+---
+{% raw %}
+<section class="document__section">
+  <h2 id="part-1">Top-level</h2>
+  <p>Entry points reachable from the global nav of every page.</p>
+  <ul class="document__links">
+    <li><a class="document__link" href="/"><span class="document__link-label">Home / Status</span><span class="document__link-note">/ — Live validator state, current cycle, network uptime.</span></a></li>
+    <li><a class="document__link" href="/about-metal/"><span class="document__link-label">About Metal Blockchain</span><span class="document__link-note">/about-metal/ — Protocol background (Layer-0, Snowman, validation mechanics).</span></a></li>
+    <li><a class="document__link" href="/sitemap/"><span class="document__link-label">Sitemap</span><span class="document__link-note">/sitemap/ — This page.</span></a></li>
+  </ul>
+</section>
+
+<section class="document__section">
+  <h2 id="part-2">For institutions</h2>
+  <p>Due-diligence and evaluation hub. Each page is a single verifiable artifact in the operator's commitment, risk, jurisdictional, or architectural surface.</p>
+  <ul class="document__links">
+    <li><a class="document__link" href="/selection-evidence/"><span class="document__link-label">Selection evidence</span><span class="document__link-note">Cluster index (14 evidence topics).</span></a></li>
+    <li><a class="document__link" href="/commitments/"><span class="document__link-label">Operator commitments</span><span class="document__link-note">Ten unilateral commitments with rationale and limits.</span></a></li>
+    <li><a class="document__link" href="/risk-disclosure/"><span class="document__link-label">Risk disclosure</span><span class="document__link-note">Known risks the operator does not minimise.</span></a></li>
+    <li><a class="document__link" href="/jurisdiction/"><span class="document__link-label">Jurisdiction posture</span><span class="document__link-note">Operator jurisdiction and time-zone coverage.</span></a></li>
+    <li><a class="document__link" href="/security-posture/"><span class="document__link-label">Security posture</span><span class="document__link-note">Defense-in-depth + information classification.</span></a></li>
+    <li><a class="document__link" href="/continuity/"><span class="document__link-label">Continuity</span><span class="document__link-note">Validator / operator / network / web outage scenarios.</span></a></li>
+    <li><a class="document__link" href="/pledge/"><span class="document__link-label">Transparent Validator Pledge</span><span class="document__link-note">Signed pledge with cross-references.</span></a></li>
+    <li><a class="document__link" href="/subnet-readiness/"><span class="document__link-label">Subnet readiness</span><span class="document__link-note">Eight-axis honest scorecard.</span></a></li>
+    <li><a class="document__link" href="/reference-architecture/"><span class="document__link-label">Reference architecture</span><span class="document__link-note">Two-host topology, three-key separation.</span></a></li>
+    <li><a class="document__link" href="/subnet-pilot/"><span class="document__link-label">Subnet pilot statement</span><span class="document__link-note">Pull-only expression of interest.</span></a></li>
+    <li><a class="document__link" href="/decommission/"><span class="document__link-label">Decommission policy</span><span class="document__link-note">Notice lead-time and handover commitments.</span></a></li>
+    <li><a class="document__link" href="/inquiry/"><span class="document__link-label">Inquiry surface</span><span class="document__link-note">24-hour first-response target on Japan business days.</span></a></li>
+  </ul>
+</section>
+
+<section class="document__section">
+  <h2 id="part-3">For delegators</h2>
+  <p>Delegation-side material: how to delegate, what protects your stake, how the operator behaves when things go wrong.</p>
+  <ul class="document__links">
+    <li><a class="document__link" href="/delegate/"><span class="document__link-label">Delegate</span><span class="document__link-note">Live capacity, fees, six-step delegation flow.</span></a></li>
+    <li><a class="document__link" href="/#status"><span class="document__link-label">Live status</span><span class="document__link-note">Current cycle, network uptime, capacity (same data as Home).</span></a></li>
+    <li><a class="document__link" href="/continuity/"><span class="document__link-label">Continuity</span><span class="document__link-note">Cross-listed from institutional — explains what happens to your stake in every failure mode.</span></a></li>
+  </ul>
+</section>
+
+<section class="document__section">
+  <h2 id="part-4">For engineers</h2>
+  <p>Machine-readable surface and operational artifacts an evaluator can consume with <code>curl</code>, <code>jq</code>, or any HTTP-aware tool.</p>
+  <ul class="document__links">
+    <li><a class="document__link" href="/data/"><span class="document__link-label">Open data catalog</span><span class="document__link-note">Every public JSON / JSONL endpoint with format and refresh cadence.</span></a></li>
+    <li><a class="document__link" href="/verify/"><span class="document__link-label">Identity verification</span><span class="document__link-note">Operator identity manifest verification recipe (seven steps).</span></a></li>
+    <li><a class="document__link" href="/journal/"><span class="document__link-label">Cycle journal</span><span class="document__link-note">Per-cycle uptime, transaction IDs, explorer links.</span></a></li>
+    <li><a class="document__link" href="/network/"><span class="document__link-label">Network observatory</span><span class="document__link-note">Fee / stake distribution, position context.</span></a></li>
+    <li><a class="document__link" href="/incidents/"><span class="document__link-label">Incident log</span><span class="document__link-note">SEV-classified incidents and the source JSON behind them.</span></a></li>
+  </ul>
+</section>
+
+<section class="document__section">
+  <h2 id="part-5">Bilingual mirror</h2>
+  <p>The entire surface above is mirrored 1:1 in Japanese under <code>/ja/</code>. Every commit updates both languages in lockstep.</p>
+  <ul class="document__links">
+    <li><a class="document__link" href="/ja/"><span class="document__link-label">Japanese edition</span><span class="document__link-note">/ja/ — Full Japanese mirror.</span></a></li>
+    <li><a class="document__link" href="/ja/sitemap/"><span class="document__link-label">Sitemap (Japanese)</span><span class="document__link-note">/ja/sitemap/ — This page, in Japanese.</span></a></li>
+  </ul>
+</section>
+{% endraw %}

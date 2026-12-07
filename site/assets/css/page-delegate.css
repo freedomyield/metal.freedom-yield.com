@@ -1,0 +1,74 @@
+/* 委任のページ（暗い組）と 404。色は tokens.css の変数だけ。 */
+.delegate-hero,
+.delegate-terms,
+.delegate-section,
+.notfound {
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  padding: var(--gutter);
+}
+
+.delegate-hero { padding-block-end: 0; }
+
+.delegate-hero__lead,
+.notfound__lead {
+  font-size: var(--step-2);
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.delegate-terms__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--step-2);
+  margin: 0;
+  padding: 0;
+}
+
+.delegate-terms__item {
+  display: grid;
+  gap: var(--step-0);
+  padding: var(--step-1);
+  background: var(--glass);
+  border: 1px solid var(--hairline);
+}
+
+.delegate-terms__item dt { color: var(--ink-soft); font-size: var(--step-0); }
+.delegate-terms__item dd { margin: 0; font-size: var(--step-3); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.delegate-terms__node { font-family: var(--font-mono); font-size: var(--step-1); text-align: start; }
+.delegate-terms__note { color: var(--ink-faint); font-size: var(--step-0); }
+
+.source-value:focus-visible,
+.delegate-faq__item summary:focus-visible,
+.delegate-section a:focus-visible,
+.notfound a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.delegate-steps {
+  margin: 0 0 var(--step-2);
+  padding-inline-start: 1.5em;
+}
+
+.delegate-steps li { padding-inline-start: 0.4em; margin-block-end: var(--step-0); }
+
+.delegate-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--step-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reward-calc__unit { font-size: var(--step-2); color: var(--ink-soft); }
+.reward-calc__caption { margin: 0; color: var(--ink-soft); }
+.reward-calc__disclaimer { color: var(--ink-faint); font-size: var(--step-0); }
+
+.delegate-faq__item { border-block-start: 1px solid var(--hairline); padding-block: var(--step-1); }
+.delegate-faq__item:last-of-type { border-block-end: 1px solid var(--hairline); }
+.delegate-faq__item summary { cursor: pointer; font-size: var(--step-2); }
+
+.notfound__list { padding-inline-start: 1.25em; }
+.notfound__list li { margin-block-end: var(--step-0); }

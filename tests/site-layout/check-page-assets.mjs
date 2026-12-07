@@ -1,19 +1,19 @@
-// check-page-assets.mjs <dir> — 試しのページ 404（pageScript・pageStyles 2 つ）の生成物と assets の写しを検査する（lane W03P）。
+// check-page-assets.mjs <dir> — 試しのページ sitemap（pageScript・pageStyles 2 つ）の生成物と assets の写しを検査する（lane W03P）。
 // 失敗は 場所:理由 だけを出す。1 つでも落ちたら exit 1。
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pages from '../../site/_data/pages.js';
 
-const SLUG = '404';
+const SLUG = 'sitemap';
 const STYLE_NAMES = ['prism.css', 'glyph-field.css'];
 const COPIED_FILES = ['assets/js/constants.js', 'assets/css/tokens.css'];
 const URL_FIELD_BY_LANG = { en: 'urlEn', ja: 'urlJa' };
 const problems = [];
 const fail = (where, why) => problems.push(`${where}: ${why}`);
 
-function readPage(root, lang) {
+function readPage(root, prefix, lang) {
   const url = pages.find((page) => page.slug === SLUG)[URL_FIELD_BY_LANG[lang]];
-  return readFileSync(join(root, url.endsWith('/') ? `${url}index.html` : url), 'utf8');
+  return readFileSync(join(root, prefix, url.endsWith('/') ? `${url}index.html` : url), 'utf8');
 }
 
 function checkOrder(where, html) {
@@ -29,7 +29,8 @@ function checkOrder(where, html) {
 }
 
 const root = process.argv[2];
-for (const lang of Object.keys(URL_FIELD_BY_LANG)) checkOrder(`${lang}/${SLUG}`, readPage(root, lang));
+const prefix = process.argv[3];
+for (const lang of Object.keys(URL_FIELD_BY_LANG)) checkOrder(`${lang}/${SLUG}`, readPage(root, prefix, lang));
 for (const file of COPIED_FILES) if (!existsSync(join(root, file))) fail(file, '写されていない');
 problems.forEach((p) => console.error(p));
 console.log(`site-layout assets: ${problems.length} problems`);

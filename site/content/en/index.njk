@@ -1,0 +1,67 @@
+---
+slug: home
+title: Home
+pageScript: true
+description: "Freedom Yield operates a validator on Metal Blockchain (Layer-0 by Metallicus, Avalanche fork). Long-horizon participation with transparent uptime reporting."
+pageStyles: ["live-status.css", "prism.css", "prism-cards.css", "glyph-field.css", "source-drawer.css", "page-home.css"]
+---
+{# ホーム（設計書 6.4）。数字は全て JS が JSON から入れる（HTML に数字を書かない）。部品の付け先は page-home.js の HOME_SELECTORS。 #}
+<section class="home-hero" aria-labelledby="home-title">
+  <div class="home-hero__status">{% include "live-status.njk" %}</div>
+  <h1 class="home-hero__title" id="home-title"><span class="home-hero__line">{{ "home.titleLine1" | t }}</span> <span class="home-hero__line">{{ "home.titleLine2" | t }}</span></h1>
+  <p class="home-hero__lead">{{ "home.lead" | t }}</p>
+  <p class="home-hero__actions">
+    <a class="home-button home-button--solid" href="{{ 'delegate' | pageUrl }}">{{ "home.action.delegate" | t }}</a>
+    <a class="home-button home-button--outline" href="{{ 'institutions' | pageUrl }}">{{ "home.action.institutions" | t }}</a>
+  </p>
+  <dl class="home-figures" aria-label="{{ 'home.figuresLabel' | t }}">
+    <div class="home-figures__item">
+      <dt class="home-figures__label">{{ "home.figure.operatingDays" | t }}</dt>
+      <dd class="home-figures__value"><button type="button" class="source-value home-figures__number" data-home-figure-operating-days data-source-file="uptime-cycles.json" data-source-pointer="/cycles/0/start_unix" data-derived="operatingDays" data-format="text">—</button> <span class="home-figures__unit">{{ "home.figure.daysUnit" | t }}</span></dd>
+    </div>
+    <div class="home-figures__item">
+      <dt class="home-figures__label">{{ "home.figure.anchorCount" | t }}</dt>
+      <dd class="home-figures__value"><button type="button" class="source-value home-figures__number" data-home-figure-anchor-count data-derived="anchorCount" data-source-file="anchor-history.jsonl" data-source-pointer="" data-format="text">—</button> <span class="home-figures__unit">{{ "home.figure.anchorUnit" | t }}</span> <span class="home-figures__note" data-home-figure-anchored-since></span></dd>
+    </div>
+    <div class="home-figures__item">
+      <dt class="home-figures__label">{{ "home.figure.uptime" | t }}</dt>
+      <dd class="home-figures__value" data-home-figure-uptime><button type="button" class="source-value home-figures__number" data-source-file="validator.json" data-source-pointer="/uptime/network" data-format="percent">—</button></dd>
+    </div>
+  </dl>
+  <div class="home-hero__prism prism" data-home-prism-area>
+    <canvas class="prism__canvas" data-home-prism></canvas>
+    <p class="home-status" data-home-prism-status role="status"></p>
+  </div>
+  <div class="home-hero__cards" data-home-prism-cards></div>
+</section>
+
+<section class="home-record" aria-labelledby="home-record-title" data-home-strip-area>
+  <h2 class="home-record__title" id="home-record-title">{{ "home.record.title" | t }}</h2>
+  <p class="home-record__lead">{{ "home.record.lead" | t }}</p>
+  <p class="home-record__readout" id="home-strip-readout" data-home-strip-readout aria-live="polite"></p>
+  <div class="home-record__field glyph-field">
+    <p class="home-record__legend"><span class="home-record__legend-line">{{ "strip.cumulative" | t }}</span> <span class="home-record__legend-reward">{{ "strip.rewardLine" | t }}</span></p>
+    <svg class="glyph-field__uptime" data-home-uptime-band aria-hidden="true" focusable="false"></svg>
+    <canvas class="glyph-field__canvas" data-home-glyph-field tabindex="0" role="img" aria-label="{{ 'home.record.canvasLabel' | t }}" aria-describedby="home-strip-readout"></canvas>
+  </div>
+  <p class="home-record__summary" data-home-serious-days></p>
+  <details class="home-record__table" data-home-strip-table>
+    <summary>{{ "strip.showTable" | t }}</summary>
+    <div class="home-record__table-body" data-home-strip-table-body></div>
+  </details>
+  <p class="home-status" data-home-strip-status role="status"></p>
+  <p class="home-record__more"><a href="{{ 'journal' | pageUrl }}">{{ "strip.showAll" | t }}</a></p>
+</section>
+
+<section class="home-entries">
+  <article class="home-entry">
+    <h2 class="home-entry__title">{{ "entry.metalUsers" | t }}</h2>
+    <p class="home-entry__text">{{ "home.entry.metalUsers.text" | t }}</p>
+    <a class="home-entry__link" href="{{ 'delegate' | pageUrl }}">{{ "home.entry.metalUsers.link" | t }}</a>
+  </article>
+  <article class="home-entry">
+    <h2 class="home-entry__title">{{ "entry.institutions" | t }}</h2>
+    <p class="home-entry__text">{{ "home.entry.institutions.text" | t }}</p>
+    <a class="home-entry__link" href="{{ 'institutions' | pageUrl }}">{{ "home.entry.institutions.link" | t }}</a>
+  </article>
+</section>

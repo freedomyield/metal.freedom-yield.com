@@ -1,0 +1,97 @@
+---
+slug: pledge
+title: Transparent Validator Pledge
+updated: "2026-10-29"
+version: v1.0
+summary: A minimum disclosure standard for blockchain validator operators, released into the public domain under CC0.
+pageStyles: ["doc-policy.css"]
+sections:
+  - { id: what-it-is, heading: What it is }
+  - { id: why, heading: Why }
+  - { id: articles, heading: The five articles }
+  - { id: specimen, heading: Freedom Yield as specimen }
+  - { id: license, heading: License }
+  - { id: adopting, heading: Adopting it }
+  - { id: contributing, heading: Contributing }
+---
+<p class="policy__lead">
+  Five articles covering uptime, incidents, fee stability, decommission notice, and identity.
+  Any validator on any chain can adopt it, modify it, or fork it. Freedom Yield publishes it as a specimen and a proposing party — not as an authority.
+</p>
+
+<section class="policy__section" aria-labelledby="{{ sections[0].id }}">
+  <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
+  <p>
+    A short, public-domain text describing the minimum artifacts a validator can publish to make itself evaluable
+    by delegators and reviewers without ad-hoc back-and-forth. It is a baseline, not a ceiling.
+  </p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[1].id }}">
+  <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
+  <p>
+    Every reviewer of every validator ends up asking the same handful of questions — uptime history, incident handling,
+    fee stability, exit notice, who is on the other side. A shared minimum-disclosure pattern reduces friction for
+    reviewers and creates fewer surprises during selection. Anonymous operation remains a valid choice; the Pledge is
+    for validators who have chosen a public stance.
+  </p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[2].id }}">
+  <h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
+  <ul class="policy__articles">
+    <li><strong>Article 1 — Uptime track record.</strong> A machine-readable record of uptime by cycle, cross-checkable on chain.</li>
+    <li><strong>Article 2 — Incident transparency.</strong> A log of operational incidents with date, severity, impact, root cause, and resolution.</li>
+    <li><strong>Article 3 — Fee stability.</strong> Current fee published; changes announced in advance with a defined notice period.</li>
+    <li><strong>Article 4 — Decommission notice.</strong> A pre-committed minimum lead time for any decision to stop operating.</li>
+    <li><strong>Article 5 — Identity disclosure standard.</strong> Brand identity, stable contact, and jurisdiction at country granularity — no more is required.</li>
+  </ul>
+  <p>
+    Full text:
+    <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/TRANSPARENT_VALIDATOR_PLEDGE.md" rel="noopener noreferrer" target="_blank">docs/TRANSPARENT_VALIDATOR_PLEDGE.md</a>
+  </p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[3].id }}">
+  <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
+  <p>
+    Freedom Yield adopts the Pledge and publishes the following mapping. Other adopters may map differently — there is no required URL layout.
+  </p>
+  <ul>
+    <li><strong>Article 1 — Uptime track record:</strong> <a href="{{ 'journal' | pageUrl }}">{{ 'journal' | pageUrl }}</a> + <a href="/api/uptime-cycles.json">/api/uptime-cycles.json</a></li>
+    <li><strong>Article 2 — Incident transparency:</strong> <a href="{{ 'incidents' | pageUrl }}">{{ 'incidents' | pageUrl }}</a> + <a href="/api/incidents.json">/api/incidents.json</a></li>
+    <li><strong>Article 3 — Fee stability:</strong> <a href="{{ 'commitments' | pageUrl }}">{{ 'commitments' | pageUrl }}</a> (§ Fee policy) + <a href="/api/validator.json">/api/validator.json</a></li>
+    <li><strong>Article 4 — Decommission notice:</strong> <a href="{{ 'commitments' | pageUrl }}">{{ 'commitments' | pageUrl }}</a> (§ Decommission notice) — 90 days</li>
+    <li><strong>Article 5 — Identity disclosure:</strong> <a href="{{ 'jurisdiction' | pageUrl }}">{{ 'jurisdiction' | pageUrl }}</a> + brand "Freedom Yield" + <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a></li>
+  </ul>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[4].id }}">
+  <h2 class="policy__section-title" id="{{ sections[4].id }}">{{ sections[4].heading }}</h2>
+  <p>
+    The Pledge is released into the public domain under <strong>CC0 1.0 Universal</strong>. No attribution required.
+    Forks, derivatives, and translations are all permitted. There is no central registry; adoption is signaled at the adopter's own URL.
+  </p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[5].id }}">
+  <h2 class="policy__section-title" id="{{ sections[5].id }}">{{ sections[5].heading }}</h2>
+  <ul>
+    <li>Publish a compliance statement on a stable URL on your own site, declaring which version of the Pledge you adhere to.</li>
+    <li>Optionally publish a machine-readable adoption manifest (suggested filename <code>/api/pledge-adoption.json</code>) following the schema sketch in the standard text.</li>
+    <li>Link your compliance URL from your repository's README so reviewers can find it.</li>
+  </ul>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[6].id }}">
+  <h2 class="policy__section-title" id="{{ sections[6].id }}">{{ sections[6].heading }}</h2>
+  <p>
+    Improvements, translations, and forks are welcome via pull requests. Maintainer authority is purely editorial; any
+    disagreement that cannot be resolved editorially may be resolved by forking.
+  </p>
+  <ul>
+    <li>Repository: <a href="https://github.com/freedomyield/metal.freedom-yield.com" rel="noopener noreferrer" target="_blank">github.com/freedomyield/metal.freedom-yield.com</a></li>
+    <li>Standard text: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/TRANSPARENT_VALIDATOR_PLEDGE.md" rel="noopener noreferrer" target="_blank">docs/TRANSPARENT_VALIDATOR_PLEDGE.md</a></li>
+  </ul>
+  <p>The Pledge belongs to no one. Use it however helps.</p>
+</section>

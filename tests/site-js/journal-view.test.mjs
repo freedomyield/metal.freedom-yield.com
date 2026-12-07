@@ -45,6 +45,7 @@ const TEXTS = {
 		"journal.belowTarget": "Below the {target}% target",
 		"journal.noUptime": "No uptime recorded",
 		"journal.empty": "No closed cycles yet.",
+		"journal.explorerLink": "View on the explorer",
 		"journal.noteRecorded": "Notes recorded",
 		"journal.noteMissing": "No notes",
 	},
@@ -57,6 +58,7 @@ const TEXTS = {
 		"journal.belowTarget": "目安 {target}% の下",
 		"journal.noUptime": "稼働の記録なし",
 		"journal.empty": "閉じた cycle はまだありません。",
+		"journal.explorerLink": "エクスプローラで見る",
 		"journal.noteRecorded": "記録あり",
 		"journal.noteMissing": "記録なし",
 	},
@@ -162,4 +164,28 @@ test("(E) CSS の var(--名) は全て tokens.css（commit 2611617）に定義�
 	const used = [...css.matchAll(/var\((--[a-z0-9-]+)/g)].map(m => m[1]);
 	assert.ok(used.length > 0);
 	assert.deepEqual([...new Set(used)].filter(name => !defined.has(name)), []);
+});
+
+const explorerLinks = root => findAll(root, n => n.tagName === "a" && hasClass(n, "cycle-chain__explorer"));
+
+test("(F) explorer_url が https の cycle にだけ、別窓で開く外へのリンクが出る（実データの写し）", () => {
+	const root = mount(renderCycleChain, cyclesDoc, "en");
+	const expected = cyclesDoc.cycles.filter(c => typeof c.explorer_url === "string" && c.explorer_url.startsWith("https://"));
+	assert.ok(expected.length > 0, "写しに explorer_url が在る");
+	const links = explorerLinks(root);
+	assert.equal(links.length, expected.length);
+	for (const link of links) {
+		assert.ok(expected.some(c => c.explorer_url === link.getAttribute("href")));
+		assert.equal(link.getAttribute("target"), "_blank");
+		assert.equal(link.getAttribute("rel"), "noopener noreferrer");
+		assert.equal(link.textContent, "View on the explorer");
+	}
+});
+
+test("(G) javascript:・http://・null・無い・文字列でない時はリンクを出さない", () => {
+	const make = url => ({ cycles: [{ cycle_n: 1, start_iso: "2026-01-01T00:00:00Z", end_iso: "2026-02-01T00:00:00Z", duration_days: 31, final_uptime_pct: 99, notes: "", explorer_url: url }] });
+	for (const url of ["javascript:alert(1)", "http://explorer.example/x", null, undefined, 5, "", "HTTPS://x", " https://x", {}]) {
+		assert.equal(explorerLinks(mount(renderCycleChain, make(url), "en")).length, 0, String(url));
+	}
+	assert.equal(explorerLinks(mount(renderCycleChain, make("https://explorer.example/x"), "ja")).length, 1);
 });

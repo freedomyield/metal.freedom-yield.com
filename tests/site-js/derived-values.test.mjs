@@ -195,8 +195,8 @@ test("deriveDaysLeft: 切り捨て・0 で止める・読めない -> null", () 
   assert.equal(deriveDaysLeft(makeValidator(), undefined), null);
 });
 
-test("DERIVED_FORMULAS: 4 つの式・入力は JSON Pointer・ASCII だけ・凍結", () => {
-  assert.deepEqual(Object.keys(DERIVED_FORMULAS).sort(), ["cycleNumber", "daysLeft", "liveState", "operatingDays"]);
+test("DERIVED_FORMULAS: 5 つの式・入力は JSON Pointer・ASCII だけ・凍結", () => {
+  assert.deepEqual(Object.keys(DERIVED_FORMULAS).sort(), ["anchorCount", "cycleNumber", "daysLeft", "liveState", "operatingDays"]);
   assert.ok(Object.isFrozen(DERIVED_FORMULAS));
   assert.deepEqual(DERIVED_FORMULAS.daysLeft.inputs, ["/endTime"]);
   assert.equal(DERIVED_FORMULAS.daysLeft.formula, "floor((endTime - now) / 86400)");
@@ -235,4 +235,12 @@ test("DERIVED_FORMULAS: operatingDays は JSON Pointer の入力と ASCII の式
   const entry = DERIVED_FORMULAS.operatingDays;
   assert.deepEqual([...entry.inputs], ["/cycles/0/start_unix"]);
   assert.match(entry.formula, /^[\x20-\x7e]+$/);
+});
+
+test("DERIVED_FORMULAS: anchorCount は刻印の行の項目を入力に持ち、式は ASCII", () => {
+  const entry = DERIVED_FORMULAS.anchorCount;
+  assert.deepEqual([...entry.inputs], ["/event_type", "/cycle_number", "/tx_id"]);
+  assert.match(entry.formula, /^[\x20-\x7e]+$/);
+  assert.match(entry.formula, /cyclestart/);
+  assert.match(entry.formula, /64/);
 });

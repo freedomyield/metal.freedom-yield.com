@@ -1,0 +1,53 @@
+---
+slug: incidents
+title: インシデント
+updated: "2026-10-29"
+summary: 運用上のインシデントは規模に関わらず全件ここに掲載します。空のリストは隠蔽ではなく事実です。
+description: Freedom Yield Metal Blockchain validator のインシデント履歴。SEV 分類、post-mortem、再発防止。
+pageScript: true
+pageStyles: ["doc-policy.css", "doc-changelog.css"]
+sections:
+  - { id: summary, heading: サマリ }
+  - { id: sev, heading: SEV 分類(対応速度の目安) }
+  - { id: log, heading: ログ }
+  - { id: reporting, heading: インシデント報告 / 脆弱性報告 }
+---
+<p class="policy__lead">
+  ソース JSON: <a href="/api/incidents.json"><code>/api/incidents.json</code></a>
+</p>
+
+<section class="policy__section" aria-labelledby="{{ sections[0].id }}">
+  <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
+  <dl>
+    <dt>稼働開始日</dt><dd data-field="validatorSince">—</dd>
+    <dt>累計インシデント数</dt><dd data-field="incidentCount">—</dd>
+    <dt>直近のインシデント</dt><dd data-field="lastIncident">—</dd>
+  </dl>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[1].id }}">
+  <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
+  <dl>
+    <dt>重大 (Critical)</dt><dd>鍵漏洩、validator 24 時間以上ダウン、委任資金影響。15 分以内に開示</dd>
+    <dt>大 (Major)</dt><dd>サイト完全停止、metalgo 4 時間以上ダウン、uptime 80% 割れ。30 分以内に開示</dd>
+    <dt>中 (Minor)</dt><dd>TLS 期限警告、デプロイ連続失敗、一時的性能劣化。2 時間以内に開示</dd>
+    <dt>情報 (Info)</dt><dd>設定変更、計画メンテナンス、単一ページ不具合。翌営業日までに開示</dd>
+  </dl>
+  <p>詳細手順: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" target="_blank" rel="noopener noreferrer">docs/INCIDENT_RESPONSE.md</a></p>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[2].id }}">
+  <h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
+  <div data-field="incidentList">
+    <p>読み込み中…</p>
+  </div>
+</section>
+
+<section class="policy__section" aria-labelledby="{{ sections[3].id }}">
+  <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
+  <p>
+    当方が見落とした異常を発見された方は、発生時刻と観測内容を <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> までお知らせください。
+    セキュリティ脆弱性は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a> の手順に従い、
+    coordinated disclosure(default 90 日 embargo)で扱います。
+  </p>
+</section>

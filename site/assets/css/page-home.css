@@ -1,0 +1,237 @@
+/* ホーム（設計書 6.4・6.9）。強さは水晶の 1 か所に使い、周りは静かに置く。色は tokens.css の変数だけ。
+   幅 760 の境は constants.js の NARROW_VIEWPORT_MAX_PX と同じ値。 */
+
+/* 最初の画面: 左に見出しと数字、右に水晶と札。スマホは 見出し → 水晶 → 札 → 入口 → 数字（6.4） */
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "status"
+    "title"
+    "lead"
+    "prism"
+    "cards"
+    "actions"
+    "figures";
+  gap: 1.25rem;
+  padding: 1rem var(--gutter) 3rem;
+}
+
+.home-hero__status { grid-area: status; }
+.home-hero__title { grid-area: title; }
+.home-hero__lead { grid-area: lead; }
+.home-hero__prism { grid-area: prism; }
+.home-hero__cards { grid-area: cards; }
+.home-hero__actions { grid-area: actions; }
+.home-figures { grid-area: figures; }
+
+.home-hero__title {
+  margin: 0;
+  font-size: var(--step-6);
+  font-weight: 300;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.home-hero__line { display: block; }
+
+.home-hero__lead {
+  margin: 0;
+  max-inline-size: 34em;
+  color: var(--ink-soft);
+}
+
+.home-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+/* 白い丸ボタン＝委任、枠だけのボタン＝機関の方へ（6.4） */
+.home-button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1.4rem;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform 120ms ease-out;
+}
+
+[data-theme="instrument"] .home-button--solid {
+  background: var(--ink);
+  color: var(--ground-deep);
+}
+
+[data-theme="instrument"] .home-button--outline {
+  border-color: var(--hairline);
+  color: var(--ink);
+}
+
+.home-button:hover { transform: translateY(-1px); }
+.home-button:active { transform: translateY(1px); }
+.home-button:focus-visible,
+.home-entry__link:focus-visible,
+.home-record__more a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* 3 つの数字: 細い線の上に、大きく細い数字と小さな名 */
+.home-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem 2rem;
+  margin: 0.5rem 0 0;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--hairline);
+}
+
+.home-figures__label {
+  font-size: var(--step-0);
+  color: var(--ink-faint);
+}
+
+.home-figures__value {
+  margin: 0.2rem 0 0;
+  max-inline-size: none;
+}
+
+.home-figures__number {
+  font-size: var(--step-4);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-figures__number:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.home-figures__unit,
+.home-figures__note {
+  font-size: var(--step-0);
+  color: var(--ink-soft);
+}
+
+.home-figures__note:empty { display: none; }
+
+/* 取れない時: canvas を畳み、言葉だけを出す */
+.home-status {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.home-status:empty { display: none; }
+
+[data-home-prism-area][data-state="unavailable"] {
+  block-size: auto;
+  min-block-size: 0;
+}
+
+[data-state="unavailable"] .prism__canvas,
+[data-state="unavailable"] .home-record__field,
+[data-state="unavailable"] .home-record__readout,
+[data-state="unavailable"] .home-record__summary {
+  display: none;
+}
+
+/* 2 画面目: 毎日の記録 */
+.home-record {
+  padding: 3rem var(--gutter);
+  border-block-start: 1px solid var(--hairline);
+}
+
+.home-record__title {
+  font-size: var(--step-4);
+  font-weight: 300;
+}
+
+.home-record__lead { color: var(--ink-soft); }
+
+/* 読み出しは帯の上の 1 か所（札を記録の上に重ねない。6.5） */
+.home-record__readout {
+  min-block-size: 1.85em;
+  margin: 1.5rem 0 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-record__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  max-inline-size: none;
+  font-size: var(--step-0);
+  color: var(--ink-faint);
+}
+
+.home-record__legend-line::before,
+.home-record__legend-reward::before {
+  content: "";
+  display: inline-block;
+  inline-size: 1.25rem;
+  margin-inline-end: 0.4rem;
+  vertical-align: middle;
+}
+
+.home-record__legend-line::before { border-block-start: 1.5px solid var(--glow-hot); }
+.home-record__legend-reward::before { border-block-start: 1px dashed var(--ink-faint); }
+
+.home-record__summary {
+  margin: 0.75rem 0 0;
+  font-size: var(--step-0);
+  color: var(--ink-soft);
+}
+
+.home-record__more { margin: 1rem 0 0; }
+
+/* 2 つの入口 */
+.home-entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 2rem var(--gutter);
+  padding: 3rem var(--gutter) 4rem;
+  border-block-start: 1px solid var(--hairline);
+}
+
+.home-entry__title {
+  font-size: var(--step-3);
+  font-weight: 400;
+}
+
+.home-entry__text { color: var(--ink-soft); }
+
+@media (min-width: 761px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      "status  prism"
+      "title   prism"
+      "lead    prism"
+      "actions prism"
+      "figures cards";
+    column-gap: var(--gutter);
+    align-items: start;
+    padding-block-start: 2rem;
+  }
+
+  .home-hero__title { font-size: var(--step-7); }
+  .home-hero__cards { align-self: end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-button { transition: none; }
+  .home-button:hover,
+  .home-button:active { transform: none; }
+}
+
+/* 「表で見る」: 開くまで中身は空。表そのものの組は glyph-field.css */
+.home-record__table { margin: 1rem 0 0; }
+.home-record__table summary { cursor: pointer; color: var(--ink-soft); }
+.home-record__table summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.home-record__table-body { margin-top: 0.75rem; overflow-x: auto; }

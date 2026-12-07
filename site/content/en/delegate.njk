@@ -1,0 +1,71 @@
+---
+slug: delegate
+title: Delegate
+pageScript: true
+pageStyles: ["reward-calculator.css", "source-drawer.css", "page-delegate.css"]
+---
+<section class="delegate-hero">
+  <h1>{{ "page.delegate.title" | t }}</h1>
+  <p class="delegate-hero__lead">{{ "delegate.lead" | t }}</p>
+</section>
+
+<section class="delegate-terms" aria-labelledby="delegate-terms-heading">
+  <h2 id="delegate-terms-heading">{{ "delegate.terms.heading" | t }}</h2>
+  <dl class="delegate-terms__list">
+    <div class="delegate-terms__item"><dt>{{ "delegate.terms.nodeId" | t }}</dt><dd><button type="button" class="source-value delegate-terms__node" data-source-file="validator.json" data-source-pointer="/nodeId" data-format="text">—</button></dd></div>
+    <div class="delegate-terms__item"><dt>{{ "value.fee" | t }}</dt><dd><button type="button" class="source-value" data-source-file="validator.json" data-source-pointer="/delegationFee/percent" data-format="percent">—</button></dd></div>
+    <div class="delegate-terms__item"><dt>{{ "value.selfStake" | t }}</dt><dd><button type="button" class="source-value" data-source-file="validator.json" data-source-pointer="/stake/self" data-format="metal">—</button></dd></div>
+  </dl>
+  <p class="delegate-terms__note">{{ "delegate.terms.note" | t }}</p>
+</section>
+
+<section class="delegate-section" aria-labelledby="delegate-steps-heading">
+  <h2 id="delegate-steps-heading">{{ "delegate.steps.heading" | t }}</h2>
+  <ol class="delegate-steps">
+    <li>{{ "delegate.step1" | t }}</li>
+    <li>{{ "delegate.step2" | t }}</li>
+    <li>{{ "delegate.step3" | t }}</li>
+    <li>{{ "delegate.step4" | t }}</li>
+    <li>{{ "delegate.step5" | t }}</li>
+    <li>{{ "delegate.step6" | t }}</li>
+  </ol>
+  <ul class="delegate-links">
+    <li><a href="https://wallet.metalblockchain.org/" rel="noopener noreferrer" target="_blank">{{ "delegate.link.wallet" | t }}</a></li>
+    <li><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">{{ "delegate.link.explorer" | t }}</a></li>
+  </ul>
+</section>
+
+<section class="delegate-section" aria-labelledby="delegate-calc-heading">
+  <h2 id="delegate-calc-heading">{{ "delegate.calc.heading" | t }}</h2>
+  <p>{{ "delegate.calc.lead" | t }}</p>
+  <div class="reward-calc" data-reward-calc>
+    <div class="reward-calc__inputs">
+      <label class="reward-calc__field"><span>{{ "delegate.calc.amount" | t }}</span><input class="reward-calc__input" type="number" inputmode="decimal" step="any" min="25" max="3000000" value="10000" data-calc="amount"></label>
+      <label class="reward-calc__field"><span>{{ "delegate.calc.period" | t }}</span><select class="reward-calc__input" data-calc="period">
+        <option value="14">{{ "delegate.period.14" | t }}</option>
+        <option value="30" selected>{{ "delegate.period.30" | t }}</option>
+        <option value="90">{{ "delegate.period.90" | t }}</option>
+        <option value="180">{{ "delegate.period.180" | t }}</option>
+        <option value="365">{{ "delegate.period.365" | t }}</option>
+      </select></label>
+    </div>
+    <p class="reward-calc__hint" data-calc-hint></p>
+    <div class="reward-calc__results" data-calc-results>
+      <p class="reward-calc__expected"><span data-calc-out="expected">—</span> <span class="reward-calc__unit">{{ "delegate.calc.unit" | t }}</span></p>
+      <p class="reward-calc__caption">{{ "delegate.calc.expected" | t }}</p>
+      <p class="reward-calc__range"><span>{{ "delegate.calc.lowEnd" | t }}: <span data-calc-out="lowEnd">—</span></span> <span>{{ "delegate.calc.highEnd" | t }}: <span data-calc-out="highEnd">—</span></span></p>
+      <p class="reward-calc__meta"><span>{{ "delegate.calc.apy" | t }}: <span data-calc-out="apy">—</span></span> <span>{{ "delegate.calc.periodLabel" | t }}: <span data-calc-out="period">—</span></span></p>
+    </div>
+    <p class="reward-calc__disclaimer">{{ "delegate.calc.disclaimer" | t }}</p>
+  </div>
+</section>
+
+<section class="delegate-section delegate-faq" aria-labelledby="delegate-faq-heading">
+  <h2 id="delegate-faq-heading">{{ "delegate.faq.heading" | t }}</h2>
+  <details class="delegate-faq__item"><summary>{{ "delegate.faq.q1" | t }}</summary><p>{{ "delegate.faq.a1" | t }}</p></details>
+  <details class="delegate-faq__item"><summary>{{ "delegate.faq.q2" | t }}</summary><p>{{ "delegate.faq.a2" | t }}</p></details>
+  <details class="delegate-faq__item"><summary>{{ "delegate.faq.q3" | t }}</summary><p>{{ "delegate.faq.a3" | t }}</p></details>
+  <details class="delegate-faq__item"><summary>{{ "delegate.faq.q4" | t }}</summary><p>{{ "delegate.faq.a4" | t }}</p></details>
+  <details class="delegate-faq__item"><summary>{{ "delegate.faq.q5" | t }}</summary><p>{{ "delegate.faq.a5" | t }} <a href="{{ 'incidents' | pageUrl }}">{{ "page.incidents.title" | t }}</a></p></details>
+  <details class="delegate-faq__item"><summary>{{ "delegate.faq.q6" | t }}</summary><p>{{ "delegate.faq.a6" | t }} <a href="{{ 'inquiry' | pageUrl }}">{{ "page.inquiry.title" | t }}</a></p></details>
+</section>

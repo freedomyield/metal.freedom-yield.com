@@ -10,12 +10,14 @@ pass=0; fail=0
 ok()  { echo "PASS: $1"; pass=$((pass+1)); }
 bad() { echo "FAIL: $1"; fail=$((fail+1)); }
 
-# slug は paper と instrument を 1 つずつ（pages.js の値）。write_page <lang> <slug> <title>
+# 試しの slug は paper の sitemap・verify（本物のページを作る lane と重ならない物。404 などの作るページの slug を使わない）。write_page <lang> <slug> <title>
 # 第 4 引数は front matter に足す行（pageScript・pageStyles。無くてよい）。
+# 試しのページは本物のページと同じ slug を使うので、出力先に接頭辞（test_prefix）を付けて本物の URL とぶつからないようにする。
+test_prefix="__layout-test"
 write_page() {
-  printf -- '---\nslug: %s\ntitle: %s\n%s\n---\n<p>layout test</p>\n' "$2" "$3" "${4:-}" > "$root/site/content/$1/__layout-test-$2.njk"
+  printf -- '---\nslug: %s\ntitle: %s\n%s\neleventyComputed:\n  permalink: "/%s{{ slug | pageUrl(lang) }}"\n---\n<p>layout test</p>\n' "$2" "$3" "${4:-}" "$test_prefix" > "$root/site/content/$1/__layout-test-$2.njk"
 }
-cleanup() { rm -rf "$out" "$out-bad" "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk; }
+cleanup() { rm -rf "$out" "$out-bad" "$here/.tmp-old-home.html" "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk; }
 trap cleanup EXIT
 cleanup
 
@@ -24,23 +26,40 @@ if node --test "$here/translate.test.mjs" >/dev/null 2>&1; then ok "辞書と純
 
 # 2. 試しのページを build（重い処理。呼ぶ側が loadavg と時刻を見る）
 assets_fm=$'pageScript: true\npageStyles: ["prism.css", "glyph-field.css"]'
-write_page en 404 "Layout test" "$assets_fm"; write_page ja 404 "レイアウトの試し" "$assets_fm"
-write_page en sitemap "Layout test"; write_page ja sitemap "レイアウトの試し"
+write_page en sitemap "Layout test" "$assets_fm"$'\ndescription: A layout test page.'; write_page ja sitemap "レイアウトの試し" "$assets_fm"$'\ndescription: レイアウトの試しのページ。'
+write_page en verify "Layout test"; write_page ja verify "レイアウトの試し"
 if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="tests/site-layout/.tmp-out" >"$here/.tmp-build.log" 2>&1); then ok "build が通る"; else bad "build が通らない"; tail -5 "$here/.tmp-build.log"; fi
 rm -f "$here/.tmp-build.log"
 
 # 3. 生成物の検査
-if node "$here/check-layout-output.mjs" "$out"; then ok "lang・theme・nav・footer・インライン 0"; else bad "生成物の検査"; fi
+if node "$here/check-layout-output.mjs" "$out/$test_prefix"; then ok "lang・theme・nav・footer・インライン 0"; else bad "生成物の検査"; fi
+
+# 3b. 全てのページの head と footer が旧と同じ働き（W03H。旧のホームは作り直しの前の commit の物）
+old_home_commit="07f413e"
+git -C "$root" show "$old_home_commit:public/index.html" > "$here/.tmp-old-home.html"
+if node "$here/check-head-footer.mjs" "$out" "$here/.tmp-old-home.html" "$test_prefix"; then ok "全ページの robots・旧の head の物・footer の外へのリンク・インライン 0"; else bad "head と footer の検査"; fi
+rm -f "$here/.tmp-old-home.html"
 
 # 4. 英語のページの門
-if node "$root/tests/site-lang/check-site-lang.mjs" "$out" >/dev/null 2>&1; then ok "英語のページの門（site-lang）"; else bad "英語のページの門"; fi
+if node "$root/tests/site-lang/check-site-lang.mjs" "$out/$test_prefix" >/dev/null 2>&1; then ok "英語のページの門（site-lang）"; else bad "英語のページの門"; fi
+
+# 4a. 型の名で layout が選ばれる（A: pledge は上書き無しで policy・B: 型のファイルが無ければ theme）
+if node "$here/check-layout-select.mjs" "$out"; then ok "layout を型の名で選ぶ（pledge=policy・型の layout 無し=theme）"; else bad "layout の選び方"; fi
+
+# 4a2. 2 つの 11tydata に処理の写しが無い（C）。pledge の上書きも無い（3）
+copies=$(grep -c "pages.find\|theme-\${" "$root/site/content/en/en.11tydata.js" "$root/site/content/ja/ja.11tydata.js" | awk -F: '{s+=$2} END{print s}')
+overrides=$(grep -c "layout:" "$root/site/content/en/pledge.njk" "$root/site/content/ja/pledge.njk" | awk -F: '{s+=$2} END{print s}')
+if [ "$copies" = "0" ] && [ "$overrides" = "0" ]; then ok "11tydata に写しが無い・pledge に layout の上書きが無い"; else bad "写し $copies 件・上書き $overrides 件"; fi
 
 # 4b. ページの JS と部品の CSS の link（A）・assets の写し（C）
-if node "$here/check-page-assets.mjs" "$out"; then ok "page-<slug>.js と pageStyles の link が順に在る・assets が写る"; else bad "ページの assets の検査"; fi
+if node "$here/check-page-assets.mjs" "$out" "$test_prefix"; then ok "page-<slug>.js と pageStyles の link が順に在る・assets が写る"; else bad "ページの assets の検査"; fi
+
+# 4b2. 文書の型のページ 5 つ（本物のページ。$out の build に入っている）
+if node "$here/check-document-pages.mjs" "$out"; then ok "文書の型: document の layout・css の link・目次と見出しの id"; else bad "文書の型のページの検査"; fi
 
 # 4c. pageStyles に ../ が入ったら build が止まる（B）
 rm -f "$root"/site/content/en/__layout-test-*.njk "$root"/site/content/ja/__layout-test-*.njk
-write_page en 404 "Layout test" 'pageStyles: ["../x.css"]'
+write_page en sitemap "Layout test" 'pageStyles: ["../x.css"]'
 if (cd "$root" && npx @11ty/eleventy --config=eleventy.config.mjs --output="tests/site-layout/.tmp-out-bad" >"$here/.tmp-build.log" 2>&1); then bad "pageStyles に ../ で build が止まらない"; else ok "pageStyles に ../ で build が止まる"; fi
 rm -f "$here/.tmp-build.log"
 
