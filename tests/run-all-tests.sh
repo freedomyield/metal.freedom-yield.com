@@ -530,6 +530,10 @@ if [ "$ROSTER_OK" -eq 0 ]; then
 	echo "RESULT: FAIL — $ROSTER_FAIL_REASON"
 	exit 3
 fi
+if [ "$SUITES_TOTAL" -eq 0 ]; then
+	echo "RESULT: FAIL (no suite ran)"
+	exit 1
+fi
 if [ "$SUITES_FAIL" -gt 0 ]; then
 	exit 1
 fi
