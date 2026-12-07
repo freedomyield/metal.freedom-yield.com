@@ -22,9 +22,23 @@ const CYCLES = [{ cycle_n: 6, end_unix: NOW_UNIX - 11 * SECONDS_PER_DAY }];
 
 function makeFakeRoot() {
   const fields = {};
-  for (const name of ["state", "ago", "cycle", "daysLeft"]) fields[name] = { textContent: "" };
+  const writeCounts = {};
+  for (const name of ["state", "delay", "ago", "cycle", "daysLeft"]) {
+    let current = "";
+    writeCounts[name] = 0;
+    fields[name] = {
+      get textContent() {
+        return current;
+      },
+      set textContent(value) {
+        current = value;
+        writeCounts[name] += 1;
+      },
+    };
+  }
   return {
     fields,
+    writeCounts,
     dataset: {},
     querySelector(selector) {
       const match = /^\[data-live-status-field="(\w+)"\]$/.exec(selector);
@@ -78,6 +92,7 @@ test("buildLiveStatusText: active の文（en / ja）", () => {
   assert.deepEqual(en, {
     stateLabel: "Active",
     stateKey: "active",
+    delayText: "",
     agoText: "Last observed 30 s ago",
     cycleText: "Cycle 7",
     daysLeftText: "20 days left",
@@ -92,8 +107,19 @@ test("buildLiveStatusText: active の文（en / ja）", () => {
 test("buildLiveStatusText: stale の文", () => {
   const text = buildLiveStatusText({ state: "stale", reasons: ["observedAt"] }, { observedAgoSeconds: 1500, cycleNumber: 7, daysLeft: 20 }, "en");
   assert.equal(text.stateKey, "stale");
-  assert.equal(text.stateLabel, "Observation delayed");
+  assert.equal(text.stateLabel, "Unconfirmed");
+  assert.equal(text.delayText, "Observation delayed");
   assert.equal(text.agoText, "Last observed 25 min ago");
+  const ja = buildLiveStatusText({ state: "stale", reasons: ["observedAt"] }, { observedAgoSeconds: 1500, cycleNumber: 7, daysLeft: 20 }, "ja");
+  assert.equal(ja.stateLabel, "未確認");
+  assert.equal(ja.delayText, "観測が遅れています");
+});
+
+test("buildLiveStatusText: 遅れの文は stale の時だけ（active・unconfirmed では空）", () => {
+  for (const state of ["active", "unconfirmed", "bogus"]) {
+    const text = buildLiveStatusText({ state, reasons: [] }, { observedAgoSeconds: 30, cycleNumber: 7, daysLeft: 20 }, "en");
+    assert.equal(text.delayText, "", state);
+  }
 });
 
 test("buildLiveStatusText: unconfirmed の文", () => {
@@ -158,7 +184,8 @@ test("mountLiveStatus: 観測が 20 分より古いと stale", async () => {
   const { root } = mountWith({ feedResults: { validator, uptimeCycles: CYCLES }, clock });
   await settle();
   assert.equal(root.dataset.liveState, "stale");
-  assert.equal(root.fields.state.textContent, "Observation delayed");
+  assert.equal(root.fields.state.textContent, "Unconfirmed");
+  assert.equal(root.fields.delay.textContent, "Observation delayed");
 });
 
 test("mountLiveStatus: 取得の失敗で unconfirmed になり、前の cycle・残りの日の文は残る", async () => {
@@ -268,4 +295,120 @@ test("mountLiveStatus: onStateChange が無くても落ちない", async () => {
   const { root } = mountWith({ feedResults: { validator: makeValidator(), uptimeCycles: CYCLES }, clock });
   await settle();
   assert.equal(root.dataset.liveState, "active");
+});
+
+// ---- W14L: 欠けの表（設計書 6.7）。実物の deriveLiveState を通す。「稼働中」は全てが揃った時だけ ----
+async function renderWith(validatorOverrides, { cycles = CYCLES, validator, lang = "en" } = {}) {
+  const clock = { nowUnix: NOW_UNIX };
+  const feedValidator = validator === undefined ? makeValidator(validatorOverrides) : validator;
+  const { root } = mountWith({ feedResults: { validator: feedValidator, uptimeCycles: cycles }, clock, lang });
+  await settle();
+  return root;
+}
+
+test("欠けの表: 全て揃った時だけ「Active」（遅れの文は空）", async () => {
+  const root = await renderWith({});
+  assert.equal(root.fields.state.textContent, "Active");
+  assert.equal(root.fields.delay.textContent, "");
+});
+
+const UNCONFIRMED_ROWS = [
+  ["bootstrap が無い", { bootstrap: undefined }],
+  ["bootstrap が null", { bootstrap: null }],
+  ["bootstrap が空", { bootstrap: {} }],
+  ["pChain が false", { bootstrap: { pChain: false, xChain: true, cChain: true } }],
+  ["xChain が無い", { bootstrap: { pChain: true, cChain: true } }],
+  ["cChain が文字列 true", { bootstrap: { pChain: true, xChain: true, cChain: "true" } }],
+  ["observedAt が無い", { observedAt: undefined }],
+  ["observedAt が読めない", { observedAt: "yesterday" }],
+  ["observedAt が数", { observedAt: NOW_UNIX }],
+  ["observedAt が未来", { observedAt: isoAt(NOW_UNIX + 600) }],
+  ["startTime が無い", { startTime: undefined }],
+  ["startTime が読めない", { startTime: "soon" }],
+  ["endTime が無い", { endTime: undefined }],
+  ["endTime が読めない", { endTime: {} }],
+  ["今が startTime より前", { startTime: NOW_UNIX + 1 }],
+  ["今が endTime と同じ", { endTime: NOW_UNIX }],
+];
+
+for (const [label, overrides] of UNCONFIRMED_ROWS) {
+  test(`欠けの表: ${label} → Unconfirmed（遅れの文は出さない）`, async () => {
+    const root = await renderWith(overrides);
+    assert.equal(root.fields.state.textContent, "Unconfirmed");
+    assert.equal(root.fields.delay.textContent, "");
+    assert.equal(root.dataset.liveState, "unconfirmed");
+  });
+}
+
+for (const [label, validator] of [["validator が null", null], ["validator が配列", []], ["validator が文字列", "up"]]) {
+  test(`欠けの表: ${label} → Unconfirmed`, async () => {
+    const root = await renderWith({}, { validator });
+    assert.equal(root.fields.state.textContent, "Unconfirmed");
+    assert.equal(root.fields.delay.textContent, "");
+  });
+}
+
+test("欠けの表: 観測が 20 分ちょうどは Active・1 秒超えると Unconfirmed と「観測が遅れています」", async () => {
+  const onTime = await renderWith({ observedAt: isoAt(NOW_UNIX - 1200) });
+  assert.equal(onTime.fields.state.textContent, "Active");
+  const late = await renderWith({ observedAt: isoAt(NOW_UNIX - 1201) }, { lang: "ja" });
+  assert.equal(late.fields.state.textContent, "未確認");
+  assert.equal(late.fields.delay.textContent, "観測が遅れています");
+});
+
+test("欠けの表: 取得の失敗（validator・uptimeCycles のどちらも）→ Unconfirmed", async () => {
+  const validatorDown = await renderWith({}, { validator: new Error("down") });
+  assert.equal(validatorDown.fields.state.textContent, "Unconfirmed");
+  const cyclesDown = await renderWith({}, { cycles: new Error("down") });
+  assert.equal(cyclesDown.fields.state.textContent, "Unconfirmed");
+  assert.equal(cyclesDown.fields.delay.textContent, "");
+});
+
+test("1 秒の tick: 取り直しが無くても観測が 20 分を過ぎた時に Active をやめる（古い Active を残さない）", async () => {
+  const clock = { nowUnix: NOW_UNIX };
+  const received = [];
+  const { root, timers } = mountWith({
+    feedResults: { validator: makeValidator({ observedAt: isoAt(NOW_UNIX - 1190) }), uptimeCycles: CYCLES },
+    clock,
+    onStateChange: (liveState) => received.push(liveState.state),
+  });
+  await settle();
+  assert.equal(root.fields.state.textContent, "Active");
+  clock.nowUnix += 20;
+  timers.started.find((timer) => timer.milliseconds === 1000).callback();
+  assert.equal(root.fields.state.textContent, "Unconfirmed");
+  assert.equal(root.fields.delay.textContent, "Observation delayed");
+  assert.equal(root.dataset.liveState, "stale");
+  assert.deepEqual(received, ["active", "stale"]);
+});
+
+test("1 秒の tick: 取得が失敗した後は、古い validator で Active に戻さない", async () => {
+  const clock = { nowUnix: NOW_UNIX };
+  const feedResults = { validator: makeValidator(), uptimeCycles: CYCLES };
+  const { root, timers } = mountWith({ feedResults, clock });
+  await settle();
+  feedResults.validator = new Error("down");
+  refreshOnce(timers);
+  await settle();
+  clock.nowUnix += 5;
+  timers.started.find((timer) => timer.milliseconds === 1000).callback();
+  assert.equal(root.fields.state.textContent, "Unconfirmed");
+  assert.equal(root.dataset.liveState, "unconfirmed");
+});
+
+// ---- aria-live は状態が変わった時だけ読ませる: 同じ文は書き直さない（状態の欄・遅れの欄）----
+test("状態の欄・遅れの欄は、文が変わらない取り直し・tick では書き直さない", async () => {
+  const clock = { nowUnix: NOW_UNIX };
+  const { root, timers } = mountWith({ feedResults: { validator: makeValidator(), uptimeCycles: CYCLES }, clock });
+  await settle();
+  const before = { state: root.writeCounts.state, delay: root.writeCounts.delay };
+  for (let step = 0; step < 3; step += 1) {
+    clock.nowUnix += 60;
+    refreshOnce(timers);
+    await settle();
+    timers.started.find((timer) => timer.milliseconds === 1000).callback();
+  }
+  assert.equal(root.writeCounts.state, before.state);
+  assert.equal(root.writeCounts.delay, before.delay);
+  assert.ok(root.writeCounts.ago > 1, "ago は書き直す");
 });

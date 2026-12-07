@@ -14,7 +14,7 @@
 }
 
 .glyph-field__canvas:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
 }
 
@@ -35,7 +35,7 @@
 }
 
 .uptime-band__reward {
-  stroke: var(--ink-faint);
+  stroke: var(--color-text-secondary);
   stroke-width: 1;
   stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
@@ -57,18 +57,18 @@
 .glyph-field-table caption {
   padding-bottom: 0.5rem;
   text-align: left;
-  color: var(--ink-soft);
+  color: var(--color-text-secondary);
 }
 
 .glyph-field-table th,
 .glyph-field-table td {
   padding: 0.35rem 0.75rem 0.35rem 0;
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--color-line);
   text-align: left;
 }
 
 .glyph-field-table thead th {
-  color: var(--ink-soft);
+  color: var(--color-text-secondary);
   font-weight: 600;
 }
 

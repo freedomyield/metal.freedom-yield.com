@@ -1,39 +1,32 @@
-/* Light pages: documents, data, verification. The head is a dark plate. */
-[data-theme="paper"] {
-  background: var(--paper);
-  color: var(--paper-ink);
-}
-
+/* Pages that were light: documents, data, verification. Same light look as theme-instrument.css.
+   The head is the light one of design 6.8. */
 [data-theme="paper"] a {
-  color: var(--paper-accent);
+  color: var(--color-accent-text);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
 [data-theme="paper"] hr {
   border: 0;
-  border-block-start: 1px solid var(--paper-rule);
+  border-block-start: 1px solid var(--color-line);
 }
 
 [data-theme="paper"] small,
-[data-theme="paper"] figcaption { color: var(--paper-ink-2); }
+[data-theme="paper"] figcaption { color: var(--color-text-secondary); }
 
-[data-theme="paper"] :focus-visible { outline-color: var(--paper-accent); }
-
+/* the light head shared by every paper type (design 6.8): a quiet grey ground and one rule under it */
 .paper-head {
-  background: var(--ground-deep);
-  color: var(--ink);
+  background: var(--color-bg-quiet);
+  color: var(--color-text-primary);
+  border-block-end: 1px solid var(--color-line);
 }
-.paper-head a { color: var(--ink); }
-.paper-head :focus-visible { outline-color: var(--focus); }
 
-/* the 2px line where the dark plate meets the paper */
-.paper-head__edge {
-  block-size: 2px;
-  background: linear-gradient(90deg, var(--glow-cold), var(--glow), var(--glow-hot));
-}
+/* the dark plate's edge is gone; types that still print the element get nothing from it */
+.paper-head__edge { display: none; }
 
 @media print {
-  .paper-head,
-  .paper-head__edge { display: none; }
+  .paper-head {
+    background: none;
+    border-block-end: 1px solid var(--color-line);
+  }
 }

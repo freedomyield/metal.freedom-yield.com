@@ -1,39 +1,49 @@
-/* ハブの型（設計書 6.8）。頭の暗い板の色は theme-paper.css の .paper-head。ここは紙の組の変数だけ。
-   まとまりごとに、罫で区切った帳簿の行を並べる。行は 題 | 型の札 | 更新日 を 1 行に、要約をその下に置く。 */
+/* ハブの型（設計書 6.8・見本 c の institutions.html）。頭の薄い灰の地と色は theme-paper.css の .paper-head（W14P）。
+   ここはハブだけの違い: 頭の字の組・2 列のまとまり・1 ページ 1 項目の行・機械で読む方への帯。
+   まとまりの見出しの下に黒い 2px の線、各ページは 題（リンク）・型の札・要約・更新日。 */
 .hub__head-inner {
   max-inline-size: 72rem;
   margin-inline: auto;
-  padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter) 2.5rem;
+  padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter) clamp(2rem, 4vw, 3rem);
 }
 
 .hub__title {
-  margin: 0 0 1rem;
-  font-size: var(--step-6);
-  font-weight: 200;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
+  margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--line-heading);
+  letter-spacing: var(--tracking-heading);
 }
 
 .hub__lead {
-  margin: 0;
-  max-inline-size: 36em;
-  font-size: var(--step-2);
-  font-weight: 300;
-  line-height: 1.7;
+  margin: 1rem 0 0;
+  max-inline-size: var(--measure);
+  color: var(--color-text-secondary);
+  font-size: var(--text-lead);
+  line-height: var(--line-lead);
 }
 
 .hub__body {
   max-inline-size: 72rem;
   margin-inline: auto;
-  padding: 3rem var(--gutter) 5rem;
+  padding: clamp(2rem, 4vw, 3rem) var(--gutter) clamp(2.5rem, 5vw, 4rem);
+}
+
+/* 広い画面で 2 列。狭い画面（30rem に満たない幅）では 1 列に畳まれる */
+.hub__groups {
   display: grid;
-  gap: 3rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3vw, 3rem);
 }
 
 .hub__group-title {
-  margin: 0 0 0.75rem;
-  font-size: var(--step-3);
-  font-weight: 400;
+  margin: 0;
+  padding-block-end: 0.5rem;
+  border-block-end: 2px solid var(--color-text-primary);
+  font-size: var(--text-lead);
+  font-weight: var(--weight-heading);
+  line-height: var(--line-heading);
+  letter-spacing: var(--tracking-heading);
 }
 
 .hub__list,
@@ -41,54 +51,95 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--paper-rule);
 }
 
 .hub__entry {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1.25rem;
-  padding: 1rem 0;
-  border-block-end: 1px solid var(--paper-rule);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 0.25rem 1rem;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--color-line);
 }
 
 .hub__link {
-  flex: 1 1 16rem;
-  font-size: var(--step-2);
-  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--color-text-primary);
+  font-weight: var(--weight-button);
+  text-decoration: none;
 }
 
+@media (hover: hover) {
+  .hub__link:hover {
+    color: var(--color-accent-text);
+    text-decoration: underline;
+  }
+}
+
+/* 枠だけの丸い札 */
 .hub__type {
-  padding: 0.1rem 0.6rem;
-  border: 1px solid var(--paper-rule);
+  align-self: center;
+  padding: 0.0625rem 0.625rem;
+  border: 1px solid var(--color-line);
   border-radius: 999px;
-  color: var(--paper-ink-2);
-  font-size: var(--step-0);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
+.hub__summary,
 .hub__updated-wrap {
-  color: var(--paper-ink-2);
-  font-size: var(--step-0);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-text-secondary);
 }
 
 .hub__summary {
-  flex: 1 1 100%;
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+}
+
+.hub__updated-wrap {
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 機械で読む方へ: 全幅の薄い帯 */
+.hub__machine {
+  background: var(--color-bg-quiet);
+}
+
+.hub__machine-inner {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 3vw, 2rem) var(--gutter);
+}
+
+.hub__machine-title {
   margin: 0;
-  max-inline-size: 48em;
-  color: var(--paper-ink-2);
-  line-height: 1.7;
+  font-size: var(--text-body);
+  font-weight: var(--weight-button);
+  line-height: var(--line-heading);
 }
 
 .hub__machine-lead {
-  margin: 0 0 0.75rem;
-  color: var(--paper-ink-2);
+  margin: 0.25rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
 }
 
-.hub__machine-list li {
-  padding: 0.75rem 0;
-  border-block-end: 1px solid var(--paper-rule);
+.hub__machine-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2rem;
+  margin-block-start: 0.5rem;
+}
+
+.hub__machine-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
 }

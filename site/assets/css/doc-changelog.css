@@ -1,9 +1,20 @@
-/* 変更の履歴の型: 紙の上の日付の縦の流れ。色は紙の変数だけ。 */
+/* 変更の履歴の型: 日付の縦の流れ。色は新しいトークンだけ。 */
+
+/* 状態の札の凡例（型が描く）。札と同じ class を使うので、凡例と各項目の札の形は同じ。 */
+.changelog__legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	list-style: none;
+	margin: 0 0 2rem;
+	padding: 0;
+}
+
 .doc-changelog {
 	list-style: none;
 	margin: 0;
 	padding: 0 0 0 1.25rem;
-	border-left: 2px solid var(--paper-rule);
+	border-left: 2px solid var(--color-line);
 }
 
 .doc-changelog__day {
@@ -18,16 +29,16 @@
 	top: 0.55em;
 	width: 10px;
 	height: 10px;
-	border: 2px solid var(--paper-accent);
+	border: 2px solid var(--color-accent-text);
 	border-radius: 50%;
-	background: var(--paper-raised);
+	background: var(--color-bg-quiet);
 }
 
 .doc-changelog__date {
 	margin: 0 0 0.75rem;
 	font-size: 1.125rem;
-	font-weight: 600;
-	color: var(--paper-ink);
+	font-weight: var(--weight-button);
+	color: var(--color-text-primary);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -42,7 +53,7 @@
 
 .doc-changelog__item {
 	padding: 0 0 1.25rem;
-	border-bottom: 1px solid var(--paper-rule);
+	border-bottom: 1px solid var(--color-line);
 }
 
 .doc-changelog__item:last-child {
@@ -59,21 +70,23 @@
 /* 札は言葉が主。色は補助で、状態の違いは線の太さと塗りでも出す。 */
 .doc-changelog__status,
 .doc-changelog__severity {
-	padding: 0.1rem 0.6rem;
-	border: 1px solid var(--paper-ink-2);
-	border-radius: 2px;
-	font-size: 0.875rem;
-	color: var(--paper-ink-2);
+	display: inline-block;
+	padding: 0.1rem 0.75rem;
+	border: 1px solid var(--color-text-secondary);
+	border-radius: 999px;
+	font-size: var(--text-label);
+	line-height: 1.6;
+	color: var(--color-text-secondary);
 }
 
 .doc-changelog__status--resolved {
-	border-color: var(--paper-rule);
+	border-color: var(--color-line);
 }
 
 .doc-changelog__status--investigating,
 .doc-changelog__status--remediating {
-	border: 2px solid var(--paper-accent);
-	color: var(--paper-accent);
+	border: 2px solid var(--color-accent-text);
+	color: var(--color-accent-text);
 	font-weight: 600;
 }
 
@@ -83,9 +96,9 @@
 
 .doc-changelog__severity--critical,
 .doc-changelog__severity--major {
-	background: var(--paper-ink);
-	border-color: var(--paper-ink);
-	color: var(--paper-raised);
+	background: var(--color-text-primary);
+	border-color: var(--color-text-primary);
+	color: var(--color-bg-quiet);
 }
 
 .doc-changelog__severity--unknown {
@@ -97,26 +110,26 @@
 	font-size: 1rem;
 	font-weight: 600;
 	line-height: 1.5;
-	color: var(--paper-ink);
+	color: var(--color-text-primary);
 }
 
 .doc-changelog__summary {
 	margin: 0 0 0.5rem;
 	line-height: 1.7;
-	color: var(--paper-ink-2);
+	color: var(--color-text-secondary);
 }
 
 .doc-changelog__resolved {
 	margin: 0;
 	font-size: 0.875rem;
-	color: var(--paper-ink-2);
+	color: var(--color-text-secondary);
 	font-variant-numeric: tabular-nums;
 }
 
 .doc-changelog__none {
 	margin: 0;
 	padding: 1rem 0;
-	color: var(--paper-ink);
+	color: var(--color-text-primary);
 }
 
 @media (max-width: 40rem) {

@@ -2,8 +2,6 @@
 // holds data that Eleventy must never own (public/api/, public/.well-known/,
 // public/status/, robots.txt, llms.txt), so no clean-up is configured here.
 // site/assets/css and site/assets/js are copied as they are to public/assets/.
-// Fonts are not copied: scripts/site/build-fonts.mjs writes the subset woff2
-// files and fonts.css into public/assets/ after the build.
 import pages from "./site/_data/pages.js";
 import i18n from "./site/_data/i18n.js";
 import paths from "./site/_data/paths.js";

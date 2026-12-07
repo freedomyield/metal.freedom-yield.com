@@ -20,39 +20,59 @@ check "A0 attribute name read from live-status.js" test -n "$attr_name"
 for f in $field_names; do
   check "A1 field $f uses the JS attribute" has "<span[^>]*${attr_name}=\"${f}\""
 done
-check "A2 exactly 4 fields" test "$(grep -oE "${attr_name}=\"" "$NJK" 2>/dev/null | wc -l | tr -d ' ')" = "4"
+check "A2 exactly 5 fields" test "$(grep -oE "${attr_name}=\"" "$NJK" 2>/dev/null | wc -l | tr -d ' ')" = "5"
 check "A3 default state is unconfirmed" has 'data-live-state="unconfirmed"'
 check "A4 root is p.live-status with data-live-status" has '<p class="live-status" data-live-status '
 check "A5 first sentence from dictionary key" has '\{\{ "live\.unconfirmed" \| t \}\}'
-check "A6 dot is aria-hidden" has 'class="live-status__dot"[^>]*aria-hidden="true"|aria-hidden="true"[^>]*class="live-status__dot"'
+check "A6 no dot element (state is words only, design 6.7)" test "$(grep -c 'live-status__dot' "$NJK" 2>/dev/null)" = "0"
+check "A6b no marker glyph (circle) in the markup" test "$(grep -cE '[●○◯]' "$NJK" 2>/dev/null)" = "0"
 check "A7 role=status once" test "$(grep -oE 'role="status"' "$NJK" 2>/dev/null | wc -l | tr -d ' ')" = "1"
 check "A8 aria-live=polite once" test "$(grep -oE 'aria-live="polite"' "$NJK" 2>/dev/null | wc -l | tr -d ' ')" = "1"
 
+# aria-live region: only the state and delay fields sit inside it; ago, cycle and days-left stay outside
+# (they are rewritten every second or minute and must not be read out). The region closes at the
+# first line that is exactly "  </span>" (two-space indent) after the opening tag.
+live_region_text() {
+  python3 -I - "$NJK" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+start = re.search(r'<span[^>]*aria-live="polite"[^>]*>', text)
+if not start:
+    sys.exit(1)
+end = text.find("\n  </span>", start.end())
+if end < 0:
+    sys.exit(1)
+sys.stdout.write(text[start.end():end])
+PY
+}
+region_has() { live_region_text | grep -qE -- "$1"; }
+region_lacks() { live_region_text >/dev/null && ! live_region_text | grep -qE -- "$1"; }
+check "A9 aria-live region holds the state field" region_has "${attr_name}=\"state\""
+check "A10 aria-live region holds the delay field" region_has "${attr_name}=\"delay\""
+check "A11 aria-live region excludes ago, cycle and daysLeft" region_lacks "${attr_name}=\"(ago|cycle|daysLeft)\""
+check "A12 aria-live sits on the inner span, not the root p" test "$(grep -cE '<p[^>]*aria-live' "$NJK" 2>/dev/null)" = "0"
+
 # --- (B) css
 css_has() { grep -qE -- "$1" "$CSS" 2>/dev/null; }
+not_css_has() { test -s "$CSS" && ! grep -qE -- "$1" "$CSS" 2>/dev/null; }
 check "B0 css exists" test -s "$CSS"
 check "B1 no hex colors" test "$(grep -cE '#[0-9A-Fa-f]{3,8}\b' "$CSS" 2>/dev/null)" = "0"
 check "B2 no rgba(" test "$(grep -cE 'rgba?\(' "$CSS" 2>/dev/null)" = "0"
-for v in live live-dot unconfirmed; do
+# design 6.7 / 6.2: the state is words only; the live-status CSS reads no state-color variable.
+# (--unconfirmed is no longer used by this CSS; the palette gate keeps its definition in tokens.css.)
+for v in color-text-secondary; do
   check "B3 uses var(--$v)" css_has "var\(--${v}\)"
   check "B4 tokens.css defines --$v" grep -qE -- "^\s*--${v}:" "$TOKENS"
 done
-check "B5 active selector" css_has '\[data-live-state="active"\]'
-check "B6 stale selector" css_has '\[data-live-state="stale"\]'
-check "B7 unconfirmed selector" css_has '\[data-live-state="unconfirmed"\]'
+for v in live live-dot unconfirmed glow glow-hot glow-cold ember nodata; do
+  check "B3 does not use var(--$v)" not_css_has "var\(--${v}\)"
+done
+# B5-B7 (state selectors) removed in W14L: the state is words only, so the CSS has no state selector.
 check "B8 class names are live-status or live-status__x" test "$(grep -oE '\.live-status[A-Za-z_-]*' "$CSS" 2>/dev/null | grep -vcE '^\.live-status(__[a-z-]+)?$')" = "0"
 
-# --- (C) animation only in active, stopped under reduced motion
-check "C1 keyframes exist" css_has '@keyframes'
-check "C2 animation property used" css_has 'animation:'
-check "C3 reduced-motion block" css_has '@media \(prefers-reduced-motion: reduce\)'
-reduced_stops() { awk '/@media \(prefers-reduced-motion: reduce\)/{f=1} f' "$CSS" | grep -qE 'animation: *none'; }
-check "C4 reduced-motion block sets animation none" reduced_stops
-# every animation: line outside the reduced block must sit in a rule whose selector mentions active
-anim_only_active() {
-  awk '/@media/{m=1} !m && /^[^ ].*\{/{sel=$0} !m && /animation:/ && sel !~ /data-live-state="active"/{bad=1} END{exit bad}' "$CSS"
-}
-check "C5 animation only under active" anim_only_active
+# --- (C) no animation at all (state is words only; nothing pulses)
+check "C1 no keyframes" test "$(grep -c '@keyframes' "$CSS" 2>/dev/null)" = "0"
+check "C2 no animation property" test "$(grep -c 'animation:' "$CSS" 2>/dev/null)" = "0"
 
 echo "PASS=$PASS FAIL=$FAIL"
 test "$FAIL" = 0

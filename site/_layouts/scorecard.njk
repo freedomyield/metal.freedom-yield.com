@@ -1,11 +1,14 @@
 ---
 layout: theme-paper.njk
 ---
-{# 採点表の型（設計書 6.8）。暗い板の頭（題・1 行の要約・頭書き）と、状態ごとの数の棒と、項目の表。
-   front matter: slug・title・updated・summary・eyebrow（任意）・rows（[{ id, state }]。state は met・disclosed・bilateral・open。棒の数と行の印の正本）。
+{# 採点表の型（設計書 6.8）。明るい頭（題・1 行の要約・頭書き）と、上に満たした数の要約の棒と、項目の表。
+   front matter: slug・title・updated・summary・eyebrow（任意）・rows（[{ id, state }]。state は met・disclosed・bilateral・open）。
+   棒の区画 = 項目 1 つ。数は型が rows から数える（手で書かない）。想定外の state・state の欠けは open に数える（満たしに数えない）。
    本文（content）は表そのもの。状態の言葉は辞書 scorecard.state*、行の言葉は本文。 #}
 {% set pageEntry = slug | pageBySlug %}
-{% set stateGroups = rows | groupby("state") %}
+{% set stateNames = ["met", "disclosed", "bilateral", "open"] %}
+{% set stateRows = { met: [], disclosed: [], bilateral: [], open: [] } %}
+{% for row in rows %}{% set rowState = row.state if row.state in stateNames else "open" %}{% set ignored = stateRows[rowState].push(row.id) %}{% endfor %}
 <article class="scorecard">
   <header class="policy__head paper-head">
     <div class="policy__head-inner">
@@ -19,14 +22,14 @@ layout: theme-paper.njk
       </dl>
     </div>
   </header>
-  <div class="paper-head__edge" aria-hidden="true"></div>
   <div class="scorecard__layout">
     <div class="scorecard__summary" role="group" aria-label="{{ 'scorecard.summaryLabel' | t }}">
+      <p class="scorecard__tally"><strong class="scorecard__tally-met">{{ stateRows.met | length }}</strong> / {{ rows | length }} <span class="scorecard__tally-label">{{ "scorecard.stateMet" | t }}</span></p>
       <div class="scorecard__bar" aria-hidden="true">
-{% for stateName in ["met", "disclosed", "bilateral", "open"] %}{% if stateGroups[stateName] %}        <span class="scorecard__bar-part scorecard__bar-part--{{ stateName }}" data-count="{{ stateGroups[stateName] | length }}"></span>
-{% endif %}{% endfor %}      </div>
+{% for stateName in stateNames %}{% for rowId in stateRows[stateName] %}        <span class="scorecard__bar-segment scorecard__bar-segment--{{ stateName }}"></span>
+{% endfor %}{% endfor %}      </div>
       <ul class="scorecard__legend">
-{% for stateName in ["met", "disclosed", "bilateral", "open"] %}        <li class="scorecard__legend-item scorecard__legend-item--{{ stateName }}"><span class="scorecard__mark" aria-hidden="true"></span>{{ ("scorecard.state" + (stateName | capitalize)) | t }} <strong>{{ stateGroups[stateName] | length if stateGroups[stateName] else 0 }}</strong> / {{ rows | length }}</li>
+{% for stateName in stateNames %}        <li class="scorecard__legend-item scorecard__legend-item--{{ stateName }}"><span class="scorecard__mark" aria-hidden="true"></span>{{ ("scorecard.state" + (stateName | capitalize)) | t }} <strong>{{ stateRows[stateName] | length }}</strong> / {{ rows | length }}</li>
 {% endfor %}      </ul>
     </div>
     <div class="scorecard__body">

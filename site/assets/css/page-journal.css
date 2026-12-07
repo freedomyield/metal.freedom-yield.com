@@ -7,14 +7,14 @@
 
 .journal-page__title {
 	margin: 0 0 0.4em;
-	font-size: var(--step-6);
+	font-size: var(--text-section-title);
 	font-weight: 200;
 	letter-spacing: 0.01em;
 }
 
 .journal-page__lead {
-	color: var(--ink-soft);
-	font-size: var(--step-2);
+	color: var(--color-text-secondary);
+	font-size: var(--text-lead);
 	line-height: 1.7;
 	max-inline-size: 36em;
 }
@@ -26,25 +26,25 @@
 	gap: 1.25rem 2rem;
 	margin: 2.5rem 0 0;
 	padding-block-start: 1.25rem;
-	border-block-start: 1px solid var(--hairline);
+	border-block-start: 1px solid var(--color-line);
 }
 
 .journal-facts__item { display: flex; flex-direction: column-reverse; gap: 0.25rem; }
-.journal-facts dt { font-size: var(--step-0); color: var(--ink-faint); }
-.journal-facts dd { margin: 0; font-size: var(--step-3); font-weight: 300; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.journal-facts dd code { font-size: var(--step-1); }
+.journal-facts dt { font-size: var(--text-label); color: var(--color-text-secondary); }
+.journal-facts dd { margin: 0; font-size: var(--text-lead); font-weight: 300; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.journal-facts dd code { font-size: var(--text-body); }
 
-.journal-section__title { font-size: var(--step-3); margin-block-end: 1rem; }
+.journal-section__title { font-size: var(--text-lead); margin-block-end: 1rem; }
 
 /* 毎日の記録: 帯の下に、選んだ日の読み出し 1 行。 */
 .journal-strip { margin-block-start: clamp(3rem, 8vw, 6rem); }
-.journal-strip__serious { margin: 0 0 1rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.journal-strip__serious { margin: 0 0 1rem; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .journal-strip__readout {
 	margin: 0.75rem 0 0;
 	min-block-size: 1.85em;
 	font-family: var(--font-mono);
-	font-size: var(--step-0);
-	color: var(--ink);
+	font-size: var(--text-label);
+	color: var(--color-text-primary);
 }
 .journal-strip__message { margin: 0.5rem 0 0; color: var(--ember); }
 .journal-strip__message:empty { display: none; }
@@ -64,15 +64,15 @@
 .journal-about {
 	margin-block-start: clamp(3rem, 8vw, 6rem);
 	padding-block-start: 1.5rem;
-	border-block-start: 1px solid var(--hairline);
-	color: var(--ink-soft);
+	border-block-start: 1px solid var(--color-line);
+	color: var(--color-text-secondary);
 }
 
 /* cycle の鎖の外へのリンク（explorer）: 期間の下・左の列。 */
 .cycle-chain__explorer {
 	grid-column: 1;
 	grid-row: 3;
-	font-size: var(--step-0);
+	font-size: var(--text-label);
 }
 
 @media (max-width: 30rem) {

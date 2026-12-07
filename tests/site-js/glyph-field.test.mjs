@@ -315,8 +315,8 @@ function installFakeBrowser() {
   };
   return { canvas: makeCanvas(), calls, runFrame, observers };
 }
-const FAKE_PALETTE = Object.fromEntries(["ink", "inkSoft", "inkFaint", "hairline", "glass", "groundDeep", "groundLift",
-  "focus", "glow", "glowHot", "glowCold", "ember", "nodata", "unconfirmed"].map((k) => [k, "#000000"]));
+const FAKE_PALETTE = Object.fromEntries(["colorTextPrimary", "colorTextSecondary", "colorLine", "colorAccentText",
+  "glow", "glowHot", "glowCold", "ember", "nodata", "unconfirmed"].map((k) => [k, "#000000"]));
 
 test("createGlyphField: 描いて・日を選んで・止めて、destroy で listener と rAF が全て消える", () => {
   const { canvas, calls, runFrame, observers } = installFakeBrowser();

@@ -1,7 +1,7 @@
 ---
 layout: theme-paper.njk
 ---
-{# 変更の履歴の型（設計書 6.8）。紙の頭（題・1 行の要約・頭書き）と、日付の縦の流れを置く本文。頭と左の節の目次（sections）の見た目は doc-policy.css の物を使う（左の列を空けないため）。
+{# 変更の履歴の型（設計書 6.8）。紙の頭（題・1 行の要約・頭書き）と、状態の札の凡例（調査中・対応中・解決。言葉と枠で分ける）と、日付の縦の流れを置く本文。頭と左の節の目次（sections）の見た目は doc-policy.css の物を使う（左の列を空けないため）。
    front matter: slug・title・updated（YYYY-MM-DD）・version（任意）・summary・sections（[{ id, heading }]）・pageStyles。公開日は pages.js の publishedOn（null の間は出さない）。 #}
 {% set pageEntry = slug | pageBySlug %}
 <article class="changelog">
@@ -25,6 +25,9 @@ layout: theme-paper.njk
 {% endfor %}      </ol>
     </nav>
 {% endif %}    <div class="policy__body">
+      <ul class="changelog__legend" aria-label="{{ 'changelog.legendLabel' | t }}">
+{% for status in ['investigating', 'remediating', 'resolved'] %}        <li><span class="doc-changelog__status doc-changelog__status--{{ status }}">{{ ('incidents.status.' + status) | t }}</span></li>
+{% endfor %}      </ul>
 {{ content | safe }}
     </div>
   </div>

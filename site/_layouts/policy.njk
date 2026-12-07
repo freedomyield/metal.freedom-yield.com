@@ -1,7 +1,7 @@
 ---
 layout: theme-paper.njk
 ---
-{# 規程の型（設計書 6.8）。暗い板の頭（題・1 行の要約・頭書き: 版・公開日・最終更新・発行）と、左の節の目次と、番号の付いた節の本文。
+{# 規程の型（設計書 6.8）。明るい頭（薄い灰の地に題・1 行の要約・頭書き: 版・公開日・最終更新・発行）と、左の節の目次と、番号の付いた節の本文。
    front matter: slug・title・updated（YYYY-MM-DD）・version（任意）・summary・sections（[{ id, heading }]。目次と本文の見出しの正本）。
    公開日は pages.js の publishedOn（null の間は出さない）。施行日は出さない（設計書 6.8）。 #}
 {% set pageEntry = slug | pageBySlug %}
@@ -18,7 +18,6 @@ layout: theme-paper.njk
       </dl>
     </div>
   </header>
-  <div class="paper-head__edge" aria-hidden="true"></div>
   <div class="policy__layout">
 {% if sections %}    <nav class="policy__toc" aria-label="{{ 'policy.tocLabel' | t }}">
       <ol class="policy__toc-list">
