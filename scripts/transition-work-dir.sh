@@ -14,13 +14,12 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/lib/transition-work-dir.sh
 . "${REPO_ROOT}/scripts/lib/transition-work-dir.sh" || exit 1
 
-usage() {
+if [ "$#" -ne 1 ]; then
 	echo "usage: $(basename "$0") {ensure|clean}" >&2
 	exit 2
-}
-[ "$#" -eq 1 ] || usage
+fi
 case "$1" in
 	ensure) fyd_ensure_transition_work_dir || exit 1 ;;
 	clean)  fyd_clean_transition_work_dir || exit 1 ;;
-	*)      usage ;;
+	*)      echo "usage: $(basename "$0") {ensure|clean}" >&2; exit 2 ;;
 esac
