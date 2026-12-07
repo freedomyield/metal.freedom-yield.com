@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { buildIncidentTimeline } from "../../site/assets/js/incidents-model.js";
 import { renderIncidentTimeline } from "../../site/assets/js/incidents-view.js";
+import { t as realT } from "../../site/assets/js/i18n.js";
+import enDictionary from "../../site/assets/js/i18n/en.js";
+import jaDictionary from "../../site/assets/js/i18n/ja.js";
 
 // 偽の t: 鍵と言語をそのまま文字にする。en は ASCII だけ。
 const fakeT = (key, lang, values = {}) => `${lang}:${key}${values.date ? `:${values.date}` : ""}`;
@@ -105,6 +108,87 @@ test("(C3) 日付が無い障害は落とさず、最後に並べる（日付は
 	const tl = buildIncidentTimeline(doc, { lang: "en" });
 	assert.deepEqual(flatIds(tl), ["y", "x"]);
 	assert.equal(tl[1].dateUtc, null);
+});
+
+// ---- 「記録無し」の期間（W15N。設計書 6.8 の変更の履歴）----
+// 期間は { fromUtc, toUtc }（両端を含む日）。day.quietNewer = その日より新しい側（次の新しい記録の前日まで・最新なら今日まで）、
+// day.quietOlder = 最も古い日付ありの記録の古い側（観測の始まりまで）。
+const rec = (id, detectionDate, extra = {}) => ({ id, detectionDate, status: "resolved", severity: "Minor", title: id, resolutionDate: detectionDate, ...extra });
+const quietsOf = (timeline) => timeline.flatMap((d) => [d.quietNewer, d.quietOlder]).filter((q) => q !== null && q !== undefined);
+
+test("(Q1) 記録 N 件（離れた日）で間の期間が N-1 行・隣り合う日は 0 行", () => {
+	const apart = { incidents: [rec("a", "2026-01-10"), rec("b", "2026-02-10"), rec("c", "2026-03-10")] };
+	const tl = buildIncidentTimeline(apart, { lang: "en", todayUtc: "2026-03-10" });
+	assert.deepEqual(quietsOf(tl), [
+		{ fromUtc: "2026-02-11", toUtc: "2026-03-09" },
+		{ fromUtc: "2026-01-11", toUtc: "2026-02-09" },
+	]);
+	const adjacent = { incidents: [rec("a", "2026-01-10"), rec("b", "2026-01-11"), rec("c", "2026-01-12")] };
+	assert.deepEqual(quietsOf(buildIncidentTimeline(adjacent, { lang: "en", todayUtc: "2026-01-12" })), []);
+	const oneDayGap = { incidents: [rec("a", "2026-01-10"), rec("b", "2026-01-12")] };
+	assert.deepEqual(quietsOf(buildIncidentTimeline(oneDayGap, { lang: "en", todayUtc: "2026-01-12" })), [{ fromUtc: "2026-01-11", toUtc: "2026-01-11" }]);
+});
+
+test("(Q2a) 欠け: 同じ日・日付の読めない記録・重なり・継続中は、無い期間を作らない", () => {
+	const sameDay = { incidents: [rec("a", "2026-01-10"), rec("b", "2026-01-10")] };
+	assert.deepEqual(quietsOf(buildIncidentTimeline(sameDay, { lang: "en", todayUtc: "2026-01-10" })), []);
+	const unreadable = { incidents: [rec("a", "2026-01-10"), rec("x", "2026-13-45"), rec("y", "2026-02-31"), { id: "z", status: "open", title: "z" }] };
+	assert.deepEqual(quietsOf(buildIncidentTimeline(unreadable, { lang: "en", todayUtc: "2026-01-10" })), []);
+	const overlap = { incidents: [rec("a", "2026-01-10", { resolutionDate: "2026-03-01" }), rec("b", "2026-02-01")] };
+	assert.deepEqual(quietsOf(buildIncidentTimeline(overlap, { lang: "en", todayUtc: "2026-02-01" })), []);
+	const ongoing = { incidents: [rec("a", "2026-01-10", { status: "open", resolutionDate: undefined }), rec("b", "2026-03-10")] };
+	assert.deepEqual(quietsOf(buildIncidentTimeline(ongoing, { lang: "en", todayUtc: "2026-06-01" })), []);
+	const unknownStatus = { incidents: [rec("a", "2026-01-10", { status: "weird", resolutionDate: undefined })] };
+	assert.deepEqual(quietsOf(buildIncidentTimeline(unknownStatus, { lang: "en", todayUtc: "2026-06-01" })), []);
+	const backwards = { incidents: [rec("a", "2026-01-10", { resolutionDate: "2025-12-01" }), rec("b", "2026-01-20")] };
+	assert.deepEqual(quietsOf(buildIncidentTimeline(backwards, { lang: "en", todayUtc: "2026-01-20" })), [{ fromUtc: "2026-01-11", toUtc: "2026-01-19" }]);
+	assert.deepEqual(buildIncidentTimeline({ incidents: [] }, { lang: "en", todayUtc: "2026-01-20" }), []);
+});
+
+test("(Q2b) 欠け: 観測の始まり（validatorSince）と今日の端", () => {
+	const base = [rec("a", "2026-01-10", { resolutionDate: "2026-01-12" })];
+	const bounds = (extra, todayUtc) => quietsOf(buildIncidentTimeline({ ...extra, incidents: base }, { lang: "en", todayUtc }));
+	assert.deepEqual(bounds({ validatorSince: "2026-01-01" }, "2026-01-12"), [{ fromUtc: "2026-01-01", toUtc: "2026-01-09" }]);
+	assert.deepEqual(bounds({ validatorSince: "2026-01-10" }, "2026-01-12"), []);
+	assert.deepEqual(bounds({ validatorSince: "2026-02-01" }, "2026-01-12"), []);
+	for (const bad of [undefined, null, 5, "soon", "2026-13-01", "2026-02-31"]) {
+		assert.deepEqual(bounds({ validatorSince: bad }, "2026-01-12"), [], String(bad));
+	}
+	assert.deepEqual(bounds({}, "2026-01-20"), [{ fromUtc: "2026-01-13", toUtc: "2026-01-20" }]);
+	assert.deepEqual(bounds({}, "2026-01-13"), [{ fromUtc: "2026-01-13", toUtc: "2026-01-13" }]);
+	for (const bad of ["soon", "2026-13-01", 5, null]) {
+		assert.deepEqual(bounds({}, bad), [], String(bad));
+	}
+	// todayUtc を渡さない時は今の UTC の日付
+	const live = buildIncidentTimeline({ incidents: base }, { lang: "en" });
+	assert.match(live[0].quietNewer.toUtc, /^\d{4}-\d{2}-\d{2}$/);
+	assert.equal(live[0].quietNewer.toUtc, new Date().toISOString().slice(0, 10));
+});
+
+test("(Q3) view: 期間を 1 行で描く（件数・順）。両言語の鍵が在り、英語に日本語が 0", () => {
+	const doc = { validatorSince: "2026-01-01", incidents: [rec("a", "2026-01-10"), rec("b", "2026-02-10")] };
+	const tl = buildIncidentTimeline(doc, { lang: "en", todayUtc: "2026-03-01" });
+	for (const lang of ["en", "ja"]) {
+		const root = makeNode("div");
+		renderIncidentTimeline(root, tl, { lang, t: realT, document: fakeDocument });
+		const quiets = collectByClass(root, "doc-changelog__quiet");
+		assert.equal(quiets.length, 3);
+		assert.equal(collectByClass(root, "doc-changelog__date").length, 2);
+		const flow = root.children[0].children.map((li) => li.className.split(" ")[0]);
+		assert.deepEqual(flow, ["doc-changelog__quiet", "doc-changelog__day", "doc-changelog__quiet", "doc-changelog__day", "doc-changelog__quiet"]);
+		const texts = quiets.map(collectText);
+		assert.ok(texts[0].includes("2026-02-11") && texts[0].includes("2026-03-01"));
+		assert.ok(texts[1].includes("2026-01-11") && texts[1].includes("2026-02-09"));
+		assert.ok(texts[2].includes("2026-01-01") && texts[2].includes("2026-01-09"));
+		if (lang === "en") assert.equal(/[぀-ヿ一-鿿＀-￯〜]/.test(texts.join("")), false);
+		else assert.ok(texts.every((text) => text.includes("記録無し")));
+	}
+	assert.ok(Object.hasOwn(enDictionary, "incidents.quiet") && Object.hasOwn(jaDictionary, "incidents.quiet"));
+	assert.equal(/[぀-ヿ一-鿿＀-￯〜]/.test(enDictionary["incidents.quiet"]), false);
+	const single = makeNode("div");
+	const singleDoc = { incidents: [rec("a", "2026-01-10")] };
+	renderIncidentTimeline(single, buildIncidentTimeline(singleDoc, { lang: "en", todayUtc: "2026-01-10" }), { lang: "en", t: realT, document: fakeDocument });
+	assert.equal(collectByClass(single, "doc-changelog__quiet").length, 0);
 });
 
 test("(E) view: 日付ごとの見出し・札の言葉・解決日・textContent だけで描く", () => {
