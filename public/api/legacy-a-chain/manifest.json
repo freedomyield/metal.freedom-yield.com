@@ -66,6 +66,19 @@
       "sha256": "820485772d085652b756d26050434c8dd9f943957a338f5d5719d8f18bddf3a8",
       "history_sha256": "0516e74c8cb0e421d08b8ef692daa6f283bc224170e16b7483ce25cf2391c600",
       "block_sha256": "af344bf964a1f7fcca65016ec946f914b4980eb8104020df604b148500a2bcac"
+    },
+    {
+      "tx_id": "0e4b9aac29fd981151c721101ef1c7d2405bbce33ba12648df73c16a325a7ff8",
+      "file": "0e4b9aac29fd981151c721101ef1c7d2405bbce33ba12648df73c16a325a7ff8.json",
+      "block_num": 417860010,
+      "block_id": "18e809aafc7edcf0adbb4f68e7aefdc8d5e6a6b68b3cf51af94180c684f99443",
+      "chain_id": "384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0",
+      "fetched_at": "2026-12-07T06:30:23Z",
+      "source_host": "api-xprnetwork-main.saltant.io",
+      "node_host": "api-xprnetwork-main.saltant.io",
+      "sha256": "6eaddf397d7c0aeb8d41607f0e7529f1444de5ace598ad1c5ffcd449acce1e56",
+      "history_sha256": "a218d2f3e4795c9d2a8acd8c6d0640d09561dffdc5e6521b5fee61862f54a501",
+      "block_sha256": "9e7876172e6c72db50be1c25d0ff1264f08bec7a4f8ec70f73d2c07ab20d209a"
     }
   ]
 }
