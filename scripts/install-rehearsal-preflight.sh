@@ -456,7 +456,7 @@ fyp_fetch() {
 	return 0
 }
 
-WORK="$(mktemp -d -t fya-rehearsal-preflight.XXXXXX)"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/fya-rehearsal-preflight.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 # ---------------------------------------------------------------------------

@@ -70,7 +70,7 @@ BASE=""; REPO=""; GITQ=(-c user.email=t@t -c user.name=t -c commit.gpgsign=false
 # from the repo's point of view; individual cases layer a prior anchor
 # commit on top when they need an "existing repo copy" to diff against).
 build_repo() {
-	BASE="$(mktemp -d -t commit-anchor-source-test.XXXXXX)"
+	BASE="$(mktemp -d "${TMPDIR:-/tmp}/commit-anchor-source-test.XXXXXX")"
 	REPO="$BASE/repo"
 	mkdir -p "$REPO/public/api"
 	cp "$REAL_SCHEMA" "$REPO/public/api/anchor-source.schema.v1.json"

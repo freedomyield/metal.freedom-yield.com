@@ -451,7 +451,7 @@ for m in "$MEMO_ID" "$MEMO_OB" "$MEMO_AR" "$MEMO_DG"; do
 done
 
 # -------- compose 4-action tx JSON --------
-TX_FILE="$(mktemp -t sign-anchor-tx.XXXXXX)"
+TX_FILE="$(mktemp "${TMPDIR:-/tmp}/sign-anchor-tx.XXXXXX")"
 trap 'rm -f "$TX_FILE"' EXIT
 
 jq -n \

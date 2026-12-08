@@ -413,7 +413,7 @@ TESTNET_RPC="${XPR_TESTNET_RPC:-${PROFILE_HISTORY_BASE}}"
 echo "  chain profile (testnet): ${TESTNET_PROFILE}  network=${PROTON_NET}  history=${TESTNET_RPC}"
 
 CHAIN_RC=0
-CHAIN_CURL_ERR="$(mktemp -t fya-testnet-curl-err.XXXXXX)"
+CHAIN_CURL_ERR="$(mktemp "${TMPDIR:-/tmp}/fya-testnet-curl-err.XXXXXX")"
 CHAIN_ACCOUNT_JSON="$(curl -sS --max-time 15 -X POST -H 'content-type: application/json' \
 	-d "$(jq -nc --arg a "$XPR_ACCOUNT" '{account_name:$a}')" \
 	"${TESTNET_CHAIN_RPC}/v1/chain/get_account" 2>"$CHAIN_CURL_ERR")" || CHAIN_RC=$?
@@ -536,7 +536,7 @@ echo "  keystore appears unlocked (${XPR_ACCOUNT} account read succeeded)"
 
 # ---- step 5: compose 4-action tx via sign-anchor-event.sh --dry-run ----
 step "5/10 compose 4-action testnet tx"
-TX_FILE="$(mktemp -t fya-testnet-tx.XXXXXX)"
+TX_FILE="$(mktemp "${TMPDIR:-/tmp}/fya-testnet-tx.XXXXXX")"
 trap 'rm -f "$TX_FILE"' EXIT
 FY_CONFIG_DIR="${REHEARSAL_CFG}" bash "${REPO_ROOT}/scripts/sign-anchor-event.sh" \
 	--chain=testnet-a \
@@ -593,8 +593,8 @@ if [ "$ALLOW_EXISTING" -eq 1 ]; then
 	BROADCAST_ARGS+=("$ALLOW_EXISTING_FLAG")
 	echo "  override: ${ALLOW_EXISTING_FLAG} passed to the wrapper (testnet only; a WARNING is printed when the cycle's absence is not provable)"
 fi
-BROADCAST_OUT="$(mktemp -t fya-testnet-bcast.XXXXXX)"
-BROADCAST_ERR="$(mktemp -t fya-testnet-bcast-err.XXXXXX)"
+BROADCAST_OUT="$(mktemp "${TMPDIR:-/tmp}/fya-testnet-bcast.XXXXXX")"
+BROADCAST_ERR="$(mktemp "${TMPDIR:-/tmp}/fya-testnet-bcast-err.XXXXXX")"
 trap 'rm -f "$TX_FILE" "$BROADCAST_OUT" "$BROADCAST_ERR"' EXIT
 
 BROADCAST_RC=0
@@ -629,7 +629,7 @@ echo "  BROADCAST OK  tx_id=$TX_ID"
 
 # ---- step 8: reconstruct sign-anchor-event JSON for gen-anchor-receipt input ----
 step "8/10 assemble sign-anchor-event output shape for receipt input"
-SIGN_JSON="$(mktemp -t fya-testnet-sign.XXXXXX)"
+SIGN_JSON="$(mktemp "${TMPDIR:-/tmp}/fya-testnet-sign.XXXXXX")"
 trap 'rm -f "$TX_FILE" "$BROADCAST_OUT" "$BROADCAST_ERR" "$SIGN_JSON"' EXIT
 jq --arg tx_id "$TX_ID" '
 	{
