@@ -18,6 +18,10 @@ skip_pass() { echo "SKIP: $1"; [ "$FAIL" -eq 0 ] || { echo "RESULT: FAIL"; exit 
 for pair in \
 	"FYIPQ_SIGNING_ALGORITHM|ML-DSA-87" \
 	"FYIPQ_ACCEPTED_ALGORITHMS|ML-DSA-44 ML-DSA-65 ML-DSA-87" \
+	"FYIPQ_STANDARD|FIPS 204" \
+	"FYIPQ_CONTEXT|freedom-yield/validator-identity" \
+	"FYIPQ_MIN_OPENSSL|3.5" \
+	"FYIPQ_SITE_URL|https://metal.freedom-yield.com" \
 	"FYIPQ_PUB_REL|public/.well-known/operator-identity-mldsa87.pub" \
 	"FYIPQ_SIG_REL|public/api/identity.json.mldsa87.sig" \
 	"FYIPQ_PUB_URL|https://metal.freedom-yield.com/.well-known/operator-identity-mldsa87.pub" \
@@ -79,6 +83,8 @@ for a in ML-DSA-44 ML-DSA-65 ML-DSA-87; do
 		&& pass "L0c fy_pq_make_master $a makes a $a key" || bad "L0c fy_pq_make_master $a"
 done
 mkdir -p "$WORK/mk-bad"
+fy_pq_make_master "$WORK/mk-bad" "ml-dsa-65" >/dev/null 2>&1; rc=$?
+{ [ "$rc" -eq 1 ] && [ ! -e "$WORK/mk-bad/master.pem" ]; } && pass "L0c fy_pq_make_master lower-case level -> 1, no key" || bad "L0c lower-case level rc=$rc"
 fy_pq_make_master "$WORK/mk-bad" "ML-DSA-128" >/dev/null 2>&1; rc=$?
 { [ "$rc" -eq 1 ] && [ ! -e "$WORK/mk-bad/master.pem" ]; } && pass "L0c fy_pq_make_master ML-DSA-128 -> 1, no key" || bad "L0c bad level rc=$rc"
 fy_pq_make_master "$WORK/mk-bad" "" >/dev/null 2>&1; rc=$?

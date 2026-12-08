@@ -60,13 +60,13 @@ FAILS=0
 fail() { echo "FAIL: $1" >&2; FAILS=$((FAILS + 1)); }
 
 # pq_string <key> — verification_pq.<key> exactly as written when it is a
-# string of printable ASCII; EMPTY for anything else (absent, null, number,
-# array, object, control characters, or verification_pq itself not an object).
-# The sentinel "x" keeps command substitution from trimming trailing newlines.
+# string of printable ASCII (space to tilde); EMPTY for anything else (absent,
+# null, number, array, object, any control character, or verification_pq itself
+# not an object). Printable-only is what keeps command substitution from
+# silently trimming a trailing newline off the value ("ML-DSA-87\n" must not
+# read as "ML-DSA-87").
 pq_string() {
-	local v
-	v="$(jq -j --arg k "$1" '((.verification_pq | objects | .[$k] | strings | select(test("\\A[ -~]*\\z"))) // "") + "x"' "$MANIFEST" 2>/dev/null)" || v="x"
-	printf '%s' "${v%x}"
+	jq -r --arg k "$1" '(.verification_pq | objects | .[$k] | strings | select(test("\\A[ -~]*\\z"))) // ""' "$MANIFEST" 2>/dev/null || true
 }
 # pq_shown <key> — a safe one-line rendering for FAIL messages only.
 pq_shown() {

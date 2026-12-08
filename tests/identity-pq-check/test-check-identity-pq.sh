@@ -176,6 +176,22 @@ expect "C13 bad algorithm + no openssl + --require-sig-verify" 4
 OUT="$(FY_OPENSSL="$WORK/no-such-openssl" FYD_REPO_ROOT="$R" bash "$CHECK" 2>&1)"; RC=$?
 expect "C13b bad algorithm + no openssl, no flag" 3
 
+# C15 the context string is part of what a signature means (P9). The signing
+# context is written here as a literal on purpose: a lib constant compared with
+# itself could not notice that it had been changed. A signature made with the
+# real context verifies (positive control); one made with another context, with
+# every manifest field still correct, fails.
+build_repo "$R" 2
+cp "$WORK/keys/master.pem" "$WORK/keys/${FYIPQ_UNLOCKED_BASENAME}"
+"$OSSL" pkeyutl -sign -inkey "$WORK/keys/${FYIPQ_UNLOCKED_BASENAME}" -rawin -in "$R/public/api/identity.json" \
+	-pkeyopt "context-string:freedom-yield/validator-identity" -out "$R/${FYIPQ_SIG_REL}" </dev/null
+run "$R" --require-sig-verify; expect "C15a signature made with the literal real context" 0
+"$OSSL" pkeyutl -sign -inkey "$WORK/keys/${FYIPQ_UNLOCKED_BASENAME}" -rawin -in "$R/public/api/identity.json" \
+	-pkeyopt "context-string:other/context" -out "$R/${FYIPQ_SIG_REL}" </dev/null
+rm -f "$WORK/keys/${FYIPQ_UNLOCKED_BASENAME}"
+run "$R" --require-sig-verify; expect "C15b signature made with another context" 3
+case "$OUT" in *"signature does not verify"*) pass "C15b fails on the signature itself" ;; *) bad "C15b output: $OUT" ;; esac
+
 # C14 declared level and file names / URLs of another level -> 3 (P4; the
 # URLs and files come from the declared level, not from the signing level).
 build_repo "$R" 2   # 87 declared; rename the files to the 65 names
