@@ -45,11 +45,11 @@ echo "fakeanchor12" > "$CFG/xpr-account"
 echo "fakesink1"    > "$CFG/anchor-sink"
 echo "0.0001 XPR"   > "$CFG/xpr-quantity"
 
-# --- isolate the --output default path (never touch the real /tmp default) ---
+# --- isolate the --output default path (never touch the real default: the transition work dir) ---
 # Case 3 below is --dry-run, which DOES reach sign-anchor-event.sh's
 # write_output_fragment step (cases 1/2 exit at the signing-host guard,
 # before that step, so they cannot reach it regardless). Without this
-# override, case 3 would write the real /tmp/fya-testnet-sign-output.json —
+# override, case 3 would write the real <work dir>/fya-testnet-sign-output.json —
 # a live operator artifact, not test scratch. See scripts/sign-anchor-event.sh
 # FY_SIGN_OUTPUT_DIR usage note and tests/sign-anchor-event/test-sign-anchor-event.sh
 # for the same fix applied there.
@@ -63,7 +63,10 @@ if command -v sha256sum >/dev/null 2>&1; then
 else
 	real_default_hash() { [ -r "$1" ] && shasum -a 256 "$1" | awk '{print $1}' || echo "ABSENT"; }
 fi
-REAL_DEFAULT_TESTNET="/tmp/fya-testnet-sign-output.json"
+# shellcheck source=scripts/lib/require-keystore-home.sh
+. "$REPO_ROOT/scripts/lib/require-keystore-home.sh"
+REAL_DEFAULT_BASE="$(fyd_login_home)"
+REAL_DEFAULT_TESTNET="${REAL_DEFAULT_BASE}/${FYD_TRANSITION_WORK_DIR_REL}/fya-testnet-sign-output.json"
 REAL_DEFAULT_TESTNET_BEFORE="$(real_default_hash "$REAL_DEFAULT_TESTNET")"
 
 # --- PATH farm WITHOUT proton -------------------------------------------------
@@ -115,20 +118,20 @@ if [ "$rc" -eq 0 ]; then pass "control: --dry-run exits 0 before the guard (no p
 
 # Case 3 is the only case above that reaches write_output_fragment (cases 1/2
 # exit 7 at the guard, before that step) — confirm its output actually landed
-# under FY_SIGN_OUTPUT_DIR, not the real /tmp default.
+# under FY_SIGN_OUTPUT_DIR, not the real default.
 if [ -r "$SIGN_OUTPUT_DIR/fya-testnet-sign-output.json" ]; then
-	pass "case 3 output landed under FY_SIGN_OUTPUT_DIR, not the real /tmp default"
+	pass "case 3 output landed under FY_SIGN_OUTPUT_DIR, not the real default"
 else
 	fail "case 3 output missing from FY_SIGN_OUTPUT_DIR — check the override actually applied"
 fi
 
-# Invariant: the real /tmp default path must be exactly as it was before this
+# Invariant: the real default path must be exactly as it was before this
 # suite ran (untouched, or still absent), regardless of which case would
 # otherwise reach it.
 if [ "$REAL_DEFAULT_TESTNET_BEFORE" = "$(real_default_hash "$REAL_DEFAULT_TESTNET")" ]; then
-	pass "real /tmp default path untouched by this entire suite"
+	pass "real default path untouched by this entire suite"
 else
-	fail "real /tmp default path CHANGED by this suite (was: $REAL_DEFAULT_TESTNET_BEFORE)"
+	fail "real default path CHANGED by this suite (was: $REAL_DEFAULT_TESTNET_BEFORE)"
 fi
 
 echo
