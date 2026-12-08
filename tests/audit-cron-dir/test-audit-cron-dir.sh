@@ -21,11 +21,12 @@ fi
 
 # shellcheck source=../lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
 DIR=""
-setup()    { DIR="$(mktemp -d -t audit-cron-dir-test.XXXXXX)"; }
+setup()    { DIR="$(tg_make_tmpdir audit-cron-dir-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; }
 teardown() { rm -rf "$DIR"; DIR=""; }
 
 # ---- case 1: all-clean directory -> exit 0, correct counts -----------------

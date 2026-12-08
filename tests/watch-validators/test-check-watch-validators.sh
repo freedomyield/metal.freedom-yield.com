@@ -38,8 +38,9 @@ NID2="NodeID-testwatch2222222222222222222222222"
 . "$REPO_ROOT/tests/lib/notify-fakes.sh"
 
 BASE=""
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 setup() {
-	BASE="$(mktemp -d -t watch-test.XXXXXX)"
+	BASE="$(tg_make_tmpdir watch-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	mkdir -p "$BASE/state" "$BASE/bin"
 	# The notify route: real lib, fake curl/logger/stat. The wrapper first on
 	# PATH hands a put (curl -K) to the fake curl and every other curl (the
@@ -56,7 +57,7 @@ WRAP
 	WATCH_TEST_PATH="$BASE/bin:$NOTIFY_FAKE_BIN:$NOTIFY_FAKE_STATBIN:$PATH"
 	printf '[\n  "%s"\n]\n' "$NID" > "$BASE/watch-list.json"
 }
-teardown() { notify_fake_cleanup; rm -rf "$BASE"; BASE=""; }
+teardown() { notify_fake_cleanup; tg_remove_tmpdir "$BASE"; BASE=""; }
 
 # explorer_stub <json> — write the explorer response the checker will curl.
 explorer_stub() { printf '%s' "$1" > "$BASE/explorer.json"; }

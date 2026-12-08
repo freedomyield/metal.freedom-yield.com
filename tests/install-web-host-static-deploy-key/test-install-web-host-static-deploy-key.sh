@@ -4,15 +4,16 @@
 set -u
 DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "${DIR}/../.." && pwd)"
+. "${REPO}/tests/lib/tmpdir-guard.sh"
 INSTALLER="${REPO}/scripts/install-web-host-static-deploy-key.sh"
 . "${REPO}/tests/lib/assert.sh"
 ok(){ t_pass "$1"; }
 no(){ t_fail "$1"; }
 
-WORK=""; cleanup(){ [ -n "${WORK}" ] && rm -rf "${WORK}"; }; trap cleanup EXIT
+WORK=""; cleanup(){ [ -n "${WORK}" ] && tg_remove_tmpdir "$WORK"; }; trap cleanup EXIT
 
 setup(){
-  WORK="$(mktemp -d)"
+  WORK="$(tg_make_tmpdir work)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
   AK="${WORK}/authorized_keys"
   # a pre-existing UNRELATED entry (co-tenant project) that must survive
   printf 'command="rrsync -ro /home/other/project",no-pty ssh-ed25519 AAAAOTHER other@x\n' > "${AK}"

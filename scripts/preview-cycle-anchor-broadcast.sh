@@ -86,7 +86,9 @@
 #                            composes; there is nothing to skip.
 #
 # Env overrides: REPO (default: this script's own repo root), DRYLOG (default
-# /tmp/fya-mainnet-dryrun.json), FY_CONFIG_DIR (default /etc/freedom-yield —
+# the dry-run log in the transition work dir under the LOGIN home — made 700 and
+# checked before the first write, the file written 600; see
+# scripts/lib/transition-work-dir.sh), FY_CONFIG_DIR (default /etc/freedom-yield —
 # on the Mac it MUST be set, see [3/5]); TESTNET_TX_ID and SOURCE_PATH are
 # equivalent to the two flags above (flags take precedence). ANCHOR_SOURCE_URL
 # (default https://metal.freedom-yield.com/api/anchor-source.json, same
@@ -102,7 +104,10 @@
 #   1  usage error / unreadable --source
 #   3  broadcast config dir incomplete (xpr-account / anchor-sink missing) —
 #      same meaning as scripts/sign-anchor-event.sh's exit 3
-#   4  the mainnet dry-run log came out empty / unparseable
+#   4  the mainnet dry-run log came out empty / unparseable, or its place (the
+#      transition work dir: the token's and the dry-run log's dir) is not usable —
+#      not ours / not mode 700 / a symlink / the login home cannot be resolved.
+#      Nothing is written then.
 #   8  keystore guard failed (§3.5)
 #   9  committed-bytes guard failed — --source does not match
 #      `git show HEAD:public/api/anchor-source.json`
@@ -115,11 +120,17 @@
 #      scripts/lib/a-chain-profile.sh refused: file invalid, profile unknown,
 #      chain_id null, FYD_MAINNET_CHAIN_ID override differing, jq < 1.6) —
 #      bin/safe-broadcast would refuse the broadcast for the same reason
+#   12 this cycle's absence cannot be proven — scripts/check-cycle-anchor-
+#      absent.sh (run as a child in [4/5] with the dry-run log's memo_prefix)
+#      did not exit 0, or could not run, or the log has no memo_prefix. Do not
+#      unlock, do not authorize.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=scripts/lib/require-keystore-home.sh
 . "${SCRIPT_DIR}/lib/require-keystore-home.sh"
+# shellcheck source=scripts/lib/transition-work-dir.sh
+. "${SCRIPT_DIR}/lib/transition-work-dir.sh"
 
 # ---- §3.5 keystore separation guard (fail-closed) ----
 # Must precede this script's only proton invocation ([4/5] gate3 probe
@@ -154,7 +165,15 @@ if [ -z "$TESTNET_TX_ID" ]; then
 fi
 
 REPO="${REPO:-$(cd "${SCRIPT_DIR}/.." && pwd)}"
-DRYLOG="${DRYLOG:-/tmp/fya-mainnet-dryrun.json}"
+# DRYLOG (a test override) wins. Otherwise the log goes into the transition work dir under the
+# LOGIN home; it is resolved, made and checked in [3/5], right before the first write.
+DRYLOG_IN_WORK_DIR=0
+if [ -z "${DRYLOG:-}" ]; then
+	DRYLOG_IN_WORK_DIR=1
+	DRYLOG=""
+fi
+# The absence check ([4/5]) is run as a child, never re-implemented here.
+ABSENT_CHECK_SCRIPT="${REPO}/scripts/check-cycle-anchor-absent.sh"
 # Chain values come from the SAME source bin/safe-broadcast's gates read
 # (config/a-chain-profiles.json via scripts/lib/a-chain-profile.sh, selected
 # by FYD_A_CHAIN_PROFILE_MAINNET / _TESTNET, defaults xpr-*), so this advisory
@@ -271,7 +290,7 @@ fi
 SRC_SHA256="$(sha256_pipe < "$SOURCE_PATH")"
 echo "  source sha256:  $SRC_SHA256"
 
-HEAD_TMP="$(mktemp -t fya-head-anchor-source.XXXXXX)"
+HEAD_TMP="$(mktemp "${TMPDIR:-/tmp}/fya-head-anchor-source.XXXXXX")"
 trap 'rm -f "$HEAD_TMP"' EXIT
 GUARD_STATUS=""
 if ! command -v git >/dev/null 2>&1; then
@@ -349,7 +368,7 @@ if [ "$GUARD_STATUS" = "match" ]; then
 		# `Cache-Control: no-cache` REQUEST header is not guaranteed to bypass
 		# a shared/edge cache by itself.
 		CACHE_BUST="$(date +%s)-$$-${RANDOM}"
-		PUB_TMP="$(mktemp -t fya-published-anchor-source.XXXXXX)"
+		PUB_TMP="$(mktemp "${TMPDIR:-/tmp}/fya-published-anchor-source.XXXXXX")"
 		trap 'rm -f "$HEAD_TMP" "$PUB_TMP"' EXIT
 		PUB_HTTP="$("$CURL_BIN" -sS -o "$PUB_TMP" -w '%{http_code}' --max-time 15 \
 			-H 'Cache-Control: no-cache' -H 'Pragma: no-cache' \
@@ -414,7 +433,16 @@ if [ -n "$MISSING_CFG" ]; then
 	echo "       (FY_CONFIG_DIR must come BEFORE HOME= on that line — see docs/CYCLE_GATE.md step 7.)" >&2
 	exit 3
 fi
-bash scripts/sign-anchor-event.sh --chain=mainnet-a --anchor-source="$SOURCE_PATH" --dry-run > "$DRYLOG"
+if [ "$DRYLOG_IN_WORK_DIR" = "1" ]; then
+	if ! DRYLOG_WORK_DIR="$(fyd_ensure_transition_work_dir)"; then
+		echo "ERROR: the transition work dir is not usable (its reason is above) — no dry-run log was written" >&2
+		exit 4
+	fi
+	DRYLOG="${DRYLOG_WORK_DIR}/${FYD_MAINNET_DRYRUN_LOG_REL##*/}"
+	# a file left by an earlier run keeps its own mode when rewritten: start from none
+	rm -f -- "$DRYLOG"
+fi
+( umask 077 && bash scripts/sign-anchor-event.sh --chain=mainnet-a --anchor-source="$SOURCE_PATH" --dry-run > "$DRYLOG" )
 if [ ! -s "$DRYLOG" ] || ! jq -e '.tx' "$DRYLOG" >/dev/null 2>&1; then
 	echo "ERROR: dry-run log is empty or has no .tx: $DRYLOG ($(wc -c < "$DRYLOG" | tr -d ' ') bytes)" >&2
 	echo "       Refusing to hand an unusable file to safe-broadcast's gate 4." >&2
@@ -465,6 +493,27 @@ if command -v proton >/dev/null 2>&1; then
 else
   echo "  gate3 proton: not on PATH in this shell (safe-broadcast checks chain_id at broadcast time)"
 fi
+# Absence of THIS cycle's anchor — the same question, asked of the same code,
+# that 7c's check A asks. Anything but exit 0 (a child that is missing or
+# cannot run is 127/126) stops the preview BEFORE the operator is asked to
+# unlock or authorize. The prefix is read from the dry-run log, the exact
+# memo shape that would be signed; unreadable or empty -> stop (safe side).
+ABSENT_RC=0
+ABSENT_OUT=""
+ABSENT_PREFIX="$(jq -er '.memo_prefix' "$DRYLOG" 2>/dev/null)" || ABSENT_PREFIX=""
+if [ -z "$ABSENT_PREFIX" ]; then
+	ABSENT_RC=1
+	echo "  ✗ absence: the dry-run log has no memo_prefix — cannot ask the question" >&2
+else
+	ABSENT_OUT="$(bash "$ABSENT_CHECK_SCRIPT" --chain=mainnet-a --memo-prefix="$ABSENT_PREFIX")" || ABSENT_RC=$?
+fi
+if [ "$ABSENT_RC" -eq 0 ]; then
+	echo "  absence ${ABSENT_PREFIX}  ✓ ${ABSENT_OUT}"
+else
+	echo "  ✗ absence check exit ${ABSENT_RC} — this cycle's absence is NOT proven (reason above)" >&2
+	echo "    do not unlock, do not authorize; report to the operator (exit 12)" >&2
+	exit 12
+fi
 
 echo
 echo "── [5/5] STAGE 2 — broadcast command (review + authorize FIRST; do NOT auto-run here) ──"
@@ -480,19 +529,29 @@ echo "── [5/5] STAGE 2 — broadcast command (review + authorize FIRST; do N
 # never leaves the Mac. Since [1/5] proved $SOURCE_PATH equals the committed
 # bytes, STAGE 2 signs exactly what this preview displayed.
 TOKEN_TX_SHA256="$(jq -c .tx "$DRYLOG" | sha256_pipe)"
+# The token goes where the readers look (bin/safe-broadcast gate 2, the tier-1 guard): the work dir under
+# the LOGIN home, printed as an absolute path (a `~` after `=` or in a command with a HOME= prefix would not
+# expand to it).
+if ! TOKEN_WORK_DIR="$(fyd_resolve_transition_work_dir)"; then
+	echo "ERROR: the transition work dir cannot be resolved (reason above) — the token's place is unknown" >&2
+	exit 4
+fi
+TOKEN_FILE_PRINTED="${TOKEN_WORK_DIR}/${FYD_BROADCAST_TOKEN_REL##*/}"
 echo "  token tx_sha256 (binds to THIS exact tx): $TOKEN_TX_SHA256"
 cat <<CMD
-    printf '{"chain":"mainnet-a","tx_sha256":"%s"}' "$TOKEN_TX_SHA256" > /tmp/fyd-broadcast-token
-                                             # gate-2/2b (R16), valid 5 min (300s TTL) from now.
-                                             # chain+tx-bound; a bare touch is REFUSED for mainnet.
     HOME=~/${FYD_KEYSTORE_MAINNET_REL} proton key:unlock
+    # Token (gate-2/2b, R16: chain+tx-bound, a bare touch is REFUSED for mainnet) and
+    # the broadcast are ONE line: the non-interactive token is valid 60 s from the
+    # moment it is written. --non-interactive = no word is typed; the CONFIRMATION
+    # block is still printed to stderr.
+    printf '{"chain":"mainnet-a","tx_sha256":"%s"}' "$TOKEN_TX_SHA256" > $TOKEN_FILE_PRINTED && \\
     FY_CONFIG_DIR=\$HOME/${FYD_BROADCAST_CONFIG_REL} HOME=~/${FYD_KEYSTORE_MAINNET_REL} \\
       bash scripts/sign-anchor-event.sh \\
         --chain=mainnet-a \\
         --anchor-source=$SOURCE_PATH \\
         --testnet-tx-id=$TESTNET_TX_ID \\
-        --dry-run-log=$DRYLOG
-    # safe-broadcast will show the tx and require typing verbatim:  BROADCAST mainnet-a
+        --dry-run-log=$DRYLOG \\
+        --non-interactive
 CMD
 
 echo

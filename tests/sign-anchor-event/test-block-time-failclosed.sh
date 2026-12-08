@@ -38,11 +38,12 @@ fi
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 SCRIPT="${REPO_ROOT}/scripts/sign-anchor-event.sh"
 [ -x "${SCRIPT}" ] || { echo "FAIL: ${SCRIPT} not executable" >&2; exit 1; }
 
-TMP="$(mktemp -d -t bt-failclosed.XXXXXX)"
-trap 'rm -rf "${TMP}"' EXIT
+TMP="$(tg_make_tmpdir bt-failclosed)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 CONFIG_DIR="${TMP}/etc"
 mkdir -p "${CONFIG_DIR}"

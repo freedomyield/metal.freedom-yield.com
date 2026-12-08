@@ -18,6 +18,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 # Fake anchor account (EOSIO name shape, 12 chars). Used wherever the heredoc
 # expands variables; the quoted heredocs further down keep it as literal text.
 FAKE_ANCHOR_ACCOUNT=fakeanchor12
@@ -38,8 +40,8 @@ fi
 # run a tree whose copy of that library is the harness STUB, so no case here
 # depends on the real library or on the network. The stub keeps its state in
 # SBH_AHR_DIR (a directory of this suite's own).
-SB_TREE="$(mktemp -d -t safe-bcast-tree.XXXXXX)"
-SBH_AHR_DIR="$(mktemp -d -t safe-bcast-ahr.XXXXXX)"
+SB_TREE="$(tg_make_tmpdir safe-bcast-tree)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+SBH_AHR_DIR="$(tg_make_tmpdir safe-bcast-ahr)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 export SBH_AHR_DIR
 sbh_tree "$SB_TREE" "$SOURCE_WRAPPER"
 WRAPPER="$SB_TREE/bin/safe-broadcast"
@@ -82,7 +84,7 @@ export FYD_BROADCAST_AUDIT_LOG="$TEST_AUDIT"
 # (below), the way the real proton-cli does: gate 3's host check (2026-09-30)
 # reads that file to learn which endpoint proton-cli will use, and requires
 # its currentChain to be the network just selected.
-STUB_DIR="$(mktemp -d -t safe-bcast-stub.XXXXXX)"
+STUB_DIR="$(tg_make_tmpdir safe-bcast-stub)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cat > "$STUB_DIR/proton" <<'STUB'
 #!/usr/bin/env bash
 # Test stub for proton-cli (see tests/safe-broadcast/test-safe-broadcast.sh).
@@ -103,6 +105,12 @@ case "$1" in
 			'{chain_id: $c, head_block_num: 1,
 			  head_block_time: ((now | floor | todate | rtrimstr("Z")) + ".500"),
 			  last_irreversible_block_time: (((now | floor) - 170 | todate | rtrimstr("Z")) + ".000")}'
+		exit 0 ;;
+	key:list)
+		# the wrapper's keystore probe (2026-12-07): an unlocked keystore lists
+		# its public keys; a locked one is exercised in test-safe-broadcast-outcome.sh
+		cat > /dev/null
+		printf 'PUB_K1_6aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n'
 		exit 0 ;;
 	*)          exit 0 ;;
 esac
@@ -143,7 +151,7 @@ chmod +x "$STUB_DIR/proton"
 #   - no-actions: none of the three sources yield anything (empty
 #     `.traces`, no `.actions`, empty `.trx.trx.actions`) — must REFUSE
 #     rather than silently pass as an empty set (I1/C1).
-FIXTURE_DIR="$(mktemp -d -t safe-bcast-fixtures.XXXXXX)"
+FIXTURE_DIR="$(tg_make_tmpdir safe-bcast-fixtures)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 
 # R16_RESOLVABLE_TXID: single eosio.token::transfer, memo fya1c3-test —
 # matches $TEST_TX_VALID exactly (cycle-3 shape). Used by the pre-existing
@@ -249,7 +257,7 @@ export PATH="$STUB_DIR:$PATH"
 # and lets every pre-existing gate-3/gate-2b "reaches gate 3" scenario keep
 # exercising gate 3 itself, rather than being intercepted by the new guard.
 LOGIN_HOME="$(eval echo "~$(id -un)" 2>/dev/null || true)"
-TEST_HOME="$(mktemp -d -t safe-bcast-home.XXXXXX)"
+TEST_HOME="$(tg_make_tmpdir safe-bcast-home)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 export HOME="$TEST_HOME"
 unset XDG_CONFIG_HOME FYD_A_CHAIN_PROFILE_MAINNET FYD_A_CHAIN_PROFILE_TESTNET \
 	FYD_MAINNET_CHAIN_ID FYD_TESTNET_CHAIN_ID XPR_TESTNET_RPC STUB_CHAIN_ID
@@ -276,7 +284,7 @@ cleanup() {
 	rm -f "$TEST_TOKEN" "$TEST_AUDIT" "$TEST_TX_VALID" "$TEST_TX_EMPTY" "$TEST_DRY_LOG" \
 		"$TEST_TX_CYCLE4" "$TEST_TX_UPDATEAUTH" "$TEST_TX_HEXDATA" \
 		"$TEST_DRY_LOG_CYCLE4" "$TEST_DRY_LOG_NONJSON" "$TEST_DRY_LOG_WRONG_CHAIN" "$TEST_DRY_LOG_NO_PREFIX"
-	rm -rf "$STUB_DIR" "$TEST_HOME" "$FIXTURE_DIR" "$SB_TREE" "$SBH_AHR_DIR"
+	tg_remove_tmpdir "$STUB_DIR"; tg_remove_tmpdir "$TEST_HOME"; tg_remove_tmpdir "$FIXTURE_DIR"; tg_remove_tmpdir "$SB_TREE"; tg_remove_tmpdir "$SBH_AHR_DIR"
 }
 trap cleanup EXIT
 

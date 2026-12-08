@@ -114,10 +114,16 @@ notify_fake_write_conf() {
   chmod "$FYD_NOTIFY_CONF_FILE_MODE" "$FYD_NOTIFY_CONF_DIR/$FYD_NOTIFY_TOKEN_FILE_NAME" "$FYD_NOTIFY_CONF_DIR/$FYD_NOTIFY_URL_FILE_NAME"
 }
 
+# The temp dir is made by the one guard (tests/lib/tmpdir-guard.sh), never by a bare mktemp.
+if [ "${TG_LOADED:-}" != 1 ]; then
+  # shellcheck source=tests/lib/tmpdir-guard.sh
+  . "$(dirname "${BASH_SOURCE[0]}")/tmpdir-guard.sh"
+fi
+
 # notify_fake_setup <parent dir>
 notify_fake_setup() {
   local parent="$1"
-  NOTIFY_FAKE_DIR="$(mktemp -d "$parent/notify-fake.XXXXXX")" || return 1
+  NOTIFY_FAKE_DIR="$(tg_make_tmpdir notify-fake "$parent")" || return 1
   NOTIFY_FAKE_BIN="$NOTIFY_FAKE_DIR/bin"
   NOTIFY_FAKE_STATBIN="$NOTIFY_FAKE_DIR/statbin"
   NOTIFY_FAKE_TOOLS="$NOTIFY_FAKE_DIR/tools"

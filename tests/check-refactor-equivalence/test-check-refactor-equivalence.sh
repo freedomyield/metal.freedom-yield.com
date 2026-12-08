@@ -3,7 +3,7 @@
 # (gate G3 of the 2026-11-10 simplify refactor): the same script, or the same test
 # suite, run at a base commit and at HEAD must give the same result.
 #
-# Every case builds a throwaway git repo (mktemp -d, removed by trap) with a toy
+# Every case builds a throwaway git repo (made and removed by tests/lib/tmpdir-guard.sh) with a toy
 # script at two commits and runs G3 there with TMPDIR pointing at an empty directory.
 # After EVERY run (exit 0, 1 or 2) the toy repo's `git worktree list` must be back to
 # one entry and that TMPDIR must be empty. G3 must fail closed: a missing input, a
@@ -18,6 +18,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 G3="${REPO_ROOT}/scripts/check-refactor-equivalence.sh"
 AJV_FIXTURE="${REPO_ROOT}/tests/fixtures/ajv-stub/ajv"
 GITQ=(-c user.email=t@t -c user.name=t -c commit.gpgsign=false)
@@ -32,7 +33,7 @@ WORK=""
 BGPID=""
 t_cleanup() {
 	[ -z "$BGPID" ] || kill -KILL "$BGPID" 2>/dev/null
-	[ -z "$WORK" ] || rm -rf "$WORK"
+	[ -z "$WORK" ] || tg_remove_tmpdir "$WORK"
 	WORK=""
 }
 trap t_cleanup EXIT
@@ -53,7 +54,7 @@ CASES=""
 # t_init: new toy repo $WORK/r (no commit yet), empty $WORK/tmp
 t_init() {
 	t_cleanup
-	WORK="$(mktemp -d -t g3-suite.XXXXXX)" || exit 1
+	WORK="$(tg_make_tmpdir g3-suite)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	R="$WORK/r"
 	CASES="$WORK/cases.tsv"
 	mkdir -p "$R" "$WORK/tmp"

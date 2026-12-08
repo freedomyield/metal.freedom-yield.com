@@ -33,8 +33,9 @@ ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
 DIR=""
-setup()    { DIR="$(mktemp -d -t advance-cron-test.XXXXXX)"; }
-teardown() { rm -rf "$DIR"; DIR=""; }
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+setup()    { DIR="$(tg_make_tmpdir advance-cron-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; }
+teardown() { tg_remove_tmpdir "$DIR"; DIR=""; }
 run_installer() {
 	FYD_CRON_TARGET="$DIR/metal-host-advance" FYD_BACKUP_DIR="$DIR/backups" \
 		FYD_REPO_PATH="$REPO_ROOT" bash "$INSTALLER" "$@"

@@ -45,6 +45,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 PATHS_LIB="${REPO_ROOT}/scripts/lib/operator-paths.sh"
 PREFLIGHT="${OPERATOR_PATHS_PREFLIGHT_UNDER_TEST:-${REPO_ROOT}/scripts/install-rehearsal-preflight.sh}"
 ORCH="${OPERATOR_PATHS_ORCH_UNDER_TEST:-${REPO_ROOT}/scripts/cycle-transition.sh}"
@@ -55,10 +56,10 @@ FAIL=0
 ok()  { PASS=$((PASS + 1)); echo "  ok: $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "  FAIL: $1"; }
 
-WORK="$(mktemp -d -t operator-paths-test.XXXXXX)"
+WORK="$(tg_make_tmpdir operator-paths-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 # An empty WORK would turn every "${WORK}/x" below into "/x": stop instead.
 [ -n "$WORK" ] && [ -d "$WORK" ] || { echo "FATAL: could not create the temp work dir" >&2; exit 1; }
-trap 'rm -rf "$WORK"' EXIT
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 # shellcheck source=scripts/lib/operator-paths.sh
 . "${OPERATOR_PATHS_LIB_UNDER_TEST:-$PATHS_LIB}"
@@ -85,6 +86,15 @@ check_value FYD_BROADCAST_AUDIT_LOG_REL     ".config/metal.freedom-yield.com/bac
 check_value FYD_TESTNET_RECEIPT_REL         ".config/metal.freedom-yield.com/backup/.fya-testnet-receipt.json"
 check_value FYD_TESTNET_DRYRUN_LOG_REL      ".config/metal.freedom-yield.com/backup/.fya-testnet-dryrun-log.json"
 check_value FYD_RESTORE_DRILL_LOG_REL       ".config/metal.freedom-yield.com/backup/fy-restore-drill.log"
+check_value FYD_TRANSITION_WORK_DIR_REL     ".config/metal.freedom-yield.com/transition"
+check_value FYD_BROADCAST_TOKEN_REL         ".config/metal.freedom-yield.com/transition/fyd-broadcast-token"
+check_value FYD_7A_PREVIEW_REL              ".config/metal.freedom-yield.com/transition/fya-7a-preview.json"
+check_value FYD_MAINNET_DRYRUN_LOG_REL      ".config/metal.freedom-yield.com/transition/fya-mainnet-dryrun.json"
+check_value FYD_MAINNET_SIGN_OUTPUT_REL     ".config/metal.freedom-yield.com/transition/fya-mainnet-sign-output.json"
+check_value FYD_ANCHOR_HISTORY_COPY_REL     ".config/metal.freedom-yield.com/transition/fya-anchor-history.jsonl"
+check_value FYD_CYCLE_HISTORY_COPY_REL      ".config/metal.freedom-yield.com/transition/cycle-history.jsonl"
+check_value FYD_INCIDENTS_NEXT_REL          ".config/metal.freedom-yield.com/transition/incidents.new"
+check_value FYD_TRANSITION_WORK_DIR_MODE    "700"
 if [ "$FYD_KEYSTORE_MAINNET_REL" != "$FYD_KEYSTORE_TESTNET_REL" ]; then
 	ok "P1 the mainnet and testnet keystore names differ"
 else

@@ -46,6 +46,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 LIB="${REPO_ROOT}/scripts/lib/require-keystore-home.sh"
 PATHS_LIB="${REPO_ROOT}/scripts/lib/operator-paths.sh"
 REHEARSAL_SCRIPT="${REPO_ROOT}/scripts/run-testnet-rehearsal.sh"
@@ -63,7 +65,7 @@ done
 . "$PATHS_LIB"
 
 LOGIN_HOME="$(eval echo "~$(id -un)" 2>/dev/null || true)"
-TEST_HOME="$(mktemp -d -t keystore-guard-home.XXXXXX)"
+TEST_HOME="$(tg_make_tmpdir keystore-guard-home)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 
 # Baseline the tracked anchor-source.json before any case runs, so Part 3
 # can confirm the preview-cycle-anchor-broadcast.sh pass-through case
@@ -74,7 +76,7 @@ if [ -r "$ANCHOR_SRC" ]; then
 	ANCHOR_SRC_SHA_BEFORE="$(sha256sum "$ANCHOR_SRC" 2>/dev/null || shasum -a 256 "$ANCHOR_SRC" 2>/dev/null)"
 fi
 
-cleanup() { rm -rf "$TEST_HOME"; }
+cleanup() { tg_remove_tmpdir "$TEST_HOME"; }
 trap cleanup EXIT
 
 PASS=0

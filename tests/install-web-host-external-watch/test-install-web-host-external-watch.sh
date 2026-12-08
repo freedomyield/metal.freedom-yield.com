@@ -63,8 +63,9 @@ fi
 # TMPDIR first: under safe-run only that dir is writable (BSD `mktemp -t` ignores it)
 # (no trailing slash: the installer refuses a status path with "//")
 TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
-T="$(mktemp -d "$TMP_BASE/ew-installer-test.XXXXXX")"
-trap 'rm -rf "$T"' EXIT
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+T="$(tg_make_tmpdir ew-installer-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$T"' EXIT
 
 # The group id of a path (GNU stat first, then BSD stat; empty when neither can read it).
 gid_of() { stat -c '%g' "$1" 2>/dev/null || stat -f '%g' "$1" 2>/dev/null || true; }

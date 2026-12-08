@@ -79,8 +79,9 @@ if ! command -v jq >/dev/null 2>&1; then
 	exit 1
 fi
 
-WORK="$(mktemp -d -t fya-gen-renewal-ics.XXXXXX)"
-cleanup() { rm -rf "$WORK"; }
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir fya-gen-renewal-ics)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$WORK"; }
 trap cleanup EXIT
 
 # Fixed token: 16-64 hex chars (script enforces this pattern).

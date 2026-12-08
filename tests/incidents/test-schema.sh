@@ -39,6 +39,7 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO/tests/lib/tmpdir-guard.sh"
 SCHEMA="$REPO/public/api/incidents.schema.v1.json"
 EXAMPLE="$REPO/public/api/incidents.example.json"
 
@@ -87,8 +88,8 @@ if ! "$PY" -c 'import jsonschema' >/dev/null 2>&1; then
   printf 'SKIP: tests/incidents/test-schema.sh — jsonschema module not importable in %s\n' "$VENV" >&2
   exit 0
 fi
-TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir schema)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 PASS=0
 FAIL=0

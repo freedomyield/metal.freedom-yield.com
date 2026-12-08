@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>見える化: [metal.freedom-yield.com] 7c（mainnet の刻印）の 4 つのつまずきを仕組みで塞ぐ</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16171d; color: #e6e6eb; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
+  main { max-width: 1400px; margin: 0 auto; padding: 40px 32px 80px; }
+  .project { display: inline-block; background: #e8d36a; color: #16171d; font-size: 14px; padding: 2px 12px; border-radius: 999px; margin-bottom: 12px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .meta { color: #9a9aa6; font-size: 14px; margin-bottom: 24px; }
+  .why { background: #1f2a24; border: 1px solid #2f4a3a; border-radius: 12px; padding: 8px 24px 16px; margin-bottom: 24px; }
+  .why h2 { border: none; margin-top: 16px; font-size: 18px; }
+  .scope { background: #23242d; border-left: 4px solid #e8d36a; padding: 12px 16px; margin-bottom: 40px; }
+  h2 { font-size: 22px; border-bottom: 1px solid #33343f; padding-bottom: 8px; margin-top: 48px; }
+  p { margin: 12px 0; }
+  code { background: #2a2b36; padding: 1px 6px; border-radius: 4px; }
+  .figure { background: #1c1d25; border: 1px solid #33343f; border-radius: 12px; padding: 24px; overflow-x: auto; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pair h3 { font-size: 16px; margin: 0 0 8px; color: #9a9aa6; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #33343f; padding: 6px 10px; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body>
+<main>
+  <div class="project">プロジェクト名: <strong>metal.freedom-yield.com</strong></div>
+  <h1>7c（mainnet の刻印）の 4 つのつまずきを仕組みで塞ぐ</h1>
+  <div class="meta">設計書: <code>docs/superpowers/specs/2026-12-07-anchor-7c-hardening-design.md</code> ／ 2026-12-07 ／ 監査の段 3</div>
+  <div class="why">
+    <h2>何に使うか</h2>
+    <p>cycle の転換の日に、validator の記録の要約（4 つの印）をチェーンに刻む手順（7c）を直します。使うのは転換の日の AI（総監督）で、経営者は今までどおり鍵を開け閉めし、送る内容を復唱して認可するだけです。</p>
+    <h2>なんのための工程か</h2>
+    <p>12 月 7 日の転換では、刻印が載るまでに経営者が 4 回認可を打ち直しました。履歴を調べる外のサーバの不調・確認の合言葉の渡し忘れ・鍵が閉まったまま・送れたのに結果の文が読めない、の 4 つです。どれも二重には送っていません（守りは効いた）が、経営者の手を無駄にしました。この工程で、4 つとも「認可を求める前に機械が見つける」か「機械が自分で確かめる」形にし、次の転換（2027-01-11）では認可を 1 回で済ませます。</p>
+    <h2>今、何をしようとしているか</h2>
+    <p>設計書の段階です。まだコードは書いていません。経営者に決めていただきたいのは 3 つ: (1) 確認の合言葉をやめて、稽古と同じ非対話の形にするか (2) 送った後に結果の文が読めない時、チェーンの履歴で確かめて成功とするか (3) 履歴を調べるサーバを 1 つのままにするか。承認の後に実装し、testnet で稽古してから 1 月の転換で使います。</p>
+  </div>
+  <div class="scope"><strong>この図が見せている範囲:</strong> 転換の日の 7b（送る前の下見）から 7c（送信）と、その直後の断片（unit 8 に渡す小さな記録）までだけ。転換の他の段とサイトは描いていません。</div>
+
+  <h2>1. 当日の流れ: 今と、変えた後</h2>
+  <p>左が 12 月 7 日の流れ、右が変えた後です。黄色の段が新しい確かめです。経営者の手（鍵を開ける・認可の復唱・鍵を閉める）の数は変わりません。「absence check」は「この cycle の刻印がまだチェーンに無いこと」を履歴で確かめる既にある道具、「keystore」は送信用の鍵の入れ物です。</p>
+  <div class="pair">
+    <div class="figure"><h3>今（12/7）</h3>
+<pre class="mermaid">
+flowchart TD
+  A["7b 下見<br>preview-cycle-anchor-broadcast.sh"] --> B["7b.5 host で過去の tx が引けるか<br>(索引の健全さは見ない)"]
+  B --> C["経営者: mainnet の鍵を開ける"]
+  C --> D["経営者: 認可の復唱"]
+  D --> E["AI: token を作り 7c を起動<br>(合言葉の渡し方が決まっていない)"]
+  E --> F{"wrapper の中で初めて分かる"}
+  F -->|"索引が不調"| X1["exit 11 → 認可やり直し"]
+  F -->|"合言葉が空"| X2["exit 5 → 認可やり直し"]
+  F -->|"鍵が閉まっている"| X3["prompt が止まらず exit 9 → 認可やり直し"]
+  F -->|"送れたが文が読めない"| X4["exit 9・断片なし<br>→ 総監督が手で作った"]
+</pre>
+    </div>
+    <div class="figure"><h3>変えた後</h3>
+<pre class="mermaid">
+flowchart TD
+  A["7b 下見<br>+ absence check を同じコードで"]:::new -->|"0 以外"| S1["止める: 鍵を開けない<br>(preview exit 12)"]
+  A --> B["7b.5 (今のまま)"]
+  B --> C["経営者: mainnet の鍵を開ける"]
+  C --> K["AI: check-keystore-unlocked.sh"]:::new
+  K -->|"閉まっている"| S2["止める: 認可を求めない"]
+  K --> D["経営者: 認可の復唱 (1 回)"]
+  D --> E["AI: token と 7c を 1 行で<br>--non-interactive"]:::new
+  E --> F{"送信の結果"}
+  F -->|"読めた / 履歴で確かめた"| OK["exit 0・断片あり → 7.5 → 8"]
+  F -->|"確かめきれない"| U["exit 9・断片はファイルにだけ<br>unit 8 がチェーンで判断"]:::new
+  classDef new fill:#4a4320,stroke:#e8d36a,color:#fff
+</pre>
+    </div>
+  </div>
+
+  <h2>2. 送信の直前と直後（wrapper の中の呼び出しの順番）</h2>
+  <p>送信を受け持つ唯一の部品 <code>bin/safe-broadcast</code>（以下 wrapper）の中で、新しく入る 2 つの確かめの位置です。鍵の確かめは送る前の最初の proton の呼び出しより前に置き、閉まっていれば何も送らずに exit 8 で止めます。送った後、結果の文が読めず tx の番号（tx_id）だけがある時は、既にある「履歴で確かめる繰り返し」を使い、確かめられれば成功（exit 0）、確かめきれなければ exit 9 にして番号を出します。番号が無い時は今どおり exit 10 です。</p>
+  <div class="figure">
+<pre class="mermaid">
+sequenceDiagram
+  participant S as sign-anchor-event.sh
+  participant W as bin/safe-broadcast
+  participant L as ksp_keystore_is_unlocked<br>(新しい部品)
+  participant P as proton CLI
+  participant H as 履歴の口 (Hyperion)
+  S->>W: 送る tx・--non-interactive
+  Note over W: gate 1・2・shape・HOME の守り (今のまま)
+  W->>L: 鍵は開いているか
+  L->>P: key:list (15 秒の上限・入力なし)
+  P-->>L: 鍵の一覧
+  L-->>W: 0 = 開いている (閉まり・時間切れ・prompt は全て 1 → exit 8)
+  Note over W: gate 3・check A・journal (今のまま)
+  W->>P: transaction:push
+  P-->>W: 出力 (前に余計な行が付くことがある)
+  alt 読めた receipt が executed
+    W-->>S: exit 0・tx_id
+  else 読めないが tx_id がある
+    W->>H: sb_confirm_tx_in_history (最大 20 回 × 3 秒)
+    H-->>W: tx と action の組
+    W-->>S: 一致 → exit 0・tx_id ／ 確かめきれない → exit 9・tx_id
+  end
+  Note over S: exit 0: 断片を stdout とファイルに<br>exit 9: 断片をファイルにだけ・exit 9 のまま
+</pre>
+  </div>
+
+  <h2>3. 経営者が決めること（推奨が先頭）</h2>
+  <p>設計書の §11 と同じです。どれも推奨を選べば、経営者の手は今と同じ数のままです。</p>
+  <div class="figure">
+    <table>
+      <tr><th>#</th><th>決めること</th><th>推奨</th><th>もう一方</th></tr>
+      <tr><td>1</td><td>確認の合言葉 <code>BROADCAST mainnet-a</code></td><td>やめて非対話にする。合言葉は今も AI が打っており、認可の実体は chat の復唱。稽古（7a）と同じ呼び方になり、token の期限は 300 秒 → 60 秒に縮む</td><td>残して、7c の行で合言葉を流し込む形に固定</td></tr>
+      <tr><td>2</td><td>送った後に結果の文が読めない時</td><td>チェーンの履歴で確かめ、載っていれば成功。証拠は unit 8 と同じ。CLI の版が変わっても止まらない</td><td>余計な行 <code>get abi for</code> だけを読み飛ばす（次の版で別の行が出たらまた止まる）</td></tr>
+      <tr><td>3</td><td>履歴を調べるサーバの数</td><td>1 つ（saltant）のまま。今日測ると他の候補は全て不調か対象外。壊れた日は 12/7 と同じく入れ替えを経営者が決める</td><td>2 つにして「どれか健全な 1 つ」で通す（今は健全な 2 つ目が無い）</td></tr>
+    </table>
+  </div>
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+</body>
+</html>

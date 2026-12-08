@@ -28,12 +28,13 @@ REPO_ROOT="${GATE_REPO_ROOT:-$(cd "$HERE/../.." && pwd -P)}"
 . "$HERE/lib-allow.sh"
 # shellcheck source=tests/lib/assert.sh
 . "$HERE/../lib/assert.sh"
+. "$HERE/../lib/tmpdir-guard.sh"
 
 ALLOW_REL="tests/notify-route-gates/one-notify.allow"
 ALLOW="$REPO_ROOT/$ALLOW_REL"
 TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
-T="$(mktemp -d "$TMP_BASE/gate-one-notify.XXXXXX")" || { echo "FAIL  no temp dir"; exit 1; }
-trap 'rm -rf "${T:?}"' EXIT
+T="$(tg_make_tmpdir gate-one-notify "$TMP_BASE")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$T"' EXIT
 
 # The names are put together at run time: this file must not match its own searches.
 N_FYD="FY""D"; N_WATCH="WAT""CH"; N_ANCHOR="ANCH""OR"; N_NOTIFY="NOTI""FY"; N_NOTIFY_LOWER="noti""fy"

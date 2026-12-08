@@ -35,6 +35,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 CHECKER="${REPO_ROOT}/scripts/check-pulsevm-upstream.sh"
 
 if [ ! -f "$CHECKER" ]; then
@@ -110,7 +111,7 @@ OFFICIAL_MAIL="npmops@metalpay.example"
 OFFICIAL_PKG="@metalblockchain/pulsevm-js"
 
 setup() {
-	BASE="$(mktemp -d -t pulsevm-upstream-test.XXXXXX)"
+	BASE="$(tg_make_tmpdir pulsevm-upstream-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	STUB="$BASE/curl-stub.sh"
 	LOG="$BASE/pulsevm-upstream.log"
 	STATE="$BASE/pulsevm-upstream-state.json"
@@ -204,7 +205,7 @@ STUBEOF
 	# S8 as measured 2026-10-15: PR #116 open.
 	write_pr "$PR" open false
 }
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 # write_npm <file> <name> <version> <maintainer> <email> [repository-url]
 # The shape registry.npmjs.org serves at /<name>/latest, trimmed to the fields

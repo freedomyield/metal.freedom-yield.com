@@ -13,10 +13,11 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 TEST="$REPO_ROOT/tests/notify-callers/test-state-only-after-notify.sh"
 CALLERS='check-anomalies.sh check-watch-validators.sh external-watch.sh notify-anchor-transition.sh'
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/notify-callers-mutants.XXXXXX")"
-trap 'chmod -R u+rwx "$WORK" 2>/dev/null; rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir notify-callers-mutants "${TMPDIR:-/tmp}")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'chmod -R u+rwx "$WORK" 2>/dev/null; tg_remove_tmpdir "$WORK"' EXIT
 
 INDEX=0
 SURVIVED=0

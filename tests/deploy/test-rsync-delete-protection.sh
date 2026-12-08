@@ -29,6 +29,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 EMITTER="${REPO_ROOT}/scripts/deploy/build-rsync-excludes.sh"
 [ -x "${EMITTER}" ] || { echo "FAIL: emitter not found/executable at ${EMITTER}" >&2; exit 1; }
 
@@ -61,8 +62,8 @@ if ! grep -qx -- '--exclude=/public/api/anchor-receipt.json' <<< "${EMITTED_PUBL
 fi
 echo "OK    precondition: emitter excludes 'public/api/anchor-receipt.json'"
 
-TMP="$(mktemp -d -t rsync-protect.XXXXXX)"
-trap 'rm -rf "${TMP}"' EXIT
+TMP="$(tg_make_tmpdir rsync-protect)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 SRC="${TMP}/src"
 DST="${TMP}/dst"
@@ -164,7 +165,7 @@ echo "=== web host shape: public/-rooted rsync preserves feeds, updates git-owne
 # coverage (invariant 1) is carried here by validator.json and
 # anchor-receipt.json, both still validator-host-pushed and rsync-excluded, so
 # their fresh dst content survives even though src has no copy.
-XS="$(mktemp -d -t rsync-web-host.XXXXXX)"
+XS="$(tg_make_tmpdir rsync-web-host)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 mkdir -p "${XS}/src/public/api" "${XS}/src/public/calendar" "${XS}/dst/api"
 printf 'SRC-static\n'      > "${XS}/src/public/api/identity.schema.v1.json"
 printf 'SRC-home\n'        > "${XS}/src/public/index.html"
@@ -189,8 +190,7 @@ check_content "${XS}/dst/api/anchor-source.json"      'SRC-anchor'    "web host 
 check_content "${XS}/dst/api/identity.schema.v1.json" 'SRC-static'    "web host static schema (updated from src)"
 check_exists  "${XS}/dst/index.html"                  "web host index.html"
 check_absent  "${XS}/dst/api/old-removed.json"        "web host non-feed orphan"
-rm -rf "${XS}"
-
+tg_remove_tmpdir "$XS"
 echo ""
 t_summary rsync-delete-protection || true
 [ "${FAIL}" -eq 0 ]

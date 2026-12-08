@@ -31,10 +31,12 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 SCRIPT="$REPO/scripts/reward-backfill-discover.sh"
 
-TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir reward-backfill-discover)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 # shellcheck source=tests/lib/assert.sh
 . "${REPO}/tests/lib/assert.sh"

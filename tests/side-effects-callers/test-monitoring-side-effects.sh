@@ -77,6 +77,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 SCRIPTS="${REPO_ROOT}/scripts"
 LIB="${SCRIPTS}/lib/side-effects.sh"
 
@@ -101,8 +102,8 @@ ok()   { PASS=$((PASS + 1)); printf 'PASS  %s\n' "$1"; }
 bad()  { FAIL=$((FAIL + 1)); FAILURES+=("$1${2:+ — $2}"); printf 'FAIL  %s%s\n' "$1" "${2:+ — $2}" >&2; }
 skip() { SKIP=$((SKIP + 1)); printf 'SKIP  %s%s\n' "$1" "${2:+ — $2}"; }
 
-TMP="$(mktemp -d -t fy-c32a-callers.XXXXXX)"
-cleanup() { notify_fake_cleanup; chmod -R u+rwX "$TMP" 2>/dev/null; rm -rf "$TMP"; }
+TMP="$(tg_make_tmpdir fy-c32a-callers)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { notify_fake_cleanup; chmod -R u+rwX "$TMP" 2>/dev/null; tg_remove_tmpdir "$TMP"; }
 trap cleanup EXIT
 
 # The notify route's host: conf dir (token + URL), empty spool dir, and the fake

@@ -23,7 +23,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # shellcheck source=tests/safe-broadcast/sb-harness.sh
 . "$HERE/sb-harness.sh"
 sbh_init
-trap 'rm -rf "$SBH_T"' EXIT
+trap 'tg_remove_tmpdir "$SBH_T"' EXIT
 T="$SBH_T"
 # Run a TREE around the repo wrapper whose copy of scripts/lib/anchor-history-read.sh
 # is the harness stub: the wrapper loads that library for every run (exit 4 if a
@@ -273,8 +273,8 @@ if awk '/v2\/health/{h=NR} /transaction:push/{p=NR} END{exit !(h && p && h < p)}
 
 pvm_reset
 sbh_run - '' "$PW" "${PVM_ENV[@]}" -- "${PVM_ARGS[@]}"
-check "P2 id-only push, never confirmed → exit 9, tx_id + MAY-have-broadcast on stderr, stdout empty" 9 \
-	"out:" "err:tx_id: $SBH_TXID" "err:a broadcast MAY have happened — verify before retrying" \
+check "P2 id-only push, never confirmed → exit 9, tx_id + MAY-have-broadcast on stderr, stdout = the tx_id" 9 \
+	"out:$SBH_TXID" "err:tx_id: $SBH_TXID" "err:a broadcast MAY have happened — verify before retrying" \
 	"calls:proton transaction:push=1" "audit:confirmed=0"
 check "P2b bounded: 3 rounds × 2 bases × (v1 POST + v2 GET) = 12 lookups, no re-push" 9 \
 	"calls:$SBH_TXID=12" "calls:proton transaction:push=1"
@@ -285,11 +285,11 @@ check "P3 tx shows up in history on round 2 → confirmed, exit 0" 0 "out:$SBH_T
 
 pvm_reset; confirmed_fixture false "$act4"
 sbh_run - '' "$PW" "${PVM_ENV[@]}" -- "${PVM_ARGS[@]}"
-check "P4 history says executed:false → exit 9 (not confirmed)" 9 "err:MAY have happened" "out:"
+check "P4 history says executed:false → exit 9 (not confirmed)" 9 "err:MAY have happened" "out:$SBH_TXID"
 
 pvm_reset; confirmed_fixture true '{"act":{"account":"eosio","name":"updateauth","data":{}}}'
 sbh_run - '' "$PW" "${PVM_ENV[@]}" -- "${PVM_ARGS[@]}"
-check "P5 history names the tx but with a different action set → exit 9" 9 "err:is not the outgoing one" "out:"
+check "P5 history names the tx but with a different action set → exit 9" 9 "err:is not the outgoing one" "out:$SBH_TXID"
 
 pvm_reset; confirmed_fixture true "$act4"
 sbh_run - '' "$PW" "${PVM_ENV[@]}" STUB_HEALTH_FAIL=1 -- "${PVM_ARGS[@]}"

@@ -45,18 +45,9 @@ ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
 # macOS `mktemp -t` ignores TMPDIR (it asks the OS), which a safe-run sandbox denies.
-# With TMPDIR unset (CI) the plain `mktemp -d` default is used. A failure inside
-# `$(...)` does not stop the script, so an empty root is checked explicitly.
-if [ -n "${TMPDIR:-}" ]; then
-	BASE="$(mktemp -d "${TMPDIR}/field-contracts-test.XXXXXX")"
-else
-	BASE="$(mktemp -d)"
-fi
-if [ -z "$BASE" ] || [ ! -d "$BASE" ]; then
-	echo "FATAL: could not create a temp root" >&2
-	exit 1
-fi
-cleanup() { rm -rf "$BASE"; }
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+BASE="$(tg_make_tmpdir field-contracts-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$BASE"; }
 trap cleanup EXIT
 
 # run <repo> [args...] -> sets RC and OUT

@@ -7,7 +7,7 @@
 #
 # CHAIN: none. gen-identity.sh has no broadcast pathway. `curl` is stubbed
 #        (zero network I/O), REPO_ROOT is a throwaway tree, and every key
-#        (ed25519 and ML-DSA) is generated into mktemp -d at run time.
+#        (ed25519 and ML-DSA) is generated into a guard-made temp dir at run time.
 # PRIME_DIRECTIVE: TESTNET-FIRST — safe. No broadcast pathway is exercised.
 #
 # Cases:
@@ -40,6 +40,7 @@
 set -u
 
 REPO_SRC="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_SRC/tests/lib/tmpdir-guard.sh"
 SCRIPT="${REPO_SRC}/scripts/operator-local/gen-identity.sh"
 SCHEMA_V2="${REPO_SRC}/public/api/identity.schema.v2.json"
 
@@ -71,8 +72,8 @@ case "$HN" in
 	*validator*|*web*|*-prod*|*deploy*) skip_pass "production-looking host '$HN'";;
 esac
 
-WORK="$(mktemp -d -t fya-genid-pq.XXXXXX)"
-cleanup() { rm -rf "$WORK"; }
+WORK="$(tg_make_tmpdir fya-genid-pq)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$WORK"; }
 trap cleanup EXIT
 
 KEYDIR="$WORK/keys"; mkdir -p "$KEYDIR"; chmod 700 "$KEYDIR"

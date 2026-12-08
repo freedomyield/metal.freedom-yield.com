@@ -34,6 +34,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 SCRIPT="${REPO_ROOT}/scripts/gen-evidence.sh"
 REAL_SCHEMA="${REPO_ROOT}/public/api/evidence.schema.v1.json"
 
@@ -82,8 +83,8 @@ if ! command -v ajv >/dev/null 2>&1 && \
 	SCHEMA_VALIDATOR_AVAILABLE=0
 fi
 
-WORK="$(mktemp -d -t fya-gen-evidence.XXXXXX)"
-cleanup() { rm -rf "$WORK"; }
+WORK="$(tg_make_tmpdir fya-gen-evidence)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$WORK"; }
 trap cleanup EXIT
 
 FIXTURE_REPO="$WORK/repo"

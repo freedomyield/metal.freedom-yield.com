@@ -16,14 +16,16 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
 ok()   { t_pass "$1"; }
 bad()  { t_fail "$1"; }
 skip() { printf 'SKIP  %s\n' "$1"; }
 
-WORK="$(mktemp -d -t era-invariant.XXXXXX)"
-trap 'rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir era-invariant)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 LEG_M="384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0"
 LEG_T="71ee83bcf52142d61019d95f9cc5427ba6a0d7ff8accd9e2088ae2abeaf3d3dd"

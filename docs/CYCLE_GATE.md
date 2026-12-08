@@ -393,7 +393,9 @@ testnet keystore の最後の利用が 7a なので。遅くとも 7c 末尾)、
 
 > **7a 本体は AI@Mac が起動し、その testnet broadcast の per-invocation 認可は
 > chat での operator の明示的な実行指示で与える。** この script は
-> `/tmp/fyd-broadcast-token` を**自分で**作り (`scripts/run-testnet-rehearsal.sh`
+> transition work dir (`~/.config/metal.freedom-yield.com/transition/`。名前の正本は
+> `scripts/lib/operator-paths.sh` の `FYD_TRANSITION_WORK_DIR_REL`) の
+> `fyd-broadcast-token` を**自分で**作り (`scripts/run-testnet-rehearsal.sh`
 > step 6/10)、`bin/safe-broadcast` を `--non-interactive` で呼ぶ (step 7/10)
 > ので、起動後に確認プロンプトは出ない。だから認可は**起動の前**に、chat で
 > 次の順に与える:
@@ -632,17 +634,14 @@ the values to pass on a given day are in the day-of value sheet above):
    1. **AI@Mac** — その entry を `public/api/incidents.json` の `incidents[]`
       の**先頭**に挿入する (newest-first)。**手で貼らない**:
       ```sh
-      P=docs/pending-disclosures/<id>.json
-      jq --slurpfile e "$P" '.incidents = ($e + .incidents)' \
-        public/api/incidents.json > /tmp/incidents.new \
-        && mv /tmp/incidents.new public/api/incidents.json
+      P=docs/pending-disclosures/<id>.json; N="$(bash scripts/transition-work-dir.sh ensure)/incidents.new"; jq --slurpfile e "$P" '.incidents = ($e + .incidents)' public/api/incidents.json > "$N" && mv "$N" public/api/incidents.json
       ```
       `jq .` は現行の `incidents.json` を byte-for-byte round-trip する
       (2026-08-18 実測) ので、この 1 行の差分は **entry の挿入だけ**になる。
       **続けて同じ working tree で pending 側を消す** — 挿入と削除は
       **同じ commit** に入れる:
       ```sh
-      git rm -q "$P"
+      git rm -q docs/pending-disclosures/<id>.json
       ```
       なぜ同じ commit か: pending file が残ったまま push すると、
       `tests/incidents/test-schema.sh` の「staged id が既に publish されている」
@@ -1057,10 +1056,17 @@ the values to pass on a given day are in the day-of value sheet above):
    「実行者と実行場所」節の引用ブロック。unlock だけでは起動しない)。
 
    **事前表示 (AI@Mac、broadcast なし・keystore 不要)** — rehearsal の
-   step 5/10 と同じ compose を先に走らせ、§3.4 (a) の値を chat に出す:
+   step 5/10 と同じ compose を先に走らせ、§3.4 (a) の値を chat に出す。
+   先に **transition work dir** (token・dry-run log・署名の断片・その日の作業の写しを
+   置く、project の config dir の下の 700 の 1 か所。名前の正本は
+   `scripts/lib/operator-paths.sh`) を作る 1 行を打つ (無ければ 700 で作り、絶対の道を
+   出す。自分の物でない・700 でない・symlink なら非 0 で止まり、何も書かない)。
+   `=` の後ろは `"$HOME/…"` と書く (命令の前の `HOME=…` は、同じ命令の引数の
+   `$HOME`・`~` の展開には効かない。`--output=~/…` は展開されない):
 
    ```sh
-   FY_CONFIG_DIR=$HOME/.config/metal.freedom-yield.com/key/rehearsal HOME=~/.config/metal.freedom-yield.com/key/testnet bash scripts/sign-anchor-event.sh --chain=testnet-a --anchor-source=public/api/anchor-source.json --dry-run --output=/tmp/fya-7a-preview.json | jq '{target_chain, authorization, sink, quantity, composed_memos}'
+   bash scripts/transition-work-dir.sh ensure
+   FY_CONFIG_DIR=$HOME/.config/metal.freedom-yield.com/key/rehearsal HOME=~/.config/metal.freedom-yield.com/key/testnet bash scripts/sign-anchor-event.sh --chain=testnet-a --anchor-source=public/api/anchor-source.json --dry-run --output="$HOME/.config/metal.freedom-yield.com/transition/fya-7a-preview.json" | jq '{target_chain, authorization, sink, quantity, composed_memos}'
    ```
 
    出力の `target_chain` が `testnet-a`、`composed_memos` の prefix が
@@ -1155,13 +1161,13 @@ the values to pass on a given day are in the day-of value sheet above):
    the wrong bytes. Run 7a only after step 6, against the real file.
 
    Immediately after the rehearsal completes, clean up its leftover
-   token: `rm -f /tmp/fyd-broadcast-token`. Step 6/10 of
+   token: `rm -f "$HOME/.config/metal.freedom-yield.com/transition/fyd-broadcast-token"`. Step 6/10 of
    `run-testnet-rehearsal.sh` wrote that file bound to `chain=testnet-a`
    (R16) — it cannot be reused to authorize the mainnet broadcast in 7c
    even before it expires (`bin/safe-broadcast` gate 2 refuses a
    chain-bound mismatch outright), and its 5-minute TTL means it goes
    stale shortly regardless — but leaving it in place is needless noise
-   when inspecting `/tmp` ahead of 7b/7c. This only removes a file the
+   when inspecting the transition work dir ahead of 7b/7c. This only removes a file the
    rehearsal itself created; it does not touch any gate.
 
    **7b — gate-4 material (mainnet dry run).** One path only: on the Mac,
@@ -1179,10 +1185,19 @@ the values to pass on a given day are in the day-of value sheet above):
    serve those same bytes — push + deploy first, then re-run
    (`--skip-published-check` bypasses this for offline/degraded use only).
    It then writes the dry-run log to `$DRYLOG` (default
-   `/tmp/fya-mainnet-dryrun.json`), runs the gate-1/gate-3 read-only
+   `fya-mainnet-dryrun.json` in the transition work dir, mode 600; the dir is
+   made 700 first, and when it is not usable — not ours, not 700, a symlink,
+   the login home unresolvable — the script stops with **exit 4** and writes
+   nothing), runs the gate-1/gate-3 read-only
    pre-checks, and prints the 7c command below with both gate args already
    filled in. It composes nothing and broadcasts nothing.
 
+   - **absence の確かめ (`[4/5]`)**: 7b は `scripts/check-cycle-anchor-absent.sh
+     --chain=mainnet-a --memo-prefix=<dry-run log の memo_prefix>` を子として呼ぶ
+     (7c の check A と同じ前提・読み取りだけ)。**0 以外は 7b が exit 12** =
+     この cycle の不在が証明できない。**exit 12 なら unlock に進まない・認可を求めない**
+     (子が無い・実行できない時も 12)。印字される 7c の行は `--non-interactive` を含み、
+     token を書く行と `&&` の 1 行 (token の期限は 60 秒)。
    - **Do not run it on the validator host** (`sudo -u <deploy_user> … preview-…`).
      The §3.5 keystore guard refuses a login-HOME invocation with **exit 8**,
      and a host-side recompose would silently produce a *different*
@@ -1193,7 +1208,7 @@ the values to pass on a given day are in the day-of value sheet above):
      FY_CONFIG_DIR=$HOME/.config/metal.freedom-yield.com/key/broadcast/config HOME=~/.config/metal.freedom-yield.com/key/mainnet \
        bash scripts/sign-anchor-event.sh --chain=mainnet-a \
          --anchor-source=public/api/anchor-source.json \
-         --dry-run > /tmp/fya-mainnet-dryrun.json
+         --dry-run > "$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-dryrun.json"
      ```
      `FY_CONFIG_DIR` is **not optional** here either: without it the script
      exits 3 (config missing) and the redirect leaves a **0-byte** log that
@@ -1236,22 +1251,38 @@ the values to pass on a given day are in the day-of value sheet above):
    sign (only after 7b.5 printed `REACHABLE`). `bin/safe-broadcast` gate 1 and gate 4 both REFUSE without
    `--testnet-tx-id` / `--dry-run-log`.
 
+   **7c の箱の順**: 7b が exit 0 (absence の確かめを含む) → operator の unlock →
+   AI が keystore の確かめ → 認可の復唱 → AI が token を書く行と 7c の行を
+   `&&` の 1 行で 1 回 (60 秒・`--non-interactive`)。operator の手は
+   unlock・復唱・lock の 3 つのまま (増やさない)。
+
    **この code block は 2 人で分担する**: **1 行目
-   (`HOME=~/.config/metal.freedom-yield.com/key/mainnet proton key:unlock`) は operator@TTY** — 32 文字 password を打つのは operator。**2 行目以降
-   (`sign-anchor-event.sh` の呼び出し) は AI@Mac** — ただし実行は下の
-   「per-invocation 認可の手順」が済んでから。
+   (`HOME=~/.config/metal.freedom-yield.com/key/mainnet proton key:unlock`) は operator@TTY** — 32 文字 password を打つのは operator。**2 行目
+   (`check-keystore-unlocked.sh`) は AI@Mac** で、unlock の直後・認可を求める前。
+   **3 行目以降 (token を書く行と `sign-anchor-event.sh` の呼び出し) は AI@Mac** —
+   ただし実行は下の「per-invocation 認可の手順」が済んでから。
    unlock の **目視するもの**: エラーなくシェルに戻ること。
    **失敗したら**: 以降の署名が keystore locked で止まるだけで、何も壊れない
    (やり直せる)。**Dashlane entry 名はこの repo には書かない** — ピング時に
    AI が添える。
    ```sh
    HOME=~/.config/metal.freedom-yield.com/key/mainnet proton key:unlock
+   bash scripts/check-keystore-unlocked.sh --chain=mainnet-a
+   <7b が印字した token を書く行> && \
    FY_CONFIG_DIR=$HOME/.config/metal.freedom-yield.com/key/broadcast/config HOME=~/.config/metal.freedom-yield.com/key/mainnet \
      bash scripts/sign-anchor-event.sh --chain=mainnet-a \
        --anchor-source=public/api/anchor-source.json \
        --testnet-tx-id=<rehearsal tx id> \
-       --dry-run-log=/tmp/fya-mainnet-dryrun.json
+       --dry-run-log="$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-dryrun.json" \
+       --non-interactive
    ```
+   **keystore の確かめ**: `check-keystore-unlocked.sh --chain=mainnet-a` は読み取りだけ。
+   開いていれば `UNLOCKED keystore=mainnet keys=<n>` (exit 0)。**exit 2 =
+   開いていない・分からない → 認可を求めない**。operator に「unlock がまだ効いて
+   いない」と伝える (新しい手ではない。stop 4(a) の unlock をやり直す)。wrapper も
+   送る直前に同じ確かめをし、開いていなければ何も呼ばずに exit 8。
+   **token を書く行と 7c の行は `&&` の 1 行で 1 回だけ打つ**。非対話の token の期限は
+   60 秒 (`bin/safe-broadcast` gate 2)。認可の復唱が済んでから打つ。
    `FY_CONFIG_DIR` holds `xpr-account` / `anchor-sink` / `xpr-quantity`.
    **Keep `FY_CONFIG_DIR=…` before `HOME=…`** on every one of these
    env-prefix lines. Mechanism (measured 2026-07-31): **zsh** — the
@@ -1287,8 +1318,8 @@ the values to pass on a given day are in the day-of value sheet above):
    認可の**性質**の説明であって手順ではない。当日の唯一の不可逆な承認なので、
    ここで手順として書き下す:
 
-   - **AI が提示するもの (5 点)** — いずれも `bin/safe-broadcast:1685-1707` の
-     `BROADCAST CONFIRMATION` ブロックと 7b の出力から取る、**AI の要約では
+   - **AI が提示するもの (5 点)** — いずれも wrapper の `BROADCAST CONFIRMATION` の塊
+     (非対話でも stderr に出る) と 7b の出力から取る、**AI の要約では
      なく実出力**: ① `chain:` (= `mainnet-a`)、② `token binding:`
      (`chain=…, tx_sha256=…` — R16 の content binding)、③ `action count:` と
      `actions:` 各行の `memo=…` (**anchor は 4 本**)、④ 同じ行の
@@ -1306,13 +1337,12 @@ the values to pass on a given day are in the day-of value sheet above):
      `{chain, actor, permission, action, memo, quantity}` を**自分の言葉で
      復唱した上で**「認可する」と書く。「OK」「はい」だけでは認可にしない
      (復唱が PRIME DIRECTIVE gate 2 の実体)。認可が成立して初めて AI は
-     上の `sign-anchor-event.sh` を実行してよい。実行すると
-     `bin/safe-broadcast` が対話プロンプトを出し、確認フレーズは
-     **`BROADCAST mainnet-a` の完全一致**である (`bin/safe-broadcast:1701-1706`)。
+     上の token の行と `sign-anchor-event.sh` の行を `&&` の 1 行で実行してよい
+     (`--non-interactive`。語を打つ儀式は無い。認可の実体はこの復唱)。
    - **中止の言い方** — chat で「**中止**」または「**止めて**」の一言で足りる。
-     理由の説明は要らないし、求められない。プロンプトまで進んでいた場合は
-     **確認フレーズ以外の任意の入力**が abort になる (exit 5)。中止で失われる
-     のは 7b の dry-run log だけで、作り直せる。**broadcast は起きていない。**
+     理由の説明は要らないし、求められない。**1 行を打つ前なら broadcast は
+     起きていない** (打った後は非対話なので止められない。だから迷ったら打つ前に
+     中止)。中止で失われるのは 7b の dry-run log だけで、作り直せる。
      迷ったら中止が既定。
 
    **7c が exit 0 以外で終わった・tx_id が無い・結果に疑いがある時 (設計書
@@ -1340,19 +1370,10 @@ the values to pass on a given day are in the day-of value sheet above):
      へ。0 → 無い・E も確定済み。AI は結果を報告し、次の「再実行を検討して
      よい条件」の (2)(3) へ。the absence check のそれ以外の exit (2・1・表に
      無いもの) は 3 と同じ。
-     - **注記 (2026-11-24・12/7 の転換だけ。判定の直しが入ったら外す)**:
-       2026-12-07 の転換の 7c は、送信がチェーンに載っても exit 9 で終わる見込み。
-       原因は、proton CLI (@proton/js 27.13.0・cli 0.1.98) が push の stdout に
-       JSON の前の行 `get abi for <口座>` を出し、`bin/safe-broadcast` の
-       executed の判定 (`sb_receipt_is_executed`) が読めず unknown に倒れること
-       (安全な側)。2026-11-20 の testnet 稽古の R1 の 2 回目で実際に起きた
-       (tx `4bf9536f…` は block 417296643 で executed だったが、wrapper は exit 10
-       OUTCOME UNKNOWN・稽古は exit 9。詳しくは `docs/REHEARSAL_2026-11-20.md` §5)。
-       当日は慌てず、すぐ上の exit 9 の道 (認可を求めない・再実行しない・
-       `--not-before=<E>` で the absence check を走らせる → 10 なら刻まれている →
-       step 8 へ) をそのまま進む。二重刻印は journal と check A が防ぐ (稽古の
-       R2a・R2b で確かめた)。step 8 は E の確定待ちで 10〜13 分ほど遅れる見込み。
-       判定の直しは 12/7 の後 (段 3・testnet の稽古をもう一度)。直しが入ったらこの注記を外す。
+     - **`UNCONFIRMED fragment written: <path> tx_id=<tx_id>` が stderr に出た時**
+       (wrapper の exit 9 = tx_id はあるが履歴で確かめきれない。profile を問わない。
+       断片は `--output` のファイルにだけ在り、stdout は空): absence check `--not-before=<E>` が 10 を返し、その trx_id が断片の tx_id と同じ時だけ、その断片を 7.5 と 8 の入力に使ってよい。
+       違えば断片を使わず止めて経営者に報告。判断は operator のまま。
    - **exit 10** = 既に刻まれている。その日の刻印を止め、印字された trx_id を
      operator に示し、step 8 の照合へ。
    - **exit 11** = 何も送っていない (無いと証明できない、または前の試行が
@@ -1397,8 +1418,10 @@ the values to pass on a given day are in the day-of value sheet above):
 
    `sign-anchor-event.sh` also accepts `--output=<path>`; left unset, its
    stdout is additionally saved to a default path
-   `/tmp/fya-<testnet|mainnet>-sign-output.json` — `/tmp/fya-mainnet-sign-output.json`
-   for this mainnet invocation. That fragment is produced **on the Mac**
+   `fya-<testnet|mainnet>-sign-output.json` in the transition work dir —
+   `$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-sign-output.json` for this mainnet invocation
+   (written 600; the dir is made 700 first, and when it is not usable the
+   fragment is not written and a `WARN` is printed — stdout stays the record). That fragment is produced **on the Mac**
    and must reach the host before step 8 runs, where it becomes step 8's
    `--input=` value below — step 7.5, immediately following, is that
    transfer.
@@ -1436,16 +1459,24 @@ the values to pass on a given day are in the day-of value sheet above):
 
 7.5. **Mac → host — scp the signing fragment.** Step 7c's
    `sign-anchor-event.sh` output landed on the **Mac** (its default
-   `--output=` path, `/tmp/fya-mainnet-sign-output.json`); step 8's
+   `--output=` path, `$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-sign-output.json`); step 8's
    `gen-anchor-receipt.sh --input=` runs on the **host** and needs that
    same JSON there. This used to be a clause buried in step 7c's closing
    prose rather than its own line item — worth calling out on its own,
    since it is a distinct host-crossing action with its own failure modes
    (wrong destination path, a stale leftover from a prior cycle, or a
    permission the `<deploy_user>` user can't read):
+   **送る前の確かめ (断片が今日の 7c の物であること)。** 名前の決まった 1 つの
+   ファイルなので、前の cycle の物が残っていても同じ名前で scp は通る。断片の
+   `tx_id` を読み、**今日の 7c の stdout の `tx_id`** (7c が exit 9 だった時は、
+   stderr の `UNCONFIRMED fragment written: <path> tx_id=<tx_id>` の行の `tx_id`) と
+   同じであることを確かめる。違えば**送らず止めて報告する**:
+   ```sh
+   jq -r .tx_id "$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-sign-output.json"
+   ```
    ```sh
    scp -i ~/.ssh/<your_validator_host_key> \
-     /tmp/fya-mainnet-sign-output.json \
+     "$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-sign-output.json" \
      "root@${VALIDATOR_HOST:?set VALIDATOR_HOST first}:<deploy_home>/.fya-sign-output.json"
    ssh -i ~/.ssh/<your_validator_host_key> \
      "root@${VALIDATOR_HOST:?set VALIDATOR_HOST first}" \
@@ -1584,9 +1615,9 @@ the values to pass on a given day are in the day-of value sheet above):
    still served, store today's anchor's raw history and block responses in
    the published, git-tracked archive `public/api/legacy-a-chain/`:
    ```sh
-   curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o /tmp/fya-anchor-history.jsonl
-   bash scripts/archive-legacy-anchors.sh --from-file=/tmp/fya-anchor-history.jsonl
-   bash scripts/verify-legacy-anchor-archive.sh --history=/tmp/fya-anchor-history.jsonl
+   curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o "$(bash scripts/transition-work-dir.sh ensure)/fya-anchor-history.jsonl"
+   bash scripts/archive-legacy-anchors.sh --from-file="$(bash scripts/transition-work-dir.sh ensure)/fya-anchor-history.jsonl"
+   bash scripts/verify-legacy-anchor-archive.sh --history="$(bash scripts/transition-work-dir.sh ensure)/fya-anchor-history.jsonl"
    git add public/api/legacy-a-chain/ && git diff --cached --name-status
    git commit -m 'data(legacy-a-chain): archive the cycle <N+1> anchor while the legacy chain is served'
    git push && gh run watch
@@ -1634,8 +1665,8 @@ the values to pass on a given day are in the day-of value sheet above):
    ```
    Then prove it:
    ```sh
-   curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o /tmp/fya-anchor-history.jsonl
-   bash scripts/check-renewal-memo.sh <N+1> --history=/tmp/fya-anchor-history.jsonl
+   curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o "$(bash scripts/transition-work-dir.sh ensure)/fya-anchor-history.jsonl"
+   bash scripts/check-renewal-memo.sh <N+1> --history="$(bash scripts/transition-work-dir.sh ensure)/fya-anchor-history.jsonl"
    ```
    Done = exit 0 (`RESULT: COMPLETE`). The checker takes the expected anchor
    tx from the **published** ledger (the mainnet line whose `cycle_number`
@@ -1711,6 +1742,10 @@ needed for them.
   memo が欠けている・Phase 途中で止まっている間は「終わった」ことにしない
   (2026-09-04 は cycle 5 の memo が無く、2026-10-07 は cycle 6 の memo が
   Phase 1 で止まっていた)。memo への記録は⑤の確認の後に行う (⑤の結果を書くため)。
+- **後片付け: 転換の作業ファイルを消す** — step 11 の exit 0 の後に AI@Mac が
+  `bash scripts/transition-work-dir.sh clean` を打つ。名前の決まった作業ファイルだけを
+  消して置き場の dir ごと片付ける。**exit 1 なら、知らないファイルが残っているので消さず**、
+  監督・経営者に知らせる (勝手に消さない)。
 
 公開面の 3 ファイル (`anchor-receipt.json` / `anchor-history.jsonl` /
 `cycle-history.jsonl`) が**当 cycle の内容を配っていること**を curl で 1 度

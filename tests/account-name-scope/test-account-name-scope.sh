@@ -42,7 +42,7 @@ ok()  { PASS=$((PASS + 1)); echo "PASS  $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "FAIL  $1"; }
 
 WORK=""
-cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; WORK=""; }
+cleanup() { [ -n "$WORK" ] && tg_remove_tmpdir "$WORK"; WORK=""; }
 trap cleanup EXIT
 
 sha_of() { perl -MDigest::SHA=sha256_hex -e 'print sha256_hex(lc $ARGV[0])' "$1"; }
@@ -69,9 +69,10 @@ put() { mkdir -p "$(dirname "$R/$1")"; printf '%b' "$2" > "$R/$1"; } # put <path
 commit() { ( cd "$R" && git add -- ':/' >/dev/null 2>&1 && git "${GITQ[@]}" commit -q --allow-empty -m "${1:-change}" >/dev/null 2>&1 ); }
 
 # mkrepo: a repository whose tree is entirely in scope; default definition and today.
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 mkrepo() {
 	cleanup
-	WORK="$(mktemp -d "${TMPDIR:-/tmp}/ans-test.XXXXXX")" || exit 1
+	WORK="$(tg_make_tmpdir ans-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	R="$WORK/r"; mkdir -p "$R"
 	( cd "$R" && git init -q . >/dev/null 2>&1 )
 	CFG="$WORK/scope.tsv"; T_TODAY="2026-11-19"; RUN_DIR=""; PATH_OVERRIDE=""; PERL5LIB_OVERRIDE=""; TMPDIR_OVERRIDE=""

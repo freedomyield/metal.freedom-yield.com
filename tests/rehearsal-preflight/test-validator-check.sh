@@ -21,6 +21,7 @@
 
 set -u
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 PREFLIGHT_REL="scripts/install-rehearsal-preflight.sh"
 
 # shellcheck source=../lib/assert.sh
@@ -28,8 +29,8 @@ PREFLIGHT_REL="scripts/install-rehearsal-preflight.sh"
 pass() { t_pass "$1"; }
 bad()  { t_fail "$1${2:+ ($2)}"; }
 
-BASE="$(mktemp -d -t fya-validator-check.XXXXXX)"
-trap 'rm -rf "$BASE"' EXIT
+BASE="$(tg_make_tmpdir fya-validator-check)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$BASE"' EXIT
 
 # mk_stubs <dir> <python3 mode: ok|noimport|broken|none> <ajv: yes|no>
 mk_stubs() {

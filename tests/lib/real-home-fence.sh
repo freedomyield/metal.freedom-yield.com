@@ -32,7 +32,12 @@ FENCE_SETUP_EXIT=96
 FENCE_TRAP_MARK_NAME="fence-trap-called"
 FENCE_TRAP_DIR_NAME="trap"
 FENCE_TRAPPED_TOOLS="proton jq curl wget ssh scp openssl node"
-FENCE_TEMP_TEMPLATE="real-home-fence.XXXXXX"
+FENCE_TEMP_LABEL="real-home-fence"
+
+if [ "${TG_LOADED:-}" != 1 ]; then
+	# shellcheck source=tests/lib/tmpdir-guard.sh
+	. "$(dirname "${BASH_SOURCE[0]}")/tmpdir-guard.sh"
+fi
 
 # fence_write_traps <trap dir> <mark file> — one trap per FENCE_TRAPPED_TOOLS name.
 fence_write_traps() {
@@ -64,7 +69,7 @@ run_with_real_login_home() {
 		/*) ;;
 		*) echo "FENCE: the login home cannot be resolved — nothing run" >&2; return "$FENCE_SETUP_EXIT" ;;
 	esac
-	fence_root="$(mktemp -d -t "$FENCE_TEMP_TEMPLATE")" || fence_root=""
+	fence_root="$(tg_make_tmpdir "$FENCE_TEMP_LABEL")" || fence_root=""
 	if [ -z "$fence_root" ] || [ ! -d "$fence_root" ]; then
 		echo "FENCE: could not create the temp dir — nothing run" >&2
 		return "$FENCE_SETUP_EXIT"
@@ -73,7 +78,7 @@ run_with_real_login_home() {
 	mark_file="${fence_root}/${FENCE_TRAP_MARK_NAME}"
 	if ! fence_write_traps "$trap_dir" "$mark_file" || ! fence_traps_first "$trap_dir"; then
 		echo "FENCE: the traps are not first on PATH — nothing run" >&2
-		rm -rf -- "$fence_root"
+		tg_remove_tmpdir "$fence_root"
 		return "$FENCE_SETUP_EXIT"
 	fi
 	env HOME="$login_home" \
@@ -97,6 +102,6 @@ run_with_real_login_home() {
 		echo "FENCE: trap called ($(tr '\n' ' ' < "$mark_file")) — the command got past its guard" >&2
 		rc="$FENCE_TRAP_EXIT"
 	fi
-	rm -rf -- "$fence_root"
+	tg_remove_tmpdir "$fence_root"
 	return "$rc"
 }

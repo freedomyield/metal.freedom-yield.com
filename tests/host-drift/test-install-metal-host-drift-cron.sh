@@ -17,6 +17,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 # Fixture account for the cron line (the installers name the checkout owner by default).
 export FYD_CRON_USER=cronuser
 INSTALLER="${REPO_ROOT}/scripts/install-metal-host-drift-cron.sh"
@@ -32,7 +34,7 @@ ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
 DIR=""
-setup()    { DIR="$(mktemp -d -t drift-cron-test.XXXXXX)"; }
+setup()    { DIR="$(tg_make_tmpdir drift-cron-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; }
 teardown() { rm -rf "$DIR"; DIR=""; }
 run_installer() {
 	FYD_CRON_TARGET="$DIR/metal-host-drift" FYD_BACKUP_DIR="$DIR/backups" \

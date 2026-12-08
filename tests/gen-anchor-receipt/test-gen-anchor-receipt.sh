@@ -32,8 +32,9 @@ if [ ! -x "$SCRIPT" ]; then
 	exit 1
 fi
 
-TEST_DIR="$(mktemp -d -t gen-receipt-test.XXXXXX)"
-trap 'rm -rf "$TEST_DIR"' EXIT
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+TEST_DIR="$(tg_make_tmpdir gen-receipt-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TEST_DIR"' EXIT
 
 # Failing curl stub: every request is "unreachable"; each call is logged.
 mkdir -p "$TEST_DIR/bin"

@@ -44,10 +44,11 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO}/tests/lib/tmpdir-guard.sh"
 SCRIPT="${SCRIPT_UNDER_TEST:-$REPO/scripts/web-host-caddy-apply.sh}"
 
-T="$(mktemp -d -t web-caddy-apply-test.XXXXXX)"
-trap 'rm -rf "$T"' EXIT
+T="$(tg_make_tmpdir web-caddy-apply-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$T"' EXIT
 
 PASS=0; FAIL=0
 check() { # <name> <assertion>

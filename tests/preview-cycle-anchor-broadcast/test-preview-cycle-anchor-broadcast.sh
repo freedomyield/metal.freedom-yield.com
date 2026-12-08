@@ -90,8 +90,9 @@ DAG_OTHER="deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
 
 BASE=""; FIXTURE_REPO=""; TEST_HOME=""; NO_CFG_DIR=""
 CURL_STUB=""; CURL_LOG=""
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 setup() {
-	BASE="$(mktemp -d -t preview-cycle-anchor-broadcast-test.XXXXXX)"
+	BASE="$(tg_make_tmpdir preview-cycle-anchor-broadcast-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	TEST_HOME="$BASE/fake-home"                # satisfies the §3.5 keystore guard
 	mkdir -p "$TEST_HOME"
 	NO_CFG_DIR="$BASE/no-such-fy-config-dir"    # guaranteed absent -> [3/5] exit 3
@@ -137,7 +138,7 @@ printf '%s' "$code"
 STUBEOF
 	chmod +x "$CURL_STUB"
 }
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 write_pub_source() {
 	# write_pub_source <outfile> <dag_root_computed_hex>
@@ -307,8 +308,17 @@ g1_setup() {
 	: > "$BASE/cfg/xpr-account"; : > "$BASE/cfg/anchor-sink"
 	cat > "$FIXTURE_REPO/scripts/sign-anchor-event.sh" <<'SIGNEOF'
 #!/usr/bin/env bash
-printf '%s\n' '{"tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya1c4","to":"x","quantity":"0.0001 XPR"}}]}}'
+printf '%s\n' '{"memo_prefix":"fya1c4","tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya1c4","to":"x","quantity":"0.0001 XPR"}}]}}'
 SIGNEOF
+	# The absence check is a CHILD of the preview, resolved from REPO like
+	# sign-anchor-event.sh: this fake lives in the fixture repo and records
+	# its arguments. ABS_RC (default 0) is the exit it returns.
+	cat > "$FIXTURE_REPO/scripts/check-cycle-anchor-absent.sh" <<'ABSEOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "${ABS_ARGS_LOG:?}"
+[ "${ABS_RC:-0}" = 0 ] && echo 'ABSENT prefix=fya1c4 profile=xpr-mainnet floor=1 bases=1'
+exit "${ABS_RC:-0}"
+ABSEOF
 	cat > "$G1_STUBDIR/proton" <<'PEOF'
 #!/usr/bin/env bash
 echo '{}'
@@ -360,6 +370,7 @@ g1_run() {
 	local script="$1"; shift
 	env PATH="$G1_STUBDIR:$PATH" HIST_LOG="$G1_LOG" CURL_URL_LOG="$CURL_LOG" \
 		HOME="$TEST_HOME" REPO="$FIXTURE_REPO" FY_CONFIG_DIR="$BASE/cfg" \
+		ABS_ARGS_LOG="$BASE/abs-args.log" \
 		DRYLOG="$BASE/dryrun.json" FYD_CURL="$CURL_STUB" "$@" \
 		bash "$script" --source=public/api/anchor-source.json \
 			--testnet-tx-id="$HIST_TX" --skip-published-check 2>&1
@@ -488,6 +499,181 @@ else
 	LINE="$(g1_line "$OUT")"
 	case "$LINE" in *"✓"*) ok "mutant B caught: loosened strictness would show a check ($LINE)" ;; *) bad "mutant B NOT caught: $LINE" ;; esac
 fi
+teardown
+
+# ---- [4/5] absence line (7b must not reach unlock/authorization when the
+#      cycle's absence cannot be proven) — the child is the REAL contract:
+#      scripts/check-cycle-anchor-absent.sh, replaced here by a fake in the
+#      fixture repo (the preview resolves it from REPO) --------------------
+ABS_LOG_FILE() { printf '%s' "$BASE/abs-args.log"; }
+
+# t_absence_ok: child exit 0 + ABSENT line -> check mark in [4/5], exit 0,
+# and the child got --chain=mainnet-a with a --memo-prefix.
+g1_setup
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+[ "$RC" -eq 0 ] && ok "t_absence_ok: exit 0" || bad "t_absence_ok: expected exit 0, got $RC (out: $OUT)"
+printf '%s\n' "$OUT" | grep -E 'absence.*✓' >/dev/null \
+	&& ok "t_absence_ok: [4/5] shows the absence line with a check mark" \
+	|| bad "t_absence_ok: no 'absence … ✓' line (out: $OUT)"
+printf '%s\n' "$OUT" | grep 'ABSENT prefix=fya1c4' >/dev/null \
+	&& ok "t_absence_ok: the child's ABSENT line is shown" \
+	|| bad "t_absence_ok: child's ABSENT line not shown"
+grep -q -- '--chain=mainnet-a' "$(ABS_LOG_FILE)" \
+	&& ok "t_absence_ok: child called with --chain=mainnet-a" \
+	|| bad "t_absence_ok: child args: $(cat "$(ABS_LOG_FILE)" 2>/dev/null)"
+teardown
+
+# t_absence_<rc>: any non-zero child exit -> preview exit 12, nothing about
+# unlock/authorization is offered ([5/5] never printed).
+for ARC in 1 2 3 4 10; do
+	g1_setup
+	OUT="$(g1_run "$SCRIPT" ABS_RC="$ARC")"; RC=$?
+	[ "$RC" -eq 12 ] && ok "t_absence_$ARC: child exit $ARC -> preview exit 12" || bad "t_absence_$ARC: expected exit 12, got $RC (out: $OUT)"
+	printf '%s\n' "$OUT" | grep -i 'do not unlock' >/dev/null \
+		&& ok "t_absence_$ARC: says do not unlock" || bad "t_absence_$ARC: 'do not unlock' missing"
+	printf '%s\n' "$OUT" | grep -F "exit $ARC" >/dev/null \
+		&& ok "t_absence_$ARC: the child's exit is printed" || bad "t_absence_$ARC: child exit not printed"
+	printf '%s\n' "$OUT" | grep -F '[5/5]' >/dev/null \
+		&& bad "t_absence_$ARC: [5/5] (the broadcast line) was printed" || ok "t_absence_$ARC: [5/5] not printed"
+	printf '%s\n' "$OUT" | grep -E 'absence.*✓' >/dev/null \
+		&& bad "t_absence_$ARC: a check mark was shown for a failed absence" || ok "t_absence_$ARC: no check mark"
+	teardown
+done
+
+# t_absence_child_missing / _unrunnable: the child cannot run (127 / 126) ->
+# also exit 12 (every non-zero stops; Review Focus 4).
+g1_setup
+rm -f "$FIXTURE_REPO/scripts/check-cycle-anchor-absent.sh"
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+[ "$RC" -eq 12 ] && ok "t_absence_child_missing: no child -> exit 12" || bad "t_absence_child_missing: expected exit 12, got $RC (out: $OUT)"
+printf '%s\n' "$OUT" | grep -F '[5/5]' >/dev/null && bad "t_absence_child_missing: [5/5] printed" || ok "t_absence_child_missing: [5/5] not printed"
+teardown
+g1_setup
+# a directory where the child should be: bash cannot run it (126), also for root
+rm -f "$FIXTURE_REPO/scripts/check-cycle-anchor-absent.sh"
+mkdir "$FIXTURE_REPO/scripts/check-cycle-anchor-absent.sh"
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+[ "$RC" -eq 12 ] && ok "t_absence_child_unrunnable: child that cannot run -> exit 12" || bad "t_absence_child_unrunnable: expected exit 12, got $RC (out: $OUT)"
+teardown
+
+# t_absence_prefix_from_drylog: the child receives the prefix the DRY-RUN LOG
+# carries (not one rebuilt from --source, which says fya1c4 here).
+g1_setup
+cat > "$FIXTURE_REPO/scripts/sign-anchor-event.sh" <<'SIGNEOF'
+#!/usr/bin/env bash
+printf '%s\n' '{"memo_prefix":"fya9c77","tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya9c77","to":"x","quantity":"0.0001 XPR"}}]}}'
+SIGNEOF
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+grep -q -- '--memo-prefix=fya9c77' "$(ABS_LOG_FILE)" \
+	&& ok "t_absence_prefix_from_drylog: child got --memo-prefix=fya9c77 (the log's value)" \
+	|| bad "t_absence_prefix_from_drylog: child args: $(cat "$(ABS_LOG_FILE)" 2>/dev/null)"
+teardown
+
+# t_absence_prefix_unreadable: the log has no .memo_prefix -> the child is not
+# called and the preview stops with exit 12 (safe side).
+g1_setup
+cat > "$FIXTURE_REPO/scripts/sign-anchor-event.sh" <<'SIGNEOF'
+#!/usr/bin/env bash
+printf '%s\n' '{"tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya1c4","to":"x","quantity":"0.0001 XPR"}}]}}'
+SIGNEOF
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+[ "$RC" -eq 12 ] && ok "t_absence_prefix_unreadable: no .memo_prefix -> exit 12" || bad "t_absence_prefix_unreadable: expected exit 12, got $RC (out: $OUT)"
+[ ! -s "$(ABS_LOG_FILE)" ] && ok "t_absence_prefix_unreadable: child not called" || bad "t_absence_prefix_unreadable: child was called: $(cat "$(ABS_LOG_FILE)")"
+teardown
+
+# t_stage2_noninteractive_line: [5/5] prints the token write and the 7c start
+# as ONE logical line (backslash continuations joined) joined by ' && ', with
+# --non-interactive and the 60 s validity; the typing-the-word instructions
+# are gone. token path and $DRYLOG value are unchanged (C's territory).
+g1_setup
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+STAGE2="$(printf '%s\n' "$OUT" | sed -n '/\[5\/5\]/,$p')"
+JOINED="$(printf '%s\n' "$STAGE2" | sed -e ':a' -e '/\\$/{N;s/\\\n//;ba' -e '}')"
+printf '%s\n' "$JOINED" | grep -E 'fyd-broadcast-token.* && .*sign-anchor-event\.sh.*--non-interactive' >/dev/null \
+	&& ok "t_stage2_noninteractive_line: token write && 7c with --non-interactive on one logical line" \
+	|| bad "t_stage2_noninteractive_line: no single line with token && sign-anchor-event --non-interactive (stage2: $STAGE2)"
+printf '%s\n' "$STAGE2" | grep -E 'valid 60 s' >/dev/null \
+	&& ok "t_stage2_noninteractive_line: the note says valid 60 s" \
+	|| bad "t_stage2_noninteractive_line: 'valid 60 s' missing"
+printf '%s\n' "$STAGE2" | grep -F 'typing verbatim' >/dev/null \
+	&& bad "t_stage2_noninteractive_line: 'typing verbatim' still printed" \
+	|| ok "t_stage2_noninteractive_line: 'typing verbatim' gone"
+printf '%s\n' "$STAGE2" | grep -F 'BROADCAST mainnet-a' >/dev/null \
+	&& bad "t_stage2_noninteractive_line: the confirmation word is still printed" \
+	|| ok "t_stage2_noninteractive_line: no confirmation-word line"
+printf '%s\n' "$JOINED" | grep -F -- "--dry-run-log=$BASE/dryrun.json" >/dev/null \
+	&& ok "t_stage2_noninteractive_line: \$DRYLOG value printed verbatim" \
+	|| bad "t_stage2_noninteractive_line: --dry-run-log value changed"
+# the token is written where the reader (bin/safe-broadcast gate 2, the tier-1 guard) looks: <login home>/<work dir>/<name>
+# shellcheck source=scripts/lib/require-keystore-home.sh
+. "$REPO_ROOT/scripts/lib/require-keystore-home.sh"
+TOKEN_EXPECT_BASE="$(fyd_login_home)"
+TOKEN_EXPECT="${TOKEN_EXPECT_BASE}/${FYD_TRANSITION_WORK_DIR_REL}/${FYD_BROADCAST_TOKEN_REL##*/}"
+printf '%s\n' "$JOINED" | grep -F -- "> ${TOKEN_EXPECT} && " >/dev/null \
+	&& ok "t_stage2_noninteractive_line: the token is written to the work dir's absolute path" \
+	|| bad "t_stage2_noninteractive_line: token path is not ${TOKEN_EXPECT} (stage2: $STAGE2)"
+teardown
+
+# t_preview_drylog_default: with no DRYLOG the dry-run log goes into the 700 transition work dir under the
+# LOGIN home (here made up: an `id` PATH stub answers "+", so `~+` = the current dir = the fixture repo,
+# where the script has already done `cd`), HOME is a different dir; the [5/5] token line names an absolute path;
+# a work dir that is not 700 stops 7b (exit 4) before anything is written or printed.
+D6_IDABS_DIR=""; D6_IDEMPTY_DIR=""
+d6_setup() {
+	g1_setup
+	D6_IDABS_DIR="$BASE/id-abs"; D6_IDEMPTY_DIR="$BASE/id-empty"
+	mkdir -p "$D6_IDABS_DIR" "$D6_IDEMPTY_DIR"
+	printf '#!/bin/sh\ncase "${1:-}" in -un) echo "+" ;; *) exec %s "$@" ;; esac\n' "$(command -v id)" > "$D6_IDABS_DIR/id"
+	# a user that does not exist: the tilde lookup yields a relative, unresolvable "~name" (an empty answer would
+	# fall back to $HOME, which the §3.5 guard refuses first, with exit 8)
+	printf '#!/bin/sh\ncase "${1:-}" in -un) echo zzw6bnouser9 ;; *) exec %s "$@" ;; esac\n' "$(command -v id)" > "$D6_IDEMPTY_DIR/id"
+	chmod 755 "$D6_IDABS_DIR/id" "$D6_IDEMPTY_DIR/id"
+	D6_WORK="$FIXTURE_REPO/${FYD_TRANSITION_WORK_DIR_REL}"
+	D6_LOG="$D6_WORK/${FYD_MAINNET_DRYRUN_LOG_REL##*/}"
+	mkdir -p "$FIXTURE_REPO/${FYD_PROJECT_CONFIG_REL}"
+}
+d6_mode() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1" 2>/dev/null; }
+# d6_run <id stub dir> — no DRYLOG in the environment; HOME is a keystore-like dir
+d6_run() {
+	env -u DRYLOG PATH="$1:$G1_STUBDIR:$PATH" HIST_LOG="$G1_LOG" CURL_URL_LOG="$CURL_LOG" \
+		HOME="$TEST_HOME" REPO="$FIXTURE_REPO" FY_CONFIG_DIR="$BASE/cfg" ABS_ARGS_LOG="$BASE/abs-args.log" \
+		FYD_CURL="$CURL_STUB" bash "$SCRIPT" --source=public/api/anchor-source.json \
+		--testnet-tx-id="$HIST_TX" --skip-published-check 2>&1
+}
+d6_setup
+OUT="$(d6_run "$D6_IDABS_DIR")"; RC=$?
+[ "$RC" -eq 0 ] && ok "t_preview_drylog_default: runs through to exit 0 with no DRYLOG set" || bad "t_preview_drylog_default: expected exit 0, got $RC (out: $OUT)"
+[ "$(d6_mode "$D6_WORK")" = 700 ] && ok "t_preview_drylog_default: the work dir was made, mode 700" || bad "t_preview_drylog_default: work dir mode is $(d6_mode "$D6_WORK")"
+[ "$(d6_mode "$D6_LOG")" = 600 ] && jq -e '.tx' "$D6_LOG" >/dev/null 2>&1 \
+	&& ok "t_preview_drylog_default: the dry-run log is in the work dir, mode 600, with .tx" \
+	|| bad "t_preview_drylog_default: dry-run log missing or wrong mode ($(d6_mode "$D6_LOG"))"
+STAGE2="$(printf '%s\n' "$OUT" | sed -n '/\[5\/5\]/,$p')"
+JOINED="$(printf '%s\n' "$STAGE2" | sed -e ':a' -e '/\\$/{N;s/\\\n//;ba' -e '}')"
+printf '%s\n' "$JOINED" | grep -F -- "> ${D6_WORK}/${FYD_BROADCAST_TOKEN_REL##*/} && " >/dev/null \
+	&& ok "t_preview_drylog_default: [5/5] token line writes the absolute work-dir path" \
+	|| bad "t_preview_drylog_default: token line is not the absolute work-dir path (stage2: $STAGE2)"
+printf '%s\n' "$JOINED" | grep -F -- "--dry-run-log=${D6_LOG} " >/dev/null \
+	&& ok "t_preview_drylog_default: [5/5] --dry-run-log= is the absolute work-dir path" \
+	|| bad "t_preview_drylog_default: --dry-run-log= is not ${D6_LOG}"
+printf '%s\n' "$OUT" | grep -E '/tmp/(fyd|fya)-' >/dev/null \
+	&& bad "t_preview_drylog_default: the output still names a /tmp/fyd-… or /tmp/fya-… path" \
+	|| ok "t_preview_drylog_default: no /tmp/fyd-… or /tmp/fya-… path in the output"
+teardown
+
+d6_setup
+mkdir -p "$D6_WORK"; chmod 755 "$D6_WORK"
+OUT="$(d6_run "$D6_IDABS_DIR")"; RC=$?
+[ "$RC" -eq 4 ] && ok "t_preview_drylog_default: work dir 755 -> 7b stops with exit 4" || bad "t_preview_drylog_default: work dir 755: expected exit 4, got $RC (out: $OUT)"
+{ [ ! -e "$D6_LOG" ] && ! printf '%s\n' "$OUT" | grep -qF '[5/5]'; } \
+	&& ok "t_preview_drylog_default: work dir 755 -> no dry-run log, no [5/5]" \
+	|| bad "t_preview_drylog_default: work dir 755 -> a log was written or [5/5] printed"
+teardown
+
+d6_setup
+OUT="$(d6_run "$D6_IDEMPTY_DIR")"; RC=$?
+{ [ "$RC" -eq 4 ] && ! printf '%s\n' "$OUT" | grep -qF '[5/5]' && [ ! -e "$D6_WORK" ]; } \
+	&& ok "t_preview_drylog_default: login home unresolvable -> exit 4, no [5/5], nothing made" \
+	|| bad "t_preview_drylog_default: unresolvable home: rc=$RC (out: $OUT)"
 teardown
 
 # G8: the lookup helpers in the preview are identical to bin/safe-broadcast's

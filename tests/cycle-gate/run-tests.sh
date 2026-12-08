@@ -11,6 +11,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 TEST_DIR="$(cd "$(dirname "$0")" && pwd)"
 FIXTURE_DIR="${TEST_DIR}/fixtures"
 SCRIPT_GATE="${REPO_ROOT}/scripts/cycle-gate.sh"
@@ -81,7 +82,7 @@ run_resume() {
 	fi
 }
 
-trap 'stop_mock; rm -rf "${STATE_DIR:-/nonexistent}"' EXIT
+trap 'stop_mock; tg_remove_tmpdir "${STATE_DIR:-}"' EXIT
 
 echo "================================================================"
 echo "cycle-gate.sh + resume-after-cycle-start.sh — scenario tests"
@@ -89,23 +90,23 @@ echo "================================================================"
 
 # ==== T1: cycle-gate observe → green (no RPC needed) ====================
 echo "[T1] cycle-gate observe → green (no state, no RPC)"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" FY_RPC_TIMEOUT=2 \
 	run_gate --side-effect=observe
 assert_exit "T1 observe → green" 0 $?
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T2: cycle-gate broadcast + state file absent → green ==============
 echo "[T2] cycle-gate broadcast + state file absent → green (backward compat)"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" FY_RPC_TIMEOUT=2 \
 	run_gate --side-effect=broadcast
 assert_exit "T2 broadcast + no state → green" 0 $?
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T3: cycle-gate broadcast + state matches chain → green ============
 echo "[T3] cycle-gate broadcast + state matches chain → green"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-matches.json" "${STATE_DIR}/cycle-gate-state.json"
 start_mock "${FIXTURE_DIR}/chain-matches.json"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
@@ -114,11 +115,11 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
 RC=$?
 stop_mock
 assert_exit "T3 broadcast + match → green" 0 ${RC}
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T4: cycle-gate broadcast + state mismatch → deferred ==============
 echo "[T4] cycle-gate broadcast + state mismatch → deferred"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 start_mock "${FIXTURE_DIR}/chain-matches.json"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
@@ -127,29 +128,29 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
 RC=$?
 stop_mock
 assert_exit "T4 broadcast + mismatch → deferred" 1 ${RC}
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T5: cycle-gate broadcast + RPC unreachable → fail-closed ==========
 echo "[T5] cycle-gate broadcast + RPC unreachable → fail-closed deferred"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" FY_RPC_TIMEOUT=2 \
 	run_gate --side-effect=broadcast
 assert_exit "T5 broadcast + RPC down → deferred" 1 $?
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T6: cycle-gate observe + RPC unreachable → green ==================
 echo "[T6] cycle-gate observe + RPC unreachable → green (observe never gated)"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" FY_RPC_TIMEOUT=2 \
 	run_gate --side-effect=observe
 assert_exit "T6 observe + RPC down → green" 0 $?
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T7: cycle-gate broadcast + validator absent → deferred ============
 echo "[T7] cycle-gate broadcast + validator absent on chain → deferred"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 start_mock "${FIXTURE_DIR}/chain-empty.json"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
@@ -158,23 +159,23 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
 RC=$?
 stop_mock
 assert_exit "T7 broadcast + validator absent → deferred" 1 ${RC}
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T8: cycle-gate state file corrupt → fail-closed ===================
 echo "[T8] cycle-gate broadcast + state file corrupt → fail-closed deferred"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 printf '%s\n' 'not valid json {' > "${STATE_DIR}/cycle-gate-state.json"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" FY_RPC_TIMEOUT=2 \
 	run_gate --side-effect=broadcast
 assert_exit "T8 broadcast + state corrupt → deferred" 1 $?
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T8a: cycle-gate state file missing schemaVersion → fail-closed ====
 # T-9: a state file that parses as JSON but omits schemaVersion must be
 # rejected, otherwise a legacy/foreign state file could pass the JSON-valid
 # check and lead to a false-green decision on stale semantics.
 echo "[T8a] cycle-gate broadcast + state file missing schemaVersion → fail-closed deferred"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cat > "${STATE_DIR}/cycle-gate-state.json" <<'JSON'
 {
   "approved_cycle_signature": "NodeID-TEST-1000",
@@ -185,13 +186,13 @@ JSON
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" FY_RPC_TIMEOUT=2 \
 	run_gate --side-effect=broadcast
 assert_exit "T8a broadcast + state missing schemaVersion → deferred" 1 $?
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T8b: cycle-gate state file with wrong schemaVersion → fail-closed ==
 # Same reasoning as T8a: a schemaVersion the current script doesn't know how
 # to consume must not be treated as green just because the JSON parses.
 echo "[T8b] cycle-gate broadcast + state file wrong schemaVersion → fail-closed deferred"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cat > "${STATE_DIR}/cycle-gate-state.json" <<'JSON'
 {
   "schemaVersion": 2,
@@ -203,11 +204,11 @@ JSON
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" FY_RPC_TIMEOUT=2 \
 	run_gate --side-effect=broadcast
 assert_exit "T8b broadcast + state schemaVersion=2 → deferred" 1 $?
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T9: resume idempotent skip ========================================
 echo "[T9] resume --dry-run + same cycle approved → idempotent exit 0"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-matches.json" "${STATE_DIR}/cycle-gate-state.json"
 start_mock "${FIXTURE_DIR}/chain-matches.json"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
@@ -216,15 +217,15 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
 RC=$?
 stop_mock
 assert_exit "T9 resume idempotent skip" 0 ${RC}
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T10: resume --dry-run + RPC unreachable → exit 2 ==================
 echo "[T10] resume --dry-run + RPC unreachable → exit 2"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" FY_RPC_TIMEOUT=2 \
 	run_resume --dry-run
 assert_exit "T10 resume + RPC down → exit 2" 2 $?
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==========================================================================
 # T11-T14 cover resume Phase 1 polling (anchor-source.json freshness) +
@@ -324,8 +325,8 @@ build_resume_scenario_config() {
 
 # ==== T11: resume Phase 1 polling timeout → exit 3 =======================
 echo "[T11] resume Phase 1 polling timeout (= anchor-source.json dag unchanged) → exit 3"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
-ID_DIR="$(mktemp -d -t iddir.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+ID_DIR="$(tg_make_tmpdir iddir)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 SCEN="$(mktemp -t scen.XXXXXX).json"
 # state-old has approved_dag = 00...00; we serve anchor-source.json with the
 # SAME dag_root_computed → the freshness poll never sees a change → timeout.
@@ -342,12 +343,12 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
 RC=$?
 stop_mock
 assert_exit "T11 resume polling timeout → exit 3" 3 ${RC}
-rm -rf "${STATE_DIR}" "${ID_DIR}" "${SCEN}"
+tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; rm -f "${SCEN}"
 
 # ==== T13: resume Phase 1 signature verify (= test key) → Phase 1 PASS ====
 echo "[T13] resume Phase 1 signature verify with test ed25519 key → PASS"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
-ID_DIR="$(mktemp -d -t iddir.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+ID_DIR="$(tg_make_tmpdir iddir)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 SCEN="$(mktemp -t scen.XXXXXX).json"
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 build_resume_scenario_config "${SCEN}" "1700000000" \
@@ -362,7 +363,7 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
 RC=$?
 stop_mock
 assert_exit "T13 resume Phase 1 signature PASS → dry-run exit 0" 0 ${RC}
-rm -rf "${STATE_DIR}" "${ID_DIR}" "${SCEN}"
+tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; rm -f "${SCEN}"
 
 # ==== T14: resume --apply end-to-end → Phase 1-2 PASS, state written, exit 0
 # FY_LIVE=1 is REQUIRED for --apply since the C3 rollout (2026-08-06): the
@@ -370,8 +371,8 @@ rm -rf "${STATE_DIR}" "${ID_DIR}" "${SCEN}"
 # degrading to a dry no-op that would report PASS while approving nothing.
 # T14b below is the negative half of that contract.
 echo "[T14] resume --apply end-to-end (= v2 Phase 1 verify → Phase 2 state write) → exit 0"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
-ID_DIR="$(mktemp -d -t iddir.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+ID_DIR="$(tg_make_tmpdir iddir)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 SCEN="$(mktemp -t scen.XXXXXX).json"
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 build_resume_scenario_config "${SCEN}" "1700000000" \
@@ -398,7 +399,7 @@ else
 	FAIL_LINES+=("T14 side-effects verification")
 	printf '  ✗ FAIL: T14 side-effects not as expected\n'
 fi
-rm -rf "${STATE_DIR}" "${ID_DIR}" "${SCEN}"
+tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; rm -f "${SCEN}"
 
 # ==== T14b: resume --apply WITHOUT FY_LIVE=1 → refused (exit 6), nothing
 # read, polled or written. The negative half of T14's contract. No mock RPC
@@ -406,7 +407,7 @@ rm -rf "${STATE_DIR}" "${ID_DIR}" "${SCEN}"
 # no reachable chain and no served artifacts must still exit 6 (not 2, which
 # is what an unreachable RPC would produce) and must do it immediately.
 echo "[T14b] resume --apply without FY_LIVE=1 → refuse (exit 6), no state written"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 BEFORE_SUM="$(shasum -a 256 "${STATE_DIR}/cycle-gate-state.json" | awk '{print $1}')"
 T14B_ERR="$(mktemp -t t14b.XXXXXX)"
@@ -437,7 +438,7 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" \
 	run_resume --dry-run
 RC=$?
 assert_exit "T14b resume --dry-run needs no FY_LIVE (reaches Phase 1 → exit 2)" 2 ${RC}
-rm -rf "${STATE_DIR}" "${T14B_ERR}"
+tg_remove_tmpdir "$STATE_DIR"; rm -f "${T14B_ERR}"
 
 # ==========================================================================
 # T19-T23 cover the cycle-artifact-write side-effect type (unconditionally
@@ -447,7 +448,7 @@ rm -rf "${STATE_DIR}" "${T14B_ERR}"
 
 # ==== T19: cycle-gate cycle-artifact-write + state matches → green =======
 echo "[T19] cycle-gate cycle-artifact-write + state matches → green"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-matches.json" "${STATE_DIR}/cycle-gate-state.json"
 start_mock "${FIXTURE_DIR}/chain-matches.json"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
@@ -456,7 +457,7 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
 RC=$?
 stop_mock
 assert_exit "T19 cycle-artifact-write + match → green" 0 ${RC}
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T20: cycle-gate cycle-artifact-write is UNCONDITIONALLY green =======
 # (design-stocktake #2) Recording a closed cycle is backward-looking and can
@@ -464,12 +465,12 @@ rm -rf "${STATE_DIR}"
 # with a mismatched state file AND RPC unreachable (= it short-circuits before
 # reading state or hitting the chain, exactly like observe).
 echo "[T20] cycle-gate cycle-artifact-write + mismatch state + RPC down → green (never gated)"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" FY_RPC_TIMEOUT=2 \
 	run_gate --side-effect=cycle-artifact-write
 assert_exit "T20 cycle-artifact-write never gated → green" 0 $?
-rm -rf "${STATE_DIR}"
+tg_remove_tmpdir "$STATE_DIR"
 
 # ==== T22: 5 cycle-artifact-write scripts are NOT deferred (ungated) ======
 # (design-stocktake #2) cycle-artifact-write is unconditionally green, so the 5
@@ -480,12 +481,12 @@ T22_LOG="$(mktemp -t t22.XXXXXX)"
 T22_PASS=0
 T22_FAIL=0
 for script_name in gen-cycle-history.sh gen-evidence.sh gen-renewal-ics.sh node-info.sh uptime-history.sh; do
-	STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+	STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 	start_mock "${FIXTURE_DIR}/chain-matches.json"
 	# Use empty REPO_BASE override so internal file paths point to tmp;
 	# we only care that the gate-skip path is taken before any file work.
-	TMP_REPO_BASE="$(mktemp -d -t repobase.XXXXXX)"
+	TMP_REPO_BASE="$(tg_make_tmpdir repobase)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	mkdir -p "${TMP_REPO_BASE}/public/api" "${TMP_REPO_BASE}/scripts/lib"
 	# Symlink cycle-gate.sh + the target script into tmp scripts dir so
 	# ROOT/scripts/cycle-gate.sh resolves correctly.
@@ -546,7 +547,7 @@ STATJSON
 		printf '  ✓ PASS: T22[%s] proceeds past ungated gate (not deferred)\n' "${script_name}"
 		T22_PASS=$((T22_PASS + 1))
 	fi
-	rm -rf "${STATE_DIR}" "${TMP_REPO_BASE}"
+	tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$TMP_REPO_BASE"
 	stop_mock
 done
 if [ "${T22_FAIL}" -eq 0 ]; then
@@ -559,10 +560,10 @@ fi
 
 # ==== T23: check-anomalies.sh partial gate (= cycle-section wrap) =======
 echo "[T23] check-anomalies.sh cycle-section wrap on gate deferred"
-STATE_DIR="$(mktemp -d -t cgstate.XXXXXX)"
+STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 start_mock "${FIXTURE_DIR}/chain-matches.json"
-TMP_REPO_BASE="$(mktemp -d -t repobase.XXXXXX)"
+TMP_REPO_BASE="$(tg_make_tmpdir repobase)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 mkdir -p "${TMP_REPO_BASE}/public/api" "${TMP_REPO_BASE}/scripts/lib"
 ln -s "${REPO_ROOT}/scripts/cycle-gate.sh" "${TMP_REPO_BASE}/scripts/cycle-gate.sh"
 ln -s "${REPO_ROOT}/scripts/check-anomalies.sh" "${TMP_REPO_BASE}/scripts/check-anomalies.sh"
@@ -592,7 +593,7 @@ else
 	FAIL_LINES+=("T23 check-anomalies gate suppress")
 	printf '  ✗ FAIL: T23 no "cycle-related alerts suppressed" in stderr\n'
 fi
-rm -rf "${STATE_DIR}" "${TMP_REPO_BASE}"
+tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$TMP_REPO_BASE"
 
 echo ""
 echo "================================================================"

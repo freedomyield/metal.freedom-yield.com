@@ -14,9 +14,10 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
-WORK="$(mktemp -d "$TMP_BASE/gates-mutants.XXXXXX")" || { echo "FAIL - no temp dir"; exit 1; }
-trap 'chmod -R u+rwx "$WORK" 2>/dev/null; rm -rf "${WORK:?}"' EXIT
+WORK="$(tg_make_tmpdir gates-mutants "$TMP_BASE")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'chmod -R u+rwx "$WORK" 2>/dev/null; tg_remove_tmpdir "$WORK"' EXIT
 
 G_NTFY=tests/notify-route-gates/test-no-ntfy.sh
 G_ONE=tests/notify-route-gates/test-one-notify-function.sh

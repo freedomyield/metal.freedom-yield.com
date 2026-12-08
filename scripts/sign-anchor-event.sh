@@ -53,7 +53,13 @@
 #      or 10, or with an unlisted code such as an interrupt, or it exited 0
 #      without exactly one 64-hex tx id on its stdout). Do NOT re-authorize
 #      or re-run until the last irreversible block time is past the
-#      expiration the helper printed, and the read-only absence checker passes
+#      expiration the helper printed, and the read-only absence checker passes.
+#      stdout stays empty. When the helper exited 9 with exactly one 64-hex tx
+#      id on its stdout (a tx id exists but the chain history did not confirm
+#      it), the receipt fragment is written to the --output file ONLY, never to
+#      stdout, and stderr says "UNCONFIRMED fragment written: <path> tx_id=<id>
+#      — unit 8 decides". That file is not a success: the chain may not hold
+#      the tx, and unit 8 (the step 8 check against the chain) decides
 #   10  ALREADY INSCRIBED: this cycle's anchor, or a later one, is already on
 #      chain and nothing was signed (the helper exited 11). Stop the day's
 #      inscription and reconcile at step 8
@@ -86,25 +92,31 @@
 #                                   stdout (the --dry-run compose OR the live
 #                                   receipt fragment) to this file. Applied by
 #                                   DEFAULT even without this flag — default
-#                                   path: ${FY_SIGN_OUTPUT_DIR:-/tmp}/fya-<testnet|mainnet>-sign-output.json
-#                                   (dir defaults to /tmp, deliberately NOT
-#                                   under $HOME: at real invocation time $HOME
-#                                   is the proton-cli keystore home, not a
-#                                   scratch dir — see docs/CONSTITUTION.md
-#                                   §3.5). A write failure here is a WARNING
-#                                   on stderr only; it never turns a
+#                                   path: <dir>/fya-<testnet|mainnet>-sign-output.json
+#                                   where <dir> is $FY_SIGN_OUTPUT_DIR when set, else the
+#                                   transition work dir under the LOGIN home
+#                                   (scripts/lib/transition-work-dir.sh; made 700 here
+#                                   before the first write, and not used when it is not
+#                                   ours / not 700 / a symlink). Deliberately NOT under
+#                                   $HOME: at real invocation time $HOME is the
+#                                   proton-cli keystore home, not a scratch dir — see
+#                                   docs/CONSTITUTION.md §3.5. The file is written 600.
+#                                   A write failure here (or an unusable work dir) is a
+#                                   WARNING on stderr only; it never turns a
 #                                   successful compose or successful
 #                                   broadcast into a failure exit code —
 #                                   stdout remains authoritative.
 #
 # Env vars:
 #   FY_SIGN_OUTPUT_DIR   Directory the --output default path is composed
-#                        under (default: /tmp). Tests MUST override this to a
-#                        mktemp dir — the real default path is a live
-#                        operator artifact (the last-signed fragment), not a
-#                        throwaway file; a hermetic test suite must never
-#                        read, write, or rm the real default path. Ignored
-#                        entirely when --output=<file> is given explicitly.
+#                        under (default: the transition work dir under the
+#                        login home). Tests MUST override this to a temp dir
+#                        — the real default path is a live operator artifact
+#                        (the last-signed fragment), not a throwaway file; a
+#                        hermetic test suite must never read, write, or rm
+#                        the real default path. An override dir is used as
+#                        given (never made or checked here). Ignored entirely
+#                        when --output=<file> is given explicitly.
 #
 # Config files (validator-host convention, /etc/freedom-yield/):
 #   xpr-account   XPR account name that holds the anchor permission.
@@ -138,6 +150,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/lib/require-keystore-home.sh
 . "${REPO_ROOT}/scripts/lib/require-keystore-home.sh"
+# shellcheck source=scripts/lib/transition-work-dir.sh
+. "${REPO_ROOT}/scripts/lib/transition-work-dir.sh"
 SAFE_BROADCAST="${REPO_ROOT}/bin/safe-broadcast"
 
 # -------- arg parsing --------
@@ -158,7 +172,7 @@ for arg in "$@"; do
 		--non-interactive)   NON_INTERACTIVE=1 ;;
 		--dry-run)           DRY_RUN=1 ;;
 		--output=*)          OUTPUT_FILE="${arg#*=}" ;;
-		-h|--help)           sed -n '2,134p' "$0" | sed 's/^# \?//'; exit 0 ;;
+		-h|--help)           sed -n '2,${/^#/!q;p;}' "$0" | sed -E 's/^# ?//'; exit 0 ;;  # the header: line 2 up to its first non-comment line
 		*)                   echo "ERROR: unknown arg: $arg" >&2; exit 1 ;;
 	esac
 done
@@ -177,18 +191,35 @@ esac
 # the "-a" suffix deterministically yields "testnet" or "mainnet".
 CHAIN_SHORT="${CHAIN%-a}"
 # FY_SIGN_OUTPUT_DIR overrides the DIRECTORY the default filename is composed
-# under (default /tmp). This exists so tests can redirect the default path to
-# a mktemp dir instead of colliding with /tmp/fya-<chain>-sign-output.json —
-# which on the operator's Mac is a live artifact (the last-signed fragment),
-# not disposable test scratch. Only used when --output=<file> is NOT given.
-SIGN_OUTPUT_DIR="${FY_SIGN_OUTPUT_DIR:-/tmp}"
-OUTPUT_FILE="${OUTPUT_FILE:-${SIGN_OUTPUT_DIR}/fya-${CHAIN_SHORT}-sign-output.json}"
+# under. This exists so tests can redirect the default path to a temp dir
+# instead of colliding with the operator's live artifact (the last-signed
+# fragment), not disposable test scratch. Only used when --output=<file> is NOT
+# given. With neither, the directory is the transition work dir under the LOGIN
+# home (never $HOME: at real invocation time that is a keystore dir); it is
+# resolved here (no side effect) and made/checked right before the first write
+# (write_output_fragment). An unresolvable home leaves OUTPUT_FILE empty: nothing
+# is written, with a WARN, like any other write failure.
+OUTPUT_IN_WORK_DIR=0
+if [ -z "$OUTPUT_FILE" ]; then
+	if [ -n "${FY_SIGN_OUTPUT_DIR:-}" ]; then
+		OUTPUT_FILE="${FY_SIGN_OUTPUT_DIR}/fya-${CHAIN_SHORT}-sign-output.json"
+	else
+		OUTPUT_IN_WORK_DIR=1
+		if SIGN_OUTPUT_DIR="$(fyd_resolve_transition_work_dir 2>/dev/null)"; then
+			OUTPUT_FILE="${SIGN_OUTPUT_DIR}/fya-${CHAIN_SHORT}-sign-output.json"
+		fi
+	fi
+fi
 
 # Write $2 (the JSON text already emitted to stdout by the caller) to file
 # $1 as well. Never fatal: a write failure here must not turn a successful
 # compose (--dry-run) or successful broadcast into a failure exit code —
 # stdout is authoritative regardless. See the --output usage note above for
-# why the default path is fixed under /tmp rather than $HOME.
+# why the default dir is the work dir under the login home rather than $HOME.
+# In the default (work dir) mode the dir is made 700 / checked first
+# (fyd_ensure_transition_work_dir): when it is not usable nothing is written. The
+# file is written under umask 077 (600), and an older file is removed first so it
+# cannot keep an older, wider mode (or look like today's fragment).
 #
 # Redirection ORDER matters here: 2>/dev/null MUST come before > "$file".
 # Bash applies redirections left-to-right; if > "$file" is set up first and
@@ -200,7 +231,14 @@ OUTPUT_FILE="${OUTPUT_FILE:-${SIGN_OUTPUT_DIR}/fya-${CHAIN_SHORT}-sign-output.js
 # redirection is attempted, so only our own WARN reaches the real stderr.
 write_output_fragment() {
 	local file="$1" content="$2"
-	if ! printf '%s\n' "$content" 2>/dev/null > "$file"; then
+	if [ "$OUTPUT_IN_WORK_DIR" = "1" ]; then
+		if [ -z "$file" ] || ! fyd_ensure_transition_work_dir >/dev/null; then
+			echo "WARN: the transition work dir is not usable; output fragment not written (stdout above is authoritative; continuing)" >&2
+			return 0
+		fi
+		rm -f -- "$file" 2>/dev/null || true
+	fi
+	if ! ( umask 077; printf '%s\n' "$content" 2>/dev/null > "$file" ); then
 		echo "WARN: failed to write output fragment to $file (stdout above is authoritative; continuing)" >&2
 	fi
 }
@@ -212,18 +250,27 @@ write_output_fragment() {
 # may still land. Only exit 0 with exactly one 64-hex line on stdout is a success.
 # Everything not in the table is UNKNOWN (fail closed: "may have landed").
 #
-# sae_wrapper_outcome_class <rc> <stdout> — prints the class word. Pure: no I/O.
+# sae_is_tx_id <text> — rc 0 iff the text is exactly 64 lowercase hex digits (any other
+# line, newline, space or character makes it false; the caller decides what is trimmed
+# before: the exit 0 class gets the trimmed TX_ID, the exit 9 fragment one newline off the
+# raw stdout). Pure: no I/O.
 # The hex digits are listed, not written as a range: a range matches full-width
 # digits under this machine's UTF-8 locale.
+sae_is_tx_id() {
+	[ "${#1}" -eq 64 ] || return 1
+	case "$1" in
+		*[!0123456789abcdef]*) return 1 ;;
+		*) return 0 ;;
+	esac
+}
+
+# sae_wrapper_outcome_class <rc> <stdout> — prints the class word. Pure: no I/O.
 sae_wrapper_outcome_class() {
 	local rc="$1" out="$2"
 	case "$rc" in
 		0)
-			if [ "${#out}" -eq 64 ]; then
-				case "$out" in
-					*[!0123456789abcdef]*) printf 'unknown' ;;
-					*) printf 'submitted' ;;
-				esac
+			if sae_is_tx_id "$out"; then
+				printf 'submitted'
 			else
 				printf 'unknown'
 			fi
@@ -404,7 +451,7 @@ for m in "$MEMO_ID" "$MEMO_OB" "$MEMO_AR" "$MEMO_DG"; do
 done
 
 # -------- compose 4-action tx JSON --------
-TX_FILE="$(mktemp -t sign-anchor-tx.XXXXXX)"
+TX_FILE="$(mktemp "${TMPDIR:-/tmp}/sign-anchor-tx.XXXXXX")"
 trap 'rm -f "$TX_FILE"' EXIT
 
 jq -n \
@@ -493,20 +540,84 @@ fi
 # downstream wrapper. --dry-run above never reaches this point.
 require_project_keystore_home "$0" || exit 8
 
+# sae_build_receipt_fragment <tx_id> — stdout: the receipt fragment JSON (the shape in
+# the header). Called by the exit 0 path and by sae_leave_unconfirmed_fragment.
+sae_build_receipt_fragment() {
+	jq -n \
+		--arg tx_id "$1" \
+		--arg chain "$CHAIN" \
+		--argjson schema_version "$SCHEMA_VER" \
+		--argjson cycle_number "$CYCLE_NUM" \
+		--arg prefix "$PREFIX" \
+		--arg id_root "$IDENTITY_ROOT" \
+		--arg ob_root "$OBSERVATIONS_ROOT" \
+		--arg ar_root "$ARTIFACTS_ROOT" \
+		--arg dag_root "$DAG_ROOT" \
+		--arg from "$XPR_ACCOUNT" \
+		--arg to "$SINK" \
+		--arg qty "$QUANTITY" \
+		'{
+			tx_id: $tx_id,
+			chain: "metal-a-chain",
+			network: $chain,
+			method: "hc_single_4_action_pack",
+			schema_version: $schema_version,
+			cycle_number: $cycle_number,
+			memo_prefix: $prefix,
+			actions: [
+				{branch: "identity",         memo: "\($prefix)-id:\($id_root)",  root_hex: $id_root},
+				{branch: "observations",     memo: "\($prefix)-ob:\($ob_root)",  root_hex: $ob_root},
+				{branch: "artifacts",        memo: "\($prefix)-ar:\($ar_root)",  root_hex: $ar_root},
+				{branch: "dag_root_summary", memo: "\($prefix):\($dag_root)",    root_hex: $dag_root}
+			],
+			authorization: {actor: $from, permission: "anchor"},
+			sink: $to,
+			quantity: $qty
+		}'
+}
+
+# sae_leave_unconfirmed_fragment <wrapper rc> <wrapper raw stdout> — for unit 8. Only when the
+# wrapper exited 9 and its raw stdout (trailing newlines NOT trimmed) is exactly one tx id,
+# with at most one newline after it: the fragment goes to $OUTPUT_FILE (never stdout) and
+# stderr says so. Any other rc or stdout (a second line, a blank line, nothing) writes
+# nothing. Never fatal: the caller exits 9 whatever happens here (a failed jq must not
+# become another exit code).
+sae_leave_unconfirmed_fragment() {
+	local rc="$1" raw="$2" out fragment
+	[ "$rc" = "9" ] || return 0
+	out="${raw%$'\n'}"
+	sae_is_tx_id "$out" || return 0
+	if ! fragment="$(sae_build_receipt_fragment "$out")"; then
+		echo "WARN: could not build the unconfirmed fragment for tx_id=${out}; no fragment written" >&2
+		return 0
+	fi
+	write_output_fragment "$OUTPUT_FILE" "$fragment"
+	# write_output_fragment only warns on failure, so say "written" only when the file holds it
+	if [ "$(cat "$OUTPUT_FILE" 2>/dev/null)" = "$fragment" ]; then
+		echo "UNCONFIRMED fragment written: ${OUTPUT_FILE} tx_id=${out} — unit 8 decides" >&2
+	fi
+	return 0
+}
+
 # -------- delegate to bin/safe-broadcast --------
 SAFE_ARGS=(--tx="$TX_FILE" --chain="$CHAIN")
 [ -n "$TESTNET_TX_ID" ]    && SAFE_ARGS+=(--testnet-tx-id="$TESTNET_TX_ID")
 [ -n "$DRY_RUN_LOG" ]      && SAFE_ARGS+=(--dry-run-log="$DRY_RUN_LOG")
 [ "$NON_INTERACTIVE" = "1" ] && SAFE_ARGS+=(--non-interactive)
 
-TX_ID=""
-BROADCAST_RC=0
-TX_ID="$(bash "$SAFE_BROADCAST" "${SAFE_ARGS[@]}")" || BROADCAST_RC=$?
+# The wrapper's stdout is captured raw (a sentinel "x<rc>" is appended inside the capture, so
+# no trailing newline is trimmed and the exit status is kept). TX_ID is the same text the plain
+# capture gave before (trailing newlines trimmed): the exit 0 path and the class use only it.
+# Only the exit 9 fragment reads the raw text (sae_leave_unconfirmed_fragment).
+TX_RAW="$(rc=0; bash "$SAFE_BROADCAST" "${SAFE_ARGS[@]}" || rc=$?; printf 'x%s' "$rc")"
+BROADCAST_RC="${TX_RAW##*x}"
+TX_RAW="${TX_RAW%x*}"
+TX_ID="$(printf '%s' "$TX_RAW")"
 OUTCOME_CLASS="$(sae_wrapper_outcome_class "$BROADCAST_RC" "$TX_ID")"
 case "$OUTCOME_CLASS" in
 	submitted)        ;;
 	not_sent)         sae_report_not_sent "$BROADCAST_RC"; exit 5 ;;
-	unknown)          sae_report_unknown "$BROADCAST_RC"; exit 9 ;;
+	unknown)          sae_report_unknown "$BROADCAST_RC"; sae_leave_unconfirmed_fragment "$BROADCAST_RC" "$TX_RAW"; exit 9 ;;
 	inscribed)        sae_report_inscribed "$BROADCAST_RC"; exit 10 ;;
 	absence_unproven) sae_report_absence_unproven "$BROADCAST_RC"; exit 11 ;;
 	attempt_live)     sae_report_attempt_live "$BROADCAST_RC"; exit 11 ;;
@@ -514,36 +625,6 @@ case "$OUTCOME_CLASS" in
 esac
 
 # -------- emit JSON receipt fragment on stdout --------
-RECEIPT_JSON="$(jq -n \
-	--arg tx_id "$TX_ID" \
-	--arg chain "$CHAIN" \
-	--argjson schema_version "$SCHEMA_VER" \
-	--argjson cycle_number "$CYCLE_NUM" \
-	--arg prefix "$PREFIX" \
-	--arg id_root "$IDENTITY_ROOT" \
-	--arg ob_root "$OBSERVATIONS_ROOT" \
-	--arg ar_root "$ARTIFACTS_ROOT" \
-	--arg dag_root "$DAG_ROOT" \
-	--arg from "$XPR_ACCOUNT" \
-	--arg to "$SINK" \
-	--arg qty "$QUANTITY" \
-	'{
-		tx_id: $tx_id,
-		chain: "metal-a-chain",
-		network: $chain,
-		method: "hc_single_4_action_pack",
-		schema_version: $schema_version,
-		cycle_number: $cycle_number,
-		memo_prefix: $prefix,
-		actions: [
-			{branch: "identity",         memo: "\($prefix)-id:\($id_root)",  root_hex: $id_root},
-			{branch: "observations",     memo: "\($prefix)-ob:\($ob_root)",  root_hex: $ob_root},
-			{branch: "artifacts",        memo: "\($prefix)-ar:\($ar_root)",  root_hex: $ar_root},
-			{branch: "dag_root_summary", memo: "\($prefix):\($dag_root)",    root_hex: $dag_root}
-		],
-		authorization: {actor: $from, permission: "anchor"},
-		sink: $to,
-		quantity: $qty
-	}')"
+RECEIPT_JSON="$(sae_build_receipt_fragment "$TX_ID")"
 printf '%s\n' "$RECEIPT_JSON"
 write_output_fragment "$OUTPUT_FILE" "$RECEIPT_JSON"

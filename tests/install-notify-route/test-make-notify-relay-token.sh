@@ -5,6 +5,8 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 TOOL_REL="scripts/operator-local/make-notify-relay-token.sh"
 TOOL_PATH="${MAKE_TOKEN_TOOL_OVERRIDE:-$REPO_ROOT/$TOOL_REL}"
 SENDER_A='metal-validator'
@@ -16,8 +18,8 @@ ok()   { PASS=$((PASS + 1)); echo "ok   - $1"; }
 fail() { FAIL=$((FAIL + 1)); echo "FAIL - $1"; }
 eq() { if [ "$2" = "$3" ]; then ok "$1"; else fail "$1 (expected [$2] got [$3])"; fi; }
 
-TMP_ROOT="$(mktemp -d "$REPO_ROOT/.make-token-test.XXXXXX")"
-trap 'rm -rf "$TMP_ROOT"' EXIT
+TMP_ROOT="$(tg_make_tmpdir make-token-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP_ROOT"' EXIT
 
 if [ ! -r "$TOOL_PATH" ]; then
   echo "FAIL - tool missing: $TOOL_REL"

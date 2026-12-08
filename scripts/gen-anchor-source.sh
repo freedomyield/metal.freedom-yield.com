@@ -221,7 +221,7 @@ PLACEHOLDER_HASH="00000000000000000000000000000000000000000000000000000000000000
 # authoritative for this field — it may cache a stale value or omit the
 # canonical form entirely. Fail-closed when URL unreachable (exit 4)
 # rather than silently emitting a placeholder that would poison the anchor.
-TMP_PUBKEY="$(mktemp -t fya-pubkey.XXXXXX)"
+TMP_PUBKEY="$(mktemp "${TMPDIR:-/tmp}/fya-pubkey.XXXXXX")"
 trap 'rm -f "$TMP_PUBKEY"' EXIT
 if ! curl -sSf --max-time 15 "$PUBKEY_URL" -o "$TMP_PUBKEY" 2>/dev/null; then
 	echo "ERROR: cannot fetch operator pubkey from $PUBKEY_URL (semantic C requires reachable URL)" >&2
@@ -250,7 +250,7 @@ fi
 # public URL, fail-closed on unreachable. Local file is checked only as an
 # offline-dev fallback.
 IDENTITY_HISTORY_URL="${API_BASE_URL}/identity-history.jsonl"
-TMP_HIST="$(mktemp -t fya-idhist.XXXXXX)"
+TMP_HIST="$(mktemp "${TMPDIR:-/tmp}/fya-idhist.XXXXXX")"
 trap 'rm -f "$TMP_PUBKEY" "$TMP_HIST"' EXIT
 if curl -sSf --max-time 15 "$IDENTITY_HISTORY_URL" -o "$TMP_HIST" 2>/dev/null && [ -s "$TMP_HIST" ]; then
 	IDENTITY_HISTORY_ROOT="$(sha256_file "$TMP_HIST")"
@@ -372,7 +372,7 @@ IDENTITY_BRANCH="$(jq -n \
 # meaning within a single script wins over verbatim parity between the two
 # scripts' guards, so operators should not read "exit 7" and "exit 9" here
 # as the same condition just because gen-identity.sh's guard is 7.
-CYCLE_HISTORY_TMP="$(mktemp)"
+CYCLE_HISTORY_TMP="$(mktemp "${TMPDIR:-/tmp}/gen-anchor-source-cycle-history-tmp.XXXXXX")"
 FETCH_API_FILE_SOURCE=""
 if fetch_api_file "cycle-history.jsonl" "$CYCLE_HISTORY_TMP" 2>/dev/null; then
 	CLOSED_COUNT="$(wc -l < "$CYCLE_HISTORY_TMP" | tr -d ' ')"
@@ -582,7 +582,7 @@ FILES_HASHED_ARR="["
 FIRST=1
 LEAVES=()
 for f in "${API_FILES[@]}"; do
-	tmp_file="$(mktemp)"
+	tmp_file="$(mktemp "${TMPDIR:-/tmp}/gen-anchor-source-tmp-file.XXXXXX")"
 	if ! fetch_api_file "$f" "$tmp_file"; then
 		echo "WARN: skip unreachable file: $f (public URL + local both missing)" >&2
 		rm -f "$tmp_file"
@@ -700,7 +700,7 @@ schema_validate_or_die() {
 		# when valid. Copy the data to a ".json" file first. If the copy
 		# cannot be made, fail closed (never treat "could not read" as pass).
 		local ajv_dir ajv_data
-		if ! ajv_dir="$(mktemp -d)" || [ -z "$ajv_dir" ] || [ ! -d "$ajv_dir" ]; then
+		if ! ajv_dir="$(mktemp -d "${TMPDIR:-/tmp}/schema-validate-ajv-dir.XXXXXX")" || [ -z "$ajv_dir" ] || [ ! -d "$ajv_dir" ]; then
 			echo "ERROR: cannot create a temp dir for ajv (cannot validate $label)" >&2
 			return 6
 		fi
@@ -740,7 +740,7 @@ PYEOF
 	return 8
 }
 
-tmp_val="$(mktemp)"
+tmp_val="$(mktemp "${TMPDIR:-/tmp}/gen-anchor-source-tmp-val.XXXXXX")"
 printf '%s' "$FINAL_JSON" > "$tmp_val"
 if schema_validate_or_die "$SCHEMA_FILE" "$tmp_val" "anchor-source.json"; then
 	rm -f "$tmp_val"

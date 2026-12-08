@@ -440,7 +440,7 @@ schema_validate_or_die() {
 		# when valid. Copy the data to a ".json" file first. If the copy
 		# cannot be made, fail closed (never treat "could not read" as pass).
 		local ajv_dir ajv_data
-		if ! ajv_dir="$(mktemp -d)" || [ -z "$ajv_dir" ] || [ ! -d "$ajv_dir" ]; then
+		if ! ajv_dir="$(mktemp -d "${TMPDIR:-/tmp}/schema-validate-ajv-dir.XXXXXX")" || [ -z "$ajv_dir" ] || [ ! -d "$ajv_dir" ]; then
 			echo "ERROR: cannot create a temp dir for ajv (cannot validate $label)" >&2
 			return 6
 		fi
@@ -480,7 +480,7 @@ PYEOF
 	return 7
 }
 
-TMP_VAL="$(mktemp)"
+TMP_VAL="$(mktemp "${TMPDIR:-/tmp}/gen-anchor-receipt-tmp-val.XXXXXX")"
 printf '%s' "$RECEIPT_JSON" > "$TMP_VAL"
 if schema_validate_or_die "$SCHEMA_FILE" "$TMP_VAL" "anchor-receipt.json"; then
 	rm -f "$TMP_VAL"

@@ -18,9 +18,10 @@ set -u
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=../lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 
-WORK="$(mktemp -d -t ahr-find.XXXXXX)"
-trap 'rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir ahr-find)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 export AHR_T_WORK="$WORK"
 mkdir -p "$WORK/bin" "$WORK/resp"
 : > "$WORK/calls.log"

@@ -69,8 +69,9 @@ count_lines() {
 	done
 }
 
-TMP="$(mktemp -d -t fy-uptime-expected.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir fy-uptime-expected)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 # Each side writes one PASS/FAIL line per vector; the line count is checked
 # too, so a side that crashes or silently evaluates nothing cannot pass.

@@ -49,6 +49,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 REHEARSAL_SCRIPT="${REPO_ROOT}/scripts/run-testnet-rehearsal.sh"
 PUBKEY_HELPER="${REPO_ROOT}/scripts/lib/eosio-pubkey-raw-hex.js"
 
@@ -78,10 +80,10 @@ BOGUS_USER="fyd-test-fixture-user-does-not-exist-12345"
 # policy). The chain stub answers for exactly this name.
 FAKE_ACCOUNT="rehearsaltst"
 
-WORK="$(mktemp -d -t rehearsal-locked-work.XXXXXX)"
-STUB_DIR="$(mktemp -d -t rehearsal-locked-stub.XXXXXX)"
-TEST_HOME="$(mktemp -d -t rehearsal-locked-home.XXXXXX)"
-cleanup() { rm -rf "$WORK" "$STUB_DIR" "$TEST_HOME"; }
+WORK="$(tg_make_tmpdir rehearsal-locked-work)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+STUB_DIR="$(tg_make_tmpdir rehearsal-locked-stub)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+TEST_HOME="$(tg_make_tmpdir rehearsal-locked-home)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$WORK"; tg_remove_tmpdir "$STUB_DIR"; tg_remove_tmpdir "$TEST_HOME"; }
 trap cleanup EXIT
 
 # ---- fake rehearsal config dir at the literal relative path ----
@@ -236,7 +238,7 @@ fi
 # ============================================================
 # A PATH containing only the stub dir + a minimal dir of the real tools the
 # script needs BEFORE the timeout check, deliberately excluding timeout.
-NOTIMEOUT_DIR="$(mktemp -d -t rehearsal-locked-notimeout.XXXXXX)"
+NOTIMEOUT_DIR="$(tg_make_tmpdir rehearsal-locked-notimeout)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 for c in bash sh env node jq sed grep awk tr cat mktemp rm printf basename dirname sort head cut; do
 	p="$(command -v "$c" 2>/dev/null)" && [ -n "$p" ] && ln -sf "$p" "${NOTIMEOUT_DIR}/${c}" 2>/dev/null
 done

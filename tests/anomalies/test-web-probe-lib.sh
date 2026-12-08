@@ -16,8 +16,9 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$REPO/tests/lib/assert.sh"
 LIB="${REPO}/scripts/lib/web-probe.sh"
 
-TMP="$(mktemp -d -t fy-web-probe-lib.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir fy-web-probe-lib)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 FAILURES=()
 assert_eq() {

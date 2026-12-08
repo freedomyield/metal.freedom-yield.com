@@ -26,6 +26,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 WORKFLOW="${REPO_ROOT}/.github/workflows/uptime.yml"
 
 # shellcheck source=tests/lib/assert.sh
@@ -38,8 +39,8 @@ if [ ! -f "$WORKFLOW" ]; then
 	exit 1
 fi
 
-WORK="$(mktemp -d -t uptime-body-check-test.XXXXXX)"
-teardown() { rm -rf "$WORK"; }
+WORK="$(tg_make_tmpdir uptime-body-check-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+teardown() { tg_remove_tmpdir "$WORK"; }
 trap teardown EXIT
 
 # ---- extract the check block -------------------------------------------------

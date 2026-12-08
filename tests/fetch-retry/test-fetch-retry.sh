@@ -8,9 +8,10 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$HERE/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 LIB="${LIB:-$REPO_ROOT/scripts/lib/fetch-retry.sh}"
-T="$(mktemp -d)"
-trap 'rm -rf "$T"' EXIT
+T="$(tg_make_tmpdir t)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$T"' EXIT
 PASS=0; FAILN=0; SKIPN=0
 
 ok()   { PASS=$((PASS + 1)); printf 'PASS %s\n' "$1"; }

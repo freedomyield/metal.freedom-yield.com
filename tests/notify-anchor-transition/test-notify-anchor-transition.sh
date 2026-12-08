@@ -16,11 +16,13 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 DRIVER="${ROOT}/scripts/notify-anchor-transition.sh"
-TMP="$(mktemp -d -t notify-anchor-transition.XXXXXX)"
+TMP="$(tg_make_tmpdir notify-anchor-transition)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 . "${ROOT}/tests/lib/notify-fakes.sh"
 notify_fake_setup "$TMP" || exit 1
-trap 'notify_fake_cleanup; rm -rf "${TMP}"' EXIT
+trap 'notify_fake_cleanup; tg_remove_tmpdir "${TMP}"' EXIT
 
 # shellcheck source=../lib/assert.sh
 . "${ROOT}/tests/lib/assert.sh"

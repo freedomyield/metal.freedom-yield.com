@@ -39,9 +39,10 @@
 #     4/10 detect that state and exit 2 with the unlock instruction — they
 #     never report it as "the key was never imported".
 #   - Broadcast authorization: this script auto-creates the
-#     /tmp/fyd-broadcast-token file (5-minute TTL; FYD_BROADCAST_TOKEN_FILE
-#     changes the path, exactly as it does for bin/safe-broadcast, so the two
-#     always agree), bound to chain=testnet-a
+#     token file in the 700 transition work dir under the LOGIN home
+#     (<login home>/${FYD_BROADCAST_TOKEN_REL}, written 600; 5-minute TTL;
+#     FYD_BROADCAST_TOKEN_FILE replaces the path and skips the work dir, for
+#     tests only), bound to chain=testnet-a
 #     and the exact composed tx (tx_sha256) per R16, so bin/safe-broadcast
 #     admits the invocation. The token is mechanics, not authorization:
 #     the per-invocation authorization is the operator's explicit chat
@@ -135,8 +136,9 @@
 #       hang; timeout applied).
 #   5.  Compose 4-action tx JSON via sign-anchor-event.sh --dry-run,
 #       save to a tmpfile.
-#   6.  Create broadcast token (/tmp/fyd-broadcast-token, or the path in
-#       FYD_BROADCAST_TOKEN_FILE; TTL 5 min, chain+tx-bound per R16).
+#   6.  Create broadcast token (in the 700 transition work dir, or the path in
+#       FYD_BROADCAST_TOKEN_FILE; TTL 5 min, chain+tx-bound per R16). A work dir
+#       that is not a 700 dir of ours stops the run here (exit 1, nothing sent).
 #   7.  Invoke bin/safe-broadcast --chain=testnet-a with the composed tx.
 #   8.  Reassemble the sign-anchor-event JSON shape for receipt input.
 #   9.  Extract tx_id, fetch tx from testnet Hyperion, run the
@@ -149,6 +151,8 @@ set -u
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/lib/require-keystore-home.sh
 . "${REPO_ROOT}/scripts/lib/require-keystore-home.sh"
+# shellcheck source=scripts/lib/transition-work-dir.sh
+. "${REPO_ROOT}/scripts/lib/transition-work-dir.sh"
 
 # §3.5 follow-up (Task D): this script's rehearsal config dir, dry-run log,
 # and receipt file are operator-local paths that have nothing to do with
@@ -228,9 +232,9 @@ fi
 #                          refuse anything else (the check refuses BEFORE
 #                          the broadcast, which is the point).
 DRY_RUN_LOG="${LOGIN_HOME}/${FYD_TESTNET_DRYRUN_LOG_REL}"
-# The token path is bin/safe-broadcast's own definition (same variable, same default),
-# so the file written at step 6/10 is the file the wrapper reads at step 7/10.
-TOKEN_FILE="${FYD_BROADCAST_TOKEN_FILE:-/tmp/fyd-broadcast-token}"
+# The token's default place is the transition work dir (made and checked at step 6/10);
+# FYD_BROADCAST_TOKEN_FILE replaces the whole path (tests).
+TOKEN_FILE="${FYD_BROADCAST_TOKEN_FILE:-}"
 
 step() { printf '\n=== step %s ===\n' "$*"; }
 fail() { printf '\nFAIL: %s\n' "$*" >&2; exit 1; }
@@ -409,7 +413,7 @@ TESTNET_RPC="${XPR_TESTNET_RPC:-${PROFILE_HISTORY_BASE}}"
 echo "  chain profile (testnet): ${TESTNET_PROFILE}  network=${PROTON_NET}  history=${TESTNET_RPC}"
 
 CHAIN_RC=0
-CHAIN_CURL_ERR="$(mktemp -t fya-testnet-curl-err.XXXXXX)"
+CHAIN_CURL_ERR="$(mktemp "${TMPDIR:-/tmp}/fya-testnet-curl-err.XXXXXX")"
 CHAIN_ACCOUNT_JSON="$(curl -sS --max-time 15 -X POST -H 'content-type: application/json' \
 	-d "$(jq -nc --arg a "$XPR_ACCOUNT" '{account_name:$a}')" \
 	"${TESTNET_CHAIN_RPC}/v1/chain/get_account" 2>"$CHAIN_CURL_ERR")" || CHAIN_RC=$?
@@ -532,7 +536,7 @@ echo "  keystore appears unlocked (${XPR_ACCOUNT} account read succeeded)"
 
 # ---- step 5: compose 4-action tx via sign-anchor-event.sh --dry-run ----
 step "5/10 compose 4-action testnet tx"
-TX_FILE="$(mktemp -t fya-testnet-tx.XXXXXX)"
+TX_FILE="$(mktemp "${TMPDIR:-/tmp}/fya-testnet-tx.XXXXXX")"
 trap 'rm -f "$TX_FILE"' EXIT
 FY_CONFIG_DIR="${REHEARSAL_CFG}" bash "${REPO_ROOT}/scripts/sign-anchor-event.sh" \
 	--chain=testnet-a \
@@ -569,7 +573,14 @@ else
 	fail "sha256sum or shasum required to bind the broadcast token (R16)"
 fi
 [ -n "$TOKEN_TX_SHA256" ] || fail "failed to compute tx_sha256 for token binding"
-printf '{"chain":"testnet-a","tx_sha256":"%s"}' "$TOKEN_TX_SHA256" > "$TOKEN_FILE" || fail "cannot create $TOKEN_FILE"
+if [ -z "$TOKEN_FILE" ]; then
+	TOKEN_WORK_DIR="$(fyd_ensure_transition_work_dir)" \
+		|| fail "the transition work dir is not usable (its reason is above) — no token was written, nothing was sent"
+	TOKEN_FILE="${TOKEN_WORK_DIR}/${FYD_BROADCAST_TOKEN_REL##*/}"
+	# a file left by an earlier run keeps its own mode when rewritten: start from none
+	rm -f -- "$TOKEN_FILE" || fail "cannot remove the old token $TOKEN_FILE — nothing was sent"
+fi
+( umask 077 && printf '{"chain":"testnet-a","tx_sha256":"%s"}' "$TOKEN_TX_SHA256" > "$TOKEN_FILE" ) || fail "cannot create $TOKEN_FILE"
 echo "  token created at $TOKEN_FILE (chain=testnet-a, tx_sha256=${TOKEN_TX_SHA256})"
 
 # ---- step 7: invoke bin/safe-broadcast ----
@@ -582,8 +593,8 @@ if [ "$ALLOW_EXISTING" -eq 1 ]; then
 	BROADCAST_ARGS+=("$ALLOW_EXISTING_FLAG")
 	echo "  override: ${ALLOW_EXISTING_FLAG} passed to the wrapper (testnet only; a WARNING is printed when the cycle's absence is not provable)"
 fi
-BROADCAST_OUT="$(mktemp -t fya-testnet-bcast.XXXXXX)"
-BROADCAST_ERR="$(mktemp -t fya-testnet-bcast-err.XXXXXX)"
+BROADCAST_OUT="$(mktemp "${TMPDIR:-/tmp}/fya-testnet-bcast.XXXXXX")"
+BROADCAST_ERR="$(mktemp "${TMPDIR:-/tmp}/fya-testnet-bcast-err.XXXXXX")"
 trap 'rm -f "$TX_FILE" "$BROADCAST_OUT" "$BROADCAST_ERR"' EXIT
 
 BROADCAST_RC=0
@@ -618,7 +629,7 @@ echo "  BROADCAST OK  tx_id=$TX_ID"
 
 # ---- step 8: reconstruct sign-anchor-event JSON for gen-anchor-receipt input ----
 step "8/10 assemble sign-anchor-event output shape for receipt input"
-SIGN_JSON="$(mktemp -t fya-testnet-sign.XXXXXX)"
+SIGN_JSON="$(mktemp "${TMPDIR:-/tmp}/fya-testnet-sign.XXXXXX")"
 trap 'rm -f "$TX_FILE" "$BROADCAST_OUT" "$BROADCAST_ERR" "$SIGN_JSON"' EXIT
 jq --arg tx_id "$TX_ID" '
 	{

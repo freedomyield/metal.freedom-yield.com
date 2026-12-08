@@ -28,7 +28,8 @@ for pair in \
 done
 fy_pq_prereq_or_skip skip_pass
 OSSL="$(fyipq__resolve_openssl)"
-WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
+. "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)/tests/lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir identity-pq-lib)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; trap 'tg_remove_tmpdir "$WORK"' EXIT
 mkdir -p "$WORK/repo/public/.well-known" "$WORK/keys"; chmod 700 "$WORK/keys"
 fy_pq_make_master "$WORK/keys"
 fy_pq_install "$WORK/keys" "$WORK/repo"

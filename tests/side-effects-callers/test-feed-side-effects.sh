@@ -76,6 +76,7 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 SCRIPTS="${REPO_ROOT}/scripts"
 LIB="${SCRIPTS}/lib/side-effects.sh"
 
@@ -105,8 +106,8 @@ for tool in jq python3 gzip git; do
 	command -v "$tool" >/dev/null 2>&1 || { echo "FATAL: $tool not on PATH" >&2; exit 1; }
 done
 
-TMP="$(mktemp -d -t fy-c32c-callers.XXXXXX)"
-cleanup() { chmod -R u+rwX "$TMP" 2>/dev/null; rm -rf "$TMP"; }
+TMP="$(tg_make_tmpdir fy-c32c-callers)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { chmod -R u+rwX "$TMP" 2>/dev/null; tg_remove_tmpdir "$TMP"; }
 trap cleanup EXIT
 
 BIN="${TMP}/bin"

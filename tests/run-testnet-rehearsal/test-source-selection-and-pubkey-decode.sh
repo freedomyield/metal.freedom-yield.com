@@ -46,6 +46,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 REHEARSAL_SCRIPT="${REPO_ROOT}/scripts/run-testnet-rehearsal.sh"
 PUBKEY_HELPER="${REPO_ROOT}/scripts/lib/eosio-pubkey-raw-hex.js"
 
@@ -167,7 +169,7 @@ fi
 # ============================================================
 
 # ---- hermetic `id` stub (see file header for why) ----
-STUB_DIR="$(mktemp -d -t rehearsal-src-sel-stub.XXXXXX)"
+STUB_DIR="$(tg_make_tmpdir rehearsal-src-sel-stub)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cat > "$STUB_DIR/id" <<'STUB'
 #!/usr/bin/env bash
 # Always report a guaranteed-nonexistent username, regardless of args.
@@ -178,9 +180,9 @@ echo "fyd-test-fixture-user-does-not-exist-12345"
 STUB
 chmod +x "$STUB_DIR/id"
 
-TEST_HOME="$(mktemp -d -t rehearsal-src-sel-home.XXXXXX)"
+TEST_HOME="$(tg_make_tmpdir rehearsal-src-sel-home)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 
-cleanup() { rm -rf "$STUB_DIR" "$TEST_HOME"; }
+cleanup() { tg_remove_tmpdir "$STUB_DIR"; tg_remove_tmpdir "$TEST_HOME"; }
 trap cleanup EXIT
 
 FIXTURE_SUBSTANTIVE="${REPO_ROOT}/tests/fixtures/anchor-source.substantive.json"

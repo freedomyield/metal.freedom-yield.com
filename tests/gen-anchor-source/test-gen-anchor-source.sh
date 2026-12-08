@@ -46,6 +46,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 SCRIPT="${REPO_ROOT}/scripts/gen-anchor-source.sh"
 
 if [ ! -x "$SCRIPT" ]; then
@@ -66,8 +68,8 @@ check_eq() {
 	fi
 }
 
-TMP="$(mktemp -d -t gen-anchor-source-test.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir gen-anchor-source-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 mkdir -p "$TMP/fixtures" "$TMP/cfg" "$TMP/state" "$TMP/out" "$TMP/bin-curl-only"
 
 # === fixed inputs (pinned; NEVER regenerated at test time) ==================

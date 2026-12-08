@@ -49,9 +49,15 @@
 #
 # Optional:
 #   --operator-token=<file>       Path to authorization token file.
-#                                 Default: /tmp/fyd-broadcast-token (tier-1 guard).
-#                                 5-minute TTL from mtime.
-#   --non-interactive             Skip the interactive confirmation prompt.
+#                                 Default: the broadcast token in the transition work dir
+#                                 under the LOGIN home (FYD_BROADCAST_TOKEN_REL in
+#                                 scripts/lib/operator-paths.sh, resolved by
+#                                 scripts/lib/transition-work-dir.sh; the same place the
+#                                 tier-1 guard reads). An unresolvable place is a missing
+#                                 token: exit 3. 5-minute TTL from mtime.
+#   --non-interactive             Skip the interactive confirmation prompt (the
+#                                 BROADCAST CONFIRMATION block is still printed
+#                                 on stderr; only the typed phrase is skipped).
 #                                 In non-interactive mode, the token file mtime
 #                                 must be within the last 60 seconds (tighter TTL).
 #   --allow-existing-cycle-anchor TESTNET ONLY (refused on mainnet with exit 2; also
@@ -73,7 +79,7 @@
 #
 #     printf '{"chain":"%s","tx_sha256":"%s"}' "<testnet-a|mainnet-a>" \
 #       "$(jq -c . <tx-json-file> | sha256sum | awk '{print $1}')" \
-#       > /tmp/fyd-broadcast-token
+#       > "<transition work dir>/${FYD_BROADCAST_TOKEN_REL##*/}"
 #     # macOS: swap `sha256sum` for `shasum -a 256`
 #
 #   NEW OPERATOR RITUAL — replaces the old bare `touch $OPERATOR_TOKEN_FILE`:
@@ -282,10 +288,14 @@
 #       FYD_SB_CONFIRM_ATTEMPTS rounds (default 20, 1–60) spaced
 #       FYD_SB_CONFIRM_INTERVAL seconds (default 3, 0–30); out-of-range or
 #       non-numeric values fall back to the defaults;
-#     * not confirmed → exit 9, stdout empty, the tx_id printed prominently
-#       on stderr with "a broadcast MAY have happened — verify before
-#       retrying". The push is NEVER retried automatically. A third audit
-#       line (phase=confirm) records the outcome.
+#     * not confirmed → exit 9, the tx_id on stdout (one line) and printed
+#       prominently on stderr with "a broadcast MAY have happened — verify
+#       before retrying". The push is NEVER retried automatically. A third
+#       audit line (phase=confirm, confirmed=<0|1>, base=<url|none>) records
+#       the outcome.
+#   The same confirmation (sb_confirm_tx_in_history) also runs on a profile
+#   with push_response "processed" when the outcome is unknown but a 64-hex
+#   tx_id is in the output (see "Outcome classification").
 #
 # ---- Double-inscription guard (design 2026-10-16, section 11) ----
 #   A cycle's anchor must reach the chain once. The push CLI exits 0 even when
@@ -338,7 +348,9 @@
 #   (exit 4 if it differs). stderr says `expiration=<E>` after every push.
 #
 #   Outcome classification (every shape; the output is stdout and stderr with
-#   ANSI sequences removed; the first rule that fits wins):
+#   ANSI sequences removed; the first rule that fits wins). The classes are
+#   what the PUSH OUTPUT says; an unknown class that carries a 64-hex tx_id
+#   is then looked up in history (below) and ends 0 or 9, never 10:
 #     a  rc != 0                                                    unknown 10
 #     b  a stack line or an RPC failure text in the output
 #        (SB_RPC_DUMP_SIGNALS), even with a tx_id                   unknown 10
@@ -359,6 +371,22 @@
 #   banner with the expiration, "earliest possible retry" and the memo prefix.
 #   The post audit line carries outcome=submitted|rejected|unknown.
 #
+#   Unknown with a tx_id (2026-12-07). The proton CLI can print a line before
+#   its JSON (`get abi for <account>`), which makes rule c' read an executed
+#   push as unknown. When the class is unknown AND the tx_id is exactly 64
+#   lowercase hex, sb_confirm_tx_in_history looks it up on the profile's
+#   history bases (the loop id-only profiles always used): found AND its
+#   {account,name} set equals the outgoing tx's → exit 0 (stdout: the tx_id,
+#   stderr: CONFIRMED via <base> (round <n>)); anything else → exit 9 (stdout:
+#   the tx_id). Without a tx_id the exit stays 10 and no history call is made.
+#
+# ---- Keystore check (2026-12-07) ----
+#   Right after the §3.5 guard and before the first proton call (`chain:set`),
+#   scripts/lib/keystore-unlock-probe.sh answers whether the project keystore
+#   is unlocked. Anything but a clear yes (locked, timed out, no key listed,
+#   a prompt, `timeout` or the library missing) refuses with exit 8 and nothing
+#   is called. A library that cannot be read refuses with exit 4.
+#
 # Environment overrides:
 #   FYD_MAINNET_CHAIN_ID  — CONFIRM-ONLY since 2026-09-30. Unset/empty: the
 #   FYD_TESTNET_CHAIN_ID    selected profile's chain_id is expected (gate 3).
@@ -372,7 +400,8 @@
 #                           profile's history_bases (see above).
 #
 # Exit codes:
-#   0    broadcast succeeded, tx_id printed to stdout
+#   0    broadcast succeeded (receipt executed, or confirmed in history), tx_id
+#        printed to stdout
 #   2    bad arg / usage error (also: jq older than 1.6; a tx file with a
 #        top-level key other than `actions`; a tx shape the guard cannot judge;
 #        --allow-existing-cycle-anchor on mainnet or on a tx that is not
@@ -381,7 +410,8 @@
 #        token / gate-3 push-endpoint host)
 #   4    proton chain:get mismatch or command not found; chain profile
 #        unavailable (see the mapping above); id-only profile whose history
-#        is unreachable before the broadcast; the history library unusable;
+#        is unreachable before the broadcast; the history library or the
+#        keystore-probe library unusable;
 #        the chain_id or a chain clock (head time, or LIB when the tx is not
 #        anchor-shaped) unreadable in the chain:info read right before the push
 #   5    interactive confirmation aborted
@@ -390,12 +420,16 @@
 #        re-running is safe
 #   7    audit log write failed
 #   8    keystore guard failed — $HOME resolves to the default (shared)
-#        proton-cli keystore; refused per docs/CONSTITUTION.md §3.5
-#   9    id-only profile: the push returned a tx_id but its execution could
-#        not be confirmed in history — a broadcast MAY have happened; the
-#        tx_id is on stderr. Verify before retrying.
-#   10   the outcome is UNKNOWN (the push may have landed): see "Outcome
-#        classification". The retry rule is on the banner.
+#        proton-cli keystore; refused per docs/CONSTITUTION.md §3.5. Also: the
+#        project keystore is not unlocked (or that cannot be shown) — nothing
+#        was called
+#   9    whatever the profile: the push returned a tx_id but its execution
+#        could not be confirmed in history — a broadcast MAY have happened;
+#        the tx_id is on stdout (one line) and on stderr. Not a success: the
+#        caller decides. Verify before retrying.
+#   10   the outcome is UNKNOWN and there is no tx_id (the push may have
+#        landed): see "Outcome classification". The retry rule is on the
+#        banner.
 #   11   this cycle's anchor, or a later cycle's, is already on chain; refused
 #        before signing (prints the trx_id, block and time found)
 #   12   cannot show that the cycle is absent: the history is unreadable, stale,
@@ -409,6 +443,7 @@
 #   docs/CONSTITUTION.md §3.5 (keystore separation; see the guard below)
 #   scripts/broadcast-guard.sh (tier-1 hook)
 #   scripts/lib/require-keystore-home.sh (the §3.5 guard this wrapper calls)
+#   scripts/lib/keystore-unlock-probe.sh (is the keystore unlocked; exit 8)
 #   scripts/lib/a-chain-profile.sh + config/a-chain-profiles.json (chain values)
 #   scripts/lib/url-host.sh (gate 3 host extraction)
 #   memory/project_broadcast_enforcement_gate_plan.md (tier design)
@@ -418,13 +453,27 @@ set -u
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/lib/require-keystore-home.sh
 . "${REPO_ROOT}/scripts/lib/require-keystore-home.sh"
+# The token's default place (gate 2) comes from the same names and the same
+# resolver as the script that writes it and the tier-1 guard that re-reads it.
+# A library that cannot be read leaves FTW_LOADED unset: no place, no token.
+# shellcheck source=scripts/lib/transition-work-dir.sh
+. "${REPO_ROOT}/scripts/lib/transition-work-dir.sh" 2>/dev/null || true
 
 # ---- defaults ----
 TX_JSON_FILE=""
 CHAIN=""
 TESTNET_TX_ID=""
 DRY_RUN_LOG=""
-OPERATOR_TOKEN_FILE="${FYD_BROADCAST_TOKEN_FILE:-/tmp/fyd-broadcast-token}"
+# FYD_BROADCAST_TOKEN_FILE (a test override) wins. Otherwise the default is the work dir
+# under the login home (resolve only: nothing is created here). Every way the place
+# can fail to resolve leaves it EMPTY, and gate 2 refuses an empty place (exit 3).
+OPERATOR_TOKEN_FILE="${FYD_BROADCAST_TOKEN_FILE:-}"
+if [ -z "$OPERATOR_TOKEN_FILE" ] && [ "${FTW_LOADED:-0}" = "1" ] && [ -n "${FYD_BROADCAST_TOKEN_REL:-}" ]; then
+	_SB_TOKEN_WORK_DIR="$(fyd_resolve_transition_work_dir 2>/dev/null)" || _SB_TOKEN_WORK_DIR=""
+	if [ -n "$_SB_TOKEN_WORK_DIR" ]; then
+		OPERATOR_TOKEN_FILE="${_SB_TOKEN_WORK_DIR}/${FYD_BROADCAST_TOKEN_REL##*/}"
+	fi
+fi
 INTERACTIVE=1
 ALLOW_EXISTING_CYCLE_ANCHOR=0
 
@@ -677,6 +726,17 @@ case "${AHR_INDEX_MAX_LAG_BLOCKS-}" in
 		echo "ERROR: anchor-history library (${REPO_ROOT}/scripts/lib/anchor-history-read.sh): AHR_INDEX_MAX_LAG_BLOCKS is not a number — refusing, fail-closed" >&2
 		exit 4 ;;
 esac
+
+# The keystore check (see "Keystore check" in the header). Loaded for EVERY run
+# before any proton call; a library that cannot be read, or that does not say it
+# was read (KSP_LOADED), refuses with exit 4 — a missing check is never "pass".
+unset KSP_LOADED
+# shellcheck source=scripts/lib/keystore-unlock-probe.sh
+if ! . "${REPO_ROOT}/scripts/lib/keystore-unlock-probe.sh" \
+	|| [ "${KSP_LOADED-}" != "1" ] || ! declare -F ksp_keystore_is_unlocked >/dev/null 2>&1; then
+	echo "ERROR: keystore-probe library unusable (${REPO_ROOT}/scripts/lib/keystore-unlock-probe.sh) — refusing, fail-closed" >&2
+	exit 4
+fi
 
 # sb_profile_refuse <lib-rc> <what> — map a library refusal to this wrapper's
 # exit code (table in the header). Never returns.
@@ -1246,6 +1306,64 @@ sb_write_audit_post() {
 		"$TS" "$INVOKER" "$CHAIN" "$TX_SHA256" "$1" "$2" "$3" >> "$AUDIT_TARGET" 2>/dev/null || true
 }
 
+# sb_confirm_tx_in_history <tx_id> — look the pushed tx up on the profile's
+# history bases until it resolves (the same "names this tx, not executed:false"
+# rule as gate 1) AND its {account,name} action set equals the outgoing tx's.
+# Bounded: FYD_SB_CONFIRM_ATTEMPTS rounds (default 20, 1–60) spaced
+# FYD_SB_CONFIRM_INTERVAL seconds (default 3, 0–30). The caller has already
+# checked that <tx_id> is 64 hex. It decides only; it never re-pushes.
+#   rc 0  confirmed. CONFIRM_BASE = the base that answered; CONFIRM_NOTE =
+#         "CONFIRMED via <base> (round <n>)"
+#   rc 1  not confirmed (no base, nothing found, executed:false, another action
+#         set, an unreadable outgoing set — all of them). CONFIRM_BASE = none;
+#         CONFIRM_NOTE says why
+# One phase=confirm audit line either way:
+#   ...\ttx_id=<id>\tconfirmed=<0|1>\tbase=<url|none>
+sb_confirm_tx_in_history() {
+	local tx_id="$1" attempts interval bases outgoing_set round base answer answer_set
+	CONFIRM_BASE="none"
+	CONFIRM_NOTE="not found in history"
+	attempts="${FYD_SB_CONFIRM_ATTEMPTS:-20}"
+	case "$attempts" in ''|*[!0-9]*) attempts=20 ;; esac
+	{ [ "$attempts" -ge 1 ] && [ "$attempts" -le 60 ]; } 2>/dev/null || attempts=20
+	interval="${FYD_SB_CONFIRM_INTERVAL:-3}"
+	case "$interval" in ''|*[!0-9]*) interval=3 ;; esac
+	{ [ "$interval" -ge 0 ] && [ "$interval" -le 30 ]; } 2>/dev/null || interval=3
+	outgoing_set="$(jq -c '[.actions[] | {account: .account, name: .name}] | unique' "$TX_JSON_FILE" 2>/dev/null || true)"
+	if ! bases="$(acp_history_bases "$ROLE")" || [ -z "$bases" ]; then
+		CONFIRM_NOTE="the profile has no history base to confirm with"
+	elif [ -z "$outgoing_set" ] || [ "$outgoing_set" = "[]" ]; then
+		CONFIRM_NOTE="the outgoing action set could not be read"
+	else
+		CONFIRM_NOTE="not found in history after ${attempts} round(s)"
+		round=1
+		while [ "$round" -le "$attempts" ] && [ "$CONFIRM_BASE" = "none" ]; do
+			while IFS= read -r base; do
+				[ -n "$base" ] || continue
+				if answer="$(sb_history_lookup "$base" "$tx_id" 1 any-id)"; then
+					answer_set="$(printf '%s' "$answer" | jq -c "$HISTORY_ACTIONS_JQ"' | [.[] | {account, name}] | unique' 2>/dev/null || true)"
+					if [ "$answer_set" = "$outgoing_set" ]; then
+						CONFIRM_BASE="$base"
+						CONFIRM_NOTE="CONFIRMED via ${base} (round ${round})"
+						break
+					fi
+					CONFIRM_NOTE="history at ${base} names the tx but its action set (${answer_set:-unparseable}) is not the outgoing one (${outgoing_set})"
+				fi
+			done <<-BASES
+			$bases
+			BASES
+			[ "$CONFIRM_BASE" = "none" ] || break
+			round=$((round + 1))
+			[ "$round" -le "$attempts" ] && sleep "$interval"
+		done
+	fi
+	local confirmed=0
+	[ "$CONFIRM_BASE" = "none" ] || confirmed=1
+	printf '%s\tinvoker=%s\twrapper=safe-broadcast\tphase=confirm\tchain=%s\ttx_sha256=%s\ttx_id=%s\tconfirmed=%s\tbase=%s\n' \
+		"$(date -u +"%Y-%m-%dT%H:%M:%SZ")" "$INVOKER" "$CHAIN" "$TX_SHA256" "$tx_id" "$confirmed" "$CONFIRM_BASE" >> "$AUDIT_TARGET" 2>/dev/null || true
+	[ "$confirmed" = "1" ]
+}
+
 if ! command -v proton >/dev/null 2>&1; then
 	echo "ERROR: proton CLI not found in PATH" >&2
 	exit 4
@@ -1502,6 +1620,10 @@ fi
 sb_judge_shape
 
 # Gate 2 (both testnet + mainnet): operator token must exist and be fresh.
+if [ -z "$OPERATOR_TOKEN_FILE" ]; then
+	echo "ERROR (gate 2): the operator token's place could not be resolved (the login home or the transition work-dir names are unreadable) — no token, refusing" >&2
+	exit 3
+fi
 if [ ! -f "$OPERATOR_TOKEN_FILE" ]; then
 	echo "ERROR (gate 2): operator token missing: $OPERATOR_TOKEN_FILE" >&2
 	echo "                Operator must create a chain-bound token within TTL, e.g.:" >&2
@@ -1597,6 +1719,13 @@ fi
 # home (i.e. the caller did not scope HOME to a dedicated project
 # keystore). See scripts/lib/require-keystore-home.sh for the check itself.
 require_project_keystore_home "$0" || exit 8
+# The keystore must be UNLOCKED before the first proton call below: a locked
+# keystore makes the push step sit on a password prompt (2026-12-07). The probe
+# says why on stderr; anything but a clear yes is a refusal.
+if ! ksp_keystore_is_unlocked > /dev/null; then
+	echo "ERROR (8): keystore is LOCKED or unreadable — nothing was called" >&2
+	exit 8
+fi
 
 # Gate 3 (both testnet + mainnet): pre-flight chain:get.
 # proton-cli's chain command is interactive by default; use chain:set explicitly
@@ -1686,23 +1815,26 @@ if [ "$ANCHOR_SHAPE" = "1" ]; then
 	sb_check_cycle_anchor
 fi
 
-# ---- interactive confirmation prompt (skip if --non-interactive) ----
+# ---- confirmation block (printed in BOTH modes; only the typed phrase is interactive) ----
+# What is about to be sent is always shown on stderr, so a --non-interactive run
+# leaves the same record for whoever reads the output. Only the `read` and the
+# phrase comparison are skipped with --non-interactive.
+echo "==================== BROADCAST CONFIRMATION ====================" >&2
+echo "chain:        $CHAIN ($PROTON_CHAIN)" >&2
+if [ -n "$PROFILE_SELECTION" ] || [ "$PUSH_RESPONSE" != "processed" ]; then
+	echo "chain profile: $PROFILE_NAME ($([ -n "$PROFILE_SELECTION" ] && echo 'explicitly selected' || echo 'default')), chain_id=$EXPECTED_CHAIN_ID, push_response=$PUSH_RESPONSE" >&2
+fi
+echo "token binding: chain=${TOKEN_BOUND_CHAIN:-<unbound-legacy>}${TOKEN_BOUND_TX_SHA256:+, tx_sha256=${TOKEN_BOUND_TX_SHA256}}  (R16)" >&2
+echo "tx JSON file: $TX_JSON_FILE" >&2
+echo "action count: $(jq '.actions | length' "$TX_JSON_FILE")" >&2
+echo "actions:" >&2
+jq -r '.actions[] | "  \(.account)::\(.name)  authorization=\(.authorization | map("\(.actor)@\(.permission)") | join(","))  memo=\(.data.memo // "(no memo)")"' "$TX_JSON_FILE" >&2
+if [ "$IS_MAINNET" = "1" ]; then
+	echo "MAINNET gates verified: testnet-tx-id=${TESTNET_TX_ID}" >&2
+	echo "                        dry-run-log=${DRY_RUN_LOG}" >&2
+fi
+echo "----------------------------------------------------------------" >&2
 if [ "$INTERACTIVE" = "1" ]; then
-	echo "==================== BROADCAST CONFIRMATION ====================" >&2
-	echo "chain:        $CHAIN ($PROTON_CHAIN)" >&2
-	if [ -n "$PROFILE_SELECTION" ] || [ "$PUSH_RESPONSE" != "processed" ]; then
-		echo "chain profile: $PROFILE_NAME ($([ -n "$PROFILE_SELECTION" ] && echo 'explicitly selected' || echo 'default')), chain_id=$EXPECTED_CHAIN_ID, push_response=$PUSH_RESPONSE" >&2
-	fi
-	echo "token binding: chain=${TOKEN_BOUND_CHAIN:-<unbound-legacy>}${TOKEN_BOUND_TX_SHA256:+, tx_sha256=${TOKEN_BOUND_TX_SHA256}}  (R16)" >&2
-	echo "tx JSON file: $TX_JSON_FILE" >&2
-	echo "action count: $(jq '.actions | length' "$TX_JSON_FILE")" >&2
-	echo "actions:" >&2
-	jq -r '.actions[] | "  \(.account)::\(.name)  authorization=\(.authorization | map("\(.actor)@\(.permission)") | join(","))  memo=\(.data.memo // "(no memo)")"' "$TX_JSON_FILE" >&2
-	if [ "$IS_MAINNET" = "1" ]; then
-		echo "MAINNET gates verified: testnet-tx-id=${TESTNET_TX_ID}" >&2
-		echo "                        dry-run-log=${DRY_RUN_LOG}" >&2
-	fi
-	echo "----------------------------------------------------------------" >&2
 	printf "Type 'BROADCAST %s' to confirm (any other input aborts): " "$CHAIN" >&2
 	IFS= read -r REPLY
 	if [ "$REPLY" != "BROADCAST $CHAIN" ]; then
@@ -1788,8 +1920,8 @@ fi
 # wrapper does, after the four gates above have passed). Raw direct calls
 # without this marker are blocked even with a fresh token.
 export FYD_SAFE_BROADCAST=1
-BROADCAST_OUT="$(mktemp -t safe-broadcast.XXXXXX)"
-BROADCAST_ERR="$(mktemp -t safe-broadcast.XXXXXX)"
+BROADCAST_OUT="$(mktemp "${TMPDIR:-/tmp}/safe-broadcast.XXXXXX")"
+BROADCAST_ERR="$(mktemp "${TMPDIR:-/tmp}/safe-broadcast.XXXXXX")"
 trap 'rm -f "$BROADCAST_OUT" "$BROADCAST_ERR"' EXIT
 
 PROTON_ARGS=(transaction:push "$PUSH_TX_JSON")
@@ -1857,55 +1989,29 @@ case "$PUSH_CLASS" in
 		fi
 		exit 6 ;;
 	unknown)
-		echo "ERROR (10): the outcome of the push is UNKNOWN (rc=$BROADCAST_RC, tx_id=$POST_TX_ID) — it may have landed" >&2
-		sb_report_push_output
-		sb_may_have_broadcast "$TX_ID" "the push output shows neither a clean rejection nor an executed receipt"
-		exit 10 ;;
+		# No tx_id (exactly 64 lowercase hex): nothing to look up — the outcome
+		# stays unknown (10) and no history call is made.
+		if ! printf '%s\n' "$TX_ID" | grep -qE '^[0-9a-f]{64}$'; then
+			echo "ERROR (10): the outcome of the push is UNKNOWN (rc=$BROADCAST_RC, tx_id=$POST_TX_ID) — it may have landed" >&2
+			sb_report_push_output
+			sb_may_have_broadcast "$TX_ID" "the push output shows neither a clean rejection nor an executed receipt"
+			exit 10
+		fi ;;
 esac
 
-# ---- id-only profiles: confirm execution from history (never re-push) ----
-# The push answer only proves mempool admission; the tx can still fail at
-# block build. Look it up on the profile's history bases until it resolves
-# (the same "names this tx, not executed:false" rule as gate 1) AND its
-# {account,name} action set equals the outgoing tx's. Bounded; on failure
-# exit 9 with the tx_id — a broadcast MAY have happened.
-if [ "$PUSH_RESPONSE" = "id-only" ]; then
-	CONFIRM_ATTEMPTS="${FYD_SB_CONFIRM_ATTEMPTS:-20}"
-	case "$CONFIRM_ATTEMPTS" in ''|*[!0-9]*) CONFIRM_ATTEMPTS=20 ;; esac
-	{ [ "$CONFIRM_ATTEMPTS" -ge 1 ] && [ "$CONFIRM_ATTEMPTS" -le 60 ]; } 2>/dev/null || CONFIRM_ATTEMPTS=20
-	CONFIRM_INTERVAL="${FYD_SB_CONFIRM_INTERVAL:-3}"
-	case "$CONFIRM_INTERVAL" in ''|*[!0-9]*) CONFIRM_INTERVAL=3 ;; esac
-	{ [ "$CONFIRM_INTERVAL" -ge 0 ] && [ "$CONFIRM_INTERVAL" -le 30 ]; } 2>/dev/null || CONFIRM_INTERVAL=3
-	OUTGOING_SET_FOR_CONFIRM="$(jq -c '[.actions[] | {account: .account, name: .name}] | unique' "$TX_JSON_FILE" 2>/dev/null || true)"
-	CONFIRMED=0
-	CONFIRM_NOTE="not found in history after ${CONFIRM_ATTEMPTS} round(s)"
-	_round=1
-	while [ "$_round" -le "$CONFIRM_ATTEMPTS" ]; do
-		while IFS= read -r _base; do
-			[ -n "$_base" ] || continue
-			if _j="$(sb_history_lookup "$_base" "$TX_ID" 1 any-id)"; then
-				_set="$(printf '%s' "$_j" | jq -c "$HISTORY_ACTIONS_JQ"' | [.[] | {account, name}] | unique' 2>/dev/null || true)"
-				if [ -n "$OUTGOING_SET_FOR_CONFIRM" ] && [ "$OUTGOING_SET_FOR_CONFIRM" != "[]" ] \
-					&& [ "$_set" = "$OUTGOING_SET_FOR_CONFIRM" ]; then
-					CONFIRMED=1
-					CONFIRM_NOTE="confirmed via ${_base} (round ${_round})"
-					break
-				fi
-				CONFIRM_NOTE="history at ${_base} names the tx but its action set (${_set:-unparseable}) is not the outgoing one (${OUTGOING_SET_FOR_CONFIRM:-unparseable})"
-			fi
-		done <<-BASES
-		$HISTORY_BASES
-		BASES
-		[ "$CONFIRMED" = "1" ] && break
-		_round=$((_round + 1))
-		[ "$_round" -le "$CONFIRM_ATTEMPTS" ] && sleep "$CONFIRM_INTERVAL"
-	done
-	LOG_LINE_CONFIRM="$(printf '%s\tinvoker=%s\twrapper=safe-broadcast\tphase=confirm\tchain=%s\ttx_sha256=%s\ttx_id=%s\tconfirmed=%s' \
-		"$(date -u +"%Y-%m-%dT%H:%M:%SZ")" "$INVOKER" "$CHAIN" "$TX_SHA256" "$TX_ID" "$CONFIRMED")"
-	printf '%s\n' "$LOG_LINE_CONFIRM" >> "$AUDIT_TARGET" 2>/dev/null || true
-	if [ "$CONFIRMED" != "1" ]; then
+# ---- confirm from history (never re-push) ----
+# An id-only push answer only proves mempool admission, and an unknown outcome
+# that carries a tx_id (the CLI printed a line before its JSON, an RPC dump…)
+# proves nothing either. Look the tx up on the profile's history bases; found
+# with the same {account,name} set → 0, anything else → 9 with the tx_id on
+# stdout: a broadcast MAY have happened, the caller decides.
+if [ "$PUSH_CLASS" = "unknown" ] || [ "$PUSH_RESPONSE" = "id-only" ]; then
+	if sb_confirm_tx_in_history "$TX_ID"; then
+		echo "$CONFIRM_NOTE" >&2
+	else
 		echo "ERROR (9): push returned tx_id ${TX_ID} but its execution is NOT confirmed: ${CONFIRM_NOTE}" >&2
 		sb_may_have_broadcast "$TX_ID" "execution not confirmed in history"
+		echo "$TX_ID"
 		exit 9
 	fi
 fi

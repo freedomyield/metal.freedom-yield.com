@@ -33,6 +33,8 @@ export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
 export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 CHECKER="${REPO_ROOT}/scripts/check-scripts-freshness.sh"
 
 if [ ! -f "$CHECKER" ]; then
@@ -50,7 +52,7 @@ bad() { t_fail "$1"; }
 BASE=""; ORIGIN=""; CLONE=""
 GITQ=(-c user.email=t@t -c user.name=t -c commit.gpgsign=false)
 build_pair() {
-	BASE="$(mktemp -d -t scripts-freshness-test.XXXXXX)"
+	BASE="$(tg_make_tmpdir scripts-freshness-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	ORIGIN="$BASE/origin.git"
 	CLONE="$BASE/clone"
 

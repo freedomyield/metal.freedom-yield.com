@@ -55,11 +55,12 @@ BOOTSTRAP="${REPO_ROOT}/scripts/vps-bootstrap.sh"
 
 # shellcheck source=../lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1" ${2:+"$2"}; }
 
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(tg_make_tmpdir vps-bootstrap-staking-dir)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 
 SCRIPT="$BOOTSTRAP"
 if [ "${MUTATE_OLD_PATH:-0}" = 1 ]; then

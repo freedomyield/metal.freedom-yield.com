@@ -31,8 +31,9 @@ ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
 DIR=""
-setup()    { DIR="$(mktemp -d -t check-cron-file-test.XXXXXX)"; }
-teardown() { rm -rf "$DIR"; DIR=""; }
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+setup()    { DIR="$(tg_make_tmpdir check-cron-file-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; }
+teardown() { tg_remove_tmpdir "$DIR"; DIR=""; }
 
 # ---- case 1: usage error — no arg -----------------------------------------------------
 bash "$CHECKER" >/dev/null 2>&1

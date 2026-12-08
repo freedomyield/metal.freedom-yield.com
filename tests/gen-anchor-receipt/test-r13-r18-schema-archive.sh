@@ -50,8 +50,9 @@ check_eq() {
 	fi
 }
 
-TMP="$(mktemp -d -t gen-anchor-receipt-r13r18.XXXXXX)"
-trap 'rm -rf "$TMP"' EXIT
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+TMP="$(tg_make_tmpdir gen-anchor-receipt-r13r18)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TMP"' EXIT
 mkdir -p "$TMP/bin" "$TMP/out"
 
 # === fixed, self-consistent 4-action pack input =============================

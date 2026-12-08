@@ -10,15 +10,16 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPT="${REPO_ROOT}/scripts/notify-cron-rc.sh"
 # shellcheck source=tests/lib/assert.sh
 . "${REPO_ROOT}/tests/lib/assert.sh"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 # shellcheck source=tests/lib/notify-fakes.sh
 . "${REPO_ROOT}/tests/lib/notify-fakes.sh"
 
 TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
-WORK="$(mktemp -d "${TMP_BASE}/notify-cron-rc-test.XXXXXX")" || { echo "FATAL: no temp dir" >&2; exit 1; }
+WORK="$(tg_make_tmpdir notify-cron-rc-test "${TMP_BASE}")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 notify_fake_setup "$WORK" || { echo "FATAL: notify_fake_setup failed" >&2; exit 1; }
 STATE_DIR="${WORK}/state"
 mkdir -p "$STATE_DIR"
-trap 'rm -rf "${WORK:?}"' EXIT
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 STATE_RE='^fail [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
 OUT="${WORK}/out"; ERR="${WORK}/err"

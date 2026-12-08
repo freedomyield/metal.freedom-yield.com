@@ -6,6 +6,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 TEXT_UNDER_TEST="${NOTIFY_TEXT_UNDER_TEST:-$REPO_ROOT/scripts/lib/notify-text.sh}"
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
@@ -14,8 +16,8 @@ TEXT_UNDER_TEST="${NOTIFY_TEXT_UNDER_TEST:-$REPO_ROOT/scripts/lib/notify-text.sh
 # shellcheck disable=SC1090
 . "$TEXT_UNDER_TEST"
 
-TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/notify-text-test.XXXXXX")"
-cleanup_all() { notify_fake_cleanup; rm -rf "$TMP_ROOT"; }
+TMP_ROOT="$(tg_make_tmpdir notify-text-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup_all() { notify_fake_cleanup; tg_remove_tmpdir "$TMP_ROOT"; }
 trap cleanup_all EXIT
 notify_fake_setup "$TMP_ROOT"
 

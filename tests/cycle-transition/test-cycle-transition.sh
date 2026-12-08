@@ -37,6 +37,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 ORCH="${REPO_ROOT}/scripts/cycle-transition.sh"
 STEPS_JSON="${REPO_ROOT}/docs/cycle-transition-steps.json"
 CYCLE_GATE_DOC="${REPO_ROOT}/docs/CYCLE_GATE.md"
@@ -62,8 +64,8 @@ done
 command -v jq >/dev/null 2>&1 || bad "jq is required for this suite"
 [ "$FAIL" -eq 0 ] || finish
 
-TMP="$(mktemp -d -t cycle-transition-test.XXXXXX)"
-cleanup() { rm -rf "$TMP"; }
+TMP="$(tg_make_tmpdir cycle-transition-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+cleanup() { tg_remove_tmpdir "$TMP"; }
 trap cleanup EXIT
 
 # ---------------------------------------------------------------------------
@@ -239,6 +241,7 @@ VH="203.0.113.11"
 VHK="/fixture/key"
 VHU="root"
 CFG="/fixture/config"
+TRANSITION_DIR="/fixture/transition"
 TTX=""
 TTX_KNOWN=0
 PRINTED_AT="1970-01-01T00:00:00Z"
@@ -890,7 +893,9 @@ fi
 
 # J2. The form the statement-position scan misses: a shell started inside a
 # command substitution or backticks. This is the exact probe review used.
-SUBSHELL_RE='\$\([[:space:]]*(bash|sh|zsh|eval|source)[[:space:]]|`[[:space:]]*(bash|sh|zsh)[[:space:]]'
+# An ESCAPED \$( is text the plan prints (units 10 and 11 print `"\$(bash scripts/transition-work-dir.sh ensure)/…"`
+# for the AI to type); only an unescaped $( is a substitution this file would run.
+SUBSHELL_RE='(^|[^\\])\$\([[:space:]]*(bash|sh|zsh|eval|source)[[:space:]]|`[[:space:]]*(bash|sh|zsh)[[:space:]]'
 SUB_HIT="$(grep -nE "$SUBSHELL_RE" "$ORCH" | grep -vE '^[0-9]+:#' || true)"
 if [ -z "$SUB_HIT" ]; then
 	ok "no shell started inside a command substitution or backticks either"
@@ -917,11 +922,12 @@ SELFDIR_EXPECTED="$(printf '%s\n' \
 	'. "${FYCT_SELF_DIR}/lib/cycle-context.sh"' \
 	'. "${FYCT_SELF_DIR}/lib/operator-paths.sh"' \
 	'. "${FYCT_SELF_DIR}/lib/side-effects.sh"' \
+	'. "${FYCT_SELF_DIR}/lib/transition-work-dir.sh"' \
 	'FYCT_SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"' \
 	'git -C "$FYCT_SELF_DIR" show HEAD:public/api/anchor-source.json > "$head_f" 2>/dev/null || rm -f "$head_f"' \
 	| sort)"
 if [ "$SELFDIR_USES" = "$SELFDIR_EXPECTED" ]; then
-	ok "the orchestrator's only path root is used in exactly 5 sanctioned ways (3 library sources, its own definition, one read-only git show)"
+	ok "the orchestrator's only path root is used in exactly 6 sanctioned ways (4 library sources, its own definition, one read-only git show)"
 else
 	bad "FYCT_SELF_DIR is used in a way this suite has not sanctioned:"
 	comm -13 <(printf '%s\n' "$SELFDIR_EXPECTED") <(printf '%s\n' "$SELFDIR_USES") | head -3 | sed 's/^/        /'
@@ -942,9 +948,10 @@ BUILTIN_USES="$(grep -nE '^[[:space:]]*(eval|source|\.)[[:space:]]' "$ORCH" | se
 BUILTIN_EXPECTED="$(printf '%s\n' \
 	'. "${FYCT_SELF_DIR}/lib/cycle-context.sh"' \
 	'. "${FYCT_SELF_DIR}/lib/operator-paths.sh"' \
-	'. "${FYCT_SELF_DIR}/lib/side-effects.sh"' | sort)"
+	'. "${FYCT_SELF_DIR}/lib/side-effects.sh"' \
+	'. "${FYCT_SELF_DIR}/lib/transition-work-dir.sh"' | sort)"
 if [ "$BUILTIN_USES" = "$BUILTIN_EXPECTED" ]; then
-	ok "eval / source / . appear only as the three sanctioned library sources"
+	ok "eval / source / . appear only as the four sanctioned library sources"
 else
 	bad "an unsanctioned eval/source/. statement is present: $(printf '%s' "$BUILTIN_USES" | head -1)"
 fi
@@ -1881,13 +1888,23 @@ else
 	bad "unit 3 does not warn that a failed fetch prints 0 rather than erroring"
 fi
 
+# The transition work dir as the plan must print it: <login home>/<definition>, absolute (the login home is
+# looked up the way the plan's own resolver does it; the join is kept off the lookup's line).
+# shellcheck source=scripts/lib/require-keystore-home.sh
+. "${REPO_ROOT}/scripts/lib/require-keystore-home.sh"
+WT_BASE="$(fyd_login_home)"
+WT_DIR="${WT_BASE}/${FYD_TRANSITION_WORK_DIR_REL}"
+WT_SIGN_OUT="${WT_DIR}/${FYD_MAINNET_SIGN_OUTPUT_REL##*/}"
+# the form every unit-10/11 line must carry, one text with the CYCLE_GATE steps 10 and 11
+WT_HIST_FORM='"$(bash scripts/transition-work-dir.sh ensure)/'"${FYD_ANCHOR_HISTORY_COPY_REL##*/}"'"'
+
 # --- K-8: the signing fragment path is pinned, not defaulted ---------------
 # sign-anchor-event.sh composes its default output path under
 # FY_SIGN_OUTPUT_DIR. With the default in force and that variable exported,
 # 7c writes elsewhere while 7.5 scp's the literal /tmp path — shipping the
 # previous cycle's fragment, caught only by unit 8, after the broadcast.
 SIGN_LINE="$(grep -E '^FY_CONFIG_DIR=.*sign-anchor-event\.sh' "$PLAN_TX" || true)"
-if printf '%s' "$SIGN_LINE" | grep -qF -- '--output=/tmp/fya-mainnet-sign-output.json'; then
+if printf '%s' "$SIGN_LINE" | grep -qF -- "--output=${WT_SIGN_OUT} "; then
 	ok "unit 7c pins its output path with an explicit --output="
 else
 	bad "unit 7c does not pin --output= — FY_SIGN_OUTPUT_DIR could relocate the fragment"
@@ -1899,7 +1916,7 @@ else
 	bad "sign-anchor-event.sh does not parse --output= — the pinned flag would be ignored"
 fi
 # The pinned path and 7.5's scp source are coupled by string equality alone.
-SCP_SRC="$(grep -E '^scp -i .* /tmp/fya-mainnet-sign-output\.json ' "$PLAN_TX" || true)"
+SCP_SRC="$(grep -F -- " ${WT_SIGN_OUT} " "$PLAN_TX" | grep -E '^scp -i ' || true)"
 if [ -n "$SCP_SRC" ]; then
 	ok "unit 7.5 scp's exactly the path unit 7c was pinned to"
 else
@@ -2190,7 +2207,7 @@ fi
 # the AI's on the Mac, read-only, bound to the cycle being INSCRIBED, and it
 # must say that it is the completion condition rather than a courtesy.
 U11B="$(unit_block "$PLAN_COV" '11')"
-if printf '%s\n' "$U11B" | grep -qE '^bash scripts/check-renewal-memo\.sh 5 --history=/tmp/fya-anchor-history\.jsonl +# Mac$'; then
+if printf '%s\n' "$U11B" | grep -qF -- "bash scripts/check-renewal-memo.sh 5 --history=${WT_HIST_FORM}  # Mac"; then
 	ok "unit 11 runs check-renewal-memo.sh for the inscribed cycle (5) on the Mac, against the published ledger"
 else
 	bad "unit 11 does not run 'check-renewal-memo.sh 5 --history=…' on the Mac: $U11B"
@@ -2229,5 +2246,179 @@ if awk '/^### 完了判定 checklist/{f=1;next} /^## /{f=0} f' "$CYCLE_GATE_DOC"
 else
 	bad "docs/CYCLE_GATE.md's completion checklist does not mention scripts/check-renewal-memo.sh"
 fi
+
+# ===========================================================================
+# 7c hardening (2026-12-07, lane W5): 7c runs non-interactive after a keystore
+# check; the 11-24 note and the confirmation-word ritual are gone
+# ===========================================================================
+# Properties P6 (the printed 7c line carries --non-interactive) and the order of
+# the 7c box (7b incl. absence -> unlock -> keystore check -> read-back ->
+# token line && 7c line). Each check below is paired with the mutation named in
+# the lane's break list (K8 and the "no keystore check in the box" one).
+U7C_HB="$(unit_block "$PLAN_COV" '7c')"
+U7C_HSIGN="$(printf '%s\n' "$U7C_HB" | grep -E '^FY_CONFIG_DIR=.*sign-anchor-event\.sh' || true)"
+U7C_HFLAT="$(awk -v want="# [unit 7c] " 'index($0,want)==1{f=1;next} index($0,"# [unit ")==1{f=0} f' "$PLAN_COV" | flatten)"
+U7B_HFLAT="$(awk -v want="# [unit 7b] " 'index($0,want)==1{f=1;next} index($0,"# [unit ")==1{f=0} f' "$PLAN_COV" | flatten)"
+
+# t_7c_line_noninteractive
+if printf '%s' "$U7C_HSIGN" | grep -qF -- "--testnet-tx-id=${TX64}" \
+	&& printf '%s' "$U7C_HSIGN" | grep -qF -- ' --non-interactive'; then
+	ok "t_7c_line_noninteractive: unit 7c's printed line carries --non-interactive"
+else
+	bad "t_7c_line_noninteractive: unit 7c's printed line has no --non-interactive: ${U7C_HSIGN:-<no 7c line>}"
+fi
+
+# t_7c_box_keystore_check
+L_KS="$(printf '%s\n' "$U7C_HB" | grep -nE '^bash scripts/check-keystore-unlocked\.sh --chain=mainnet-a +# Mac$' | head -1 | cut -d: -f1)"
+L_SIGN="$(printf '%s\n' "$U7C_HB" | grep -nE '^FY_CONFIG_DIR=.*sign-anchor-event\.sh' | head -1 | cut -d: -f1)"
+if [ -n "$L_KS" ] && [ -n "$L_SIGN" ] && [ "$L_KS" -lt "$L_SIGN" ]; then
+	ok "t_7c_box_keystore_check: unit 7c's box runs check-keystore-unlocked.sh --chain=mainnet-a before the 7c line"
+else
+	bad "t_7c_box_keystore_check: keystore check line missing or after the 7c line (check:${L_KS:-none} sign:${L_SIGN:-none})"
+fi
+if printf '%s' "$U7C_HFLAT" | grep -qF 'UNLOCKED keystore=mainnet' \
+	&& printf '%s' "$U7C_HFLAT" | grep -qF 'exit 2' \
+	&& printf '%s' "$U7C_HFLAT" | grep -qF 'do NOT ask for the authorization'; then
+	ok "unit 7c says what the keystore check prints and that exit 2 means no authorization request"
+else
+	bad "unit 7c does not state the keystore check's UNLOCKED line / exit 2 / no-authorization rule"
+fi
+
+# 7c box order: token line && 7c line as ONE line, 60 s, non-interactive; no new operator step
+if printf '%s' "$U7C_HFLAT" | grep -qF 'ONE line joined with &&' \
+	&& printf '%s' "$U7C_HFLAT" | grep -qF 'valid 60 s'; then
+	ok "unit 7c says the token line and the 7c line are one && line, valid 60 s"
+else
+	bad "unit 7c does not say the token line and the 7c line are one && line valid 60 s"
+fi
+
+# exit 9 path: the fragment line and the 7b absence refusal
+if printf '%s' "$U7C_HFLAT" | grep -qF 'UNCONFIRMED fragment written:'; then
+	ok "unit 7c names the exit-9 'UNCONFIRMED fragment written:' line"
+else
+	bad "unit 7c does not name the exit-9 'UNCONFIRMED fragment written:' line"
+fi
+if printf '%s' "$U7B_HFLAT" | grep -qF 'exit 12' && printf '%s' "$U7B_HFLAT" | grep -qF 'do not unlock'; then
+	ok "unit 7b says its absence check exits 12 and then the operator does not unlock"
+else
+	bad "unit 7b does not say exit 12 (absence not proven) means do not unlock"
+fi
+
+# The confirmation-word ritual is gone from the whole plan.
+if grep -qE 'typing verbatim|BROADCAST mainnet-a' "$PLAN_COV"; then
+	bad "the printed plan still carries the confirmation-word ritual (typing verbatim / BROADCAST mainnet-a)"
+else
+	ok "the printed plan carries no confirmation-word ritual"
+fi
+
+# t_orchestrator_guard_still_green
+if bash "${REPO_ROOT}/tests/orchestrator-guard/test-orchestrator-guard.sh" >/dev/null 2>&1; then
+	ok "t_orchestrator_guard_still_green: tests/orchestrator-guard/ passes (no signing CLI name printed)"
+else
+	bad "t_orchestrator_guard_still_green: tests/orchestrator-guard/ fails"
+fi
+
+# --- docs/CYCLE_GATE.md ---------------------------------------------------
+GATE_7C="$(awk '/^   \*\*7c — sign \+ broadcast\.\*\*/{f=1} /^   \*\*the absence check /{f=0} f' "$CYCLE_GATE_DOC")"
+GATE_7B="$(awk '/^   \*\*7b — gate-4 material/{f=1} /^   \*\*7b\.5 — /{f=0} f' "$CYCLE_GATE_DOC")"
+[ -n "$GATE_7C" ] && [ -n "$GATE_7B" ] || bad "could not cut the 7b/7c boxes out of docs/CYCLE_GATE.md"
+
+if grep -qF '2026-11-24' "$CYCLE_GATE_DOC"; then
+	bad "docs/CYCLE_GATE.md still carries the 2026-11-24 note"
+else
+	ok "docs/CYCLE_GATE.md no longer carries the 2026-11-24 note"
+fi
+if grep -qF 'BROADCAST mainnet-a' "$CYCLE_GATE_DOC"; then
+	bad "docs/CYCLE_GATE.md still asks for the confirmation word BROADCAST mainnet-a"
+else
+	ok "docs/CYCLE_GATE.md no longer asks for the confirmation word"
+fi
+if grep -qF 'bin/safe-broadcast:1685-1707' "$CYCLE_GATE_DOC"; then
+	bad "docs/CYCLE_GATE.md still cites the wrapper by line numbers 1685-1707"
+else
+	ok "docs/CYCLE_GATE.md cites the wrapper's BROADCAST CONFIRMATION block, not line numbers"
+fi
+if printf '%s\n' "$GATE_7C" | grep -qF '断片の tx_id と同じ時だけ' \
+	&& printf '%s\n' "$GATE_7C" | grep -qF '判断は operator のまま' \
+	&& printf '%s\n' "$GATE_7C" | grep -qF 'UNCONFIRMED fragment written:'; then
+	ok "docs/CYCLE_GATE.md's exit 9 path: fragment usable only when the absence check's trx_id equals its tx_id; the operator decides"
+else
+	bad "docs/CYCLE_GATE.md's exit 9 path lacks the fragment rule (tx_id match / operator decides)"
+fi
+if printf '%s\n' "$GATE_7C" | grep -qF 'check-keystore-unlocked.sh --chain=mainnet-a'; then
+	ok "docs/CYCLE_GATE.md's 7c box has the keystore check"
+else
+	bad "docs/CYCLE_GATE.md's 7c box has no keystore check"
+fi
+if printf '%s\n' "$GATE_7C" | grep -qF -- '--non-interactive'; then
+	ok "docs/CYCLE_GATE.md's 7c box runs the 7c line with --non-interactive"
+else
+	bad "docs/CYCLE_GATE.md's 7c box does not show --non-interactive"
+fi
+if printf '%s\n' "$GATE_7B" | grep -qF 'exit 12' && printf '%s\n' "$GATE_7B" | grep -qF 'absence'; then
+	ok "docs/CYCLE_GATE.md's 7b box says the absence check refuses with exit 12"
+else
+	bad "docs/CYCLE_GATE.md's 7b box has no absence check / exit 12"
+fi
+
+# ===========================================================================
+# W6b: 7a-8 and units 10/11 print no /tmp — the transition work dir, resolved at print time
+# ===========================================================================
+# t_print_only_no_tmp: the plan (--print-only with a ledger copy and a made-up 64-hex testnet tx id) names no
+# /tmp anywhere in the 7a-8 boxes, and in none of the plan's units; every path of the work dir is absolute
+# (a "~" after "=" would not expand) and built from the definitions' names.
+# The suite's own temp dir may itself live under /tmp (CI); the plan echoes paths inside it (the ledger copy, the
+# sandbox HOME), so those are masked before /tmp is counted.
+PLAN_TX_MASKED="${TMP}/plan-tx-masked.txt"
+sed "s#${TMP}#<T>#g" "$PLAN_TX" > "$PLAN_TX_MASKED"
+BOX_7A_8="$(awk 'index($0,"# [unit 7a] ")==1{f=1} index($0,"# [unit 9] ")==1{f=0} f' "$PLAN_TX_MASKED")"
+BOX_LINES="$(printf '%s\n' "$BOX_7A_8" | grep -c . || true)"
+if [ "$BOX_LINES" -ge 20 ] && printf '%s\n' "$BOX_7A_8" | grep -qF -- '# [unit 7a] '; then
+	ok "t_print_only_no_tmp: the 7a-8 boxes were isolated from the plan (${BOX_LINES} lines)"
+else
+	bad "t_print_only_no_tmp: could not isolate the 7a-8 boxes (${BOX_LINES} lines) — the checks below would prove nothing"
+fi
+if [ "$(printf '%s\n' "$BOX_7A_8" | grep -c '/tmp' || true)" -eq 0 ]; then
+	ok "t_print_only_no_tmp: the 7a-8 boxes name no /tmp"
+else
+	bad "t_print_only_no_tmp: the 7a-8 boxes still name /tmp: $(printf '%s\n' "$BOX_7A_8" | grep '/tmp' | head -2 | cut -c1-160)"
+fi
+if [ "$(grep -c '/tmp' "$PLAN_TX_MASKED" || true)" -eq 0 ]; then
+	ok "t_print_only_no_tmp: no unit of the whole plan names /tmp"
+else
+	bad "t_print_only_no_tmp: the plan still names /tmp in: $(grep '/tmp' "$PLAN_TX_MASKED" | head -2 | cut -c1-160)"
+fi
+B7A="$(unit_block "$PLAN_TX" '7a')"; B7C="$(unit_block "$PLAN_TX" '7c')"; B75="$(unit_block "$PLAN_TX" '7.5')"
+printf '%s\n' "$B7A" | grep -qF -- "--output=${WT_DIR}/${FYD_7A_PREVIEW_REL##*/} " \
+	&& ok "t_print_only_no_tmp: 7a's preview writes the absolute work-dir path" \
+	|| bad "t_print_only_no_tmp: 7a's preview does not write ${WT_DIR}/${FYD_7A_PREVIEW_REL##*/}"
+printf '%s\n' "$B7A" | grep -qE '^bash scripts/transition-work-dir\.sh ensure +# Mac$' \
+	&& ok "t_print_only_no_tmp: 7a makes the work dir first (ensure)" \
+	|| bad "t_print_only_no_tmp: 7a has no 'transition-work-dir.sh ensure' line"
+printf '%s\n' "$B7A" | grep -qE "^rm -f ${WT_DIR}/${FYD_BROADCAST_TOKEN_REL##*/} +# Mac\$" \
+	&& ok "t_print_only_no_tmp: 7a's token clean-up removes the work-dir token" \
+	|| bad "t_print_only_no_tmp: 7a's token clean-up does not name ${WT_DIR}/${FYD_BROADCAST_TOKEN_REL##*/}"
+printf '%s\n' "$B7C" | grep -qF -- "--dry-run-log=${WT_DIR}/${FYD_MAINNET_DRYRUN_LOG_REL##*/} --output=${WT_SIGN_OUT} --non-interactive" \
+	&& ok "t_print_only_no_tmp: 7c's --dry-run-log= and --output= are the absolute work-dir paths" \
+	|| bad "t_print_only_no_tmp: 7c's --dry-run-log=/--output= are not the absolute work-dir paths"
+printf '%s\n' "$B75" | grep -qF -- " ${WT_SIGN_OUT} " \
+	&& ok "t_print_only_no_tmp: 7.5 scp's the same absolute path 7c writes" \
+	|| bad "t_print_only_no_tmp: 7.5's scp source is not ${WT_SIGN_OUT}"
+if printf '%s\n' "$BOX_7A_8" | grep -E -- '--[a-z-]+=~/' >/dev/null; then
+	bad "t_print_only_no_tmp: a 7a-8 line writes ~ after = (it would not expand)"
+else
+	ok "t_print_only_no_tmp: no 7a-8 line writes ~ after ="
+fi
+# units 10 and 11: the one form of CYCLE_GATE steps 10/11, each line standing alone
+for U in 10 11; do
+	UB="$(unit_block "$PLAN_TX" "$U")"
+	N_FORM="$(printf '%s\n' "$UB" | grep -cF -- "$WT_HIST_FORM" || true)"
+	N_REF="$(printf '%s\n' "$UB" | grep -cF 'fya-anchor-history.jsonl' || true)"
+	if [ "$N_REF" -ge 2 ] && [ "$N_FORM" -eq "$N_REF" ] && ! printf '%s\n' "$UB" | grep -qF '/tmp'; then
+		ok "t_print_only_no_tmp: unit ${U}'s ${N_REF} history-copy lines all carry the ensure form, no /tmp"
+	else
+		bad "t_print_only_no_tmp: unit ${U}: ${N_FORM} of ${N_REF} history-copy lines carry the ensure form (or /tmp is present)"
+	fi
+done
 
 finish

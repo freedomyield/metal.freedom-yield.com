@@ -21,13 +21,14 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 WORKFLOW="${REPO_ROOT}/.github/workflows/uptime.yml"
 
 # The workflow runs on Linux (GNU date). Locally use GNU date or skip.
 DATE_DIR=""
 if date -d @0 +%s >/dev/null 2>&1; then :
 elif command -v gdate >/dev/null 2>&1; then
-	DATE_DIR="$(mktemp -d -t uptime-fresh-date.XXXXXX)"
+	DATE_DIR="$(tg_make_tmpdir uptime-fresh-date)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	ln -s "$(command -v gdate)" "${DATE_DIR}/date"
 else
 	echo "SKIP  no GNU date (date -d) or gdate available"
@@ -39,9 +40,9 @@ fi
 ok()  { t_pass "$1"; }
 bad() { t_fail "$1"; }
 
-WORK="$(mktemp -d -t uptime-freshness-test.XXXXXX)"
+WORK="$(tg_make_tmpdir uptime-freshness-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 # shellcheck disable=SC2329 # invoked via trap
-teardown() { rm -rf "$WORK" ${DATE_DIR:+"$DATE_DIR"}; }
+teardown() { tg_remove_tmpdir "$WORK"; [ -z "$DATE_DIR" ] || tg_remove_tmpdir "$DATE_DIR"; }
 trap teardown EXIT
 
 BLOCK_FILE="${WORK}/block.sh"

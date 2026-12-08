@@ -17,6 +17,8 @@
 set -u
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 GUARD="${REPO_ROOT}/scripts/publish-guard.sh"
 
 if [ ! -x "$GUARD" ]; then
@@ -321,7 +323,7 @@ echo "== Bash hook-bypass I1: perl unavailable/misbehaving must still fail-close
 # --no-verify through. Verified here by shadowing "perl" on PATH with a
 # minimal broken stand-in for the duration of a single invocation only (no
 # system perl is touched or modified).
-I1_FAKEBIN="$(mktemp -d -t pubguard-i1fakebin.XXXXXX)"
+I1_FAKEBIN="$(tg_make_tmpdir pubguard-i1fakebin)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 printf '#!/bin/sh\nexit 1\n' > "$I1_FAKEBIN/perl"
 chmod +x "$I1_FAKEBIN/perl"
 I1_JSON="$(jq -nc --arg c "git commit -m x ${NOVERIFY_FLAG}" '{tool_name:"Bash",tool_input:{command:$c}}')"
@@ -433,7 +435,7 @@ echo "== Bash hook-bypass R4-F: broken perl matrix -> always fail closed =="
 R4F_JSON="$(jq -nc --arg c "git commit -m x ${NOVERIFY_FLAG}" '{tool_name:"Bash",tool_input:{command:$c}}')"
 r4f_check() {
 	local name="$1" body="$2" mode="${3:-755}" dir rc
-	dir="$(mktemp -d -t pubguard-r4f.XXXXXX)"
+	dir="$(tg_make_tmpdir pubguard-r4f)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	printf '%s' "$body" > "$dir/perl"
 	chmod "$mode" "$dir/perl"
 	printf '%s' "$R4F_JSON" | PATH="$dir:$PATH" bash "$GUARD" >/dev/null 2>&1
@@ -538,7 +540,7 @@ echo "== Bash hook-bypass R4-M: the raw long-flag scan runs even when perl says 
 # a stand-in that prints ALLOW, and the realistic cause is an accident (a
 # broken PATH), not an attacker. The raw grep for the long flag is now
 # unconditional -- one grep, and perl no longer has to be trusted for it.
-M_DIR="$(mktemp -d -t pubguard-r4m.XXXXXX)"
+M_DIR="$(tg_make_tmpdir pubguard-r4m)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 printf '#!/bin/sh\nprintf ALLOW\n' > "$M_DIR/perl"
 chmod 755 "$M_DIR/perl"
 M1_JSON="$(jq -nc --arg c "git commit -m x ${NOVERIFY_FLAG}" '{tool_name:"Bash",tool_input:{command:$c}}')"
@@ -560,7 +562,7 @@ echo "== R4-L: the CONTENT scanner must fail closed, in every mode =="
 # marker, the same positive-marker contract the Bash branch already used.
 r4l_check() {
 	local name="$1" exp="$2" body="$3" mode="$4" bin="$5" dir rc
-	dir="$(mktemp -d -t pubguard-r4l.XXXXXX)"
+	dir="$(tg_make_tmpdir pubguard-r4l)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	printf '%s' "$body" > "$dir/$bin"
 	chmod 755 "$dir/$bin"
 	if [ "$mode" = "write" ]; then
@@ -638,7 +640,7 @@ pg_cleanup() {
 	# containing a registered git worktree.
 	if [ -n "$H_ROOT" ] && [ -d "$H_ROOT" ]; then
 		(cd "$H_ROOT/main-checkout" 2>/dev/null && git worktree remove --force ../linked-wt) >/dev/null 2>&1
-		rm -rf "$H_ROOT"
+		tg_remove_tmpdir "$H_ROOT"
 	fi
 	H_ROOT=""
 	if [ -n "$DENY_TMP" ]; then rm -f "$DENY_TMP"; fi
@@ -676,7 +678,7 @@ echo "== F2: the suite's own info/exclude hygiene (hermetic: throwaway repo) =="
 # Everything above ran against the REAL shared info/exclude. These assertions
 # run the same functions against a repository created for the purpose, so they
 # can kill a process mid-mutation without ever risking the real one.
-XG_T="$(mktemp -d -t pubguard-xg.XXXXXX)"
+XG_T="$(tg_make_tmpdir pubguard-xg)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 (cd "$XG_T" && git init -q repo) >/dev/null 2>&1
 XG_REPO="$XG_T/repo"
 XG_TARGET="$XG_REPO/.git/info/exclude"
@@ -798,7 +800,7 @@ run_json_cwd() {
 	if [ "$rc" -eq "$exp" ]; then printf 'PASS  %-62s (rc=%d)\n' "$name" "$rc"; PASS=$((PASS+1))
 	else printf 'FAIL  %-62s (rc=%d, want %d)\n' "$name" "$rc" "$exp" >&2; FAIL=$((FAIL+1)); fi
 }
-H_ROOT="$(mktemp -d -t pubguard-h.XXXXXX)"
+H_ROOT="$(tg_make_tmpdir pubguard-h)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 # mktemp on macOS hands back a path under /var, itself a symlink to /private/var,
 # so this exercises the logical-vs-physical mismatch with no special setup.
 H_PHYS="$( cd "$H_ROOT" && pwd -P )"
@@ -918,7 +920,7 @@ echo "== R4-H13+: SDD worktree NESTED in the main checkout (<repo>/.claude/workt
 # never scanned (R4-H8 failed whenever the suite itself ran from a worktree).
 # This fixture reproduces the exact layout independently of where the suite
 # runs, so the property is pinned from the main checkout too.
-N_ROOT="$(mktemp -d -t pubguard-n.XXXXXX)"
+N_ROOT="$(tg_make_tmpdir pubguard-n)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 N_MAIN="$N_ROOT/main-checkout"
 N_WT="$N_MAIN/.claude/worktrees/x"
 (

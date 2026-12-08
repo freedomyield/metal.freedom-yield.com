@@ -13,13 +13,13 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO}/tests/lib/tmpdir-guard.sh"   # before any HOME change: it protects the real HOME
 SCRIPT="${WATCH_SCRIPT_UNDER_TEST:-$REPO/scripts/external-watch.sh}"
-# the temp dir is named from TMPDIR (macOS mktemp without a template ignores TMPDIR; safe-run gives one)
-TMP_BASE="${TMPDIR:-/tmp}"
-TMP="$(mktemp -d "${TMP_BASE%/}/external-watch-test.XXXXXX")"   # no "//" in the paths (the status file checks its path)
+TMP="$(tg_make_tmpdir external-watch-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }   # no "//" in the paths (the status file checks its path)
 LISTENER_PID=""
 # shellcheck disable=SC2329  # invoked via trap
-cleanup() { [ -n "$LISTENER_PID" ] && { kill "$LISTENER_PID"; wait "$LISTENER_PID"; } 2>/dev/null; rm -rf "$TMP"; }
+cleanup() { [ -n "$LISTENER_PID" ] && { kill "$LISTENER_PID"; wait "$LISTENER_PID"; } 2>/dev/null; tg_remove_tmpdir "$TMP"; }
 trap cleanup EXIT
 
 # A SKIP must never read as green in CI (GitHub sets CI=true): there a
@@ -114,7 +114,7 @@ BODY_DISCONNECTED='{"result":{"validators":[{"nodeID":"'$FAKE_NODE'","connected"
 BODY_ABSENT='{"result":{"validators":[]}}'
 
 new_case() { # sets C, HOMEDIR; p2p defaults to the open port
-  C="$(mktemp -d "$TMP/case.XXXXXX")"
+  C="$(tg_make_tmpdir case "$TMP")" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
   mkdir -p "$C/etc"
   P2P_PORT="$OPEN_PORT"
   write_config
