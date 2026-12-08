@@ -184,6 +184,7 @@ Wycheproof が使えることは 2026-12-08 に手元で使い捨てで確かめ
 - 選び方: 水準ごとに、`result` と旗（`flags`）の組ごとに 1 つ ＋ 文脈つき（`ctx`）の `valid` と `invalid` を全部。合計の大きさの上限 1 MiB
 - 作り方: 一度だけ流す取り出しの台本 `tests/identity-pq-levels/extract-wycheproof-subset.sh` を置く（元のファイルの SHA-256 が書いた値と違えば止まる）。CI は取り出しを流さず、置いたデータだけを読む（試験の中でネットに出ない）
 - CI の OpenSSL 3.5 系で `-keyform DER` か `hexcontext-string` が使えなかった時: その指定が要る試験だけを外して「何を外したか」を試験の出力と報告に書き、設計室に戻す（黙って減らさない）。`valid` の正の対照が 3 水準それぞれに 1 つ以上残らないなら試験全体を落とす
+- 2026-12-08 総監督の決定: OpenSSL 3.x の `pkeyutl -rawin` は空のメッセージを読めない（`Could not allocate 0 bytes`。4.x では起きない）。メッセージの長さが 0・その文が出た・OpenSSL の主の版が 3、の 3 つが揃った試験だけを `SKIPPED-WP` で外し、水準ごとに 2 件を上限とする（超えたら赤）
 
 ## 8. 公開の文で「対応」と書ける範囲
 

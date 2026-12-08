@@ -167,6 +167,13 @@ test_l6_other_context() {
 # ---------------------------------------------------------------------------
 # L5 OpenSSL itself vs the Wycheproof subset (P6)
 # ---------------------------------------------------------------------------
+# OpenSSL 3.x `pkeyutl -rawin` cannot read an empty message ("Could not allocate
+# 0 bytes"); 4.x can. A test is set aside for this reason only when ALL of:
+# message length 0, that exact message in the stderr, OpenSSL's major version 3.
+# Anything else is compared with Wycheproof as usual. Per level, more than this
+# many set aside is a FAIL (measured with OpenSSL 3.6.3: 2 per level).
+WP_EMPTY_MESSAGE_SKIP_MAX_PER_LEVEL=2
+WP_EMPTY_MESSAGE_ERROR_TEXT="Could not allocate 0 bytes"
 wp_work="${WORK}/wp"; mkdir -p "$wp_work"
 wp_err_path="${wp_work}/openssl-stderr.txt"   # the last wp_verify's stderr
 
@@ -187,6 +194,18 @@ wp_verify() {
 	fi
 }
 
+# wp_openssl_major -> prints the major version of "OpenSSL <n>.<n>.<n> ..." and
+# returns 0; anything else (LibreSSL, an unreadable line) prints nothing, returns 1.
+wp_openssl_major() {
+	local product version _rest
+	read -r product version _rest < <("$OSSL" version 2>/dev/null) || return 1
+	[ "$product" = "OpenSSL" ] || return 1
+	case "$version" in
+		[0-9]*.[0-9]*.[0-9]*) printf '%s\n' "${version%%.*}" ;;
+		*) return 1 ;;
+	esac
+}
+
 # Every field is prefixed so an empty value cannot collapse the tab-split.
 wp_level_rows() { # <level> -> tcId, result, c:<ctx>|none, k:<der>, m:<msg>, s:<sig>
 	jq -r --arg l "$1" '.levels[$l][] | [.tcId, .result,
@@ -198,7 +217,8 @@ test_l5_wycheproof() {
 	local level rows_path tc_id result ctx_field der_field msg_field sig_field der msg sig
 	local baseline_row baseline_der baseline_msg baseline_sig
 	local valid_passed checked_count skipped_count level_skipped ctx_supported der_supported verdict_ok
-	local total_skipped=0 total_checked=0
+	local total_skipped=0 total_checked=0 openssl_major empty_skipped_count
+	openssl_major="$(wp_openssl_major)" || openssl_major=""
 	[ -f "$subset_path" ] || { t_fail "L5 test data present"; return 0; }
 	for level in $test_levels; do
 		rows_path="${wp_work}/rows.tsv"
@@ -215,7 +235,7 @@ test_l5_wycheproof() {
 			wp_verify "$baseline_der" "$baseline_msg" "$baseline_sig" && der_supported=1
 			if [ "$der_supported" = 1 ] && wp_verify "$baseline_der" "$baseline_msg" "$baseline_sig" ""; then ctx_supported=1; fi
 		fi
-		valid_passed=0; checked_count=0; skipped_count=0
+		valid_passed=0; checked_count=0; skipped_count=0; empty_skipped_count=0
 		while IFS=$'\t' read -r tc_id result ctx_field der_field msg_field sig_field; do
 			der="${der_field#k:}"; msg="${msg_field#m:}"; sig="${sig_field#s:}"
 			level_skipped=""
@@ -228,12 +248,12 @@ test_l5_wycheproof() {
 			rm -f "$wp_err_path"
 			if [ "$ctx_field" = "none" ]; then wp_verify "$der" "$msg" "$sig"; else wp_verify "$der" "$msg" "$sig" "${ctx_field#c:}"; fi
 			verdict_ok=$?   # 0 = OpenSSL verified
-			# OpenSSL 3.x pkeyutl -rawin cannot read an empty message: no verification
-			# happened, so there is no verdict to compare (OpenSSL 4.x can). Only this
-			# exact error is set aside, and it is counted and printed.
-			if [ "$verdict_ok" != 0 ] && [ -z "$msg" ] && grep -q "Could not allocate 0 bytes" "$wp_err_path" 2>/dev/null; then
+			# Set aside only when every condition holds (see the constants above);
+			# a missing one falls through to the Wycheproof comparison.
+			if [ "$verdict_ok" != 0 ] && [ -z "$msg" ] && [ "$openssl_major" = "3" ] \
+				&& grep -q "$WP_EMPTY_MESSAGE_ERROR_TEXT" "$wp_err_path" 2>/dev/null; then
 				echo "SKIPPED-WP: ${level} tcId=${tc_id} reason=pkeyutl cannot read an empty message (no verdict)"
-				skipped_count=$((skipped_count + 1)); continue
+				skipped_count=$((skipped_count + 1)); empty_skipped_count=$((empty_skipped_count + 1)); continue
 			fi
 			checked_count=$((checked_count + 1))
 			case "$result" in
@@ -245,6 +265,10 @@ test_l5_wycheproof() {
 				*) t_fail "L5 ${level} tcId=${tc_id}: unknown result '${result}' (only valid / invalid are understood)" ;;
 			esac
 		done < "$rows_path"
+		echo "L5 ${level}: ${empty_skipped_count} empty-message tests set aside (max ${WP_EMPTY_MESSAGE_SKIP_MAX_PER_LEVEL})"
+		if [ "$empty_skipped_count" -gt "$WP_EMPTY_MESSAGE_SKIP_MAX_PER_LEVEL" ]; then
+			t_fail "L5 ${level}: ${empty_skipped_count} empty-message tests set aside, more than ${WP_EMPTY_MESSAGE_SKIP_MAX_PER_LEVEL}"
+		fi
 		# positive control: OpenSSL must have verified at least one valid test, or
 		# every "invalid -> rejected" above could be a dead OpenSSL.
 		if [ "$valid_passed" -ge 1 ]; then
