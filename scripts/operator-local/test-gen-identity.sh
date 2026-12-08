@@ -39,7 +39,7 @@ LOCAL_EXAMPLE="${REAL_REPO}/public/api/identity.example.json"
 AJV_CLI_VERSION="5.0.0"
 AJV_FORMATS_VERSION="3.0.1"
 
-TEST_ROOT="$(mktemp -d -t fy-test-gen-identity.XXXXXX)"
+TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/fy-test-gen-identity.XXXXXX")"
 trap 'rm -rf "${TEST_ROOT}"' EXIT
 
 # 1. Synthetic ed25519 key in tmp.
@@ -246,7 +246,7 @@ done
 # 5. Independently recompute Merkle root and compare.
 echo
 echo "=== independent Merkle root recompute ==="
-INDEP_LEAVES="$(mktemp -t indep-leaves.XXXXXX)"
+INDEP_LEAVES="$(mktemp "${TMPDIR:-/tmp}/indep-leaves.XXXXXX")"
 # Leaves are the sha256 values that are PRESENT (C4, 2026-08-14): an entry
 # without one contributes no leaf, so selecting on has("sha256") is what
 # reproduces the generator's tree. Before that revision every listed entry
@@ -257,14 +257,14 @@ jq -r '.artifact_manifest | to_entries | sort_by(.key) | .[]
 
 merkle_root_independent() {
 	local cur nxt left right parent count
-	cur="$(mktemp -t indep-merkle.XXXXXX)"
+	cur="$(mktemp "${TMPDIR:-/tmp}/indep-merkle.XXXXXX")"
 	awk -F'\t' '{print $2}' "${INDEP_LEAVES}" > "${cur}"
 	count="$(wc -l < "${cur}" | tr -d ' ')"
 	while [ "${count}" -gt 1 ]; do
 		if [ $((count % 2)) -eq 1 ]; then
 			tail -n 1 "${cur}" >> "${cur}"
 		fi
-		nxt="$(mktemp -t indep-merkle.XXXXXX)"
+		nxt="$(mktemp "${TMPDIR:-/tmp}/indep-merkle.XXXXXX")"
 		while IFS= read -r left && IFS= read -r right; do
 			parent="$(
 				{ printf '%s' "${left}"  | xxd -r -p
@@ -296,7 +296,7 @@ rm -f "${INDEP_LEAVES}"
 # 6. ssh-keygen -Y verify against synthetic pubkey.
 echo
 echo "=== ssh-keygen -Y verify against synthetic key ==="
-ALLOWED="$(mktemp -t allowed_signers.XXXXXX)"
+ALLOWED="$(mktemp "${TMPDIR:-/tmp}/allowed_signers.XXXXXX")"
 printf 'freedom-yield %s\n' "$(cat "${SYN_KEY}.pub")" > "${ALLOWED}"
 if ssh-keygen -Y verify \
 		-f "${ALLOWED}" \

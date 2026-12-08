@@ -96,8 +96,8 @@ fyd_publish_scan_selftest || {
 # Ask rsync itself which files it would send, with the same exclusions, by
 # dry-running against an empty local directory. No network, no remote, and no
 # second copy of the pattern rules to keep in step.
-SCAN_LIST="$(mktemp -t fyd-sync-scanlist.XXXXXX)"
-SCAN_EMPTY="$(mktemp -d -t fyd-sync-empty.XXXXXX)"
+SCAN_LIST="$(mktemp "${TMPDIR:-/tmp}/fyd-sync-scanlist.XXXXXX")"
+SCAN_EMPTY="$(mktemp -d "${TMPDIR:-/tmp}/fyd-sync-empty.XXXXXX")"
 cleanup_scan() { rm -f "$SCAN_LIST"; rmdir "$SCAN_EMPTY" 2>/dev/null || true; return 0; }
 # A signal handler MUST terminate the script — see the long note on the same
 # construct in push-to-web-host.sh. One handler registered for EXIT+HUP+INT+TERM

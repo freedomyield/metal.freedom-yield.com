@@ -264,8 +264,8 @@ case "$MODE" in
 	render)  render "$ARTIFACT" ;;
 	extract) extract "$ARTIFACT" ;;
 	check)
-		tmp_r="$(mktemp -t fyd-render.XXXXXX)"
-		tmp_e="$(mktemp -t fyd-extract.XXXXXX)"
+		tmp_r="$(mktemp "${TMPDIR:-/tmp}/fyd-render.XXXXXX")"
+		tmp_e="$(mktemp "${TMPDIR:-/tmp}/fyd-extract.XXXXXX")"
 		trap 'rm -f "$tmp_r" "$tmp_e"' EXIT
 		render "$ARTIFACT"  > "$tmp_r"
 		extract "$ARTIFACT" > "$tmp_e"
