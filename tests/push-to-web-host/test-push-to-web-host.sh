@@ -807,6 +807,99 @@ for SIGNAME in INT HUP; do
 	teardown
 done
 
+# ---- case 35 (g-mk): publish-scan's temp files honour TMPDIR on macOS too ---
+# macOS `mktemp -t <name>` ignores TMPDIR (system temp dir); GNU `-t` writes
+# under ${TMPDIR:-/tmp}. publish-scan must name that template itself so both
+# land in the same place. A recording mktemp shim on PATH behaves like the macOS
+# one for `-t` (creates under FAKE_SYS, ignoring TMPDIR), so this case goes red
+# on any platform if a `-t` comes back, and logs the template and the produced
+# path of every call. The selftest, a plain file and a gzip file together reach
+# all four call sites (probe / scan / gz / scan-of-decompressed).
+make_mktemp_shim() {
+	# $1 shim dir, $2 log, $3 FAKE_SYS dir
+	local real
+	real="$(command -v mktemp)"
+	mkdir -p "$1" "$3"
+	cat > "$1/mktemp" <<SHIM_EOF
+#!/bin/sh
+# Recording shim. -t NAME -> "$3/NAME" (macOS: TMPDIR ignored).
+# FYD_SHIM_REDIRECT, when set, replaces a leading /tmp/ so a case can observe
+# the /tmp default without writing outside its scratch dir.
+dflag=""; viat=0; name=""; plain=""
+for a in "\$@"; do
+	if [ "\$viat" = 1 ]; then name="\$a"; viat=0; continue; fi
+	case "\$a" in -t) viat=1 ;; -d) dflag="-d" ;; *) plain="\$a" ;; esac
+done
+if [ -n "\$name" ]; then
+	printf 'ARG:-t %s\n' "\$name" >> "$2"
+	tmpl="$3/\$name"
+else
+	printf 'ARG:%s\n' "\$plain" >> "$2"
+	tmpl="\$plain"
+fi
+if [ -n "\${FYD_SHIM_REDIRECT:-}" ]; then tmpl="\${FYD_SHIM_REDIRECT}\${tmpl#/tmp/}"; fi
+out="\$("$real" \$dflag "\$tmpl")" || exit \$?
+printf 'OUT:%s\n' "\$out" >> "$2"
+printf '%s\n' "\$out"
+SHIM_EOF
+	chmod +x "$1/mktemp"
+}
+
+# scan_with_tmpdir <mode: set|unset|empty> -> runs selftest + plain + gzip scans;
+# prints the exit code of the last step; the shim log is left in $SHIM_LOG.
+scan_with_tmpdir() {
+	(
+		cd "$BASE" || exit 1
+		export FYD_PUBLISH_DENYLIST=/dev/null
+		case "$1" in
+			set)   export TMPDIR="$BASE/tmp" ;;
+			unset) unset TMPDIR; export FYD_SHIM_REDIRECT="$BASE/tmp/" ;;
+			empty) export TMPDIR=""; export FYD_SHIM_REDIRECT="$BASE/tmp/" ;;
+		esac
+		PATH="$BASE/shim:$PATH"
+		. "$REPO_ROOT/scripts/lib/publish-scan.sh"
+		fyd_publish_scan_selftest || exit 11
+		fyd_publish_scan_file "$BASE/plain.txt" || exit 12
+		fyd_publish_scan_file "$BASE/zipped.gz" || exit 13
+	) >"$BASE/scan-$1.out" 2>&1
+}
+
+setup
+SHIM_LOG="$BASE/shim.log"
+mkdir -p "$BASE/tmp"
+make_mktemp_shim "$BASE/shim" "$SHIM_LOG" "$BASE/fake-sys-tmp"
+printf 'clean outbound text\n' > "$BASE/plain.txt"
+printf 'clean outbound text\n' | gzip -c > "$BASE/zipped.gz"
+
+: > "$SHIM_LOG"
+scan_with_tmpdir set
+RC=$?
+OUTS="$(grep '^OUT:' "$SHIM_LOG" | sed 's/^OUT://')"
+NOUT="$(printf '%s\n' "$OUTS" | grep -c .)"
+NBAD="$(printf '%s\n' "$OUTS" | grep -vc "^$BASE/tmp/fyd-pubscan[-a-z]*\.")"
+[ "$RC" -eq 0 ] \
+	&& ok "tmpdir: selftest + plain + gzip scans all succeed with TMPDIR set" \
+	|| bad "tmpdir: scans failed with TMPDIR set (rc=$RC, out: $(cat "$BASE/scan-set.out"))"
+[ "$NOUT" -eq 5 ] \
+	&& ok "tmpdir: all 5 temp files of the three scans were created (4 call sites)" \
+	|| bad "tmpdir: expected 5 mktemp calls, saw $NOUT"
+[ "$NBAD" -eq 0 ] \
+	&& ok "tmpdir: every temp file is under TMPDIR, none in the (shim) system temp dir" \
+	|| bad "tmpdir: $NBAD temp file(s) were created outside TMPDIR ($(grep '^OUT:' "$SHIM_LOG" | tr '\n' ' '))"
+
+# P2: TMPDIR unset or empty -> each template is /tmp/<same name> (GNU -t default).
+for MODE in unset empty; do
+	: > "$SHIM_LOG"
+	scan_with_tmpdir "$MODE"
+	RC=$?
+	ARGS="$(grep '^ARG:' "$SHIM_LOG" | sed 's/^ARG://' | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
+	WANT=" 1 /tmp/fyd-pubscan-gz.XXXXXX; 1 /tmp/fyd-pubscan-probe.XXXXXX; 3 /tmp/fyd-pubscan.XXXXXX;"
+	[ "$RC" -eq 0 ] && [ "$ARGS" = "$WANT" ] \
+		&& ok "tmpdir: TMPDIR $MODE -> templates are /tmp/<same names> (GNU -t default)" \
+		|| bad "tmpdir: TMPDIR $MODE -> rc=$RC templates=[$ARGS]"
+done
+teardown
+
 # ---- summary -----------------------------------------------------------------
 t_summary push-to-web-host || :
 if [ "$FAIL" -eq 0 ]; then

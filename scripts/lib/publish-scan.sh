@@ -88,7 +88,7 @@ fyd_publish_scan_selftest() {
 		printf '       Refusing to send: outbound content cannot be checked.\n' >&2
 		return 1
 	fi
-	tmp="$(mktemp -t fyd-pubscan-probe.XXXXXX)" || {
+	tmp="$(mktemp "${TMPDIR:-/tmp}/fyd-pubscan-probe.XXXXXX")" || {
 		printf 'ERROR: cannot create a temporary file for the publish-guard self-test.\n' >&2
 		printf '       Refusing to send: outbound content cannot be checked.\n' >&2
 		return 1
@@ -124,7 +124,7 @@ fyd_publish_scan_file() {
 		return 1
 	fi
 
-	tmp="$(mktemp -t fyd-pubscan.XXXXXX)" || {
+	tmp="$(mktemp "${TMPDIR:-/tmp}/fyd-pubscan.XXXXXX")" || {
 		printf 'ERROR: cannot create a temporary file to scan %s.\n' "$label" >&2
 		printf '       Refusing to send: outbound content cannot be checked.\n' >&2
 		return 1
@@ -157,7 +157,7 @@ fyd_publish_scan_file() {
 		return 1
 	fi
 	if [ "$magic" = "1f8b" ]; then
-		raw="$(mktemp -t fyd-pubscan-gz.XXXXXX)" || {
+		raw="$(mktemp "${TMPDIR:-/tmp}/fyd-pubscan-gz.XXXXXX")" || {
 			printf 'ERROR: cannot create a temporary file to decompress %s.\n' "$label" >&2
 			printf '       Refusing to send: outbound content cannot be checked.\n' >&2
 			return 1
@@ -168,7 +168,7 @@ fyd_publish_scan_file() {
 			printf '       Refusing to send: what the public would read is unknown to us.\n' >&2
 			return 1
 		fi
-		tmp="$(mktemp -t fyd-pubscan.XXXXXX)" || {
+		tmp="$(mktemp "${TMPDIR:-/tmp}/fyd-pubscan.XXXXXX")" || {
 			rm -f "$raw"
 			printf 'ERROR: cannot create a temporary file to scan %s.\n' "$label" >&2
 			printf '       Refusing to send: outbound content cannot be checked.\n' >&2

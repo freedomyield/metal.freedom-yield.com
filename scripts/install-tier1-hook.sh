@@ -127,7 +127,7 @@ if [ ! -s "${SETTINGS_FILE}" ]; then
 	write_fresh_template
 elif command -v jq >/dev/null 2>&1; then
 	echo "installer: ${SETTINGS_FILE} exists — merging required hook entries (additive)"
-	MERGE_TMP="$(mktemp -t fyd-tier1-settings.XXXXXX)"
+	MERGE_TMP="$(mktemp "${TMPDIR:-/tmp}/fyd-tier1-settings.XXXXXX")"
 	if ! jq \
 		--arg bcmd "${BROADCAST_CMD}" \
 		--arg pcmd "${PUBLISH_CMD}" \
