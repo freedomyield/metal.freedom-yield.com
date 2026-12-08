@@ -140,7 +140,7 @@ if [ -f "$CRON_TARGET" ] && [ "$(cat "$CRON_TARGET")" = "$EXPECTED" ]; then
 	exit 0
 fi
 
-TMP="$(mktemp)"
+TMP="$(mktemp "${TMPDIR:-/tmp}/reward-tracker-cron.XXXXXX")"
 printf '%s\n' "$EXPECTED" > "$TMP"
 
 if [ -x "${REPO_PATH}/scripts/check-cron-file.sh" ]; then

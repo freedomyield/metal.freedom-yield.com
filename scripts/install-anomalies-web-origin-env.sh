@@ -98,7 +98,7 @@ if [ ! -f "$CRON_TARGET" ]; then
 	exit 3
 fi
 
-TMP="$(mktemp)"
+TMP="$(mktemp "${TMPDIR:-/tmp}/anomalies-web-origin-env.XXXXXX")"
 trap 'rm -f "$TMP" "${TMP}.lint"' EXIT
 awk -v line="WEB_ORIGIN_IP=${ORIGIN_IP}" '
 	/^WEB_ORIGIN_IP=/ { next }

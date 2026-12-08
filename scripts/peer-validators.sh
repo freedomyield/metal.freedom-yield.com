@@ -75,7 +75,7 @@ fi
 # This is the only place names are published — local metalgo RPC doesn't
 # expose them. Cron runs once daily so the external hit is polite.
 # Failure is non-fatal: if explorer is down we just ship empty names.
-NAMES_TMP=$(mktemp)
+NAMES_TMP=$(mktemp "${TMPDIR:-/tmp}/peer-validators-names.XXXXXX")
 if curl -sS --max-time 20 -H 'Accept: application/json' "$EXPLORER_API" \
    | jq -c 'if type == "array" then map({key:.nodeId, value: .name}) | from_entries else {} end' \
    > "$NAMES_TMP" 2>/dev/null; then
@@ -89,7 +89,7 @@ fi
 NOW_SEC=$(date +%s)
 GEN_ISO=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
-TMP=$(mktemp)
+TMP=$(mktemp "${TMPDIR:-/tmp}/peer-validators.XXXXXX")
 trap 'rm -f "$TMP" "$NAMES_TMP"' EXIT
 
 echo "$RESP" | jq \

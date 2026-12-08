@@ -200,9 +200,9 @@ fi
 
 echo
 echo "--- materialising snippet ---"
-TMP_RAW="$(mktemp)"
-TMP_SNIP="$(mktemp)"
-TMP_NEW="$(mktemp)"
+TMP_RAW="$(mktemp "${TMPDIR:-/tmp}/subdir-allowlist-raw.XXXXXX")"
+TMP_SNIP="$(mktemp "${TMPDIR:-/tmp}/subdir-allowlist-snip.XXXXXX")"
+TMP_NEW="$(mktemp "${TMPDIR:-/tmp}/subdir-allowlist-new.XXXXXX")"
 trap 'rm -f "$TMP_RAW" "$TMP_SNIP" "$TMP_NEW"' EXIT
 printf '%s' "$SNIPPET_B64" | base64 -d > "$TMP_RAW"
 # Drop the snippet's standalone shebang — it is being embedded, not run —
