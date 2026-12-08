@@ -2,15 +2,20 @@
 # test-cron-notifiers.sh — tests for tests/cron-notifiers/list_cron_notifiers.py
 # (spec: docs/superpowers/specs/2026-12-03-cron-entry-conservation-design.md, chapters 7-9).
 #
-# This file holds the cases that use only the small made-up repos under tests/cron-notifiers/fixtures/
-# (properties P1 P2 P5 P6 P7 P8 P9 P10 P14 P15 P16, the input / render failures X1 X2, and X3: a pattern that does not match ends safe).
-# One function per case group (case_*), so that the cases that need the real repo (P3 P4 P11 P12 P13) can be added
-# later as more case_* functions without touching these.
+# Cases that read hand-written rendered dirs under tests/cron-notifiers/fixtures/ (P1 P2 P5 P6 P7 P8 P9 P10 P14 P15 P16, the input /
+# render failures X1 X2, and X3: a pattern that does not match ends safe), and the cases that render first:
+#   P3 P4  made-up installers (fixtures/render/) rendered by cron_render_all (heredoc), then the tool
+#   P11    the real repo rendered by cron_render_all, then the tool: the result is the table P11_* below
+#   P12    the tool's output and the table in the document (DOC_REL) say the same thing
+# (P13, the lint suite's result after the move, is held by tests/cron-generators-lint/test-cron-render.sh.)
+# One function per case group (case_*).
 #
-# CHAIN: none — reads fixtures, writes only into one temp dir. Never touches /etc/cron.d, a crontab or a host.
+# CHAIN: none — reads fixtures and the repo, writes only into one temp dir. Never touches /etc/cron.d, a crontab or a host.
 #
 # Usage:  bash tests/cron-notifiers/test-cron-notifiers.sh
-# The tool under test is CRON_NOTIFIERS_TOOL when set (the mutant runner points it at a mutated copy), else the real one.
+#         CRON_NOTIFIERS_PRINT_DOC=1 bash tests/cron-notifiers/test-cron-notifiers.sh   prints the table block the document must hold (P12) and exits
+# The mutant runner points three things at mutated copies: CRON_NOTIFIERS_TOOL (the tool), CRON_RENDER_LIB (the render lib),
+# CRON_NOTIFIERS_DOC (the document); unset, the real ones are used.
 
 set -u
 
@@ -18,15 +23,55 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$HERE/../.." && pwd)"
 TOOL="${CRON_NOTIFIERS_TOOL:-$HERE/list_cron_notifiers.py}"
 FIX="$HERE/fixtures"
+CRON_RENDER_LIB="${CRON_RENDER_LIB:-$REPO_ROOT/tests/lib/cron-render.sh}"
+DOC="${CRON_NOTIFIERS_DOC:-$REPO_ROOT/docs/MONITORING_NOTIFY_CALLERS.md}"
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+# the lib keeps its own copy of this root when it is not loaded from tests/lib (a mutated copy)
+CRON_RENDER_REPO_ROOT="$REPO_ROOT"
+# shellcheck source=tests/lib/cron-render.sh
+. "$CRON_RENDER_LIB"
 
 readonly OUT_CRON_NOTIFIERS="cron-notifiers.tsv"
 readonly OUT_NOT_NOTIFIERS="not-cron-notifiers.tsv"
 readonly OUT_ENV_SETTINGS="env-settings.tsv"
 readonly OUT_COUNTS="counts.txt"
 readonly EXIT_OK=0 EXIT_INPUT_MISSING=2 EXIT_NOT_CONSERVED=3 EXIT_RENDER_FAILED=4
+
+# ---------------------------------------------------------------- definition table: P11 and P12 (the only place these are written)
+# P11 — what the tool says about the real repo. Design 14.6: against the 64475e0 tool (9.3a) the only differences are the ones below.
+# Counts are rows of the tool's own files; the list below is the whole expectation (a different result means stop and ask, not edit this table).
+readonly P11_COUNTS="files=14 cron=15 lines=223 unknown_lines=0 unknown_segments=0 rows=26 transition=3 unknown_rows=12 daily=11 not_rows=4"
+# each entry: name, file (rows = cron-notifiers.tsv, not = not-cron-notifiers.tsv, env = env-settings.tsv), awk condition, rows wanted
+P11_ROWS=(
+	"P11 notify-anchor-transition.sh is reached by two transition rows"  rows '$5=="scripts/notify-anchor-transition.sh" && $7=="transition"' 2
+	"P11 three transition rows in all"                                   rows '$7=="transition"' 3
+	"P11 metal-anomalies is one row (the editor is laid over it)"        rows '$2=="metal-anomalies"' 1
+	"P11 no row carries a separate web-origin cron name"                 rows '$2 ~ /web-origin/' 0
+	"P11 the flush cron of the web host is not a notifier"               not  '$2=="metal-fy-external-watch" && $4=="scripts/notify-flush.sh"' 1
+	"P11 metal-node-info is not a notifier"                              not  '$2=="metal-node-info"' 1
+	"P11 metal-notify-flush is not a notifier"                           not  '$2=="metal-notify-flush"' 1
+	"P11 metal-server-status is not a notifier"                          not  '$2=="metal-server-status"' 1
+	"P11 metal-server-status has no unknown row (its env value is a setting)" rows '$2=="metal-server-status"' 0
+	"P11 the container name of metal-server-status is a setting"         env  '$2=="metal-server-status" && $3=="METALGO_CONTAINER"' 1
+	"P11 seven host-only crons are unknown rows"                         rows '$6=="unknown:host-only"' 7
+	"P11 the cron.daily script is one unknown row"                       rows '$2=="check-validator-period" && $6=="unknown:periodic-script"' 1
+	"P11 the four $HOME paths of the web host are unknown:var-path"      rows '$2=="metal-fy-external-watch" && $6=="unknown:var-path"' 4
+	"P11 there is no other unknown row (7 + 1 + 4)"                      rows '$7=="unknown"' 12
+	"P11 one all-crons row stands for the failure notices"               rows '$6=="all-crons"' 1
+)
+
+# P12 — the document's table is the tool's output seen through this definition (the tool's tsv columns: 1 line_key, 2 cron, 3 installer,
+# 4 entry, 5 reaches, 6 how, 7 relation, 8 machine). A row of relation transition or unknown, and the all-crons row, is listed once per
+# distinct (cron .. machine) with a count; the rows of relation daily are only counted.
+readonly DOC_BEGIN='<!-- cron-notifiers:begin -->'
+readonly DOC_END='<!-- cron-notifiers:end -->'
+readonly DOC_TABLE_HEADER='| Cron | Installer | Entry | Reaches `fyd_notify` in | How | Relation | Runs on | Rows |'
+readonly DOC_TABLE_RULE='|---|---|---|---|---|---|---|---|'
+readonly DOC_DAILY_LABEL='Rows of relation `daily` (counted, not listed):'
+readonly DOC_LISTED_AWK='$7=="transition" || $7=="unknown" || $6=="all-crons"'
+readonly DOC_DAILY_AWK='$7=="daily" && $6!="all-crons"'
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/cron-notifiers-test.XXXXXX")"
 if [ -z "$WORK" ] || [ ! -d "$WORK" ]; then
@@ -84,6 +129,26 @@ fixture_copy() {
 	local dst="$WORK/copy-$2"
 	cp -R "$FIX/$1" "$dst"
 	printf '%s' "$dst"
+}
+
+# render_into <repo root> <registry> <out dir>   -> sets RENDER_RC and RENDER_ERR (the lib's repo and registry are changed only inside the subshell)
+render_into() {
+	RENDER_ERR="$( ( CRON_RENDER_REPO_ROOT="$1"; CRON_REGISTRY_PATH="$2"; cron_render_all "$3" ) 2>&1 >/dev/null )"
+	RENDER_RC=$?
+}
+
+# doc_expected_block <cron-notifiers.tsv>   the block the document must hold (markers included), made from the tool's output
+doc_expected_block() {
+	local tsv="$1"
+	printf '%s\n%s\n%s\n' "$DOC_BEGIN" "$DOC_TABLE_HEADER" "$DOC_TABLE_RULE"
+	awk -F'\t' -v OFS='\t' "$DOC_LISTED_AWK"' { print $2, $3, $4, $5, $6, $7, $8 }' "$tsv" | LC_ALL=C sort | uniq -c \
+		| awk '{ n = $1; sub(/^ *[0-9]+ /, ""); m = split($0, c, "\t"); line = "|"; for (i = 1; i <= m; i++) line = line " `" c[i] "` |"; print line " " n " |" }'
+	printf '\n%s %s\n%s\n' "$DOC_DAILY_LABEL" "$(tsv_count "$tsv" "$DOC_DAILY_AWK")" "$DOC_END"
+}
+
+# doc_actual_block <document>   the lines from the begin marker to the end marker (markers included); nothing unless both are there
+doc_actual_block() {
+	awk -v b="$DOC_BEGIN" -v e="$DOC_END" '$0 == b { on = 1; text = "" } on { text = text $0 "\n" } $0 == e && on { printf "%s", text; exit }' "$1"
 }
 
 # ---------------------------------------------------------------- lines: P1 P2 P5 P7 X2 (7.1 / 7.2 / 7.3 tables)
@@ -285,6 +350,60 @@ case_inputs() {
 	t_assert_eq "render: a registered generator with no rendered row exits 4" "$EXIT_RENDER_FAILED" "$RC"
 }
 
+# ---------------------------------------------------------------- render: P3 P4 (made-up installers rendered by cron_render_all, then the tool)
+case_render_fixtures() {
+	local f="$FIX/render" out="$WORK/out-render-fx" cn
+	render_into "$f/repo" "$f/registry.tsv" "$WORK/rendered-render-fx"
+	t_assert_eq "P3 P4 the made-up installers render (exit 0, nothing on stderr)" "0:" "$RENDER_RC:$RENDER_ERR"
+	run_tool "$f/repo" "$f/registry.tsv" "$WORK/rendered-render-fx" "$out"
+	t_assert_eq "P3 P4 the tool takes the rendered files (exit 0)" "$EXIT_OK" "$RC"
+	cn="$out/$OUT_CRON_NOTIFIERS"
+
+	# P3 type A: a line whose schedule, user and script path are variables is read after rendering and reaches the script
+	tsv_has "P3 install-x (schedule, user and script path are variables) reaches scripts/cycle-x.sh" "$cn" '$2=="metal-x" && $5=="scripts/cycle-x.sh" && $6=="cron:cycle-x.sh(i)" && $7=="transition"'
+	tsv_has "P3 install-y (a script path variable) reaches scripts/cycle-x.sh" "$cn" '$2=="metal-y" && $5=="scripts/cycle-x.sh" && $6=="cron:cycle-x.sh(i)" && $7=="transition"'
+	tsv_has_none "P3 no row of the type A crons keeps a variable path" "$cn" '($2=="metal-x" || $2=="metal-y") && $4 ~ /[$]/'
+
+	# P4 type A2: the failure notice at the end of a line is a frame, not an entry
+	tsv_has "P4 metal-a (nothing but cd and the failure notice) is unknown:no-entry" "$cn" '$2=="metal-a" && $6=="unknown:no-entry"'
+	tsv_has "P4 metal-b (a script run by a variable path, no bash) reaches scripts/x.sh" "$cn" '$2=="metal-b" && $5=="scripts/x.sh" && $6=="cron:x.sh(i)" && $7=="daily"'
+	tsv_has_none "P4 the failure notice is no entry of metal-a or metal-b" "$cn" '($2=="metal-a" || $2=="metal-b") && $4 ~ /notify-cron-rc.sh/'
+	t_assert_eq "P3 P4 four rendered lines, four cron rows plus the all-crons row" 5 "$(counts_value "$out" rows)"
+}
+
+# ---------------------------------------------------------------- real: P11 P12 (the real repo rendered by cron_render_all, then the tool)
+case_real_repo() {
+	local out="$WORK/out-real" rendered="$WORK/rendered-real" row want_names=0 index name file cond want key got
+	render_into "$REPO_ROOT" "$CRON_REGISTRY_PATH" "$rendered"
+	t_assert_eq "P11 the real registry renders (exit 0, nothing on stderr)" "0:" "$RENDER_RC:$RENDER_ERR"
+	run_tool "$REPO_ROOT" "$CRON_REGISTRY_PATH" "$rendered" "$out"
+	t_assert_eq "P11 the tool ends 0 on the real repo, nothing on stderr (R4: the rendered count is not 3)" "0:" "$RC:$ERR"
+	for key in $P11_COUNTS; do
+		t_assert_eq "P11 counts.txt ${key%%=*}" "${key#*=}" "$(counts_value "$out" "${key%%=*}")"
+	done
+	for ((index = 0; index < ${#P11_ROWS[@]}; index += 4)); do
+		name="${P11_ROWS[index]}"; file="${P11_ROWS[index + 1]}"; cond="${P11_ROWS[index + 2]}"; want="${P11_ROWS[index + 3]}"
+		case "$file" in
+			rows) file="$out/$OUT_CRON_NOTIFIERS" ;;
+			not) file="$out/$OUT_NOT_NOTIFIERS" ;;
+			env) file="$out/$OUT_ENV_SETTINGS" ;;
+		esac
+		t_assert_eq "$name" "$want" "$(tsv_count "$file" "$cond")"
+	done
+
+	# P12 the document's table is the tool's output
+	if [ -n "${CRON_NOTIFIERS_PRINT_DOC:-}" ]; then
+		doc_expected_block "$out/$OUT_CRON_NOTIFIERS"
+		exit 0
+	fi
+	got="$(doc_actual_block "$DOC")"
+	if [ -z "$got" ]; then
+		t_fail "P12 the document holds the block between $DOC_BEGIN and $DOC_END" "markers not found in $DOC"
+	else
+		t_assert_eq "P12 the document's table is the tool's output (print it with CRON_NOTIFIERS_PRINT_DOC=1)" "$(doc_expected_block "$out/$OUT_CRON_NOTIFIERS")" "$got"
+	fi
+}
+
 case_lines
 case_walk
 case_registry
@@ -292,5 +411,7 @@ case_count
 case_host
 case_nomatch
 case_inputs
+case_render_fixtures
+case_real_repo
 
 t_summary cron-notifiers

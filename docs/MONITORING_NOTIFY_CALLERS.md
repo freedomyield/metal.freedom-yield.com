@@ -75,3 +75,36 @@ Behaviour that depends on a caller's `set` flags is unchanged by this route: `fy
 ## 8. Example: transitions that hold state until delivered
 
 `check-anomalies.sh`, `check-watch-validators.sh` and `external-watch.sh` advance a transition's state only when `fyd_notify` returns 0 (delivered or kept). On 2 the field stays at its old value and the next run re-detects the transition and tries again. Titles and meanings of the individual notices are in `docs/MONITORING_OPS.md`.
+
+## 9. Cron entries that reach `fyd_notify`
+
+Which cron lines can end in a `fyd_notify` call, read from the cron files the repo's installers write (the files are rendered into a temporary directory, never read from a host) by `tests/cron-notifiers/list_cron_notifiers.py`. This table is the single list of them; per-transition design documents point here and do not copy it.
+
+- `transition` rows: the cron line, or a script it runs, reaches a notifier whose name or step belongs to a cycle transition (`cycle`, `anchor`, `transition`, `renewal`).
+- `unknown` rows: something the tool does not see or cannot resolve, listed so that nothing is invisible: a cron whose installer is not in the repo (`unknown:host-only`), a script an installer places under `/etc/cron.daily` (`unknown:periodic-script`), and a path that is built from the account's home directory at run time (`unknown:var-path`). Whether they reach `fyd_notify` is not known from the repo.
+- the `all-crons` row stands for the failure notice every cron line ends with (`scripts/notify-cron-rc.sh`).
+- `daily` rows (a cron job that reaches `fyd_notify` but is not a transition) are only counted.
+- Rows: how many tool rows have the same cells.
+
+The table is checked by `tests/cron-notifiers/test-cron-notifiers.sh` (case P12): a cron template that changes the result fails CI until the block below is replaced by the one that `CRON_NOTIFIERS_PRINT_DOC=1 bash tests/cron-notifiers/test-cron-notifiers.sh` prints.
+
+<!-- cron-notifiers:begin -->
+| Cron | Installer | Entry | Reaches `fyd_notify` in | How | Relation | Runs on | Rows |
+|---|---|---|---|---|---|---|---|
+| `*` | `-` | `scripts/notify-cron-rc.sh` | `scripts/notify-cron-rc.sh` | `all-crons` | `daily` | `all` | 1 |
+| `check-validator-period` | `vps-bootstrap.sh` | `scripts/vps-bootstrap.sh` | `-` | `unknown:periodic-script` | `unknown` | `validator-host` | 1 |
+| `freedom-yield-peer-geo` | `-` | `-` | `-` | `unknown:host-only` | `unknown` | `validator-host` | 1 |
+| `metal-anchor-publish-health` | `install-metal-anchor-publish-health-cron.sh` | `scripts/check-anchor-publish-health.sh` | `scripts/check-anchor-publish-health.sh` | `cron:check-anchor-publish-health.sh(i)` | `transition` | `validator-host` | 1 |
+| `metal-anchor-watch` | `install-anchor-watch-alert-only.sh` | `scripts/notify-anchor-transition.sh` | `scripts/notify-anchor-transition.sh` | `env:notify-anchor-transition.sh(i)` | `transition` | `validator-host` | 1 |
+| `metal-anchor-watch` | `install-anchor-watch-alert-only.sh` | `scripts/watch-anchor-events.sh` | `scripts/notify-anchor-transition.sh` | `cron:watch-anchor-events.sh>var:notify-anchor-transition.sh(i)` | `transition` | `validator-host` | 1 |
+| `metal-cycle-history` | `-` | `-` | `-` | `unknown:host-only` | `unknown` | `validator-host` | 1 |
+| `metal-evidence` | `-` | `-` | `-` | `unknown:host-only` | `unknown` | `validator-host` | 1 |
+| `metal-fy-external-watch` | `install-web-host-external-watch.sh` | `$HOME/metal-fy-watch/etc/notify-relay` | `-` | `unknown:var-path` | `unknown` | `web-host` | 2 |
+| `metal-fy-external-watch` | `install-web-host-external-watch.sh` | `$HOME/metal-fy-watch/state/notify-spool` | `-` | `unknown:var-path` | `unknown` | `web-host` | 2 |
+| `metal-node-health` | `-` | `-` | `-` | `unknown:host-only` | `unknown` | `validator-host` | 1 |
+| `metal-peer-validators` | `-` | `-` | `-` | `unknown:host-only` | `unknown` | `validator-host` | 1 |
+| `metal-renewal-ics` | `-` | `-` | `-` | `unknown:host-only` | `unknown` | `validator-host` | 1 |
+| `metal-uptime-history` | `-` | `-` | `-` | `unknown:host-only` | `unknown` | `validator-host` | 1 |
+
+Rows of relation `daily` (counted, not listed): 10
+<!-- cron-notifiers:end -->
