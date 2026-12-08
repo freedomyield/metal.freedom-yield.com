@@ -46,7 +46,6 @@ EXCLUDED=(
 	"scripts/run-anchor-pipeline.sh|mktemp -t call; cycle-transition script (supervisor D)"
 	"scripts/run-testnet-rehearsal.sh|mktemp -t call; rehearsal script (supervisor D)"
 	"scripts/sign-anchor-event.sh|mktemp -t call; cycle-transition script (supervisor D)"
-	"scripts/operator-local/test-gen-identity.sh|mktemp -t call; identity tool (supervisor M)"
 	"scripts/lib/publish-scan.sh|mktemp -t call; publish-guard (supervisor G)"
 	"scripts/install-tier1-hook.sh|mktemp -t call; push gate hook installer (supervisor G)"
 )

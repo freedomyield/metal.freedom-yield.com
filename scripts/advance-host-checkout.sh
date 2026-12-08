@@ -370,7 +370,7 @@ protect_anchor_source_pre_discard() {
 	# source_post_pull no-ops, and the durable copy alone carries the
 	# content forward.
 	local dirt_file
-	if ! dirt_file="$(mktemp -t fyd-anchor-source-dirt.XXXXXX)" || ! cp -p "$ANCHOR_SOURCE_ABS" "$dirt_file"; then
+	if ! dirt_file="$(mktemp "${TMPDIR:-/tmp}/fyd-anchor-source-dirt.XXXXXX")" || ! cp -p "$ANCHOR_SOURCE_ABS" "$dirt_file"; then
 		log "ERROR: failed to prepare the in-place resolve snapshot (durable copy already safe at ${ANCHOR_DURABLE_FILE}); in-place restore/stash convenience will be skipped this run"
 		rm -f "${dirt_file:-}" 2>/dev/null
 		log "anchor-source.json: host-authored dirt differs from HEAD — durably preserved to ${ANCHOR_DURABLE_FILE} ahead of public/ discard (in-place snapshot skipped)"

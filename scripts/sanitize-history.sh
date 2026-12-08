@@ -47,7 +47,7 @@ git bundle create "$BUNDLE" --all >/dev/null
 echo "  backup bundle: $BUNDLE  (restore: git clone <bundle>)"
 
 echo "== 2/5 build replacement rules (from .publish-denylist + auto IP discovery) =="
-REPL="$(mktemp -t sanitize-repl.XXXXXX)"
+REPL="$(mktemp "${TMPDIR:-/tmp}/sanitize-repl.XXXXXX")"
 trap 'rm -f "$REPL"' EXIT
 : > "$REPL"
 
