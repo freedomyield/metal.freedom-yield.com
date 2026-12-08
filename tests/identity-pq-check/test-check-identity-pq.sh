@@ -198,6 +198,53 @@ build_repo "$R" 2   # 87 declared; rename the files to the 65 names
 mv "$R/${FYIPQ_PUB_REL}" "$R/$(fyipq__pub_rel_for ML-DSA-65)"; mv "$R/${FYIPQ_SIG_REL}" "$R/$(fyipq__sig_rel_for ML-DSA-65)"
 run "$R" --require-sig-verify; expect "C14 declared 87, files named mldsa65" 3
 
+# C16-C22 input table of spec 6.3 for the file / URL / schema_version rows.
+# Each item breaks exactly ONE condition of an otherwise valid 87 fixture and
+# expects 3 plus the sentence of the broken property in the output.
+SV_PQ_URL_65_PUB="$(fyipq__pub_url_for ML-DSA-65)"
+SV_PQ_URL_65_SIG="$(fyipq__sig_url_for ML-DSA-65)"
+
+# C16 public key file absent, signature file present -> 3, "missing".
+build_repo "$R" 2; rm -f "$R/${FYIPQ_PUB_REL}"
+run "$R" --require-sig-verify; expect "C16 public key file absent" 3
+case "$OUT" in *"missing ${FYIPQ_PUB_REL}"*) pass "C16 names the missing public key" ;; *) bad "C16 output lacks 'missing ${FYIPQ_PUB_REL}': $OUT" ;; esac
+
+# C17 only signature_url points at the 65 name (pubkey_url stays correct) -> 3.
+build_repo "$R" 2; edit_manifest "$R" '.verification_pq.signature_url=$u' --arg u "$SV_PQ_URL_65_SIG"; resign_repo "$R"
+run "$R" --require-sig-verify; expect "C17 declared 87, signature_url names mldsa65" 3
+case "$OUT" in *"verification_pq.signature_url"*) pass "C17 names signature_url" ;; *) bad "C17 output lacks signature_url: $OUT" ;; esac
+case "$OUT" in *"verification_pq.pubkey_url"*) bad "C17 pubkey_url was also flagged (more than one condition broken): $OUT" ;; *) pass "C17 only signature_url is flagged" ;; esac
+
+# C18 only pubkey_url points at another level (signature_url stays correct) -> 3.
+build_repo "$R" 2; edit_manifest "$R" '.verification_pq.pubkey_url=$u' --arg u "$SV_PQ_URL_65_PUB"; resign_repo "$R"
+run "$R" --require-sig-verify; expect "C18 declared 87, pubkey_url names mldsa65" 3
+case "$OUT" in *"verification_pq.pubkey_url"*) pass "C18 names pubkey_url" ;; *) bad "C18 output lacks pubkey_url: $OUT" ;; esac
+case "$OUT" in *"verification_pq.signature_url"*) bad "C18 signature_url was also flagged (more than one condition broken): $OUT" ;; *) pass "C18 only pubkey_url is flagged" ;; esac
+
+# C19 pubkey_url absent / null; C20 signature_url absent / null -> 3, field named.
+for k in pubkey_url signature_url; do
+	for f in "del(.verification_pq.${k})" ".verification_pq.${k}=null"; do
+		build_repo "$R" 2; edit_manifest "$R" "$f"; resign_repo "$R"
+		run "$R" --require-sig-verify; expect "C19/C20 ${k} edit ${f}" 3
+		case "$OUT" in *"verification_pq.${k}"*) pass "C19/C20 ${k} edit ${f} names the field" ;; *) bad "C19/C20 ${k} edit ${f} output lacks the field: $OUT" ;; esac
+	done
+done
+
+# C21 two PEM blocks in the public key file -> 3 (the manifest signature is
+# untouched; only the key file shape is wrong).
+build_repo "$R" 2; cat "$R/${FYIPQ_PUB_REL}" "$R/${FYIPQ_PUB_REL}" > "$WORK/pub2.pem" && cp "$WORK/pub2.pem" "$R/${FYIPQ_PUB_REL}"
+run "$R" --require-sig-verify; expect "C21 two PEM blocks in the public key file" 3
+case "$OUT" in *"cannot compute fingerprint of ${FYIPQ_PUB_REL}"*) pass "C21 names the fingerprint failure" ;; *) bad "C21 output lacks the fingerprint failure: $OUT" ;; esac
+
+# C22 schema_version 3 -> 3 (unsupported); schema_version absent -> never 0
+# (measured on the tool as it is: 3, "unsupported schema_version 'null'").
+build_repo "$R" 2; edit_manifest "$R" '.schema_version=3'; resign_repo "$R"
+run "$R" --require-sig-verify; expect "C22a schema_version 3" 3
+case "$OUT" in *"unsupported schema_version '3'"*) pass "C22a names the unsupported version" ;; *) bad "C22a output: $OUT" ;; esac
+build_repo "$R" 2; edit_manifest "$R" 'del(.schema_version)'; resign_repo "$R"
+run "$R" --require-sig-verify; expect "C22b schema_version absent" 3
+case "$OUT" in *"unsupported schema_version"*) pass "C22b names the unsupported version" ;; *) bad "C22b output: $OUT" ;; esac
+
 # C8 unreadable / invalid manifest -> 2
 build_repo "$R" 2; printf 'not json' > "$R/public/api/identity.json"; run "$R"; expect "C8 invalid JSON" 2
 
