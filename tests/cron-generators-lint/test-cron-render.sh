@@ -203,6 +203,7 @@ cron_registry_check_shape "$T/r3-good.tsv" >/dev/null \
 	&& ok "R3: a well-formed row is accepted" || bad "R3: a well-formed row is accepted"
 shape_fails "a row with 7 columns" 'scripts/install-real.sh|generator|metal-real|cron-d|override|FYD_CRON_TARGET=@OUT@|full'
 shape_fails "a row with 9 columns" "${GOOD_ROW}|extra"
+shape_fails "a row with an empty column (no - for no value)" 'scripts/install-real.sh|generator|metal-real|cron-d|override||full|-'
 shape_fails "a kind outside the four" 'scripts/install-real.sh|installer|metal-real|cron-d|override|-|full|-'
 shape_fails "a render word outside the three" 'scripts/install-real.sh|generator|metal-real|cron-d|bogus-word|-|full|-'
 shape_fails "a rendered row without a cron_kind" 'scripts/install-real.sh|generator|metal-real|-|override|-|full|-'

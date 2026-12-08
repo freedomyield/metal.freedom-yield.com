@@ -63,6 +63,9 @@ cron_registry_check_shape() {
 		if [ "$cols" != "$CRON_REGISTRY_COLUMN_COUNT" ]; then
 			echo "line $n: $cols columns, want $CRON_REGISTRY_COLUMN_COUNT"; bad=1; continue
 		fi
+		if printf '%s' "$line" | awk -F'\t' '{for (i = 1; i <= NF; i++) if ($i == "") e = 1} END {exit !e}'; then
+			echo "line $n: an empty column (write - for no value)"; bad=1; continue
+		fi
 		IFS=$'\t' read -r path kind _ cron_kind render _ lint reason <<< "$line"
 		cron_render_has_word "$kind" "$CRON_REGISTRY_KINDS" || { echo "line $n: kind '$kind' is not one of: $CRON_REGISTRY_KINDS"; bad=1; }
 		if [ "$render" != '-' ] && ! cron_render_has_word "$render" "$CRON_RENDER_WORDS"; then
