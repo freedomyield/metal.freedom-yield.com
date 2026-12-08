@@ -23,7 +23,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # shellcheck source=tests/safe-broadcast/sb-harness.sh
 . "$HERE/sb-harness.sh"
 sbh_init
-trap 'rm -rf "$SBH_T"' EXIT
+trap 'tg_remove_tmpdir "$SBH_T"' EXIT
 T="$SBH_T"
 # Run a TREE around the repo wrapper whose copy of scripts/lib/anchor-history-read.sh
 # is the harness stub: the wrapper loads that library for every run (exit 4 if a

@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# test-tmpdir-guard-repo.sh — gate: no tracked test makes a temp dir with a bare
+# `mktemp -d`, or removes one with `trap '... rm -rf ...'`, outside the guard
+# (tests/lib/tmpdir-guard.sh). Looks at tracked files only (git grep); writes nothing.
+#
+# CHAIN: none. No network, no proton, no key.
+#        PRIME_DIRECTIVE: TESTNET-FIRST — safe (no broadcast).
+#
+# Usage: bash tests/tmpdir-guard/test-tmpdir-guard-repo.sh   (rc 0 = gate holds)
+
+set -u
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$HERE/../.." && pwd)"
+cd "$REPO_ROOT" || exit 1
+
+# --- definitions -------------------------------------------------------------
+GUARD_FILE="tests/lib/tmpdir-guard.sh"
+SELF_FILE="tests/tmpdir-guard/test-tmpdir-guard-repo.sh"
+PATTERN_MAKE='mktemp +-d'
+PATTERN_REMOVE='trap .*rm -rf'
+# Exceptions: "<file>|<fixed text that must appear in the hit line>". These are
+# data (strings that rewrite a script under test), not temp dirs of this suite.
+# Matched by file and content, never by line number. An entry that matches no
+# hit is stale and fails the gate.
+EXCEPTIONS=(
+	'tests/backup-host-config/test-backup-host-config.sh|trap \x27rm -rf "\$SIDE"\x27'
+	# fixed ".tmp-*" places under the test's own dir, not mktemp dirs
+	'tests/site-compare/test-compare-public.sh|rm -rf "$TMP"'
+	'tests/site-data/test-site-data.sh|rm -rf "$work"'
+	'tests/site-hash/test-no-unhashed-imports-self.sh|rm -rf "$RUN"'
+	'tests/site-js/test-site-js-masked-sync.sh|rm -rf "$WORK_DIR"'
+	'tests/site-palette/test-site-tokens.sh|rm -rf "$TMP"'
+	'tests/install-notify-route/mutants-touched-scripts.sh|mktemp -d -t'
+)
+
+# --- scan --------------------------------------------------------------------
+ex_used=()
+for _ in "${EXCEPTIONS[@]}"; do ex_used+=(0); done
+violations=0
+checked=0
+
+scan() { # <label> <pattern>
+	local label="$1" pattern="$2" line file rest content i ex ex_file ex_word hit
+	while IFS= read -r line; do
+		file="${line%%:*}"; rest="${line#*:}"; content="${rest#*:}"
+		case "$file" in "$GUARD_FILE"|"$SELF_FILE") continue ;; esac
+		# comment-only line (leading blanks then #) is not code
+		if printf '%s' "$content" | grep -Eq '^[[:space:]]*#'; then continue; fi
+		checked=$((checked+1))
+		hit=0
+		i=0
+		for ex in "${EXCEPTIONS[@]}"; do
+			ex_file="${ex%%|*}"; ex_word="${ex#*|}"
+			if [ "$file" = "$ex_file" ] && printf '%s' "$content" | grep -Fq -- "$ex_word"; then
+				ex_used[$i]=1; hit=1
+			fi
+			i=$((i+1))
+		done
+		if [ "$hit" -eq 0 ]; then
+			echo "FAIL: [$label] outside the guard: $line"
+			violations=$((violations+1))
+		fi
+	done < <(git grep -nE "$pattern" -- tests)
+}
+
+scan make "$PATTERN_MAKE"
+scan remove "$PATTERN_REMOVE"
+
+stale=0
+i=0
+for ex in "${EXCEPTIONS[@]}"; do
+	if [ "${ex_used[$i]}" -eq 0 ]; then
+		echo "FAIL: stale exception (matches no line): $ex"
+		stale=$((stale+1))
+	fi
+	i=$((i+1))
+done
+
+echo "code lines checked: $checked  violations: $violations  stale exceptions: $stale"
+if [ "$violations" -eq 0 ] && [ "$stale" -eq 0 ]; then
+	echo "PASS: no test makes or removes a temp dir outside the guard"
+	exit 0
+fi
+exit 1
