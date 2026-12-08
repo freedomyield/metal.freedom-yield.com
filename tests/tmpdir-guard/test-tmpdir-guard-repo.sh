@@ -27,7 +27,8 @@ PATTERN_BARE_REMOVE_OF_GUARDED_VAR_TEMPLATE='rm -rf( [^;&|)]*)? "?\$\{?@VAR@(:\?
 # Exceptions: "<file>|<fixed text that must appear in the hit line>". These are
 # data (strings that rewrite a script under test), not temp dirs of this suite.
 # Matched by file and content, never by line number. An entry that matches no
-# hit is stale and fails the gate.
+# hit is stale and fails the gate. "=<text>": exact whole-line match (the line
+# must equal <text>); any other text only has to appear in the line.
 EXCEPTIONS=(
 	'tests/backup-host-config/test-backup-host-config.sh|trap \x27rm -rf "\$SIDE"\x27'
 	# fixed ".tmp-*" places under the test's own dir, not mktemp dirs
@@ -37,6 +38,13 @@ EXCEPTIONS=(
 	'tests/site-js/test-site-js-masked-sync.sh|rm -rf "$WORK_DIR"'
 	'tests/site-palette/test-site-tokens.sh|rm -rf "$TMP"'
 	'tests/install-notify-route/mutants-touched-scripts.sh|mktemp -d -t'
+	# a heredoc fixture: lines fed to the template-less mktemp counter as data, not temp dirs of this suite
+	'tests/mktemp-template/test-mktemp-template.sh|=a=$(mktemp -d)'
+	'tests/mktemp-template/test-mktemp-template.sh|=a=$(mktemp -d -t bad13.XXXXXX)'
+	'tests/mktemp-template/test-mktemp-template.sh|=a=$(mktemp -dt bad14.XXXXXX)'
+	'tests/mktemp-template/test-mktemp-template.sh|=a=$(mktemp -d "${TMPDIR:-/tmp}/ok2.XXXXXX")'
+	'tests/mktemp-template/test-mktemp-template.sh|=a=$(mktemp -d "${TMPDIR:-/tmp}/ok7.XXXXXX") || die "mktemp failed"'
+	'tests/mktemp-template/test-mktemp-template.sh|=a=$(mktemp -d "${TMPDIR:-/tmp}/ok-t.XXXXXX")'
 	# an old site's HTML copied as data (a shell command shown on a page), not test code
 	'tests/site-content/fixtures/old-07f413e/ja/verify/index.html|<code>TMP=$(mktemp -d)'
 	'tests/site-content/fixtures/old-07f413e/verify/index.html|<code>TMP=$(mktemp -d)'
@@ -47,6 +55,13 @@ ex_used=()
 for _ in "${EXCEPTIONS[@]}"; do ex_used+=(0); done
 violations=0
 checked=0
+
+exception_word_matches() { # <line content> <ex_word>: "=<text>" must equal the whole line, else a fixed-text hit
+	case "$2" in
+		=*) [ "$1" = "${2#=}" ] ;;
+		*) printf '%s' "$1" | grep -Fq -- "$2" ;;
+	esac
+}
 
 scan() { # <label> <pattern>
 	local label="$1" pattern="$2" line file rest content i ex ex_file ex_word hit
@@ -60,7 +75,7 @@ scan() { # <label> <pattern>
 		i=0
 		for ex in "${EXCEPTIONS[@]}"; do
 			ex_file="${ex%%|*}"; ex_word="${ex#*|}"
-			if [ "$file" = "$ex_file" ] && printf '%s' "$content" | grep -Fq -- "$ex_word"; then
+			if [ "$file" = "$ex_file" ] && exception_word_matches "$content" "$ex_word"; then
 				ex_used[$i]=1; hit=1
 			fi
 			i=$((i+1))
