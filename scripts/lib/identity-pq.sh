@@ -9,22 +9,70 @@
 # shellcheck source=scripts/lib/operator-paths.sh
 . "$(dirname "${BASH_SOURCE[0]}")/operator-paths.sh"
 
-# ML-DSA-87: the highest ML-DSA level and the level NSA CNSA 2.0 specifies for
-# all classification levels. Change only if NIST / CNSA guidance changes or a
-# weakness in ML-DSA-87 is published; a change is a normal key rotation (spec
-# §6). Every file name and URL below is derived from FYIPQ_ALGORITHM, so the
-# algorithm is stated exactly once.
-FYIPQ_ALGORITHM="ML-DSA-87"
+# Signing level: ML-DSA-87, the highest ML-DSA level and the level NSA CNSA 2.0
+# specifies for all classification levels. This repo signs with exactly one
+# level. Change only if NIST / CNSA guidance changes or a weakness in ML-DSA-87
+# is published; a change is a normal key rotation (spec §6). The signing-side
+# file names and URLs below are derived from it, so the level is stated once.
+FYIPQ_SIGNING_ALGORITHM="ML-DSA-87"
+# Accepted levels: every FIPS 204 level the verifier takes (spec
+# docs/superpowers/specs/2026-12-08-identity-mldsa-all-levels-design.md). The
+# single source of truth; the schema enum is compared with it by a test.
+FYIPQ_ACCEPTED_ALGORITHMS="ML-DSA-44 ML-DSA-65 ML-DSA-87"
 FYIPQ_STANDARD="FIPS 204"
 FYIPQ_CONTEXT="freedom-yield/validator-identity"
 FYIPQ_MIN_OPENSSL="3.5"
-# File-name tag: "ML-DSA-87" -> "mldsa87" (bash 3.2 has no ${x,,}).
-FYIPQ_FILE_TAG="$(printf '%s' "${FYIPQ_ALGORITHM}" | LC_ALL=C tr -d '-' | LC_ALL=C tr '[:upper:]' '[:lower:]')"
 FYIPQ_SITE_URL="https://metal.freedom-yield.com"
-FYIPQ_PUB_REL="public/.well-known/operator-identity-${FYIPQ_FILE_TAG}.pub"
-FYIPQ_SIG_REL="public/api/identity.json.${FYIPQ_FILE_TAG}.sig"
-FYIPQ_PUB_URL="${FYIPQ_SITE_URL}/${FYIPQ_PUB_REL#public/}"
-FYIPQ_SIG_URL="${FYIPQ_SITE_URL}/${FYIPQ_SIG_REL#public/}"
+
+# fyipq__is_accepted_algorithm <name> -> 0 only when <name> is exactly one of
+# FYIPQ_ACCEPTED_ALGORITHMS (whole-string equality: no case folding, no
+# trimming, no prefix, no multi-word match). Everything else -> 1. Prints nothing.
+fyipq__is_accepted_algorithm() {
+	local want="${1-}" a
+	[ -n "$want" ] || return 1
+	for a in $FYIPQ_ACCEPTED_ALGORITHMS; do
+		[ "$a" = "$want" ] && return 0
+	done
+	return 1
+}
+
+# fyipq__file_tag <name> -> "ML-DSA-87" prints "mldsa87". A name outside the
+# accepted set prints nothing and returns 1: a file name is never built from
+# an empty or unvetted tag. (bash 3.2 has no ${x,,}.)
+fyipq__file_tag() {
+	fyipq__is_accepted_algorithm "${1-}" || return 1
+	printf '%s\n' "$1" | LC_ALL=C tr -d '-' | LC_ALL=C tr '[:upper:]' '[:lower:]'
+}
+
+# The four path/URL builders: the only place the file-name shapes are written.
+fyipq__pub_rel_for() {
+	local t
+	t="$(fyipq__file_tag "${1-}")" || return 1
+	printf 'public/.well-known/operator-identity-%s.pub\n' "$t"
+}
+fyipq__sig_rel_for() {
+	local t
+	t="$(fyipq__file_tag "${1-}")" || return 1
+	printf 'public/api/identity.json.%s.sig\n' "$t"
+}
+fyipq__pub_url_for() {
+	local r
+	r="$(fyipq__pub_rel_for "${1-}")" || return 1
+	printf '%s/%s\n' "$FYIPQ_SITE_URL" "${r#public/}"
+}
+fyipq__sig_url_for() {
+	local r
+	r="$(fyipq__sig_rel_for "${1-}")" || return 1
+	printf '%s/%s\n' "$FYIPQ_SITE_URL" "${r#public/}"
+}
+
+# Signing-side names, all derived from FYIPQ_SIGNING_ALGORITHM by the
+# functions above (values unchanged: mldsa87).
+FYIPQ_FILE_TAG="$(fyipq__file_tag "$FYIPQ_SIGNING_ALGORITHM")"
+FYIPQ_PUB_REL="$(fyipq__pub_rel_for "$FYIPQ_SIGNING_ALGORITHM")"
+FYIPQ_SIG_REL="$(fyipq__sig_rel_for "$FYIPQ_SIGNING_ALGORITHM")"
+FYIPQ_PUB_URL="$(fyipq__pub_url_for "$FYIPQ_SIGNING_ALGORITHM")"
+FYIPQ_SIG_URL="$(fyipq__sig_url_for "$FYIPQ_SIGNING_ALGORITHM")"
 FYIPQ_ENC_BASENAME="operator-identity-${FYIPQ_FILE_TAG}.enc.pem"
 FYIPQ_UNLOCKED_BASENAME="operator-identity-${FYIPQ_FILE_TAG}.unlocked.pem"
 FYIPQ_UNLOCK_MAX_AGE_SEC_DEFAULT=7200
