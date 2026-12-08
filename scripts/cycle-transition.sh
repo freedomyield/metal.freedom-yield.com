@@ -226,7 +226,7 @@
 #                            repo (the public feeds are gitignored), so fetch
 #                            the published copy first:
 #                              curl -fsS https://metal.freedom-yield.com/api/cycle-history.jsonl \
-#                                -o /tmp/cycle-history.jsonl
+#                                -o "$(bash scripts/transition-work-dir.sh ensure)/cycle-history.jsonl"
 #                            Fetching the PUBLISHED bytes is the point: units
 #                            4 and 5 guard against that same copy, so a local
 #                            mirror could agree with the plan while the guards
@@ -357,6 +357,10 @@ FYCT_SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${FYCT_SELF_DIR}/lib/cycle-context.sh"
 # shellcheck source=scripts/lib/operator-paths.sh
 . "${FYCT_SELF_DIR}/lib/operator-paths.sh"
+# The transition's work dir (token, dry-run log, signed fragment, working copies). Only its resolver is
+# used here, and only to PRINT absolute paths: no unit of this script makes the dir or writes into it.
+# shellcheck source=scripts/lib/transition-work-dir.sh
+. "${FYCT_SELF_DIR}/lib/transition-work-dir.sh"
 
 # scripts/lib/side-effects.sh is sourced for exactly two READ-ONLY things:
 # fyd_is_live (so "what does live mean" is read from the one place that
@@ -595,6 +599,14 @@ fyct__cmd_pending() {
 	printf '# [%s] %s  # %s\n' "$tag" "$*" "$machine"
 }
 
+# fyct__work_file <name as defined in operator-paths.sh (FYD_*_REL)> — the absolute path the plan prints for
+# a file of the transition work dir: the dir resolved once by main() (TRANSITION_DIR, under the LOGIN home)
+# plus that definition's file name. An absolute path needs no ~ expansion, which the typed commands could not
+# rely on (a HOME= prefix does not reach the arguments of the same command).
+fyct__work_file() {
+	printf '%s/%s' "$TRANSITION_DIR" "${1##*/}"
+}
+
 # fyct__wrap <indent> <text> — wrap prose into comment lines at ~76 columns
 # without needing `fold`/`fmt` (neither is guaranteed on both machines).
 fyct__wrap() {
@@ -638,7 +650,7 @@ fyct__require_env() {
 # from the canon is exactly what the drift gate exists to prevent.
 #
 # Reads these globals, all resolved by main(): N, INSCRIBE, VH, VHK, VHU,
-# CFG, TTX, TTX_KNOWN.
+# CFG, TRANSITION_DIR, TTX, TTX_KNOWN.
 fyct__unit_commands() {
 	local id="$1" m
 	m="$(fyct_unit_machine "$id")"
@@ -719,11 +731,13 @@ fyct__unit_commands() {
 		fyct__wrap "  " "THE AI STARTS THIS ONE ONLY ON THE OPERATOR'S EXPLICIT INSTRUCTION IN CHAT, AND ONLY ONCE PER INSTRUCTION. The script writes its own broadcast token and calls the broadcast helper non-interactively, so it will never pause to ask anyone: THE OPERATOR'S CHAT INSTRUCTION FOR THIS ONE RUN IS THE PER-INVOCATION AUTHORIZATION FOR THE TESTNET BROADCAST, and it must come before the start, after the AI has shown the exact command below. The keystore unlock at stop 3 is not that instruction. One instruction = one run. If a run exits non-zero, or if in doubt whether a run already happened: do NOT re-run it. Report whether the 'step 7/10' line was printed (if it was, a testnet transaction may already be on chain — check the testnet history for it), and ask the operator for a fresh instruction before any second run. A silent re-run is a second, unauthorized testnet broadcast."
 		fyct__wrap "  " "Run this only AFTER unit 6 has landed. Against the real committed file the default source selection is correct, so no --source= and no fixture override is needed. Running it earlier against a hand-built fixture is what cost an extra reconciliation on 2026-08-04."
 		fyct__wrap "  " "BEFORE ASKING FOR THE INSTRUCTION, SHOW WHAT THE RUN WILL BROADCAST. Constitution §3.4 (a) wants the authorization to name the exact chain, actor, permission, action, memo and quantity, and the rehearsal line below names none of them. This preview runs the rehearsal's own step-5 compose with --dry-run (no broadcast, no keystore needed): show target_chain (testnet-a), authorization (actor@permission), the action (eosio.token::transfer, four times, to sink), the four composed_memos and quantity in chat, and ask for the instruction against those values."
-		fyct__cmd "$m" "FY_CONFIG_DIR=${HOME}/${FYD_REHEARSAL_CONFIG_REL} HOME=~/${FYD_KEYSTORE_TESTNET_REL} bash scripts/sign-anchor-event.sh --chain=testnet-a --anchor-source=public/api/anchor-source.json --dry-run --output=/tmp/fya-7a-preview.json | jq '{target_chain, authorization, sink, quantity, composed_memos}'"
+		fyct__wrap "  " "FIRST THE TRANSITION WORK DIR: the one private place (mode 700, under the project config dir of the login home) for the token, the dry-run log, the signed fragment and the day's working copies. The line below makes it if it is absent and prints its absolute path; it exits non-zero, and nothing is written, if the dir is not ours, not 700, or a symlink."
+		fyct__cmd "$m" "bash scripts/transition-work-dir.sh ensure"
+		fyct__cmd "$m" "FY_CONFIG_DIR=${HOME}/${FYD_REHEARSAL_CONFIG_REL} HOME=~/${FYD_KEYSTORE_TESTNET_REL} bash scripts/sign-anchor-event.sh --chain=testnet-a --anchor-source=public/api/anchor-source.json --dry-run --output=$(fyct__work_file "$FYD_7A_PREVIEW_REL") | jq '{target_chain, authorization, sink, quantity, composed_memos}'"
 		fyct__cmd "$m" "HOME=~/${FYD_KEYSTORE_TESTNET_REL} bash scripts/run-testnet-rehearsal.sh --expect-cycle=${INSCRIBE}"
 		fyct__wrap "  " "Copy the closing 'TESTNET REHEARSAL COMPLETE testnet_tx_id=<64hex>' line verbatim — it is the gate-1 input for units 7b and 7c, and it is valid only for cycle ${INSCRIBE}. To print 7b and 7c fully resolved, re-run THIS PLAN (scripts/cycle-transition.sh --print-only) with --testnet-tx-id=<that id> — not the rehearsal, which takes no such option and must not be re-run without a fresh instruction."
-		fyct__wrap "  " "Then clear the rehearsal's leftover chain-bound token. It is bound to the testnet chain and cannot authorize the mainnet step, but leaving it makes /tmp harder to read before 7b/7c."
-		fyct__cmd "$m" "rm -f /tmp/fyd-broadcast-token"
+		fyct__wrap "  " "Then clear the rehearsal's leftover chain-bound token. It is bound to the testnet chain and cannot authorize the mainnet step, but leaving it makes the work dir harder to read before 7b/7c."
+		fyct__cmd "$m" "rm -f $(fyct__work_file "$FYD_BROADCAST_TOKEN_REL")"
 		;;
 	7b)
 		fyct__wrap "  " "From the ALREADY-COMMITTED bytes, with no recompose. It refuses with exit 9 if the source differs from git show HEAD:public/api/anchor-source.json, and with exit 10 if the live public copy does not yet serve those same bytes. It composes nothing and sends nothing."
@@ -751,19 +765,19 @@ fyct__unit_commands() {
 		fyct__wrap "  " "THE ORDER OF THIS BOX: unit 7b exits 0, its absence check included (exit 12 = do not unlock, do not authorize) -> the operator unlocks the mainnet keystore -> the AI runs the keystore check printed below, which must print UNLOCKED keystore=mainnet keys=<n> (exit 2 = the keystore is not open or cannot be told: do NOT ask for the authorization, tell the operator the unlock has not taken effect, no new step) -> the operator's authorization read-back in chat -> the AI types the token line printed by unit 7b and the 7c line below as ONE line joined with && (one paste, valid 60 s, non-interactive: nothing waits for a typed word). Unlock, read-back and re-lock stay the operator's only three actions."
 		fyct__wrap "  " "WHY FY_CONFIG_DIR IS ABSOLUTE HERE. Written home-relative, it is expanded against the keystore HOME set on the same line rather than the operator's own, so the config directory silently relocates INSIDE the keystore. docs/CYCLE_GATE.md spends about thirty lines on this trap; resolving the path at print time removes it, which is why this line looks different from 7b's."
 		fyct__wrap "  " "IF THIS UNIT EXITS NON-ZERO, PRINTS NO 64-HEX tx_id, OR ITS OUTCOME IS IN ANY DOUBT: the AI does not ask for a new authorization and the operator does not re-run this unit. Read the broadcast helper's class line first. Exit 5 = nothing landed. Exit 9 = OUTCOME UNKNOWN (a tx_id exists but history could not confirm it, whatever the profile): never re-authorized; take the printed expiration, run the absence check with --not-before, and read its exit. If stderr printed 'UNCONFIRMED fragment written: <path> tx_id=<tx_id>', that fragment exists only in the --output file; use it as the input of units 7.5 and 8 only when the absence check exits 10 and its trx_id equals the fragment's tx_id, otherwise do not use it, stop and report; the decision stays the operator's. Exit 10 = already inscribed: stop, show the trx_id to the operator, go to unit 8 reconciliation. Exit 11 = nothing was sent, wait. Any exit not in this list, and an exit 0 without a 64-hex tx_id, count as exit 9. Exit 0 alone is not success; only the 64-hex tx_id in the printed fragment is. A re-run is considered only when all three hold: (1) the AI ran the absence check (read-only) and showed the operator its exit 0, (2) the operator decided to re-run, (3) the per-invocation authorization is given again from its first step with a new token. Full box: docs/CYCLE_GATE.md step 7c. Design: docs/superpowers/specs/2026-10-16-anchor-double-inscription-guard-design.md sections 4, 6 and 11.10."
-		fyct__wrap "  " "WHY --output= IS PINNED HERE. Its stdout is additionally saved to /tmp/fya-mainnet-sign-output.json, which is unit 7.5's input. Left to the default, that directory is whatever FY_SIGN_OUTPUT_DIR says (it exists so tests can redirect it), and a value still exported in this terminal would send the fragment elsewhere while unit 7.5 goes on scp'ing the literal /tmp path — shipping the PREVIOUS cycle's fragment, which the implementation itself warns is a live artifact on the operator's Mac and not disposable scratch. Unit 8's 7-gate would catch the mismatch, but only after the irreversible broadcast."
+		fyct__wrap "  " "WHY --output= IS PINNED HERE. Its stdout is additionally saved to the transition work dir's fya-mainnet-sign-output.json, which is unit 7.5's input. Left to the default, that directory is whatever FY_SIGN_OUTPUT_DIR says (it exists so tests can redirect it), and a value still exported in this terminal would send the fragment elsewhere while unit 7.5 goes on scp'ing the literal work-dir path — shipping the PREVIOUS cycle's fragment, which the implementation itself warns is a live artifact on the operator's Mac and not disposable scratch. Unit 8's 7-gate would catch the mismatch, but only after the irreversible broadcast."
 		fyct__cmd "$m" "bash scripts/check-keystore-unlocked.sh --chain=mainnet-a"
 		if [ "$TTX_KNOWN" = "1" ]; then
-			fyct__cmd "$m" "FY_CONFIG_DIR=${CFG} HOME=~/${FYD_KEYSTORE_MAINNET_REL} bash scripts/sign-anchor-event.sh --chain=mainnet-a --anchor-source=public/api/anchor-source.json --testnet-tx-id=${TTX} --dry-run-log=/tmp/fya-mainnet-dryrun.json --output=/tmp/fya-mainnet-sign-output.json --non-interactive"
+			fyct__cmd "$m" "FY_CONFIG_DIR=${CFG} HOME=~/${FYD_KEYSTORE_MAINNET_REL} bash scripts/sign-anchor-event.sh --chain=mainnet-a --anchor-source=public/api/anchor-source.json --testnet-tx-id=${TTX} --dry-run-log=$(fyct__work_file "$FYD_MAINNET_DRYRUN_LOG_REL") --output=$(fyct__work_file "$FYD_MAINNET_SIGN_OUTPUT_REL") --non-interactive"
 		else
 			fyct__wrap "  " "NOT RESOLVED: same reason as unit 7b. Commented out deliberately."
-			fyct__cmd_pending "$m" "NEEDS 7a TX ID" "FY_CONFIG_DIR=${CFG} HOME=~/${FYD_KEYSTORE_MAINNET_REL} bash scripts/sign-anchor-event.sh --chain=mainnet-a --anchor-source=public/api/anchor-source.json --testnet-tx-id=<64hex from unit 7a> --dry-run-log=/tmp/fya-mainnet-dryrun.json --output=/tmp/fya-mainnet-sign-output.json --non-interactive"
+			fyct__cmd_pending "$m" "NEEDS 7a TX ID" "FY_CONFIG_DIR=${CFG} HOME=~/${FYD_KEYSTORE_MAINNET_REL} bash scripts/sign-anchor-event.sh --chain=mainnet-a --anchor-source=public/api/anchor-source.json --testnet-tx-id=<64hex from unit 7a> --dry-run-log=$(fyct__work_file "$FYD_MAINNET_DRYRUN_LOG_REL") --output=$(fyct__work_file "$FYD_MAINNET_SIGN_OUTPUT_REL") --non-interactive"
 		fi
 		;;
 	7.5)
 		fyct__wrap "  " "Typed on the Mac, lands on the host. Unit 8 reads the destination path. The chmod is defensive: this connects as root while unit 8 runs as the deploy user, and a restrictive root umask would otherwise leave the file unreadable to it."
-		fyct__wrap "  " "THE SOURCE PATH BELOW MUST BE THE SAME STRING AS UNIT 7c's --output=. They are coupled by nothing but that agreement — this is a literal path, not a value read back from 7c — so if you changed one, change the other. A /tmp file left over from a previous cycle has the right name and the wrong contents, and it will scp perfectly happily."
-		fyct__cmd "$m" "scp -i ${VHK} /tmp/fya-mainnet-sign-output.json ${VHU}@${VH}:/home/deploy/.fya-sign-output.json"
+		fyct__wrap "  " "THE SOURCE PATH BELOW MUST BE THE SAME STRING AS UNIT 7c's --output=. They are coupled by nothing but that agreement — this is a literal path, not a value read back from 7c — so if you changed one, change the other. A file left over from a previous cycle has the right name and the wrong contents, and it will scp perfectly happily."
+		fyct__cmd "$m" "scp -i ${VHK} $(fyct__work_file "$FYD_MAINNET_SIGN_OUTPUT_REL") ${VHU}@${VH}:/home/deploy/.fya-sign-output.json"
 		fyct__cmd "$m" "ssh -i ${VHK} ${VHU}@${VH} 'chmod 644 /home/deploy/.fya-sign-output.json'"
 		;;
 	8)
@@ -784,9 +798,9 @@ fyct__unit_commands() {
 	10)
 		fyct__wrap "  " "WHILE THE LEGACY CHAIN IS STILL SERVED, PRESERVE TODAY'S ANCHOR. Anchors are transfer memos — HISTORY, not chain state — and after the A-Chain moves to PulseVM the old chain's history may stop being served. scripts/archive-legacy-anchors.sh stores the raw history and block responses of every mainnet anchor in the PUBLISHED ledger under public/api/legacy-a-chain/ (read-only requests; anchors already archived are skipped with no request at all). It reads the legacy chain profile BY NAME, so it keeps pointing at the old chain after a cutover. It needs unit 8.5's publish, and it runs after unit 9 so its push and deploy come after the gate-state write."
 		fyct__wrap "  " "Done = the archiver exits 0 AND the verifier prints 'VERIFIED <n> anchor(s)' with n one higher than yesterday. Archiver exit 3 = a record could not be fetched this time (the others were kept) — re-run later, it resumes. Exit 4 or 5 = fail closed (an existing record disagrees with what the chain serves now, or the chain_id differs) — stop and report; never delete a file to make it pass. None of this touches the anchor itself: a failure here repeats or undoes nothing above."
-		fyct__cmd "$m" "curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o /tmp/fya-anchor-history.jsonl"
-		fyct__cmd "$m" "bash scripts/archive-legacy-anchors.sh --from-file=/tmp/fya-anchor-history.jsonl"
-		fyct__cmd "$m" "bash scripts/verify-legacy-anchor-archive.sh --history=/tmp/fya-anchor-history.jsonl"
+		fyct__cmd "$m" "curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o \"\$(bash scripts/transition-work-dir.sh ensure)/${FYD_ANCHOR_HISTORY_COPY_REL##*/}\""
+		fyct__cmd "$m" "bash scripts/archive-legacy-anchors.sh --from-file=\"\$(bash scripts/transition-work-dir.sh ensure)/${FYD_ANCHOR_HISTORY_COPY_REL##*/}\""
+		fyct__cmd "$m" "bash scripts/verify-legacy-anchor-archive.sh --history=\"\$(bash scripts/transition-work-dir.sh ensure)/${FYD_ANCHOR_HISTORY_COPY_REL##*/}\""
 		fyct__wrap "  " "Expect the staged set to be exactly the new anchor's <tx_id>.json plus manifest.json."
 		fyct__cmd "$m" "git add public/api/legacy-a-chain/"
 		fyct__cmd "$m" "git diff --cached --name-status"
@@ -797,8 +811,8 @@ fyct__unit_commands() {
 	11)
 		fyct__wrap "  " "THE DAY IS NOT COMPLETE UNTIL THIS EXITS 0 — WHOEVER DROVE IT (operator decision 2026-10-08, effective from the 2026-11-06 transition). The local working memo docs/tasks/validator-renew-cycle-${INSCRIBE}.md (never committed) must record the outcome — registration tx, self stake, endTime, anchor tx, the verification results of the canon's completion checklist, keys locked — under '## 結果', and its '## State' must read 'Current phase: 完了 …'. If the validator-renew agent did not start the day, the memo may not exist yet: create it. The template is docs/CYCLE_GATE.md step 11. On 2026-09-04 and 2026-10-07 the second half was run directly from the canon and the memo was left behind, although the chain and the public records were complete."
 		fyct__wrap "  " "Read-only, no broadcast: the checker reads the memo and the ledger and writes nothing. The expected anchor tx comes from the PUBLISHED ledger (the mainnet line for cycle ${INSCRIBE}), so a memo copied from the previous cycle does not pass. Exit 3 = memo missing; 4 = incomplete (each item listed); 5 = the ledger has no single mainnet line for cycle ${INSCRIBE} (check unit 8.5). Fix the memo and re-run."
-		fyct__cmd "$m" "curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o /tmp/fya-anchor-history.jsonl"
-		fyct__cmd "$m" "bash scripts/check-renewal-memo.sh ${INSCRIBE} --history=/tmp/fya-anchor-history.jsonl"
+		fyct__cmd "$m" "curl -fsS 'https://metal.freedom-yield.com/api/anchor-history.jsonl' -o \"\$(bash scripts/transition-work-dir.sh ensure)/${FYD_ANCHOR_HISTORY_COPY_REL##*/}\""
+		fyct__cmd "$m" "bash scripts/check-renewal-memo.sh ${INSCRIBE} --history=\"\$(bash scripts/transition-work-dir.sh ensure)/${FYD_ANCHOR_HISTORY_COPY_REL##*/}\""
 		;;
 	*)
 		echo "cycle-transition: ERROR: no command block for unit '${id}' — the unit table and the command blocks have drifted." >&2
@@ -1909,6 +1923,12 @@ fyct_main() {
 	VHK="$VALIDATOR_HOST_KEY"
 	VHU="${VALIDATOR_HOST_USER:-root}"
 	CFG="${FY_CONFIG_DIR:-${HOME}/${FYD_BROADCAST_CONFIG_REL}}"
+	# The transition work dir under the LOGIN home, resolved (never made) here; every path the plan prints for 7a-8
+	# comes from it. A home that cannot be resolved stops the print: no unit may name a guessed path.
+	TRANSITION_DIR="$(fyd_resolve_transition_work_dir)" || {
+		echo "cycle-transition: ERROR: the transition work dir cannot be resolved (reason above) — the plan prints its 7a-8 paths from it." >&2
+		return "$FYCT_USAGE_RC"
+	}
 	REMOTE_REPO="${FY_REMOTE_REPO:-/home/deploy/metal.freedom-yield.com}"
 	TTX="$ttx"
 	TTX_KNOWN=0
