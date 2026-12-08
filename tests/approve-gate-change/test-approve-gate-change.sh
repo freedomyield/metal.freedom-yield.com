@@ -31,6 +31,8 @@ command -v python3 >/dev/null 2>&1 || { echo "FATAL: python3 not on PATH (needed
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 
 # The throwaway repos must not read the operator's git config.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -44,8 +46,8 @@ A40="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 B40="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 TAB=$'\t'
 
-TOP="$(mktemp -d "${TMPDIR:-/tmp}/approve-gate-test.XXXXXX")" && [ -n "$TOP" ] || { echo "FATAL: mktemp failed" >&2; exit 1; }
-trap 'rm -rf "$TOP"' EXIT
+TOP="$(tg_make_tmpdir approve-gate-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$TOP"' EXIT
 PYFILE="$TOP/pty-run.py"
 cat > "$PYFILE" <<'PY'
 # argv: mode cwd typed out_path tool args...   mode = pty | notty
@@ -151,7 +153,7 @@ rgit() { git -C "$R" "$@"; }
 
 # setup [scanner variant] — a repo whose origin main = the seed (all gate files present).
 setup() {
-	WORK="$(mktemp -d "$TOP/case.XXXXXX")" && [ -n "$WORK" ] || exit 1
+	WORK="$(tg_make_tmpdir case "$TOP")" || exit 1
 	B="$WORK/remote.git"; R="$WORK/repo"
 	git init -q --bare "$B"
 	git init -q "$R"

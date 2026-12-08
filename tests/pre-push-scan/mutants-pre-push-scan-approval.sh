@@ -23,8 +23,10 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SUITE="${REPO_ROOT}/tests/pre-push-scan/test-pre-push-scan.sh"
 cd "$REPO_ROOT" || { echo "FATAL: cannot cd to $REPO_ROOT" >&2; exit 1; }
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/mutants-prepush-approval.XXXXXX")" && [ -n "$WORK" ] || { echo "FATAL: mktemp" >&2; exit 1; }
-trap 'rm -rf "$WORK"' EXIT
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir mutants-prepush-approval)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 COPY="${WORK}/src"
 mkdir -p "$COPY/.githooks" "$COPY/scripts/lib"
 for f in .githooks/pre-push scripts/pre-push-scan.sh scripts/lib/push-range.sh scripts/publish-guard.sh .gitleaks.toml; do

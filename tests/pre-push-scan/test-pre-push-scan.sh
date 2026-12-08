@@ -945,8 +945,7 @@ expect_pass "case 40i: empty remote (pin path), well-formed record -> allowed"
 teardown
 
 # ---- case 41: --print-gate-definitions needs no git work tree and no protocol value ------
-DEFS_DIR="$(mktemp -d "${TMPDIR:-/tmp}/pre-push-scan-defs.XXXXXX")" || { echo "FATAL: mktemp" >&2; exit 1; }
-[ -n "$DEFS_DIR" ] || exit 1
+DEFS_DIR="$(tg_make_tmpdir pre-push-scan-defs)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 export GIT_CEILING_DIRECTORIES
 GIT_CEILING_DIRECTORIES="$(dirname "$DEFS_DIR")"
 TAB="$(printf '\t')"
@@ -973,7 +972,7 @@ DEFS
 	if [ "$EXTRA_RC" -ne 0 ] && [ -z "$EXTRA_OUT" ]; then ok "case 41: with another argument it prints nothing and fails"; else bad "case 41: with another argument it prints nothing and fails (rc=$EXTRA_RC)"; fi
 fi
 unset GIT_CEILING_DIRECTORIES
-rm -rf "$DEFS_DIR"
+tg_remove_tmpdir "$DEFS_DIR"
 
 # ---- summary --------------------------------------------------------------------
 t_summary pre-push-scan || true

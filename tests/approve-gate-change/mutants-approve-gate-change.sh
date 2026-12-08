@@ -22,9 +22,10 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TOOL_SRC="$REPO_ROOT/scripts/approve-gate-change.sh"
 TEST="$REPO_ROOT/tests/approve-gate-change/test-approve-gate-change.sh"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/approve-mutants.XXXXXX")"
-if [ -z "$WORK" ]; then echo "FATAL: mktemp failed" >&2; exit 1; fi
-trap 'rm -rf "$WORK"' EXIT
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir approve-mutants)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 MUTANT_JOBS=5
 if python3 -I -c 'import os; os.openpty()' >/dev/null 2>&1; then
