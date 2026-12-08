@@ -37,6 +37,9 @@ EXCEPTIONS=(
 	'tests/site-js/test-site-js-masked-sync.sh|rm -rf "$WORK_DIR"'
 	'tests/site-palette/test-site-tokens.sh|rm -rf "$TMP"'
 	'tests/install-notify-route/mutants-touched-scripts.sh|mktemp -d -t'
+	# an old site's HTML copied as data (a shell command shown on a page), not test code
+	'tests/site-content/fixtures/old-07f413e/ja/verify/index.html|<code>TMP=$(mktemp -d)'
+	'tests/site-content/fixtures/old-07f413e/verify/index.html|<code>TMP=$(mktemp -d)'
 )
 
 # --- scan --------------------------------------------------------------------
