@@ -441,7 +441,7 @@ sbh_tree() {
 	mkdir -p "$d/bin" "$d/scripts/lib" "$d/config"
 	cp "$w" "$d/bin/safe-broadcast"
 	chmod +x "$d/bin/safe-broadcast"
-	cp "$root/scripts/lib/require-keystore-home.sh" "$root/scripts/lib/operator-paths.sh" "$d/scripts/lib/"
+	cp "$root/scripts/lib/require-keystore-home.sh" "$root/scripts/lib/operator-paths.sh" "$root/scripts/lib/transition-work-dir.sh" "$d/scripts/lib/"
 	[ -f "$root/scripts/lib/keystore-unlock-probe.sh" ] && cp "$root/scripts/lib/keystore-unlock-probe.sh" "$d/scripts/lib/"
 	[ -f "$root/scripts/lib/a-chain-profile.sh" ] && cp "$root/scripts/lib/a-chain-profile.sh" "$d/scripts/lib/"
 	[ -f "$root/scripts/lib/url-host.sh" ] && cp "$root/scripts/lib/url-host.sh" "$d/scripts/lib/"

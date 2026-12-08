@@ -604,9 +604,76 @@ printf '%s\n' "$STAGE2" | grep -F 'BROADCAST mainnet-a' >/dev/null \
 printf '%s\n' "$JOINED" | grep -F -- "--dry-run-log=$BASE/dryrun.json" >/dev/null \
 	&& ok "t_stage2_noninteractive_line: \$DRYLOG value printed verbatim" \
 	|| bad "t_stage2_noninteractive_line: --dry-run-log value changed"
-printf '%s\n' "$JOINED" | grep -F '> /tmp/fyd-broadcast-token' >/dev/null \
-	&& ok "t_stage2_noninteractive_line: token path string unchanged" \
-	|| bad "t_stage2_noninteractive_line: token path string changed"
+# the token is written where the reader (bin/safe-broadcast gate 2, the tier-1 guard) looks: <login home>/<work dir>/<name>
+# shellcheck source=scripts/lib/require-keystore-home.sh
+. "$REPO_ROOT/scripts/lib/require-keystore-home.sh"
+TOKEN_EXPECT_BASE="$(fyd_login_home)"
+TOKEN_EXPECT="${TOKEN_EXPECT_BASE}/${FYD_TRANSITION_WORK_DIR_REL}/${FYD_BROADCAST_TOKEN_REL##*/}"
+printf '%s\n' "$JOINED" | grep -F -- "> ${TOKEN_EXPECT} && " >/dev/null \
+	&& ok "t_stage2_noninteractive_line: the token is written to the work dir's absolute path" \
+	|| bad "t_stage2_noninteractive_line: token path is not ${TOKEN_EXPECT} (stage2: $STAGE2)"
+teardown
+
+# t_preview_drylog_default: with no DRYLOG the dry-run log goes into the 700 transition work dir under the
+# LOGIN home (here made up: an `id` PATH stub answers "+", so `~+` = the current dir = the fixture repo,
+# where the script has already done `cd`), HOME is a different dir; the [5/5] token line names an absolute path;
+# a work dir that is not 700 stops 7b (exit 4) before anything is written or printed.
+D6_IDABS_DIR=""; D6_IDEMPTY_DIR=""
+d6_setup() {
+	g1_setup
+	D6_IDABS_DIR="$BASE/id-abs"; D6_IDEMPTY_DIR="$BASE/id-empty"
+	mkdir -p "$D6_IDABS_DIR" "$D6_IDEMPTY_DIR"
+	printf '#!/bin/sh\ncase "${1:-}" in -un) echo "+" ;; *) exec %s "$@" ;; esac\n' "$(command -v id)" > "$D6_IDABS_DIR/id"
+	# a user that does not exist: the tilde lookup yields a relative, unresolvable "~name" (an empty answer would
+	# fall back to $HOME, which the §3.5 guard refuses first, with exit 8)
+	printf '#!/bin/sh\ncase "${1:-}" in -un) echo zzw6bnouser9 ;; *) exec %s "$@" ;; esac\n' "$(command -v id)" > "$D6_IDEMPTY_DIR/id"
+	chmod 755 "$D6_IDABS_DIR/id" "$D6_IDEMPTY_DIR/id"
+	D6_WORK="$FIXTURE_REPO/${FYD_TRANSITION_WORK_DIR_REL}"
+	D6_LOG="$D6_WORK/${FYD_MAINNET_DRYRUN_LOG_REL##*/}"
+	mkdir -p "$FIXTURE_REPO/${FYD_PROJECT_CONFIG_REL}"
+}
+d6_mode() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1" 2>/dev/null; }
+# d6_run <id stub dir> — no DRYLOG in the environment; HOME is a keystore-like dir
+d6_run() {
+	env -u DRYLOG PATH="$1:$G1_STUBDIR:$PATH" HIST_LOG="$G1_LOG" CURL_URL_LOG="$CURL_LOG" \
+		HOME="$TEST_HOME" REPO="$FIXTURE_REPO" FY_CONFIG_DIR="$BASE/cfg" ABS_ARGS_LOG="$BASE/abs-args.log" \
+		FYD_CURL="$CURL_STUB" bash "$SCRIPT" --source=public/api/anchor-source.json \
+		--testnet-tx-id="$HIST_TX" --skip-published-check 2>&1
+}
+d6_setup
+OUT="$(d6_run "$D6_IDABS_DIR")"; RC=$?
+[ "$RC" -eq 0 ] && ok "t_preview_drylog_default: runs through to exit 0 with no DRYLOG set" || bad "t_preview_drylog_default: expected exit 0, got $RC (out: $OUT)"
+[ "$(d6_mode "$D6_WORK")" = 700 ] && ok "t_preview_drylog_default: the work dir was made, mode 700" || bad "t_preview_drylog_default: work dir mode is $(d6_mode "$D6_WORK")"
+[ "$(d6_mode "$D6_LOG")" = 600 ] && jq -e '.tx' "$D6_LOG" >/dev/null 2>&1 \
+	&& ok "t_preview_drylog_default: the dry-run log is in the work dir, mode 600, with .tx" \
+	|| bad "t_preview_drylog_default: dry-run log missing or wrong mode ($(d6_mode "$D6_LOG"))"
+STAGE2="$(printf '%s\n' "$OUT" | sed -n '/\[5\/5\]/,$p')"
+JOINED="$(printf '%s\n' "$STAGE2" | sed -e ':a' -e '/\\$/{N;s/\\\n//;ba' -e '}')"
+printf '%s\n' "$JOINED" | grep -F -- "> ${D6_WORK}/${FYD_BROADCAST_TOKEN_REL##*/} && " >/dev/null \
+	&& ok "t_preview_drylog_default: [5/5] token line writes the absolute work-dir path" \
+	|| bad "t_preview_drylog_default: token line is not the absolute work-dir path (stage2: $STAGE2)"
+printf '%s\n' "$JOINED" | grep -F -- "--dry-run-log=${D6_LOG} " >/dev/null \
+	&& ok "t_preview_drylog_default: [5/5] --dry-run-log= is the absolute work-dir path" \
+	|| bad "t_preview_drylog_default: --dry-run-log= is not ${D6_LOG}"
+printf '%s\n' "$OUT" | grep -E '/tmp/(fyd|fya)-' >/dev/null \
+	&& bad "t_preview_drylog_default: the output still names a /tmp/fyd-… or /tmp/fya-… path" \
+	|| ok "t_preview_drylog_default: no /tmp/fyd-… or /tmp/fya-… path in the output"
+teardown
+
+d6_setup
+mkdir -p "$D6_WORK"; chmod 755 "$D6_WORK"
+OUT="$(d6_run "$D6_IDABS_DIR")"; RC=$?
+[ "$RC" -eq 4 ] && ok "t_preview_drylog_default: work dir 755 -> 7b stops with exit 4" || bad "t_preview_drylog_default: work dir 755: expected exit 4, got $RC (out: $OUT)"
+{ [ ! -e "$D6_LOG" ] && ! printf '%s\n' "$OUT" | grep -qF '[5/5]'; } \
+	&& ok "t_preview_drylog_default: work dir 755 -> no dry-run log, no [5/5]" \
+	|| bad "t_preview_drylog_default: work dir 755 -> a log was written or [5/5] printed"
+teardown
+
+d6_setup
+OUT="$(d6_run "$D6_IDEMPTY_DIR")"; RC=$?
+{ [ "$RC" -eq 4 ] && ! printf '%s\n' "$OUT" | grep -qF '[5/5]' && [ ! -e "$D6_WORK" ]; } \
+	&& ok "t_preview_drylog_default: login home unresolvable -> exit 4, no [5/5], nothing made" \
+	|| bad "t_preview_drylog_default: unresolvable home: rc=$RC (out: $OUT)"
 teardown
 
 # G8: the lookup helpers in the preview are identical to bin/safe-broadcast's

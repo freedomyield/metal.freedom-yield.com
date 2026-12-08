@@ -76,7 +76,7 @@
     },
     {
       "id": "7.5",
-      "summary": "Mac -> host: scp the sign-anchor-event.sh output fragment (default /tmp/fya-mainnet-sign-output.json) to the host, where step 8's gen-anchor-receipt.sh --input= reads it. Added 2026-08-06 — previously only described in step 7c's/8's prose, never its own line item.",
+      "summary": "Mac -> host: scp the sign-anchor-event.sh output fragment (default fya-mainnet-sign-output.json in the transition work dir under the login home; FYD_MAINNET_SIGN_OUTPUT_REL in scripts/lib/operator-paths.sh) to the host, where step 8's gen-anchor-receipt.sh --input= reads it. Before sending, its tx_id must equal today's 7c tx_id (stdout, or the UNCONFIRMED fragment line after exit 9); if not, stop and report. Added 2026-08-06 — previously only described in step 7c's/8's prose, never its own line item.",
       "scripts": [],
       "cycle_gate_pattern": "7.5. **Mac → host — scp the signing fragment.**",
       "validator_renewal_pattern": "⑦.5 Mac → host"
