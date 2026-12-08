@@ -685,7 +685,7 @@ if sel W2; then
 echo "── W2 the keystore probe, history confirmation of an unknown push with a tx_id, the confirmation block ──"
 TAB="$(printf '\t')"
 # w2_begin <token> — begin + no history answer left over from the previous case
-w2_begin() { begin "$1"; rm -f "$T/hist/v2/$SBH_TXID.json"; }
+w2_begin() { begin "$1"; rm -f "$T/hist/v1/$SBH_TXID.json" "$T/hist/v2/$SBH_TXID.json"; }
 # w2_hist <executed:true|false> <act-json> — the history answer for the pushed tx
 w2_hist() { printf '{"trx_id":"%s","executed":%s,"actions":[%s]}\n' "$SBH_TXID" "$1" "$2" > "$T/hist/v2/$SBH_TXID.json"; }
 W2_FAST=(FYD_SB_CONFIRM_ATTEMPTS=2 FYD_SB_CONFIRM_INTERVAL=0)
@@ -740,6 +740,16 @@ check "W2-t_confirm_executed_false: history has the tx as executed:false → 9, 
 w2_begin "$TT"; go STUB_PUSH_MODE=abi_line_then_processed "${W2_FAST[@]}" -- "${TARGS[@]}"
 check "W2-t_unknown_txid_not_in_history: history has nothing → 9 (never 0), stdout = tx_id" 9 \
 	"out:$SBH_TXID" "err:not found in history after 2 round(s)" "audit:confirmed=0"
+# the remaining rows of the sb_confirm_tx_in_history table (design 8.3): each ends in exit 9 with stdout = tx_id
+# a processed profile whose history_bases is empty (non-anchor updateauth tx, so check A does not stop it first)
+jq '.profiles["xpr-testnet"].history_bases = []' "$PROFILES" > "$T/w2nobase.json"
+sbh_tree "$T/w2nobasetree" "$ROOT/bin/safe-broadcast" "$T/w2nobase.json"
+w2_begin "$TT"; sbh_run - '' "$T/w2nobasetree/bin/safe-broadcast" STUB_PUSH_MODE=abi_line_then_processed "${W2_FAST[@]}" -- --tx="$T/tx-upd.json" --chain=testnet-a --non-interactive
+check "W2-t_confirm_no_history_base: processed profile with no history base → 9, stdout = tx_id, no history call" 9 \
+	"out:$SBH_TXID" "err:the profile has no history base to confirm with" "calls:curl=0" "audit:confirmed=0${TAB}base=none"
+w2_begin "$TT"; printf 'this is not json\n' | tee "$T/hist/v1/$SBH_TXID.json" > "$T/hist/v2/$SBH_TXID.json"; go STUB_PUSH_MODE=abi_line_then_processed "${W2_FAST[@]}" -- "${TARGS[@]}"
+check "W2-t_confirm_history_not_json: every history answer is not JSON → 9, stdout = tx_id" 9 \
+	"out:$SBH_TXID" "audit:confirmed=0${TAB}base=none"
 w2_begin "$TT"; go STUB_PUSH_MODE=noid "${W2_FAST[@]}" -- "${TARGS[@]}"
 check "W2-t_unknown_no_txid: no tx_id → 10, stdout empty, not one history call" 10 \
 	"out:" "err:BROADCAST OUTCOME UNKNOWN" "calls:curl=0" "nocall:get_transaction" "audit:outcome=unknown"
