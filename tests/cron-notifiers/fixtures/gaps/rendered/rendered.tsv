@@ -1,0 +1,2 @@
+generator	cron_name	cron_kind	file
+scripts/install-gaps.sh	gaps	cron-d	gaps.cron

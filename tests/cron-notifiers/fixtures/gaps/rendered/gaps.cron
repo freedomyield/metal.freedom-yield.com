@@ -1,0 +1,7 @@
+1 4 * * * cronuser /home/cronuser/repo/scripts/dup.sh
+2 4 * * * cronuser python3 /home/cronuser/repo/scripts/x.py
+3 4 * * * cronuser FYD_TARGET=/home/cronuser/repo/scripts/absent.sh /home/cronuser/repo/scripts/helper.sh
+4 4 * * * cronuser logger -t x
+5 4 * * * cronuser /home/cronuser/repo/scripts/helper.sh | logger -t x ; cd /tmp
+6 4 * * * cronuser cd /tmp && { } && /home/cronuser/repo/scripts/helper.sh
+7 4 * * * cronuser /home/cronuser/repo/scripts/helper.sh | logger -t x && { }
