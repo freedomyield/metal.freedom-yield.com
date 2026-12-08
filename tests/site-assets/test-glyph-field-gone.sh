@@ -39,6 +39,10 @@ grep -q 'export function renderUptimeBand' "$ROOT/site/assets/js/uptime-band.js"
 
 # (P3) ホームと運用の記録の試験の数が減っていない（消す前の数。増えるのは良い・失敗が 0）
 EXPECTED_MIN="tests/site-pages/page-home.test.mjs:12 tests/site-pages/page-journal.test.mjs:15 tests/site-js/day-strip-journal.test.mjs:30 tests/site-js/home-model.test.mjs:12 tests/site-js/art-record.test.mjs:35 tests/site-js/uptime-band.test.mjs:1"
+# 前提: page-journal の試験は node_modules の nunjucks を読む。無いと 1 件が落ちて数が 14 になる（npm ci が要る）。
+NUNJUCKS_DIR="node_modules/nunjucks"
+if [ -d "$ROOT/$NUNJUCKS_DIR" ]; then t_pass "P3 前提: $NUNJUCKS_DIR が在る"
+else t_fail "P3 前提: $NUNJUCKS_DIR が在る" "無い。npm ci --no-audit --no-fund を先に流す"; EXPECTED_MIN=""; fi
 for entry in $EXPECTED_MIN; do
   file="${entry%%:*}"; minimum="${entry##*:}"
   [ -f "$ROOT/$file" ] || { t_fail "P3 $file の試験の数" "ファイルが無い"; continue; }
