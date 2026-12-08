@@ -23,6 +23,8 @@ set -u
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=../lib/assert.sh
 . "${REPO_ROOT}/tests/lib/assert.sh"
+# shellcheck source=../lib/tmpdir-guard.sh
+. "${REPO_ROOT}/tests/lib/tmpdir-guard.sh"
 
 SCAN_DIRS=(scripts bin)
 
@@ -86,8 +88,8 @@ is_excluded() {
 	return 1
 }
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/mktemp-template-test.XXXXXX")" && [ -n "$WORK" ] || exit 1
-trap 'rm -rf "$WORK"' EXIT
+WORK="$(tg_make_tmpdir mktemp-template-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 # --- M2: the counter itself, on a made-up script ---------------------------------
 # Lines marked BAD must each be counted once; lines marked OK must not be counted.
