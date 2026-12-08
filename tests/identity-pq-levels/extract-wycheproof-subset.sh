@@ -81,21 +81,28 @@ select_level_subset() {
 }
 
 subset_tmp="${work_dir}/subset.json"
+levels_path="${work_dir}/levels.json"
+levels_next_path="${work_dir}/levels-next.json"
+level_subset_path="${work_dir}/level-subset.json"
 files_json='{}'
-levels_json='{}'
+printf '{}\n' > "$levels_path"
+# The selected tests of one level can exceed Linux's 128 KiB limit on a single
+# argument, so they travel through files in work_dir, never through jq arguments.
 for level_number in $WYCHEPROOF_LEVEL_NUMBERS; do
 	level_name="ML-DSA-${level_number}"
 	original_path="$(original_path_for "$level_number")"
-	selected_json="$(select_level_subset "$original_path")" || { echo "FAIL: cannot read $original_path" >&2; exit 1; }
-	[ -n "$selected_json" ] || { echo "FAIL: empty selection for ${level_name}" >&2; exit 1; }
+	select_level_subset "$original_path" > "$level_subset_path" || { echo "FAIL: cannot read $original_path" >&2; exit 1; }
+	[ -s "$level_subset_path" ] || { echo "FAIL: empty selection for ${level_name}" >&2; exit 1; }
 	files_json="$(printf '%s' "$files_json" | jq -c --arg l "$level_name" --arg p "$(original_repo_path_for "$level_number")" --arg s "$(expected_sha256_for "$level_number")" '. + {($l): {path:$p, sha256:$s}}')"
-	levels_json="$(printf '%s' "$levels_json" | jq -c --arg l "$level_name" --argjson t "$selected_json" '. + {($l): $t}')"
+	jq -c --arg l "$level_name" --slurpfile t "$level_subset_path" '. + {($l): $t[0]}' "$levels_path" > "$levels_next_path" \
+		|| { echo "FAIL: cannot add ${level_name}" >&2; exit 1; }
+	mv "$levels_next_path" "$levels_path"
 done
 
 jq -n --arg repo "$WYCHEPROOF_REPO" --arg commit "$WYCHEPROOF_COMMIT" \
-	--argjson files "$files_json" --argjson levels "$levels_json" \
+	--argjson files "$files_json" --slurpfile levels "$levels_path" \
 	--arg selection "per level: one test (smallest msg+sig+key, ties lowest tcId) for each (result, flags) pair, plus every test that carries a ctx. Originals: Apache-2.0, not kept in this repo." \
-	'{source:{repo:$repo, commit:$commit, files:$files}, selection:$selection, levels:$levels}' > "$subset_tmp" \
+	'{source:{repo:$repo, commit:$commit, files:$files}, selection:$selection, levels:$levels[0]}' > "$subset_tmp" \
 	|| { echo "FAIL: cannot build the subset" >&2; exit 1; }
 
 subset_bytes="$(wc -c < "$subset_tmp" | tr -d ' ')"
