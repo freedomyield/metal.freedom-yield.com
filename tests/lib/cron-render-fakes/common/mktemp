@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# mktemp that keeps a bare call inside TMPDIR: macOS mktemp, called with no template, ignores TMPDIR and writes to the
+# system temp dir (several installers call it bare). Every other form (a template, -t, -d with a template) is the real mktemp.
+has_template=0
+for arg in "$@"; do
+	case "$arg" in -*) ;; *) has_template=1 ;; esac
+done
+if [ "$has_template" = 0 ]; then
+	PATH="$CRON_RENDER_REAL_PATH" exec mktemp "$@" "${TMPDIR:-/tmp}/tmp.XXXXXXXXXX"
+fi
+PATH="$CRON_RENDER_REAL_PATH" exec mktemp "$@"

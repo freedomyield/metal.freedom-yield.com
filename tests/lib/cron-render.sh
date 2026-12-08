@@ -23,7 +23,8 @@
 # Names the renderer itself consumes (everything else is exported to the installer):
 #   ARGS        installer arguments (space separated)        FAKE_FILES  files to create as stubs in @FAKE_REPO@ (comma separated)
 #   BASE        editor: the cron name whose rendered file is copied to @OUT@ first
-#   FAKES       a subdir of CRON_RENDER_FAKES_REL put first in PATH (a `setup.sh` in it runs first, with @WORK@ as $1)
+#   FAKES       a subdir of CRON_RENDER_FAKES_REL put first in PATH (a `setup.sh` in it runs first, with @WORK@ as $1).
+#               Every installer run also gets TMPDIR=@WORK@/tmp and the fake mktemp of the `common` subdir.
 #   RESULT      the file the installer wrote, when it is not @OUT@ (copied to @OUT@)
 
 # --- definition table (the only place these values are written)
@@ -31,6 +32,7 @@ CRON_RENDER_REPO='/home/cronuser/metal.freedom-yield.com'
 CRON_RENDER_USER='cronuser'
 CRON_REGISTRY_REL='tests/lib/cron-generators.tsv'
 CRON_RENDER_FAKES_REL='tests/lib/cron-render-fakes'
+CRON_RENDER_COMMON_FAKES='common'   # fake binaries every installer run gets (a subdir of the fakes dir)
 CRON_RENDER_WORDS='override heredoc fake-remote'
 CRON_REGISTRY_KINDS='generator editor periodic mention'
 CRON_REGISTRY_CRON_KINDS='cron-d crontab'
@@ -130,10 +132,10 @@ cron_render_override() {
 		fi
 		if [ -n "$fakes_dir" ] && [ -f "$fakes_dir/setup.sh" ]; then bash "$fakes_dir/setup.sh" "$work_dir" || return 1; fi
 	fi
-	local run_path="$PATH"
-	[ -z "$fakes_dir" ] || run_path="$fakes_dir:$PATH"
+	local run_path="${CRON_RENDER_REPO_ROOT}/${CRON_RENDER_FAKES_REL}/${CRON_RENDER_COMMON_FAKES}:$PATH"
+	[ -z "$fakes_dir" ] || run_path="$fakes_dir:$run_path"
 	# shellcheck disable=SC2086
-	env ${env_pairs[@]+"${env_pairs[@]}"} CRON_RENDER_REAL_PATH="$PATH" PATH="$run_path" \
+	env "TMPDIR=${work_dir}/tmp" ${env_pairs[@]+"${env_pairs[@]}"} CRON_RENDER_REAL_PATH="$PATH" PATH="$run_path" \
 		bash "${CRON_RENDER_REPO_ROOT}/${installer}" $args > "$work_dir/render.out" 2> "$work_dir/render.err" < /dev/null
 	rc=$?
 	[ "$rc" -eq 0 ] || return "$rc"
