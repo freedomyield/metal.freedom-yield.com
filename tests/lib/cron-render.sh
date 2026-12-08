@@ -35,6 +35,12 @@ CRON_REGISTRY_REL='tests/lib/cron-generators.tsv'
 CRON_RENDER_FAKES_REL='tests/lib/cron-render-fakes'
 CRON_RENDER_COMMON_FAKES='common'   # fake binaries every installer run gets (a subdir of the fakes dir)
 CRON_RENDER_WORDS='override heredoc fake-remote'
+# the two marker lines a `heredoc` installer may carry its cron text behind (the only places the cron text is cut out):
+#   cat > /etc/cron.d/<cron name> <<EOF      (the text runs to a line EOF)
+#   read -r -d '' <var> <<CRON [|| true]     (the text runs to a line CRON; <var> is printed)
+# Any other marker line is not read, and never run.
+CRON_RENDER_CAT_MARKER='cat > /etc/cron.d/%s <<EOF'
+CRON_RENDER_READ_MARKER_ERE="^[[:space:]]*read -r -d '' [A-Za-z_][A-Za-z0-9_]* <<CRON( [|][|] true)?[[:space:]]*\$"
 CRON_REGISTRY_KINDS='generator editor periodic mention'
 CRON_REGISTRY_CRON_KINDS='cron-d crontab'
 CRON_REGISTRY_COLUMN_COUNT=8
@@ -156,21 +162,25 @@ cron_render_make_fake_files() {
 }
 
 # cron_render_heredoc <installer path> <cron name> <out file> <work dir> <render_values> — the installer is NOT run: the cron text
-# inside it is cut out (`cat > /etc/cron.d/<name> <<EOF` .. `EOF`, or `read -r -d '' EXPECTED <<CRON` .. `CRON`) and printed by a subshell
-# that holds the row's variables. A variable the row does not give stays empty (the line then shows up as not-a-cron-line later).
+# inside it is cut out (`cat > /etc/cron.d/<name> <<EOF` .. `EOF`, or `read -r -d '' <var> <<CRON` .. `CRON`; the two marker lines of
+# the definition table) and printed by a subshell that holds the row's variables. Only the text is put in the render script: the marker
+# line of the first form is never in it, and a `<<CRON` marker of any other form is not read (the row ends with 1: "no heredoc").
+# A variable the row does not give stays empty (the line then shows up as not-a-cron-line later). render_values `-` is "no value".
 cron_render_heredoc() {
 	local installer="$1" cron_name="$2" out_file="$3" work_dir="$4" values="$5"
 	local source_file="${CRON_RENDER_REPO_ROOT}/${installer}" body_file="$work_dir/heredoc-body.txt" script_file="$work_dir/heredoc-render.sh"
 	local -a pairs=()
-	local pair assignments=''
+	local pair assignments='' cat_marker read_var
+	# shellcheck disable=SC2059
+	cat_marker="$(printf "$CRON_RENDER_CAT_MARKER" "$cron_name")"
 	mkdir -p "$work_dir"
+	[ "$values" != '-' ] || values=''
 	IFS=';' read -ra pairs <<< "$values"
 	for pair in ${pairs[@]+"${pairs[@]}"}; do
 		assignments="${assignments}${pair%%=*}=\"$(cron_render_expand "${pair#*=}" "$out_file" "$work_dir" '')\"
 "
 	done
-	awk -v pat="cat > /etc/cron.d/${cron_name} <<EOF" \
-		'index($0, pat){flag=1; next} flag && /^EOF$/{exit} flag{print}' "$source_file" > "$body_file"
+	awk -v pat="$cat_marker" 'index($0, pat){flag=1; next} flag && /^EOF$/{exit} flag{print}' "$source_file" > "$body_file"
 	if [ -s "$body_file" ]; then
 		{
 			printf '#!/usr/bin/env bash\nset -eo pipefail\n'
@@ -180,13 +190,14 @@ cron_render_heredoc() {
 			printf 'EOF\n'
 		} > "$script_file"
 	else
-		awk '/<<CRON/{flag=1} flag{print} /^CRON$/{if (flag && NR>1) exit}' "$source_file" > "$body_file"
+		awk -v pat="$CRON_RENDER_READ_MARKER_ERE" '!flag && $0 ~ pat{flag=1} flag{print} flag && /^CRON$/{exit}' "$source_file" > "$body_file"
 		[ -s "$body_file" ] || { echo "cron_render: no heredoc for ${cron_name} in ${installer}" >&2; return 1; }
+		read_var="$(awk 'NR==1{print $5}' "$body_file")"
 		{
 			printf '#!/usr/bin/env bash\nset -eo pipefail\n'
 			printf '%s' "$assignments"
 			cat "$body_file"
-			printf 'printf "%%s\\n" "$EXPECTED"\n'
+			printf 'printf "%%s\\n" "$%s"\n' "$read_var"
 		} > "$script_file"
 	fi
 	bash "$script_file" > "$out_file" 2> "$work_dir/render.err"

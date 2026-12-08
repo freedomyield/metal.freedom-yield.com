@@ -10,6 +10,10 @@
 #        (check_rendered_count in tests/cron-notifiers/list_cron_notifiers.py, case P9 of its suite) is the only copy of it
 #   E1   an `editor` row is laid over the file of the generator it edits (same cron name, one file, one row in rendered.tsv);
 #        an editor whose generator was not rendered ends with 4
+#   C1   a `heredoc` installer whose cron text is cut with `<<CRON` is read only as `read -r -d '' <var> <<CRON`; a
+#        `cat > /etc/cron.d/<name> <<CRON` marker line is never run (the render ends with 4 / is left out of the script)
+#   C2   no render script of the real registry (.work/<name>/heredoc-render.sh) holds a line that writes to /etc/cron* or a crontab
+#   C4   a heredoc row whose render_values is `-` (no value) renders; no `-=...` assignment is made
 #
 # CHAIN: none. No network, no broadcast, no host. Every write goes under one temp dir.
 #
@@ -233,6 +237,72 @@ run_with_registry e1orphan "$E1_REPO" "$T/e1-orphan.tsv"
 [ "$W_RC" -eq 4 ] && grep -q 'metal-base' "$W_ERR" \
 	&& ok "E1: an editor whose generator was not rendered ends with 4 and the name is said" \
 	|| bad "E1: an editor whose generator was not rendered ends with 4 and the name is said (rc=${W_RC}: $(cat "$W_ERR"))"
+# =============================================================================
+# C1 / C2 / C4: the `heredoc` render cuts the cron text out; it never runs a line that writes to the real place
+# =============================================================================
+HERE_REPO="$T/hererepo"; mkdir -p "$HERE_REPO/scripts"
+HERE_REAL_NAME='metal-c1-never-written'   # a name that must never show up under a real /etc/cron.d
+cat > "$HERE_REPO/scripts/install-marker-cron.sh" <<'EOF'
+#!/usr/bin/env bash
+cat > /etc/cron.d/metal-c1-never-written <<CRON
+*/5 * * * * root true
+CRON
+EOF
+write_registry "$T/c1.tsv" "scripts/install-marker-cron.sh|generator|${HERE_REAL_NAME}|cron-d|heredoc|-|full|-"
+run_with_registry c1 "$HERE_REPO" "$T/c1.tsv"
+[ "$W_RC" -eq 4 ] && grep -q "no heredoc for ${HERE_REAL_NAME}" "$W_ERR" && [ ! -e "/etc/cron.d/${HERE_REAL_NAME}" ] \
+	&& ok "C1: a 'cat > /etc/cron.d/<name> <<CRON' marker line ends with 4 and nothing is written to /etc/cron.d" \
+	|| bad "C1: a 'cat > /etc/cron.d/<name> <<CRON' marker line ends with 4 and nothing is written to /etc/cron.d (rc=${W_RC}: $(cat "$W_ERR"))"
+grep -qE '/etc/cron|crontab' "$T/w-c1/.work/${HERE_REAL_NAME}/heredoc-render.sh" 2>/dev/null \
+	&& bad "C1: no render script holds the marker line" \
+	|| ok "C1: no render script holds the marker line"
+
+# the read form, with a variable that is not EXPECTED, after a marker line: only the read form is taken, the marker is not
+cat > "$HERE_REPO/scripts/install-read-cron.sh" <<'EOF'
+#!/usr/bin/env bash
+cat > /etc/cron.d/metal-c1-never-written <<CRON
+should never be run
+CRON
+read -r -d '' MY_TEXT <<CRON || true
+*/10 * * * * ${CRON_USER} bash ${REPO_PATH}/job.sh
+CRON
+EOF
+write_registry "$T/c1b.tsv" "scripts/install-read-cron.sh|generator|metal-read|cron-d|heredoc|REPO_PATH=/srv/x;CRON_USER=u1|full|-"
+run_with_registry c1b "$HERE_REPO" "$T/c1b.tsv"
+[ "$W_RC" -eq 0 ] && [ "$(cat "$T/w-c1b/metal-read.cron")" = '*/10 * * * * u1 bash /srv/x/job.sh' ] \
+	&& ok "C1: the read form with its own variable name renders the text of that variable (and not the marker line before it)" \
+	|| bad "C1: the read form with its own variable name renders the text of that variable (rc=${W_RC}: $(cat "$W_ERR"))"
+grep -qE '/etc/cron|crontab' "$T/w-c1b/.work/metal-read/heredoc-render.sh" \
+	&& bad "C1: the read form's render script holds no marker line" \
+	|| ok "C1: the read form's render script holds no marker line"
+
+# C2: every render script of the real registry is free of a line that writes to the real cron places
+HEREDOC_ROWS="$(tail -n +2 "$CRON_REGISTRY_PATH" | awk -F'\t' '$5=="heredoc"{n++} END{print n+0}')"
+HEREDOC_SCRIPTS="$(find "$REAL_OUT/$CRON_RENDER_WORK_NAME" -name heredoc-render.sh | wc -l | tr -d ' ')"
+[ "$HEREDOC_ROWS" -gt 0 ] && [ "$HEREDOC_ROWS" = "$HEREDOC_SCRIPTS" ] \
+	&& ok "C2: one render script per heredoc row of the real registry (${HEREDOC_SCRIPTS}; so the grep below means something)" \
+	|| bad "C2: one render script per heredoc row of the real registry (rows ${HEREDOC_ROWS}, scripts ${HEREDOC_SCRIPTS})"
+C2_HITS="$(find "$REAL_OUT/$CRON_RENDER_WORK_NAME" -name heredoc-render.sh -exec grep -lE '/etc/cron|crontab' {} + | wc -l | tr -d ' ')"
+[ "$C2_HITS" = 0 ] \
+	&& ok "C2: no render script of the real registry has a line that touches /etc/cron* or a crontab" \
+	|| bad "C2: no render script of the real registry has a line that touches /etc/cron* or a crontab (${C2_HITS} do)"
+
+# C4: render_values `-` is "no value": the row renders, and no assignment of a variable named - is made
+cat > "$HERE_REPO/scripts/install-novalue-cron.sh" <<'INSTALLER'
+#!/usr/bin/env bash
+cat > /etc/cron.d/metal-novalue <<EOF
+*/5 * * * * root true
+EOF
+INSTALLER
+write_registry "$T/c4.tsv" "scripts/install-novalue-cron.sh|generator|metal-novalue|cron-d|heredoc|-|full|-"
+run_with_registry c4 "$HERE_REPO" "$T/c4.tsv"
+[ "$W_RC" -eq 0 ] && [ "$(cat "$T/w-c4/metal-novalue.cron")" = '*/5 * * * * root true' ] \
+	&& ok "C4: a heredoc row whose render_values is - renders" \
+	|| bad "C4: a heredoc row whose render_values is - renders (rc=${W_RC}: $(cat "$W_ERR"))"
+grep -qE '^-=' "$T/w-c4/.work/metal-novalue/heredoc-render.sh" \
+	&& bad "C4: no '-=' assignment is made for the - value" \
+	|| ok "C4: no '-=' assignment is made for the - value"
+
 # =============================================================================
 # R2, last: the checkout's working tree is what it was before any render of this run
 # =============================================================================
