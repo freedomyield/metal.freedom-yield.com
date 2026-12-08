@@ -58,7 +58,7 @@ RETIRED_PATHS=(
   "public/assets/photos/team-working.webp"
 )
 # 消した物の参照を数える所（ここが新しいサイトの素と build の台本）
-REFERENCE_SCOPES=("site" "scripts" "eleventy.config.mjs")
+REFERENCE_SCOPES=("site" "scripts" "eleventy.config.mjs" "caddy")
 # 消さない物のファイル（設計書 5.3・7.7 の一覧の外）
 KEPT_FILES=(
   "public/assets/og.svg"

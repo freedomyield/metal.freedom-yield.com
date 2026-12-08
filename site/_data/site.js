@@ -17,7 +17,7 @@ export default {
     appleWebAppCapable: "yes",
     appleWebAppStatusBarStyle: "black-translucent",
     // manifest.json の short_name と同じ（ホームの画面に入れた時の名）
-    appleWebAppTitle: "FY Metal",
+    appleWebAppTitle: "Metal Freedom Yield",
   },
   openGraph: {
     type: "website",

@@ -67,6 +67,25 @@ TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
 T="$(tg_make_tmpdir ew-installer-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 trap 'tg_remove_tmpdir "$T"' EXIT
 
+# The group id of a path (GNU stat first, then BSD stat; empty when neither can read it).
+gid_of() { stat -c '%g' "$1" 2>/dev/null || stat -f '%g' "$1" 2>/dev/null || true; }
+
+# The installer's --relay-secrets refuses a watch dir whose group is 0 (root), rightly. A work dir
+# made under a TMPDIR that points into a group-0 dir (macOS: /private/tmp/...) inherits group 0, so
+# every relay-secrets check would FAIL for a reason that is the environment's, not the installer's.
+# Stop here, once, with the reason - never SKIP (a skipped suite reads as green).
+require_nonroot_group_workdir() {
+	local gid
+	gid="$(gid_of "$1")"
+	if ! [[ "$gid" =~ ^[0-9]+$ ]]; then
+		echo "FAIL: cannot read the group of the work dir (TMPDIR=$TMP_BASE); set TMPDIR to a dir whose group is not 0 and run again"; exit 1
+	fi
+	if [ "$gid" = 0 ]; then
+		echo "FAIL: TMPDIR points into a dir whose group is 0 (macOS: under /private/tmp, for one); the installer rightly refuses a group-0 watch dir. Set TMPDIR to a dir whose group is not 0 and run again"; exit 1
+	fi
+}
+require_nonroot_group_workdir "$T"
+
 # shellcheck source=../lib/assert.sh
 . "$REPO/tests/lib/assert.sh"
 ok()  { t_pass "$1"; }
@@ -789,7 +808,7 @@ check "relay-secrets before the install: exit 5 (no watch dir), nothing created"
 run
 check "setup: the install passes" '[ "$RC" -eq 0 ]' "rc=$RC"
 cp "$STORE" "$T/after-install"
-WATCH_GID="$(stat -c '%g' "$W" 2>/dev/null || stat -f '%g' "$W")"
+WATCH_GID="$(gid_of "$W")"
 # A second group of this user: the HOME gets it, so "the group of the watch dir" is told apart from "the group of the home".
 ALT_GID=""
 for g in $(id -G); do if [ "$g" != "$WATCH_GID" ] && [ "$g" != 0 ]; then ALT_GID="$g"; break; fi; done

@@ -18,6 +18,12 @@ expect_fail() {
   if node "$check" --pages "$2" --nav "$3" >/dev/null 2>&1; then ng "$1 (should fail)"; else ok "$1"; fi
 }
 
+# 落ちる側: 終了が 0 でなく、期待する誤りの 1 行がちょうど 1 つ出ていること（別の原因の偶然の落ちを数えない）
+expect_fail_msg() { # 名前 pages nav 誤りの全文
+  local out; out="$(node "$check" --pages "$2" --nav "$3" 2>&1 >/dev/null)"; local code=$?
+  if [ "$code" -ne 0 ] && [ "$(printf '%s\n' "$out" | grep -Fxc -- "$4")" -eq 1 ]; then ok "$1"; else ng "$1 (want exactly one: $4)"; fi
+}
+
 P="$root/site/_data/pages.js"; N="$root/site/_data/nav.js"
 expect_pass "current table passes" "$P" "$N"
 
@@ -38,6 +44,17 @@ sed 's/slug: "verify"/slug: "data"/' "$P" > "$work/dup.js"
 expect_fail "duplicate slug" "$work/dup.js" "$N"
 sed 's/"data", "verify"\] }/"data", "verify", "ghost"] }/' "$N" > "$work/nav-ghost.js"
 expect_fail "nav slug not in table" "$P" "$work/nav-ghost.js"
+# nav.footerRow（見出しの無い 1 行のリンク）も表に在る slug だけ・配列だけ
+sed 's/"inquiry", "sitemap"\]/"inquiry", "sitemap", "ghost"]/' "$N" > "$work/row-ghost.js"
+expect_fail_msg "footerRow slug not in table" "$P" "$work/row-ghost.js" "nav slug not in table: ghost"
+sed -E 's/footerRow: \[[^]]*\]/footerRow: []/' "$N" > "$work/row-empty.js"
+expect_pass "footerRow empty array passes" "$P" "$work/row-empty.js"
+grep -v 'footerRow' "$N" > "$work/row-missing.js"
+expect_fail_msg "footerRow missing" "$P" "$work/row-missing.js" "nav.footerRow is not an array"
+sed -E 's/footerRow: \[[^]]*\]/footerRow: null/' "$N" > "$work/row-null.js"
+expect_fail_msg "footerRow null" "$P" "$work/row-null.js" "nav.footerRow is not an array"
+sed -E 's/footerRow: \[[^]]*\]/footerRow: "sitemap"/' "$N" > "$work/row-string.js"
+expect_fail_msg "footerRow string" "$P" "$work/row-string.js" "nav.footerRow is not an array"
 # 表にだけ在る URL（institutions 以外）
 sed 's#/ja/pledge/#/ja/pledge-x/#' "$P" > "$work/ghost-url.js"
 expect_fail "table url not in public" "$work/ghost-url.js" "$N"

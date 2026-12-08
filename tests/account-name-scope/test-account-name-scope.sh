@@ -53,7 +53,7 @@ H_OVERLAP="$(sha_of "$FAKE_OVERLAP")"
 TAB=$'\t'
 
 OUT=""; ERR=""; RC=0
-R=""; CFG=""; T_TODAY="2026-11-19"; RUN_DIR=""; PATH_OVERRIDE=""; PERL5LIB_OVERRIDE=""
+R=""; CFG=""; T_TODAY="2026-11-19"; RUN_DIR=""; PATH_OVERRIDE=""; PERL5LIB_OVERRIDE=""; TMPDIR_OVERRIDE=""
 
 # row <hash> <role> <glob> <until> <reason> -> one definition line
 row() { printf '%s\t%s\t%s\t%s\t%s' "$1" "$2" "$3" "$4" "$5"; }
@@ -75,7 +75,7 @@ mkrepo() {
 	WORK="$(tg_make_tmpdir ans-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 	R="$WORK/r"; mkdir -p "$R"
 	( cd "$R" && git init -q . >/dev/null 2>&1 )
-	CFG="$WORK/scope.tsv"; T_TODAY="2026-11-19"; RUN_DIR=""; PATH_OVERRIDE=""; PERL5LIB_OVERRIDE=""
+	CFG="$WORK/scope.tsv"; T_TODAY="2026-11-19"; RUN_DIR=""; PATH_OVERRIDE=""; PERL5LIB_OVERRIDE=""; TMPDIR_OVERRIDE=""
 	default_cfg
 }
 seed_ok() { # 4 files, all inside their allowed places; the gate must say `OK 4 files`
@@ -94,6 +94,7 @@ run_gate() {
 		if [ -n "${T_TODAY+x}" ] && [ "$T_TODAY" != "__unset__" ]; then export FYD_NAME_SCOPE_TODAY="$T_TODAY"; else unset FYD_NAME_SCOPE_TODAY; fi
 		[ -n "$PERL5LIB_OVERRIDE" ] && export PERL5LIB="$PERL5LIB_OVERRIDE"
 		[ -n "$PATH_OVERRIDE" ] && export PATH="$PATH_OVERRIDE"
+		[ -n "$TMPDIR_OVERRIDE" ] && export TMPDIR="$TMPDIR_OVERRIDE"
 		"$BASH_BIN" "$GATE" "$@" 2>"$WORK/err"
 	)"; RC=$?
 	ERR="$(cat "$WORK/err")"
@@ -212,6 +213,15 @@ PATH_OVERRIDE=""
 mkdir -p "$WORK/badperl/Digest"; printf 'die "Digest::SHA unavailable (test)\\n";\n1;\n' > "$WORK/badperl/Digest/SHA.pm"
 PERL5LIB_OVERRIDE="$WORK/badperl"; run_gate; expect "perl: Digest::SHA cannot be loaded is 2" 2
 PERL5LIB_OVERRIDE=""
+
+# ---- the gate's work dir is made under $TMPDIR (a sandbox points it at a dir it can write) ----
+# On macOS a bare `mktemp -d` ignores $TMPDIR, so only a gate that passes $TMPDIR itself fails here.
+mkrepo; seed_ok
+TMPDIR_OVERRIDE="$WORK/no-such-dir"; run_gate; expect "tmpdir: a TMPDIR that cannot be written is 2 (mktemp failed), never OK" 2
+printf 'x' > "$WORK/a-file"; TMPDIR_OVERRIDE="$WORK/a-file"; run_gate; expect "tmpdir: a TMPDIR that is a file is 2, never OK" 2
+mkdir -p "$WORK/tmpd"; TMPDIR_OVERRIDE="$WORK/tmpd"; run_gate; expect_only "tmpdir: a writable TMPDIR works the same (OK 4 files)" 0 "OK 4 files"
+[ -z "$(ls -A "$WORK/tmpd")" ] && ok "tmpdir: the work dir is removed from TMPDIR afterwards" || bad "tmpdir: the work dir is left in TMPDIR"
+TMPDIR_OVERRIDE=""
 
 # ---- name in content -------------------------------------------------------------------
 mkrepo; seed_ok

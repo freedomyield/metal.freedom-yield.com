@@ -86,8 +86,9 @@ function checkUrls(pages, publicDir) {
 }
 
 function checkNav(nav, pages) {
+  if (!Array.isArray(nav.footerRow)) return ["nav.footerRow is not an array"];
   const known = new Set(pages.map((row) => row.slug));
-  const used = [...nav.global, ...nav.footer.flatMap((g) => g.slugs)];
+  const used = [...nav.global, ...nav.footer.flatMap((g) => g.slugs), ...nav.footerRow];
   return used.filter((slug) => !known.has(slug)).map((slug) => `nav slug not in table: ${slug}`);
 }
 

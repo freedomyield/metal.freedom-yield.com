@@ -12,6 +12,9 @@ const STYLES = ["live-status.css", "source-drawer.css", "page-home.css", "home-a
 const SOURCE_VALUE_COUNT = 5;
 const JA_CHARS = /[　-ヿ一-鿿＀-￯]/;
 const problems = [];
+// ホームに置く写真の名の正本は site/content/<lang>/index.njk（photos.byName["名"]）。ここには一覧を持たない。
+const homePhotoNames = (lang) => [...readFileSync(join(root, "site/content", lang, "index.njk"), "utf8").matchAll(/photos\.byName\["([^"]+)"\]/g)].map((m) => m[1]);
+const attributeOf = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 const check = (condition, what) => { if (!condition) problems.push(what); };
 
 for (const [lang, file] of [["en", "index.html"], ["ja", "ja/index.html"]]) {
@@ -32,13 +35,20 @@ for (const [lang, file] of [["en", "index.html"], ["ja", "ja/index.html"]]) {
   const values = [...html.matchAll(/<button[^>]*class="source-value[^"]*"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
   check(values.length === SOURCE_VALUE_COUNT, `${file}: ${SOURCE_VALUE_COUNT} source values (found ${values.length})`);
   for (const value of values) check(value === "—", `${file}: number written in HTML: ${value}`);
-  const images = [...html.matchAll(/<img [^>]*src="([^"]+)"[^>]*alt="([^"]*)"/g)];
-  check(images.length === PHOTOS.length, `${file}: ${PHOTOS.length} photos (found ${images.length})`);
-  for (const [, src, alt] of images) {
-    const photo = PHOTOS.find((row) => `${paths.photosUrl}${row.file}` === src);
-    check(photo !== undefined, `${file}: photo not in the table: ${src}`);
-    if (photo) check(alt === (lang === "ja" ? photo.altJa : photo.altEn), `${file}: alt of ${photo.file}`);
-  }
+  const expectedNames = homePhotoNames(lang);
+  check(expectedNames.length > 0, `${file}: the home source names no photo`);
+  const images = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+  check(images.length === expectedNames.length, `${file}: ${expectedNames.length} photos (found ${images.length})`);
+  expectedNames.forEach((name, index) => {
+    const photo = PHOTOS.find((row) => row.name === name);
+    if (!photo) { problems.push(`${file}: photo name not in the table: ${name}`); return; }
+    const tag = images[index] ?? "";
+    const largest = photo.variants[photo.variants.length - 1];
+    check(attributeOf(tag, "src") === `${paths.photosUrl}${largest.file}`, `${file}: src of ${name}`);
+    const srcsetUrls = (attributeOf(tag, "srcset") ?? "").split(",").map((entry) => entry.trim().split(/\s+/)[0]);
+    check(JSON.stringify(srcsetUrls) === JSON.stringify(photo.variants.map((v) => `${paths.photosUrl}${v.file}`)), `${file}: srcset of ${name}`);
+    check(attributeOf(tag, "alt") === (lang === "ja" ? photo.altJa : photo.altEn), `${file}: alt of ${name}`);
+  });
   check(!html.includes("{n}") && !html.includes("{date}"), `${file}: placeholder left in HTML`);
   check(!/\sstyle=/.test(html) && !/<style[\s>]/.test(html), `${file}: inline style`);
   check(![...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>/g)].length, `${file}: inline script`);
@@ -49,7 +59,9 @@ for (const [lang, file] of [["en", "index.html"], ["ja", "ja/index.html"]]) {
   }
 }
 for (const photo of PHOTOS) {
-  try { readFileSync(join(out, paths.photosUrl, photo.file)); } catch { problems.push(`${photo.file}: not copied to the output`); }
+  for (const variant of photo.variants) {
+    try { readFileSync(join(out, paths.photosUrl, variant.file)); } catch { problems.push(`${variant.file}: not copied to the output`); }
+  }
 }
 if (problems.length > 0) { problems.forEach((problem) => console.log(`  ${problem}`)); process.exit(1); }
 console.log("home output: ok");

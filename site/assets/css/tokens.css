@@ -10,6 +10,8 @@
   --color-bar: #C4C9D1;
   --color-accent-solid: #1747C7;
   --color-accent-text: #1747C7;
+  /* ロゴのマークの色だけ（アクセントの青とは別。ボタン・リンクには使わない） */
+  --color-brand-mark: #6B2FB3;
 
   /* type (6.3): device fonts only, no font file is loaded */
   --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Meiryo", system-ui, sans-serif;
@@ -49,6 +51,7 @@
   --nav-open-duration: 240ms;
 
   --measure: 40em;
+  --measure-column: 46rem; /* width of the text column: document body, home table, photo band column. photo-band.njk sizes repeats it (HTML cannot read this) */
   --gutter: clamp(20px, 4.4vw, 64px);
 }
 

@@ -74,7 +74,7 @@
 .document__toc-link:hover { color: var(--color-text-primary); text-decoration: underline; }
 
 /* 本文 */
-.document__body { max-inline-size: 46rem; line-height: 1.75; }
+.document__body { max-inline-size: var(--measure-column); line-height: 1.75; }
 .document__body a[target="_blank"]::after { content: " \2197"; }
 
 .document__section {

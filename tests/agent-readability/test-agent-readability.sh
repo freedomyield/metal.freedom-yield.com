@@ -359,7 +359,7 @@ sed 's|application/vnd.exstream-package|text/plain|' "$REPO/public/data/index.ht
 expect_caught "data page copy says text/plain again" "$(check_pub_types "$OPENAPI" "$TMP/m1-m.html" "$REPO/public/ja/data/index.html")"
 
 # --- H1: the institutions hub line in llms.txt Optional ---------------------------
-BASE_COMMIT=a92f9eb
+BASE_LLMS="$REPO/tests/agent-readability/fixtures/llms-a92f9eb.txt"   # 元の commit a92f9eb の写し
 HUB_URL='https://metal.freedom-yield.com/institutions/'
 hub_lines() { grep -n -F "($HUB_URL)" "$1" | cut -d: -f1; }
 check_hub_line() {
@@ -373,9 +373,12 @@ check_hub_line() {
   sed -n "${line}p" "$f" | grep -q -E '^- \[[^]]+\]\([^)]+\): .+' || echo "hub line is not in the - [title](URL): description form"
 }
 check_hub_diff() {
-  git show "$BASE_COMMIT:public/llms.txt" >"$TMP/h-base.txt" 2>/dev/null || { echo "cannot read $BASE_COMMIT:public/llms.txt"; return 0; }
-  diff "$TMP/h-base.txt" "$1" | grep -E '^[<>]' | grep -v -F "($HUB_URL)" | sed 's/^/line differs from base: /'
-  diff "$TMP/h-base.txt" "$1" | grep -E '^<' | sed 's/^/base line removed: /'
+  local d rc
+  [ -s "$BASE_LLMS" ] || { echo "cannot read $BASE_LLMS"; return 0; }
+  d="$(diff "$BASE_LLMS" "$1")"; rc=$?
+  [ "$rc" -le 1 ] || { echo "diff against $BASE_LLMS failed (rc=$rc)"; return 0; }
+  printf '%s\n' "$d" | grep -E '^[<>]' | grep -v -F "($HUB_URL)" | sed 's/^/line differs from base: /'
+  printf '%s\n' "$d" | grep -E '^<' | sed 's/^/base line removed: /'
 }
 check_hub_text() {
   python3 -I - "$1" "$HUB_URL" <<'PY'
@@ -389,7 +392,7 @@ PY
 }
 echo "H1: llms.txt Optional hub line"
 report "H1a exactly one /institutions/ line, inside ## Optional, list form" "$(check_hub_line "$LLMS")"
-report "H1b only the hub line was added to llms.txt (vs $BASE_COMMIT)" "$(check_hub_diff "$LLMS")"
+report "H1b only the hub line was added to llms.txt (vs a92f9eb)" "$(check_hub_diff "$LLMS")"
 report "H1c hub line has no Japanese character and no superlative" "$(check_hub_text "$LLMS")"
 hub_n="$(hub_lines "$LLMS" | head -n 1)"
 if [ -n "$hub_n" ]; then

@@ -718,8 +718,9 @@ xg_kill_harness() {   # $1 = trap|notrap  $2 = signal -> echoes "<rc> <verdict>"
 	if [ "$(shasum < "$XG_TARGET")" = "$XG_SHA" ]; then printf '%s restored' "$rc"; else printf '%s LEAKED' "$rc"; fi
 }
 
-# mktemp honours $TMPDIR, which on macOS is NOT /tmp — globbing /tmp here would
-# make the "no stranded backup" assertion vacuous. Count in the real location,
+# The backups are made under $XG_TMPD (exclude-hygiene.sh; $TMPDIR, which on macOS is NOT /tmp,
+# and no `mktemp -t`, which ignores $TMPDIR there) — globbing /tmp here would
+# make the "no stranded backup" assertion vacuous. Count in that location,
 # and count rather than test existence so an unrelated leftover cannot mask a
 # new one.
 #
@@ -732,7 +733,7 @@ xg_kill_harness() {   # $1 = trap|notrap  $2 = signal -> echoes "<rc> <verdict>"
 # while its harness is still sleeping reports F2-1 as LEAKED, since xg_restore
 # then has nothing to copy back. The F2 harness inherits XG_RUN_ID, so the
 # backup the control must observe is still in scope here.
-XG_TMPD="${TMPDIR:-/tmp}"; XG_TMPD="${XG_TMPD%/}"
+# XG_TMPD (where exclude-hygiene.sh's mktemp makes the backups) is defined there, once.
 xg_backups() { ls "$XG_TMPD"/"$XG_BACKUP_PREFIX".* 2>/dev/null | wc -l | tr -d ' '; }
 XG_BK0="$(xg_backups)"
 

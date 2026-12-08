@@ -1,17 +1,21 @@
 // hash-assets.mjs <dir>
-// <dir>/assets/{css,js}/ の .css・.js を <名>.<sha256 の頭 8 字>.<拡張子> に替え、
-// <dir> の下の全 HTML の src・href と、JS の import／export from の指定子を書き換える。
+// <dir>/assets/{css,js}/ の .css・.js と <dir>/assets/photos/ の .webp を <名>.<sha256 の頭 8 字>.<拡張子> に替え、
+// <dir> の下の全 HTML の src・href・srcset（カンマ区切りの複数の URL）と、JS の import／export from の指定子を書き換える。
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, dirname, relative, resolve, posix } from 'node:path';
 
 const ASSET_DIRS = ['assets/css', 'assets/js'];
+const PHOTO_DIR = 'assets/photos';
+const PHOTO_EXTENSION = '.webp';
 const ASSET_EXTENSIONS = ['.css', '.js'];
 const SKIPPED_DIR_NAMES = ['vendor', 'api'];
 const HASH_LENGTH = 8;
-const HASHED_NAME = new RegExp(`^(.+)\\.[0-9a-f]{${HASH_LENGTH}}(\\.(?:css|js))$`);
+const HASHED_NAME = new RegExp(`^(.+)\\.[0-9a-f]{${HASH_LENGTH}}(\\.(?:css|js|webp))$`);
 const IMPORT_SPECIFIER = /(\b(?:import|export)\b[^'"`;]*?\bfrom\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\2/g;
-const HTML_REFERENCE = /\b(src|href)=(["'])(\/assets\/(?:css|js)\/[^"'?#]+)([^"']*)\2/g;
+const HTML_REFERENCE = /\b(src|href)=(["'])(\/assets\/(?:css|js|photos)\/[^"'?#]+)([^"']*)\2/g;
+const HTML_SRCSET = /\bsrcset=(["'])([^"']*)\1/g;
+const SRCSET_URL = /\/assets\/photos\/[^\s,"']+/g;
 
 function listFiles(root) {
   const found = [];
@@ -39,7 +43,7 @@ function hashedKey(key, content) {
 }
 
 function removeStaleOutputs(rootDir) {
-  const files = ASSET_DIRS.flatMap((d) => listFiles(join(rootDir, d)));
+  const files = [...ASSET_DIRS, PHOTO_DIR].flatMap((d) => listFiles(join(rootDir, d)));
   const present = new Set(files.map((f) => toKey(rootDir, f)));
   for (const file of files) {
     const key = toKey(rootDir, file);
@@ -111,6 +115,18 @@ function hashAssets(rootDir) {
   return newKeyOf;
 }
 
+function hashPhotos(rootDir, newKeyOf) {
+  for (const file of listFiles(join(rootDir, PHOTO_DIR))) {
+    if (!file.endsWith(PHOTO_EXTENSION)) continue;
+    const key = toKey(rootDir, file);
+    const bytes = readFileSync(file);
+    const newKey = hashedKey(key, bytes);
+    writeFileSync(join(rootDir, newKey), bytes);
+    rmSync(file);
+    newKeyOf.set(key, newKey);
+  }
+}
+
 function listHtml(rootDir) {
   const out = [];
   for (const name of readdirSync(rootDir).sort()) {
@@ -124,10 +140,13 @@ function listHtml(rootDir) {
 function rewriteHtml(rootDir, newKeyOf) {
   for (const file of listHtml(rootDir)) {
     const html = readFileSync(file, 'utf8');
-    const next = html.replace(HTML_REFERENCE, (whole, attr, quote, path, rest) => {
-      const newKey = newKeyOf.get(path.slice(1));
-      return newKey ? `${attr}=${quote}/${newKey}${rest}${quote}` : whole;
-    });
+    const rewrittenUrl = (url) => { const newKey = newKeyOf.get(url.slice(1)); return newKey ? `/${newKey}` : url; };
+    const next = html
+      .replace(HTML_REFERENCE, (whole, attr, quote, path, rest) => {
+        const newKey = newKeyOf.get(path.slice(1));
+        return newKey ? `${attr}=${quote}/${newKey}${rest}${quote}` : whole;
+      })
+      .replace(HTML_SRCSET, (whole, quote, value) => `srcset=${quote}${value.replace(SRCSET_URL, rewrittenUrl)}${quote}`);
     if (next !== html) writeFileSync(file, next);
   }
 }
@@ -136,7 +155,9 @@ function main(argv) {
   if (argv.length < 1) { console.error('usage: hash-assets.mjs <dir>'); return 2; }
   const rootDir = resolve(argv[0]);
   try {
-    rewriteHtml(rootDir, hashAssets(rootDir));
+    const newKeyOf = hashAssets(rootDir);
+    hashPhotos(rootDir, newKeyOf);
+    rewriteHtml(rootDir, newKeyOf);
   } catch (err) {
     console.error(err.message);
     return 1;

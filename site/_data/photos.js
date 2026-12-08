@@ -1,50 +1,67 @@
-// 写真の表の正本（設計書 6.4a・7.2）。許諾と出どころ・両言語の alt・大きさ。型（site/_includes/home/photo-band.njk）と写真の門
-// （tests/site-photos/）がここを読む。ページには出典を出さない（許諾で要らないため）。行に無いファイルを置き場に置かない。
-// 確かめたこと（2026-12-07 設計室 D3、目で）: 顔・全身・複数の人・オフィスの全景・会議・商標・場所の分かる物は写っていない。
+// 写真の表の正本（設計書 6.4a・7.2）。許諾と出どころ・両言語の alt・大きさ・版（variants）。型（site/_includes/photo-band.njk）と
+// 写真の門（tests/site-photos/）がここを読む。ページには出典を出さない（許諾で要らないため）。行に無いファイルを置き場に置かない。
+// 決まり（経営者 2026-12-07 の依頼）: 写すのは「人がスマホを見て、自然に喜んでいる場面」。家族・友人・仕事の仲間、年齢と地域に幅を持たせる。
+// 避ける物: 作り笑いの素材写真・札束・チャート・金融の記号・目立つ商標。位置の情報は -strip で消してある。
 
 const PHOTO_MAX_WIDTH_PX = 2000;
 const PHOTO_MAX_BYTES = 300000;
 const PHOTO_ALLOWED_LICENSES = Object.freeze(["Unsplash License", "Pexels License"]);
+const PHOTO_VARIANT_WIDTHS_PX = Object.freeze([800, 1600]);
 
-const PHOTOS = Object.freeze([
+// 一番大きい版（1600）の縦横から、各版の縦を比で出し、ファイル名を「名-横幅.webp」で組む。名の組み立てはここだけ。
+function buildVariants(name, largestWidthPx, largestHeightPx) {
+  return Object.freeze(PHOTO_VARIANT_WIDTHS_PX.map((widthPx) => Object.freeze({
+    widthPx,
+    heightPx: Math.floor((largestHeightPx * widthPx) / largestWidthPx),
+    file: `${name}-${widthPx}.webp`,
+  })));
+}
+
+const PHOTO_ROWS = [
   {
-    name: "code-colour-screen", file: "code-colour-screen.webp", widthPx: 2000, heightPx: 1500,
-    altEn: "Colour-coded program code on a dark screen", altJa: "暗い画面に色分けされたプログラムのコード",
-    sourceUrl: "https://unsplash.com/photos/g5jpH62pwes", license: "Unsplash License", retrievedOn: "2026-12-07",
+    name: "together-at-home", widthPx: 1600, heightPx: 900,
+    altEn: "A woman and a man laughing together at one smartphone on a sofa at home", altJa: "ソファで、女性と男性が 1 つのスマホを見て一緒に笑っている",
+    sourceUrl: "https://unsplash.com/photos/Mq3HfpG5DkM", license: "Unsplash License", retrievedOn: "2026-12-07",
   },
   {
-    name: "hand-dark-keyboard", file: "hand-dark-keyboard.webp", widthPx: 2000, heightPx: 1333,
-    altEn: "Close-up of fingers typing on a keyboard", altJa: "キーボードを打つ指の近写し",
-    sourceUrl: "https://unsplash.com/photos/Qh1degtlisQ", license: "Unsplash License", retrievedOn: "2026-12-07",
+    name: "good-news-outdoors", widthPx: 1600, heightPx: 945,
+    altEn: "Two friends outdoors laughing at their phones", altJa: "屋外で、2 人の友人がそれぞれのスマホを見て笑っている",
+    sourceUrl: "https://unsplash.com/photos/aM-BRQtrng8", license: "Unsplash License", retrievedOn: "2026-12-07",
   },
   {
-    name: "code-python-screen", file: "code-python-screen.webp", widthPx: 2000, heightPx: 1335,
-    altEn: "Lines of program code on a screen", altJa: "画面に映るプログラムのコードの行",
-    sourceUrl: "https://unsplash.com/photos/ieic5Tq8YMk", license: "Unsplash License", retrievedOn: "2026-12-07",
+    name: "colleagues-at-work", widthPx: 1600, heightPx: 900,
+    altEn: "A man smiling at his phone at a desk in a bright shared office", altJa: "明るい共有オフィスの机で、スマホを見て微笑む男性",
+    sourceUrl: "https://unsplash.com/photos/gDjp2CiOMc0", license: "Unsplash License", retrievedOn: "2026-12-07",
   },
   {
-    name: "hands-white-keyboard", file: "hands-white-keyboard.webp", widthPx: 2000, heightPx: 1333,
-    altEn: "Two hands typing on a white keyboard on a white marble desk", altJa: "白い大理石の机の上で、白いキーボードを打つ両手",
-    sourceUrl: "https://unsplash.com/photos/16XP6JpbcAk", license: "Unsplash License", retrievedOn: "2026-12-07",
+    name: "checking-together", widthPx: 1600, heightPx: 1200,
+    altEn: "Two women in a cafe looking at one smartphone with a smile", altJa: "カフェで、2 人の女性が 1 つのスマホを見て微笑んでいる",
+    sourceUrl: "https://unsplash.com/photos/S-GwgDw0vjg", license: "Unsplash License", retrievedOn: "2026-12-07",
   },
   {
-    name: "hand-writing-notebook", file: "hand-writing-notebook.webp", widthPx: 2000, heightPx: 2996,
-    altEn: "A hand writing in a notebook with a pen at a desk by a window", altJa: "窓辺の机で、ノートにペンで書く手",
-    sourceUrl: "https://unsplash.com/photos/8eSrC43qdro", license: "Unsplash License", retrievedOn: "2026-12-07",
+    name: "calm-morning", widthPx: 1600, heightPx: 900,
+    altEn: "An older couple laughing together at a smartphone on a sofa at home", altJa: "自宅のソファで、年配の夫婦がスマホを見て一緒に笑っている",
+    sourceUrl: "https://unsplash.com/photos/rYRn_WzGpIk", license: "Unsplash License", retrievedOn: "2026-12-07",
   },
   {
-    name: "notebook-at-night", file: "notebook-at-night.webp", widthPx: 2000, heightPx: 1125,
-    altEn: "A hand writing in a grid notebook with a fountain pen at a dark desk", altJa: "暗い机で、方眼のノートに万年筆で書く手",
-    sourceUrl: "https://unsplash.com/photos/UOiNcIb6IWQ", license: "Unsplash License", retrievedOn: "2026-12-07",
+    name: "community-outdoors", widthPx: 1600, heightPx: 900,
+    altEn: "A group of friends laughing together around a phone in a park", altJa: "公園で、友人たちがスマホを囲んで笑っている",
+    sourceUrl: "https://unsplash.com/photos/QbY3bj_8Zhk", license: "Unsplash License", retrievedOn: "2026-12-07",
   },
-].map((photo) => Object.freeze(photo)));
+];
+
+const PHOTOS = Object.freeze(PHOTO_ROWS.map((row) => Object.freeze({
+  ...row,
+  variants: buildVariants(row.name, row.widthPx, row.heightPx),
+})));
 
 // export は default の 1 つだけ（Eleventy は default だけの時に中身を global data の photos にする）。
-// 型は名で引く（photos.byName["code-colour-screen"]）。写真の門は PHOTOS と上限の 3 つを読む。
+// 型は名で引く（photos.byName["together-at-home"]）。写真の門は PHOTOS と上限・版の幅を読む。
 export default Object.freeze({
   PHOTO_MAX_WIDTH_PX,
   PHOTO_MAX_BYTES,
   PHOTO_ALLOWED_LICENSES,
+  PHOTO_VARIANT_WIDTHS_PX,
   PHOTOS,
   byName: Object.freeze(Object.fromEntries(PHOTOS.map((photo) => [photo.name, photo]))),
 });

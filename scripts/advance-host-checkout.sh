@@ -8,8 +8,8 @@
 # then rsynced files but excluded .git/, check-host-drift.sh is read-only by
 # design, and sync-to-validator-host.sh only rsyncs scripts/ (that last part
 # is still true today — it is a separate operator-run tool, unrelated to
-# deploy.yml). Compounding it, deploy stamps cache-bust markers (?v=<sha>)
-# into public/*.html on the host, dirtying the tree so a naive
+# deploy.yml). Compounding it, deploy's rsync writes the new commit's public/
+# files onto the host while HEAD is still behind, dirtying the tree so a naive
 # `git pull --ff-only` aborts. This script closes that loop: it is the
 # primary self-heal (see
 # docs/superpowers/specs/2026-07-09-host-checkout-auto-advance-design.md
@@ -28,7 +28,7 @@
 #                   (a host must NEVER author commits — see CLAUDE.md /
 #                   Constitution infra-separation rules)
 #   5. behind==0 -> log in-sync, exit 0
-#   6. else: discard ONLY public/ (deploy cache-bust dirt), then
+#   6. else: discard ONLY public/ (deploy rsync dirt), then
 #      6.5. self_heal_lossless_dirt: absorb any remaining worktree dirt
 #           that is byte-identical (content AND mode) to origin/main —
 #           the rsync-clobber signature of a deploy leg writing tracked
@@ -59,7 +59,7 @@
 # that can lag the host composing it (see docs/ANCHOR_SOURCE.md). Without
 # protection, a deploy or the daily cron landing in that gap would
 # silently discard the freshly-composed, not-yet-committed anchor content
-# along with the routine cache-bust dirt step 6 exists for.
+# along with the routine rsync dirt step 6 exists for.
 #
 # Two preservation copies, not one (C1): the validator host is NOT only a
 # git checkout — deploy.yml's "Rsync public/ to VPS" step runs moments
@@ -315,7 +315,7 @@ trap restore_anchor_dirt_on_exit EXIT
 # scripts/operator-local/commit-anchor-source.sh, a step that can lag the
 # host composing it. Without this, the blanket public/ discard would
 # silently throw away freshly-composed, not-yet-committed anchor content
-# along with the routine cache-bust dirt it exists to clear.
+# along with the routine rsync dirt it exists to clear.
 #
 # If the worktree copy is already byte-identical to HEAD, this is a no-op
 # (ANCHOR_DIRT_CAPTURED stays 0, ANCHOR_DURABLE_FILE stays empty) — the
@@ -625,9 +625,10 @@ protect_anchor_source_pre_discard
 # specifically because this host is internal, not the public origin: no web
 # server on it serves public/ (its loopback-only Caddy was removed on
 # 2026-10-07) — real traffic is served from web host, so nothing user-facing
-# ever reads this host's public/ working tree. Deploy legs stamp cache-bust markers (?v=<sha>) into public/*.html
-# here, which is exactly the dirt that blocks a clean FF pull; the next
-# deploy re-stamps it regardless of what we discard now. (Any real
+# ever reads this host's public/ working tree. Deploy's rsync leg writes the built public/ tree (git's tracked
+# files plus the untracked build.json) here, and the tracked part is exactly
+# the dirt that blocks a clean FF pull; the next deploy re-writes it
+# regardless of what we discard now. (Any real
 # anchor-source.json dirt was already pulled out of this path's way by
 # protect_anchor_source_pre_discard above, so this unconditional discard
 # cannot lose it — the EXIT trap restores it if the script stops here.)
