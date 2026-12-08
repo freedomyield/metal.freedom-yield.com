@@ -80,7 +80,10 @@ expect_check() {
 }
 
 fake_repo="${WORK}/repo"
-signing_context="$FYIPQ_CONTEXT"
+# The context the identity is signed under, as a literal ON PURPOSE: reading it
+# from the library would let a changed library constant sign and verify under
+# the same wrong value and pass (L6 uses another literal).
+signing_context="freedom-yield/validator-identity"
 
 # ---------------------------------------------------------------------------
 # L1 every accepted level passes when all four things agree (P1)
