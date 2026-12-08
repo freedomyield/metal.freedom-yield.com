@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>見える化: [metal.freedom-yield.com] identity の ML-DSA を 3 つの水準の全部で確かめる</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16171d; color: #e6e6eb; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
+  main { max-width: 1400px; margin: 0 auto; padding: 40px 32px 80px; }
+  .project { display: inline-block; background: #e8d36a; color: #16171d; font-size: 14px; padding: 2px 12px; border-radius: 999px; margin-bottom: 12px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .meta { color: #9a9aa6; font-size: 14px; margin-bottom: 24px; }
+  .why { background: #1f2a24; border: 1px solid #2f4a3a; border-radius: 12px; padding: 8px 24px 16px; margin-bottom: 24px; }
+  .why h2 { border: none; margin-top: 16px; font-size: 18px; }
+  .scope { background: #23242d; border-left: 4px solid #e8d36a; padding: 12px 16px; margin-bottom: 40px; }
+  h2 { font-size: 22px; border-bottom: 1px solid #33343f; padding-bottom: 8px; margin-top: 48px; }
+  p { margin: 12px 0; }
+  code { background: #2a2b36; padding: 1px 6px; border-radius: 4px; }
+  .figure { background: #1c1d25; border: 1px solid #33343f; border-radius: 12px; padding: 24px; overflow-x: auto; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pair h3 { font-size: 16px; margin: 0 0 8px; color: #9a9aa6; }
+</style>
+</head>
+<body>
+<main>
+  <div class="project">プロジェクト: <strong>metal.freedom-yield.com</strong></div>
+  <h1>identity の ML-DSA を 3 つの水準（44・65・87）の全部で確かめられるようにする</h1>
+  <div class="meta">設計書: <code>docs/superpowers/specs/2026-12-08-identity-mldsa-all-levels-design.md</code> ／ 2026-12-08</div>
+  <div class="why">
+    <h2>何に使うか</h2>
+    <p>運営の身元の文書（identity.json）には、量子計算機に強い署名（ML-DSA）が付いています。その署名を第三者や CI が確かめる側の仕組み（公開の決まりの文書・確かめる道具・試験）を、ML-DSA の 3 つの強さ（44・65・87）のどれでも受けられるようにします。署名する鍵は今の 87 の 1 本のままです。</p>
+    <h2>なんのための工程か</h2>
+    <p>XPR Network の移る先の PulseVM は、口座の鍵に ML-DSA の 3 つの強さを対等に並べる提案をしています。今の確かめる道具は「87 以外は全部落とす」作りで、その考え方とずれています。確かめる側を 3 つ全部にすると、PulseVM の考え方に揃い、将来鍵の強さを変える時も道具を作り直さずに済みます。経営者の手作業・鍵・パスフレーズは増えません。</p>
+    <h2>今、何をしようとしているか</h2>
+    <p>経営者が A 案（確かめる側を 3 つ全部・鍵は 87 の 1 本）を選んだ後の、設計の段です。この設計書で、決まりの文書の版をどう広げるか、PulseVM のどこに合わせてどこに合わせないか、試験のデータをどこから取るか、公開のページにどこまで書くかを決めます。コードはまだ書いていません。</p>
+  </div>
+  <div class="scope"><strong>この図が見せている範囲:</strong> 確かめる道具（<code>check-identity-pq.sh</code>）の判定の流れと、その試験の証拠の出所だけ。署名する側（鍵の解錠・署名の流れ）は変えないので描かない。</div>
+
+  <h2>1. 確かめる道具の判定の流れ（今 と 変えた後）</h2>
+  <p>左が今、右が変えた後です。今は「87 か」だけを見ます。変えた後は「3 つの強さのどれかと完全に一致するか」を見てから、宣言した強さ・鍵の実物の強さ・ファイルの名前の 3 つが揃うかを確かめます。どこか 1 つでも揃わなければ、その場で「落とす」（exit 3）に倒れます。<code>algorithm</code> は文書に書かれた強さの名前、<code>fingerprint</code> は公開鍵の指紋です。</p>
+  <div class="pair">
+    <div class="figure"><h3>今</h3>
+<pre class="mermaid">
+flowchart TD
+  A[identity.json を読む] --> B{algorithm は ML-DSA-87 か}
+  B -- いいえ --> X[落とす exit 3]
+  B -- はい --> C[mldsa87 のファイルを見る]
+  C --> D{鍵の実物は 87 か・指紋は合うか}
+  D -- いいえ --> X
+  D -- はい --> E{署名は通るか}
+  E -- いいえ --> X
+  E -- はい --> OK[通す exit 0]
+</pre>
+    </div>
+    <div class="figure"><h3>変えた後</h3>
+<pre class="mermaid">
+flowchart TD
+  A[identity.json を読む] --> B{algorithm は 44・65・87 のどれかと完全に一致するか}
+  B -- いいえ・欠け・null・大文字小文字違い --> X[落とす exit 3]
+  B -- はい --> C[宣言した強さからファイルの名前と URL を作る]
+  C --> D{ファイルと URL は宣言どおりか・指紋は合うか}
+  D -- いいえ --> X
+  D -- はい --> E{鍵の実物の強さは宣言と同じか}
+  E -- いいえ --> X
+  E -- はい --> F{署名は通るか}
+  F -- いいえ --> X
+  F -- はい --> OK[通す exit 0]
+</pre>
+    </div>
+  </div>
+
+  <h2>2. 試験の証拠はどこから来るか</h2>
+  <p>道具が 3 つの強さを正しく扱うかは、試験の時に作る使い捨ての鍵で確かめます。ただしそれだけでは「OpenSSL が自分で作って自分で確かめる」だけで独立の証拠になりません。そこで外の標準の試験データ（Wycheproof。暗号の試験データの標準）の一部を置き、OpenSSL の判定がそれと一致するかも毎回確かめます。CI の OpenSSL で一部の指定が使えなかった時は、外した試験を出力に書いて設計室に戻します。</p>
+  <div class="figure">
+<pre class="mermaid">
+sequenceDiagram
+  participant T as 3 水準の試験
+  participant K as 使い捨ての鍵 44・65・87
+  participant W as Wycheproof の一部
+  participant C as check-identity-pq.sh
+  participant O as OpenSSL
+  T->>K: 強さごとに鍵と署名を作る
+  T->>C: 揃った文書と食い違う文書を渡す
+  C->>O: 鍵の強さと署名を確かめる
+  O-->>C: 結果
+  C-->>T: 揃えば 0・食い違いは 3
+  T->>W: 外の試験データを読む
+  T->>O: valid と invalid を全部照らす
+  O-->>T: 判定
+  Note over T: valid が 1 つも通らなければ試験全体を落とす
+</pre>
+  </div>
+
+  <h2>3. PulseVM に合わせる所・合わせない所</h2>
+  <p>PulseVM の提案（PR #116）はまだ取り込まれていません（2026-12-08 に確かめた。最後の更新は 2026-10-10）。合わせるのは「3 つの強さを対等に扱う」ことだけで、チェーン専用の文字の形には合わせません。取り込まれたら見張りが知らせ、この表を照らし直します。</p>
+  <div class="figure">
+<pre class="mermaid">
+flowchart LR
+  P[PulseVM PR 116 未マージ] --> M1[3 つの強さを対等に]
+  P --> M2[素の ML-DSA と文脈の文字列]
+  P --> N1[PUB_MLDSA の文字の形]
+  P --> N2[文脈 PulseVM transaction]
+  M1 --> Y[合わせる]
+  M2 --> S[既に同じ]
+  N1 --> NO[合わせない 未マージで変わりうる・自前の道具が要る]
+  N2 --> NO2[合わせない 用途を分けるため]
+</pre>
+  </div>
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+</body>
+</html>
