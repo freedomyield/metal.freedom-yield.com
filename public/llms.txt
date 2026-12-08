@@ -38,7 +38,7 @@ All data is free to read. No payment, no registration, no API key. The files are
 
 ## Verifying the identity manifest
 
-identity.json is signed with a dedicated ed25519 operator identity key and with an ML-DSA-87 (FIPS 204) key, independent of the validator's BLS and staking keys. The ed25519 signature is verified with `ssh-keygen -Y verify`, namespace `freedom-yield/validator-identity`, principal `freedom-yield`. The ML-DSA-87 signature is verified with `openssl pkeyutl -verify` (OpenSSL 3.5 or later), context string `freedom-yield/validator-identity`. The full procedure is at https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/IDENTITY_VERIFICATION.md
+identity.json is signed with a dedicated ed25519 operator identity key and with an ML-DSA-87 (FIPS 204) key, independent of the validator's BLS and staking keys. The ed25519 signature is verified with `ssh-keygen -Y verify`, namespace `freedom-yield/validator-identity`, principal `freedom-yield`. The ML-DSA-87 signature is verified with `openssl pkeyutl -verify` (OpenSSL 3.5 or later), context string `freedom-yield/validator-identity`. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87. The full procedure is at https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/IDENTITY_VERIFICATION.md
 
 - [identity.json](https://metal.freedom-yield.com/api/identity.json): Signed manifest bound to the declared Metal NodeID.
 - [identity.json.sig](https://metal.freedom-yield.com/api/identity.json.sig): Detached ed25519 signature of identity.json.

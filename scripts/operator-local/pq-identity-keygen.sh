@@ -77,7 +77,7 @@ rm -f "$ENC.tmp" "$PUB.tmp"
 trap 'rm -f "$ENC.tmp" "$PUB.tmp"' EXIT
 
 # Generate + encrypt in one pipe: no plaintext key ever touches the disk.
-"$O" genpkey -algorithm "$FYIPQ_ALGORITHM" -provparam ml-dsa.output_formats=seed-only </dev/null \
+"$O" genpkey -algorithm "$FYIPQ_SIGNING_ALGORITHM" -provparam ml-dsa.output_formats=seed-only </dev/null \
 	| "$O" pkcs8 -topk8 -v2 aes-256-cbc -scrypt ${PASSOUT_ARGS[@]+"${PASSOUT_ARGS[@]}"} \
 		-provparam ml-dsa.output_formats=seed-only -out "$ENC.tmp"
 # Public key from the temp file FIRST (asks for the passphrase again on a
@@ -91,7 +91,7 @@ mv "$PUB.tmp" "$PUB"
 mv "$ENC.tmp" "$ENC"
 chmod 600 "$ENC"
 
-echo "algorithm:   $FYIPQ_ALGORITHM"
+echo "algorithm:   $FYIPQ_SIGNING_ALGORITHM"
 echo "fingerprint: $(fyipq__pub_fingerprint "$PUB")"
 echo "public key:  $PUB"
 echo "encrypted:   $ENC"

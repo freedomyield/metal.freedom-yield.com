@@ -4,7 +4,7 @@
 // network-only (never cached, never answered from cache).
 "use strict";
 
-const CACHE_VERSION = "df46edfc2f69";
+const CACHE_VERSION = "03089c3a804b";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -50,22 +50,22 @@ const SHELL_ASSETS = [
 	"/assets/js/feed-client.1c8d719e.js",
 	"/assets/js/feed-urls.817e08a2.js",
 	"/assets/js/format.4485b4bb.js",
-	"/assets/js/home-model.cbc793a3.js",
-	"/assets/js/i18n.4745edf4.js",
-	"/assets/js/i18n/en.84425a00.js",
-	"/assets/js/i18n/ja.c399ba0c.js",
+	"/assets/js/home-model.8963840e.js",
+	"/assets/js/i18n.f4e04123.js",
+	"/assets/js/i18n/en.a1b1b50a.js",
+	"/assets/js/i18n/ja.709da65a.js",
 	"/assets/js/incidents-model.7e8309e8.js",
 	"/assets/js/incidents-view.effb5880.js",
 	"/assets/js/journal-model.c6e012c4.js",
 	"/assets/js/journal-view.035bc46f.js",
-	"/assets/js/live-status.5fb1145d.js",
+	"/assets/js/live-status.872c791e.js",
 	"/assets/js/network-charts.a6e030dd.js",
 	"/assets/js/network-stats.d2b13430.js",
-	"/assets/js/page-delegate.05d6af4b.js",
-	"/assets/js/page-home.bed5e09a.js",
-	"/assets/js/page-incidents.e777ec8a.js",
-	"/assets/js/page-journal.fb932fdc.js",
-	"/assets/js/page-network.547c42ff.js",
+	"/assets/js/page-delegate.0b7cb769.js",
+	"/assets/js/page-home.d9afd9da.js",
+	"/assets/js/page-incidents.f3af9e05.js",
+	"/assets/js/page-journal.bd23124d.js",
+	"/assets/js/page-network.8779421c.js",
 	"/assets/js/parallax.a9951fbc.js",
 	"/assets/js/peer-map.6d126ff7.js",
 	"/assets/js/prism-model.a027f69f.js",
@@ -74,7 +74,7 @@ const SHELL_ASSETS = [
 	"/assets/js/reward-calculator.be19b2c5.js",
 	"/assets/js/site-nav.13086240.js",
 	"/assets/js/source-drawer-model.ecb58e92.js",
-	"/assets/js/source-drawer.135eeb75.js",
+	"/assets/js/source-drawer.08df1db8.js",
 	"/assets/js/svg-element.afcbb9b8.js",
 	"/assets/js/uptime-band.24b08096.js",
 	"/assets/logo.svg",

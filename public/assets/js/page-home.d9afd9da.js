@@ -5,9 +5,9 @@
 import { NARROW_VIEWPORT_MAX_PX } from "./constants.6d7ff6b4.js";
 import { startDrawOnView } from "./draw-on-view.654a7143.js";
 import { fetchFeed, readPointer } from "./feed-client.1c8d719e.js";
-import { buildHomeModel } from "./home-model.cbc793a3.js";
-import { detectLang, t } from "./i18n.4745edf4.js";
-import { mountLiveStatus } from "./live-status.5fb1145d.js";
+import { buildHomeModel } from "./home-model.8963840e.js";
+import { detectLang, t } from "./i18n.f4e04123.js";
+import { mountLiveStatus } from "./live-status.872c791e.js";
 import { startParallax } from "./parallax.a9951fbc.js";
 import * as anchorChainPart from "./art-anchor-chain.5369e436.js";
 import * as anchorTreePart from "./art-anchor-tree.e0bd6392.js";
@@ -16,7 +16,7 @@ import * as stakeLayersPart from "./art-stake-layers.bd35dabd.js";
 import * as validatorFieldPart from "./art-validator-field.64ca8828.js";
 import * as cycleBarsPart from "./cycle-bars.571e0d4f.js";
 import * as dayStripPart from "./day-strip.642d9198.js";
-import { openSourceDrawer, renderSourceValues } from "./source-drawer.135eeb75.js";
+import { openSourceDrawer, renderSourceValues } from "./source-drawer.08df1db8.js";
 
 // 型（site/content/{en,ja}/index.njk と site/_includes/home・figures）と組の印。型の試験もこの表を読む。
 export const HOME_SELECTORS = Object.freeze({

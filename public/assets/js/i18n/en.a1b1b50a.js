@@ -295,7 +295,7 @@ export default {
   "home.source.lede": "The numbers on this page are values from public JSON files. Press a number to open the line it comes from.",
   "home.source.jsonLabel": "Part of validator.json",
   "home.identity.title": "Two signatures on one identity.",
-  "home.identity.lede": "The operator's identity document carries two signatures, ed25519 and ML-DSA-87 (FIPS 204). You can check both with OpenSSH and OpenSSL on your own machine.",
+  "home.identity.lede": "The operator's identity document carries two signatures, ed25519 and ML-DSA-87 (FIPS 204). You can check both with OpenSSH and OpenSSL on your own machine. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87.",
   "home.identity.label": "One document with two seals, a round one and a lattice one.",
   "home.identity.document": "identity.json",
   "home.identity.ed25519": "ed25519 signature",
