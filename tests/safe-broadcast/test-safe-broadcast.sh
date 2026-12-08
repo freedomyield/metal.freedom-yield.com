@@ -97,7 +97,7 @@ cfg() {
 case "$1" in
 	chain:set)
 		c="$(cfg)"
-		if [ -f "$c" ]; then t="$(mktemp)"; jq --arg n "$2" '.currentChain = $n' "$c" > "$t" && mv "$t" "$c"; fi
+		if [ -f "$c" ]; then t="$(mktemp "${TMPDIR:-/tmp}/proton-cli.XXXXXX")"; jq --arg n "$2" '.currentChain = $n' "$c" > "$t" && mv "$t" "$c"; fi
 		exit 0 ;;
 	chain:info)
 		# the two chain times the wrapper reads (head now; LIB 170 s behind)
