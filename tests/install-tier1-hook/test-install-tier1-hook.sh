@@ -266,6 +266,86 @@ fi
 
 for _s in "$SCRATCH1" "$SCRATCH2" "$SCRATCH3" "$SCRATCH4" "$SCRATCH5"; do tg_remove_tmpdir "$_s"; done
 
+# ---- case 6 (g-mk): the merge temp file honours TMPDIR on macOS too ----
+# macOS `mktemp -t <name>` ignores TMPDIR and writes into the system temp dir;
+# GNU `-t` writes under ${TMPDIR:-/tmp}. The installer must name that template
+# itself so both land in the same place. A recording mktemp shim on PATH
+# behaves like the macOS one for `-t` (creates under FAKE_SYS, ignoring TMPDIR),
+# so this case goes red on any platform if a `-t` comes back, and logs the
+# template and the produced path. (Counting files left in the real system temp
+# dir cannot work here: the installer moves its temp file away on success, so
+# a misplaced one would never be seen. The logged path is the evidence.)
+
+SCRATCH6="$(new_scratch_repo)"
+REAL_MKTEMP="$(command -v mktemp)"
+SHIM6="${SCRATCH6}/shim"; SHIM6_LOG="${SCRATCH6}/shim.log"
+T6="${SCRATCH6}/tmp"; FAKE_SYS6="${SCRATCH6}/fake-sys-tmp"
+mkdir -p "$SHIM6" "$T6" "$FAKE_SYS6"
+cat > "${SHIM6}/mktemp" <<SHIM_EOF
+#!/bin/sh
+# Recording shim. \`-t NAME\` -> "${FAKE_SYS6}/NAME" (macOS: TMPDIR ignored).
+# FYD_SHIM_REDIRECT, when set, replaces a leading /tmp/ so a case can observe
+# the /tmp default without writing outside its scratch dir.
+dflag=""; viat=0; name=""; plain=""
+for a in "\$@"; do
+	if [ "\$viat" = 1 ]; then name="\$a"; viat=0; continue; fi
+	case "\$a" in -t) viat=1 ;; -d) dflag="-d" ;; *) plain="\$a" ;; esac
+done
+if [ -n "\$name" ]; then
+	printf 'ARG:-t %s\n' "\$name" >> "${SHIM6_LOG}"
+	tmpl="${FAKE_SYS6}/\$name"
+else
+	printf 'ARG:%s\n' "\$plain" >> "${SHIM6_LOG}"
+	tmpl="\$plain"
+fi
+if [ -n "\${FYD_SHIM_REDIRECT:-}" ]; then tmpl="\${FYD_SHIM_REDIRECT}\${tmpl#/tmp/}"; fi
+out="\$("${REAL_MKTEMP}" \$dflag "\$tmpl")" || exit \$?
+printf 'OUT:%s\n' "\$out" >> "${SHIM6_LOG}"
+printf '%s\n' "\$out"
+SHIM_EOF
+chmod +x "${SHIM6}/mktemp"
+
+run_installer_shimmed() {
+	# $1 = mode: set | unset | empty
+	cp "$TRACKED_SETTINGS" "${SCRATCH6}/.claude/settings.json"
+	: > "$SHIM6_LOG"
+	(
+		cd "$SCRATCH6" || exit 1
+		export FYD_BROADCAST_TOKEN_FILE="$SCRATCH6/scratch-token"
+		export FYD_BROADCAST_AUDIT_LOG="$SCRATCH6/scratch-audit.log"
+		case "$1" in
+			set)   export TMPDIR="$T6" ;;
+			unset) unset TMPDIR; export FYD_SHIM_REDIRECT="${T6}/" ;;
+			empty) export TMPDIR=""; export FYD_SHIM_REDIRECT="${T6}/" ;;
+		esac
+		PATH="${SHIM6}:$PATH" bash scripts/install-tier1-hook.sh
+	) >"${SCRATCH6}/install-$1.log" 2>&1
+}
+
+run_installer_shimmed set
+RC6=$?
+OUTS6="$(grep '^OUT:' "$SHIM6_LOG" 2>/dev/null | sed 's/^OUT://')"
+BAD6="$(printf '%s\n' "$OUTS6" | grep -vc "^${T6}/fyd-tier1-settings\.")"
+if [ "$RC6" -eq 0 ] && [ -n "$OUTS6" ] && [ "$BAD6" = "0" ]; then
+	check "TMPDIR set: merge temp file is created under TMPDIR, none under the (shim) system temp dir" 1
+else
+	check "TMPDIR set: merge temp file is created under TMPDIR, none under the (shim) system temp dir" 0
+	cat "${SCRATCH6}/install-set.log" "$SHIM6_LOG" >&2
+fi
+
+# P2: TMPDIR unset or empty -> the template is /tmp/<same name> (what GNU -t does).
+for MODE in unset empty; do
+	run_installer_shimmed "$MODE"
+	RCM=$?
+	ARGS6="$(grep '^ARG:' "$SHIM6_LOG" 2>/dev/null | sed 's/^ARG://')"
+	case "$ARGS6" in
+		/tmp/fyd-tier1-settings.XXXXXX) check "TMPDIR $MODE: template is /tmp/fyd-tier1-settings.XXXXXX (GNU -t default)" 1 ;;
+		*) check "TMPDIR $MODE: template is /tmp/fyd-tier1-settings.XXXXXX (GNU -t default)" 0; echo "rc=$RCM args=$ARGS6" >&2 ;;
+	esac
+done
+
+tg_remove_tmpdir "$SCRATCH6"
+
 echo
 echo "test-install-tier1-hook.sh summary: ${PASS} PASS / ${FAIL} FAIL"
 [ "$FAIL" -eq 0 ]
