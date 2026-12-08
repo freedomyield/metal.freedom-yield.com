@@ -1,3 +1,5 @@
+> 確かめる側は 2026-12-08 の設計（`2026-12-08-identity-mldsa-all-levels-design.md`）で 3 水準に広げた。§3.1・§5.4・§5.6 の確かめる側はそちらが正本。
+
 # Operator identity: additive post-quantum (ML-DSA-87) signature — design
 
 > **Revision 4 (2026-10-16).** Rev 3 chose ML-DSA-65 on the premise that it was

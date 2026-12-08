@@ -7,6 +7,35 @@ schema v1 and the rationale for any future major version bump. It is
 not a chain-anchored attestation and not equivalent to an external
 append-only log: see the retention note below.
 
+## 2026-12-08 — schema v2: `verification_pq.algorithm` accepts all three FIPS 204 levels
+
+### Summary
+
+Compatible relaxation within v2; no v3. `verification_pq.algorithm` changes
+from enum `["ML-DSA-65", "ML-DSA-87"]` to enum
+`["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"]`. Every document that was valid stays
+valid. The current key does not change: it is still ML-DSA-87, published at
+`/api/identity.json.mldsa87.sig` and `/.well-known/operator-identity-mldsa87.pub`.
+The level in `algorithm` must match the number in the public key and signature
+file names (`operator-identity-mldsa<NN>.pub`, `identity.json.mldsa<NN>.sig`).
+The `description` of `algorithm`, `pubkey_url` and `signature_url` now say so.
+
+### Why
+
+The verifying side (schema, `scripts/check-identity-pq.sh`, CI, tests) is
+aligned with PulseVM PR #116 (MetalBlockchain/pulsevm), which implements
+ML-DSA-44, -65 and -87 as equal key types. That PR is not merged as of this
+entry, and no network is known to accept ML-DSA account keys yet; this change
+is about what this repository can verify, not about any network's support. The
+design is `docs/superpowers/specs/2026-12-08-identity-mldsa-all-levels-design.md`.
+
+### Compatibility
+
+Compatible for documents, not for pinned schema bytes: a consumer that pinned
+the schema document by SHA-256 must re-pin to accept an ML-DSA-44 manifest.
+No ML-DSA-44 or ML-DSA-65 key is published today; the signing key stays
+ML-DSA-87.
+
 ## 2026-10-16 — schema v2: `verification_pq.algorithm` accepts ML-DSA-87 (current key)
 
 ### Summary
