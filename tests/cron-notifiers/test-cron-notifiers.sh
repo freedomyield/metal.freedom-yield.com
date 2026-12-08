@@ -57,7 +57,7 @@ P11_ROWS=(
 	"P11 the container name of metal-server-status is a setting"         env  '$2=="metal-server-status" && $3=="METALGO_CONTAINER"' 1
 	"P11 seven host-only crons are unknown rows"                         rows '$6=="unknown:host-only"' 7
 	"P11 the cron.daily script is one unknown row"                       rows '$2=="check-validator-period" && $6=="unknown:periodic-script"' 1
-	"P11 the four $HOME paths of the web host are unknown:var-path"      rows '$2=="metal-fy-external-watch" && $6=="unknown:var-path"' 4
+	"P11 the four home-directory paths of the web host are unknown:var-path"      rows '$2=="metal-fy-external-watch" && $6=="unknown:var-path"' 4
 	"P11 there is no other unknown row (7 + 1 + 4)"                      rows '$7=="unknown"' 12
 	"P11 one all-crons row stands for the failure notices"               rows '$6=="all-crons"' 1
 )
