@@ -1410,7 +1410,7 @@ fi
 # differs from the baseline DOES alert.
 [ -n "$PREV_PR116" ] || log "INFO first observation of PR #116 (state=${CUR_PR116}, baseline ${T9_BASELINE_PR}) — compared with the baseline"
 if [ "$CUR_PR116" != "${PREV_PR116:-$T9_BASELINE_PR}" ]; then
-	add_fire "T9" "OBSERVED: PR #116 of MetalBlockchain/pulsevm (ML-DSA account keys) went from ${PREV_PR116:-$T9_BASELINE_PR} to ${CUR_PR116}. NOT ESTABLISHED: that any network accepts ML-DSA keys, or when; this run read the PR state, not the code. OBLIGATION: read the PR and note what it means for the identity PQ key's on-chain use. The key's parameter is not reviewed on this signal: it is ML-DSA-87 by spec §3.1, changed only on NIST / CNSA guidance or a published weakness"
+	add_fire "T9" "OBSERVED: PR #116 of MetalBlockchain/pulsevm (ML-DSA account keys) went from ${PREV_PR116:-$T9_BASELINE_PR} to ${CUR_PR116}. NOT ESTABLISHED: that any network accepts ML-DSA keys, or when; this run read the PR state, not the code. OBLIGATION: read the PR. The verifier side has accepted ML-DSA-44/65/87 since 2026-12-08; once the PR is merged, compare the merged PR's set of levels and their spelling with section 4 of docs/superpowers/specs/2026-12-08-identity-mldsa-all-levels-design.md. The key's parameter is not reviewed on this signal: it is ML-DSA-87 by spec §3.1, changed only on NIST / CNSA guidance or a published weakness"
 fi
 
 # Release tag movement is recorded, never paged.

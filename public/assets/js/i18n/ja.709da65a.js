@@ -295,7 +295,7 @@ export default {
   "home.source.lede": "このページの数字は、公開の JSON の値です。数字を押すと、元のファイルのその行が開きます。",
   "home.source.jsonLabel": "validator.json の一部",
   "home.identity.title": "2 つの署名で、名乗る。",
-  "home.identity.lede": "運営の身元の文書に、ed25519 と ML-DSA-87（FIPS 204）の 2 つの署名を付けています。手元の OpenSSH と OpenSSL で確かめられます。",
+  "home.identity.lede": "運営の身元の文書に、ed25519 と ML-DSA-87（FIPS 204）の 2 つの署名を付けています。手元の OpenSSH と OpenSSL で確かめられます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。",
   "home.identity.label": "1 枚の文書に 2 つの封。円の封と、格子の封。",
   "home.identity.document": "identity.json",
   "home.identity.ed25519": "ed25519 の署名",

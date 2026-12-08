@@ -91,6 +91,8 @@ A signature failure at this step ends verification; nothing downstream is trustw
 
 ### Step 2b — verify the ML-DSA-87 signature (OpenSSL 3.5+)
 
+The level is written in `verification_pq.algorithm`. An ML-DSA-44, -65 or -87 signature is verified with the same command, and the number in the file names matches the level.
+
 `identity.json` also carries an ML-DSA-87 (FIPS 204) signature over the same bytes. This step needs **OpenSSL 3.5 or later**; it is the only extra tool. The block below fetches the three files and verifies (the `identity.json` fetch repeats Step 1 so the block stands alone):
 
 <!-- pq-verify:begin -->

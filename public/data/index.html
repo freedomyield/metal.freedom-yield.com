@@ -450,7 +450,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
       <h3>identity.json</h3>
       <span class="document__tag">GET · JSON · signed</span>
     </header>
-    <p>Operator identity key-signed manifest bound to the declared Metal NodeID. Signed by a dedicated ed25519 operator identity key independent of the validator's BLS / staking keys. The accompanying detached signature is verified with <code>ssh-keygen -Y verify</code> using namespace <code>freedom-yield/validator-identity</code>. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later.</p>
+    <p>Operator identity key-signed manifest bound to the declared Metal NodeID. Signed by a dedicated ed25519 operator identity key independent of the validator's BLS / staking keys. The accompanying detached signature is verified with <code>ssh-keygen -Y verify</code> using namespace <code>freedom-yield/validator-identity</code>. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/identity.json"><code>/api/identity.json</code></a> (+ <a href="/api/identity.json.sig"><code>/api/identity.json.sig</code></a>, <a href="/api/identity.json.mldsa87.sig"><code>/api/identity.json.mldsa87.sig</code></a>)</dd>
       <dt>Public key</dt><dd><a href="/.well-known/operator-identity.pub"><code>/.well-known/operator-identity.pub</code></a> — ed25519, served as application/vnd.exstream-package (the server's type for the .pub extension); the content is a text public key</dd>

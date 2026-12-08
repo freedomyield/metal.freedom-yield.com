@@ -27,7 +27,7 @@ ssh-keygen -Y verify -f "$TMP/allowed" \
   -s "$TMP/sig" &lt; "$TMP/json"
 # 期待値: Good "freedom-yield/validator-identity" signature for freedom-yield with ED25519 key SHA256:rQZNC53Jdp…</code></pre>
   <p class="document__note">OpenSSH 8.0+ 必須 (<code>ssh-keygen -Y</code> サブコマンドは 2019-04 から)。 macOS 11+ / モダン Linux / Windows OpenSSH 8.0+ で動作。</p>
-  <p>identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。</p>
+  <p>identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。</p>
   <pre class="document__code"><code>curl -sSfO https://metal.freedom-yield.com/api/identity.json
 curl -sSfO https://metal.freedom-yield.com/api/identity.json.mldsa87.sig
 curl -sSfO https://metal.freedom-yield.com/.well-known/operator-identity-mldsa87.pub
