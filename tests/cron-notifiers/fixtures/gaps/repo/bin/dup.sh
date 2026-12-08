@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-fyd_notify "dup in bin"
+fyd_notify default "dup in bin" "x"

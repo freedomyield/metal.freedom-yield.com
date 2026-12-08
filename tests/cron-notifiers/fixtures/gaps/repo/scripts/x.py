@@ -1,2 +1,2 @@
 #!/usr/bin/env python3
-fyd_notify "py"
+fyd_notify default "py" "x"
