@@ -144,7 +144,7 @@ refuse() { echo "REFUSED: $*" >&2; exit 2; }
 sha() { sha256sum "$1" | awk '{print $1}'; }
 
 HEALTH_BEFORE=unknown
-TMP="$(mktemp -d)" || refuse "mktemp failed"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/web-host-caddy-apply.XXXXXX")" || refuse "mktemp failed"
 chmod 700 "$TMP"
 trap 'rm -rf "$TMP"' EXIT
 

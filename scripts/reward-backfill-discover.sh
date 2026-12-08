@@ -178,7 +178,7 @@ if ! jq -e '.cycles | type == "array"' "$UPTIME_CYCLES_JSON" >/dev/null 2>&1; th
 	exit 3
 fi
 
-WORK=$(mktemp -d) || exit 3
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/reward-backfill-discover.XXXXXX") || exit 3
 trap 'rm -rf "$WORK"' EXIT
 VISITED_FILE="$WORK/visited.txt"     # one txID per line, ever enqueued+fetched
 CAND_FILE="$WORK/candidates.tsv"     # txID <TAB> start_unix <TAB> end_unix
