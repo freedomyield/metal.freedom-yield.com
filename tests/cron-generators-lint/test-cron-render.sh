@@ -197,7 +197,7 @@ EDITOR_INSTALLER_ROWS="$(awk -F'\t' 'NR>1 && $1 ~ /install-anomalies-web-origin-
 [ "$EDITOR_INSTALLER_ROWS" = 0 ] \
 	&& ok "E1: the editor installer has no rendered.tsv row of its own" \
 	|| bad "E1: the editor installer has no rendered.tsv row of its own (found ${EDITOR_INSTALLER_ROWS})"
-ls "$REAL_OUT"/*.cron | grep -q 'web-origin' \
+compgen -G "$REAL_OUT/*web-origin*" >/dev/null \
 	&& bad "E1: no file of another name is made for the editor (found one with web-origin in its name)" \
 	|| ok "E1: no file of another name is made for the editor"
 grep -qxF 'WEB_ORIGIN_IP=192.0.2.10' "$REAL_OUT/${EDITOR_TARGET}.cron" \

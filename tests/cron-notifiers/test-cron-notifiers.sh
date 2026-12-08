@@ -373,7 +373,7 @@ case_render_fixtures() {
 
 # ---------------------------------------------------------------- real: P11 P12 (the real repo rendered by cron_render_all, then the tool)
 case_real_repo() {
-	local out="$WORK/out-real" rendered="$WORK/rendered-real" row want_names=0 index name file cond want key got
+	local out="$WORK/out-real" rendered="$WORK/rendered-real" index name file cond want key got
 	render_into "$REPO_ROOT" "$CRON_REGISTRY_PATH" "$rendered"
 	t_assert_eq "P11 the real registry renders (exit 0, nothing on stderr)" "0:" "$RENDER_RC:$RENDER_ERR"
 	run_tool "$REPO_ROOT" "$CRON_REGISTRY_PATH" "$rendered" "$out"
