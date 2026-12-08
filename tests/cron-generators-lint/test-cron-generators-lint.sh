@@ -13,16 +13,13 @@
 # output. This suite closes that gap once, for every generator, instead of
 # leaving it to each installer's own (partial, inconsistent) test coverage.
 #
-# CHAIN: none — every generator below is invoked in test-harness mode
-#        (tempdir targets / synthetic fake repos via each installer's own
-#        FYD_* override, or — for the two installers with no override at
-#        all — by extracting and rendering their heredoc in an isolated
-#        subshell, the exact technique tests/anchor-publish-health/
-#        test-install-metal-anchor-publish-health-cron.sh already uses).
-#        /etc/cron.d is never touched, and no file inside this checkout is
-#        ever mutated (every FYD_REPO_DIR / FYD_REPO_PATH below points at
-#        either a synthetic tmp fake-repo, or — read-only existence checks
-#        only, never a write target — this checkout's own REPO_ROOT).
+# CHAIN: none — every generator is rendered by cron_render_all (tests/lib/cron-render.sh; the registry
+#        tests/lib/cron-generators.tsv says how: an installer run with its own FYD_* overrides, its
+#        heredoc cut out and printed in an isolated subshell, or an installer run against fake
+#        ssh / crontab binaries; an editor row is laid over its generator's file). This suite only
+#        lints what was rendered. /etc/cron.d is never touched, and no file inside this checkout is
+#        ever mutated (every render writes under one temp dir; the installers' repo paths point at
+#        a synthetic fake repo there, or — read-only existence checks only — at this checkout).
 #
 # Usage:
 #   bash tests/cron-generators-lint/test-cron-generators-lint.sh
@@ -93,24 +90,24 @@ cron_render_all "$RENDERED" 2>"$WORK/cron-render.err"
 RC=$?
 [ "$RC" -eq 0 ] || bad "cron_render_all renders every registered generator (rc=$RC, stderr: $(cat "$WORK/cron-render.err"))"
 
-# lint_row_facts <cron name> — the facts of one lint=full row that the registry does not carry (one table, here):
+# lint_row_facts <cron name> (ROW_KIND = the registry kind of the row: a generator and the editor laid over it share a cron name) — the facts of one lint=full row that the registry does not carry (one table, here):
 #   ROW_LABEL      the name this suite prints for the row
 #   ROW_NOTICE     "yes" when the row's end-marker lines must call notify-cron-rc.sh; ROW_CODES = the handled codes it must pass
 #   ROW_PRELUDE    how the row's render is reported: bootstrap (a vps-bootstrap.sh heredoc) / heredoc (another heredoc) / generate (an installer run)
 lint_row_facts() {
 	ROW_NOTICE=yes; ROW_CODES=''; ROW_PRELUDE=generate
-	case "$1" in
-		metal-server-status|metal-node-info|metal-daily-status|metal-anomalies)
+	case "${ROW_KIND}:$1" in
+		generator:metal-server-status|generator:metal-node-info|generator:metal-daily-status|generator:metal-anomalies)
 			ROW_LABEL="vps-bootstrap.sh:$1"; ROW_PRELUDE=bootstrap ;;
-		metal-watch-validators)         ROW_LABEL=install-watch-cron.sh ;;
-		metal-anchor-watch)             ROW_LABEL=install-anchor-watch-alert-only.sh ;;
-		metal-host-drift)               ROW_LABEL=install-metal-host-drift-cron.sh; ROW_CODES=1 ;;
-		metal-host-advance)             ROW_LABEL=install-metal-host-advance-cron.sh ;;
-		metal-identity-pins)            ROW_LABEL=install-metal-identity-pins-cron.sh; ROW_CODES=2,4 ;;
-		metal-pulsevm-watch)            ROW_LABEL=install-metal-pulsevm-watch-cron.sh; ROW_CODES=3 ;;
-		metal-reward-tracker)           ROW_LABEL=install-reward-tracker-cron.sh ;;
-		metal-anchor-publish-health)    ROW_LABEL=install-metal-anchor-publish-health-cron.sh; ROW_CODES=2,4,5; ROW_PRELUDE=heredoc ;;
-		metal-anomalies-web-origin)     ROW_LABEL="install-anomalies-web-origin-env.sh (on vps-bootstrap.sh:metal-anomalies)"; ROW_NOTICE=no ;;
+		generator:metal-watch-validators)         ROW_LABEL=install-watch-cron.sh ;;
+		generator:metal-anchor-watch)             ROW_LABEL=install-anchor-watch-alert-only.sh ;;
+		generator:metal-host-drift)               ROW_LABEL=install-metal-host-drift-cron.sh; ROW_CODES=1 ;;
+		generator:metal-host-advance)             ROW_LABEL=install-metal-host-advance-cron.sh ;;
+		generator:metal-identity-pins)            ROW_LABEL=install-metal-identity-pins-cron.sh; ROW_CODES=2,4 ;;
+		generator:metal-pulsevm-watch)            ROW_LABEL=install-metal-pulsevm-watch-cron.sh; ROW_CODES=3 ;;
+		generator:metal-reward-tracker)           ROW_LABEL=install-reward-tracker-cron.sh ;;
+		generator:metal-anchor-publish-health)    ROW_LABEL=install-metal-anchor-publish-health-cron.sh; ROW_CODES=2,4,5; ROW_PRELUDE=heredoc ;;
+		editor:metal-anomalies)         ROW_LABEL="install-anomalies-web-origin-env.sh (on vps-bootstrap.sh:metal-anomalies)"; ROW_NOTICE=no ;;
 		*) return 1 ;;
 	esac
 }
@@ -135,7 +132,7 @@ lint_row_prelude() {
 				&& ok "render: ${ROW_LABEL} heredoc renders cleanly" \
 				|| bad "render: ${ROW_LABEL} heredoc renders cleanly (stderr: $(cat "$err" 2>/dev/null))" ;;
 		generate)
-			if [ "$name" = metal-anomalies-web-origin ]; then
+			if [ "$ROW_KIND" = editor ]; then
 				[ -f "$f" ] && grep -qxF 'WEB_ORIGIN_IP=192.0.2.10' "$f" \
 					&& ok "generate: install-anomalies-web-origin-env.sh adds WEB_ORIGIN_IP to bootstrap's metal-anomalies" \
 					|| bad "generate: install-anomalies-web-origin-env.sh adds WEB_ORIGIN_IP to bootstrap's metal-anomalies"
@@ -164,14 +161,14 @@ lint_row_extras() {
 				&& ok "${ROW_LABEL}: Rule 6 detects the checker dynamically (no allowlist entry needed)" \
 				|| bad "${ROW_LABEL}: Rule 6 did not name ${script} as the reason" ;;
 	esac
-	case "$name" in
-		metal-reward-tracker)
+	case "${ROW_KIND}:${name}" in
+		generator:metal-reward-tracker)
 			# Idempotency: re-running against the SAME target with no change must report clean rather than re-writing.
 			again="$(cron_render_rerun "$RENDERED" "$name" 2>&1)"
 			printf '%s' "$again" | grep -q 'already up to date' \
 				&& ok "install-reward-tracker-cron.sh: re-running with no change is idempotent (no-op)" \
 				|| bad "install-reward-tracker-cron.sh: re-run did not report idempotent no-op" "$again" ;;
-		metal-anomalies-web-origin)
+		editor:metal-anomalies)
 			again="$(cron_render_rerun "$RENDERED" "$name" 2>&1)"
 			printf '%s' "$again" | grep -q 'no change' \
 				&& ok "install-anomalies-web-origin-env.sh: re-running with the same value is idempotent (no-op)" \
@@ -182,6 +179,7 @@ lint_row_extras() {
 # ---- the lint of every lint=full row of the registry (the rows marked lint=none are not linted: their reason is in the registry)
 while IFS=$'\t' read -r reg_path reg_kind reg_name reg_cron_kind reg_render reg_values reg_lint reg_reason; do
 	[ "$reg_lint" = full ] || continue
+	ROW_KIND="$reg_kind"
 	if ! lint_row_facts "$reg_name"; then
 		bad "lint table: no facts for the lint=full row ${reg_name} (add it to lint_row_facts)"
 		continue

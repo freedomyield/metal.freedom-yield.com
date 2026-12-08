@@ -6,8 +6,10 @@
 #   R1   a generator that cannot be rendered ends cron_render_all with 4 (never skipped silently)
 #   R2   nothing is written outside the out dir: not into $HOME, not into this checkout
 #   R3   every registry row has the right shape (8 columns, 4 kinds, 3 render words or -, a mention needs a reason)
-#   R4   per generator: rendered cron lines = schedule-shaped lines in the installer (spec P9; the Python tool of the
-#        cron-notifier suite holds the same check — whether the two become one is decided in the D1c step)
+#   R4   the real registry, rendered, passes the rendered-count check of the cron-notifier tool (exit is not 3). That check
+#        (check_rendered_count in tests/cron-notifiers/list_cron_notifiers.py, case P9 of its suite) is the only copy of it
+#   E1   an `editor` row is laid over the file of the generator it edits (same cron name, one file, one row in rendered.tsv);
+#        an editor whose generator was not rendered ends with 4
 #
 # CHAIN: none. No network, no broadcast, no host. Every write goes under one temp dir.
 #
@@ -58,43 +60,6 @@ write_registry() {
 	{ printf '%s\n' "$REGISTRY_HEADER"; local row; for row in "$@"; do printf '%s\n' "${row//|/$TAB}"; done; } > "$f"
 }
 
-# --- R4's check: schedule-shaped lines in an installer's source vs schedule lines in what it rendered (per installer path).
-# Source form (spec 7.6 (a)): 5 fields / an @word, optionally after NAME=", or a ${..CRON..}/${..SCHEDULE..} word followed by a space.
-CRON_AT_WORDS='reboot|yearly|annually|monthly|weekly|daily|midnight|hourly'
-count_source_schedule_lines() {
-	awk -v at_words="$CRON_AT_WORDS" '
-	/^[[:space:]]*#/ {next}
-	/^[[:space:]]*([A-Za-z_]+=")?[0-9*]+[0-9*\/,-]*[[:space:]]+[0-9*\/,-]+[[:space:]]+[0-9*\/,-]+[[:space:]]+[0-9*\/,A-Za-z-]+[[:space:]]+[0-9*\/,A-Za-z-]+[[:space:]]/ {n++; next}
-	$0 ~ ("^[[:space:]]*([A-Za-z_]+=\")?@(" at_words ")[[:space:]]") {n++; next}
-	/^[[:space:]]*([A-Za-z_]+=")?\$\{[A-Za-z_]*(CRON|SCHEDULE)[A-Za-z_]*\}[[:space:]]/ {n++; next}
-	END {print n+0}' "$1"
-}
-count_rendered_schedule_lines() {
-	awk -v at_words="$CRON_AT_WORDS" '
-	/^[[:space:]]*#/ {next}
-	/^[[:space:]]*[0-9*]+[0-9*\/,-]*[[:space:]]+[0-9*\/,-]+[[:space:]]+[0-9*\/,-]+[[:space:]]+[0-9*\/,A-Za-z-]+[[:space:]]+[0-9*\/,A-Za-z-]+[[:space:]]/ {n++; next}
-	$0 ~ ("^[[:space:]]*@(" at_words ")[[:space:]]") {n++; next}
-	END {print n+0}' "$1"
-}
-# r4_mismatches <repo root> <registry> <rendered dir> — a line per installer whose counts differ; rc 1 when any.
-r4_mismatches() {
-	local repo_root="$1" registry="$2" rendered_dir="$3" path source_count rendered_count name bad=0 found
-	while IFS= read -r path; do
-		source_count="$(count_source_schedule_lines "$repo_root/$path")"
-		rendered_count=0; found=0
-		while IFS=$'\t' read -r reg_path reg_kind name _; do
-			[ "$reg_path" = "$path" ] && [ "$reg_kind" = generator ] || continue
-			[ -f "$rendered_dir/${name}.cron" ] || continue
-			found=1
-			rendered_count=$((rendered_count + $(count_rendered_schedule_lines "$rendered_dir/${name}.cron")))
-		done < <(tail -n +2 "$registry")
-		if [ "$found" = 0 ] || [ "$source_count" != "$rendered_count" ]; then
-			echo "${path}: source lines=${source_count} rendered lines=${rendered_count}"; bad=1
-		fi
-	done < <(tail -n +2 "$registry" | awk -F'\t' '$2=="generator"{print $1}' | sort -u)
-	return "$bad"
-}
-
 # =============================================================================
 # P13: the lint suite, run for real, gives the same result as before the move
 # =============================================================================
@@ -129,11 +94,11 @@ REAL_OUT="$T/real"
 cron_render_all "$REAL_OUT" 2>"$T/real.err"
 REAL_RC=$?
 [ "$REAL_RC" -eq 0 ] && ok "R1: the real registry renders with exit 0" || bad "R1: the real registry renders with exit 0 (rc=${REAL_RC}: $(cat "$T/real.err"))"
-WANT_RENDERED="$(tail -n +2 "$CRON_REGISTRY_PATH" | awk -F'\t' '($2=="generator"||$2=="editor") && $5!="-"{n++} END{print n+0}')"
+WANT_RENDERED="$(tail -n +2 "$CRON_REGISTRY_PATH" | awk -F'\t' '$2=="generator" && $5!="-"{n++} END{print n+0}')"
 GOT_RENDERED="$(tail -n +2 "$REAL_OUT/$CRON_RENDERED_TSV_NAME" | wc -l | tr -d ' ')"
 [ "$WANT_RENDERED" = "$GOT_RENDERED" ] && [ "$GOT_RENDERED" -gt 0 ] \
-	&& ok "rendered.tsv has one row per rendered registry row (${GOT_RENDERED})" \
-	|| bad "rendered.tsv has one row per rendered registry row (want ${WANT_RENDERED}, got ${GOT_RENDERED})"
+	&& ok "rendered.tsv has one row per rendered generator row (${GOT_RENDERED}; an editor adds none)" \
+	|| bad "rendered.tsv has one row per rendered generator row (want ${WANT_RENDERED}, got ${GOT_RENDERED})"
 [ "$(head -n 1 "$REAL_OUT/$CRON_RENDERED_TSV_NAME")" = "generator${TAB}cron_name${TAB}cron_kind${TAB}file" ] \
 	&& ok "rendered.tsv header is generator, cron_name, cron_kind, file" \
 	|| bad "rendered.tsv header is generator, cron_name, cron_kind, file"
@@ -143,9 +108,12 @@ while IFS=$'\t' read -r _ _ _ rendered_file; do
 done < <(tail -n +2 "$REAL_OUT/$CRON_RENDERED_TSV_NAME")
 [ "$EMPTY_FILES" -eq 0 ] && ok "every file named in rendered.tsv exists and is not empty" || bad "every file named in rendered.tsv exists and is not empty (${EMPTY_FILES} not)"
 
-R4_OUT="$(r4_mismatches "$REPO_ROOT" "$CRON_REGISTRY_PATH" "$REAL_OUT")"
+CRON_NOTIFIERS_TOOL="$REPO_ROOT/tests/cron-notifiers/list_cron_notifiers.py"
+R4_ERR="$(python3 "$CRON_NOTIFIERS_TOOL" --repo "$REPO_ROOT" --registry "$CRON_REGISTRY_PATH" --rendered "$REAL_OUT" --out "$T/r4-out" 2>&1 >/dev/null)"
 R4_RC=$?
-[ "$R4_RC" -eq 0 ] && ok "R4: for every real generator, rendered cron lines = schedule-shaped lines in the installer" || bad "R4: for every real generator, rendered cron lines = schedule-shaped lines in the installer" "$R4_OUT"
+[ "$R4_RC" -eq 0 ] \
+	&& ok "R4: the real registry, rendered, passes the rendered-count check of the notifier tool (exit 0; 3 would be a count mismatch)" \
+	|| bad "R4: the real registry, rendered, passes the rendered-count check of the notifier tool (rc=${R4_RC}: ${R4_ERR})"
 
 # =============================================================================
 # R1: a generator that cannot be rendered ends with 4
@@ -214,39 +182,57 @@ shape_fails "lint=none without a reason" 'scripts/install-real.sh|generator|meta
 [ $? -eq 4 ] && ok "R3: cron_render_all refuses a registry of the wrong shape with 4" || bad "R3: cron_render_all refuses a registry of the wrong shape with 4"
 
 # =============================================================================
-# R4: an installer whose rendered line count differs from its source is found (and the same installer, fully rendered, is not)
+# E1: an editor is laid over the file of the generator it edits (same name, one file, one rendered.tsv row)
 # =============================================================================
-R4_REPO="$T/r4repo"; mkdir -p "$R4_REPO/scripts"
-cat > "$R4_REPO/scripts/install-conditional.sh" <<'EOF'
-#!/usr/bin/env bash
-# A made-up installer: the second job line is written only when WITH_SECOND is set.
-{
-	cat <<CRON
-SHELL=/bin/bash
-PATH=/usr/bin:/bin
-*/5 * * * * cronuser bash /srv/first.sh
-CRON
-	if [ -n "${WITH_SECOND:-}" ]; then
-		cat <<CRON
-*/10 * * * * cronuser bash /srv/second.sh
-CRON
-	fi
-} > "$FYD_CRON_TARGET"
-EOF
-write_registry "$T/r4-short.tsv" "scripts/install-conditional.sh|generator|metal-conditional|cron-d|override|FYD_CRON_TARGET=@OUT@|full|-"
-run_with_registry r4short "$R4_REPO" "$T/r4-short.tsv"
-r4_mismatches "$R4_REPO" "$T/r4-short.tsv" "$T/w-r4short" >/dev/null
-R4_SHORT_RC=$?
-[ "$W_RC" -eq 0 ] && [ "$R4_SHORT_RC" -ne 0 ] \
-	&& ok "R4: a line that is not rendered (condition false) is found as a count mismatch" \
-	|| bad "R4: a line that is not rendered (condition false) is found as a count mismatch"
-write_registry "$T/r4-full.tsv" "scripts/install-conditional.sh|generator|metal-conditional|cron-d|override|FYD_CRON_TARGET=@OUT@;WITH_SECOND=1|full|-"
-run_with_registry r4full "$R4_REPO" "$T/r4-full.tsv"
-R4_FULL_OUT="$(r4_mismatches "$R4_REPO" "$T/r4-full.tsv" "$T/w-r4full")"
-[ "$W_RC" -eq 0 ] && [ -z "$R4_FULL_OUT" ] \
-	&& ok "R4: the same installer with every branch rendered matches" \
-	|| bad "R4: the same installer with every branch rendered matches (${R4_FULL_OUT})"
+EDITOR_TARGET='metal-anomalies'
+EDITOR_ROW_COUNT="$(tail -n +2 "$CRON_REGISTRY_PATH" | awk -F'\t' -v n="$EDITOR_TARGET" '$2=="editor" && $3==n{c++} END{print c+0}')"
+[ "$EDITOR_ROW_COUNT" -ge 1 ] \
+	&& ok "E1: the real registry has an editor row that names ${EDITOR_TARGET} (so the checks below mean something)" \
+	|| bad "E1: the real registry has an editor row that names ${EDITOR_TARGET}"
+ROWS_OF_TARGET="$(awk -F'\t' -v n="$EDITOR_TARGET" 'NR>1 && $2==n{c++} END{print c+0}' "$REAL_OUT/$CRON_RENDERED_TSV_NAME")"
+[ "$ROWS_OF_TARGET" = 1 ] \
+	&& ok "E1: rendered.tsv has exactly one row for ${EDITOR_TARGET}" \
+	|| bad "E1: rendered.tsv has exactly one row for ${EDITOR_TARGET} (found ${ROWS_OF_TARGET})"
+EDITOR_INSTALLER_ROWS="$(awk -F'\t' 'NR>1 && $1 ~ /install-anomalies-web-origin-env[.]sh$/{c++} END{print c+0}' "$REAL_OUT/$CRON_RENDERED_TSV_NAME")"
+[ "$EDITOR_INSTALLER_ROWS" = 0 ] \
+	&& ok "E1: the editor installer has no rendered.tsv row of its own" \
+	|| bad "E1: the editor installer has no rendered.tsv row of its own (found ${EDITOR_INSTALLER_ROWS})"
+ls "$REAL_OUT"/*.cron | grep -q 'web-origin' \
+	&& bad "E1: no file of another name is made for the editor (found one with web-origin in its name)" \
+	|| ok "E1: no file of another name is made for the editor"
+grep -qxF 'WEB_ORIGIN_IP=192.0.2.10' "$REAL_OUT/${EDITOR_TARGET}.cron" \
+	&& ok "E1: the editor's line is in ${EDITOR_TARGET}.cron" \
+	|| bad "E1: the editor's line is in ${EDITOR_TARGET}.cron"
+grep -q 'check-anomalies.sh' "$REAL_OUT/${EDITOR_TARGET}.cron" \
+	&& ok "E1: and the generator's own job line is still there" \
+	|| bad "E1: and the generator's own job line is still there"
 
+# a made-up pair: a generator that writes two lines, an editor that adds one; and an editor with no generator before it
+E1_REPO="$T/e1repo"; mkdir -p "$E1_REPO/scripts"
+cat > "$E1_REPO/scripts/install-base.sh" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' 'SHELL=/bin/bash' '*/5 * * * * cronuser bash /srv/base.sh' > "$FYD_CRON_TARGET"
+EOF
+cat > "$E1_REPO/scripts/edit-base.sh" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' 'EDITED=1' >> "$FYD_CRON_TARGET"
+EOF
+write_registry "$T/e1.tsv" \
+	"scripts/install-base.sh|generator|metal-base|cron-d|override|FYD_CRON_TARGET=@OUT@|full|-" \
+	"scripts/edit-base.sh|editor|metal-base|cron-d|override|FYD_CRON_TARGET=@OUT@|full|-"
+run_with_registry e1 "$E1_REPO" "$T/e1.tsv"
+E1_FILE="$T/w-e1/metal-base.cron"
+[ "$W_RC" -eq 0 ] && [ "$(wc -l < "$E1_FILE" | tr -d ' ')" = 3 ] && grep -qxF 'EDITED=1' "$E1_FILE" && grep -qF 'base.sh' "$E1_FILE" \
+	&& ok "E1: a made-up editor adds its line to the generator's file (3 lines, one file)" \
+	|| bad "E1: a made-up editor adds its line to the generator's file (rc=${W_RC}: $(cat "$W_ERR"))"
+[ "$(ls "$T/w-e1"/*.cron | wc -l | tr -d ' ')" = 1 ] && [ "$(tail -n +2 "$T/w-e1/$CRON_RENDERED_TSV_NAME" | wc -l | tr -d ' ')" = 1 ] \
+	&& ok "E1: the made-up pair makes one file and one rendered.tsv row" \
+	|| bad "E1: the made-up pair makes one file and one rendered.tsv row"
+write_registry "$T/e1-orphan.tsv" "scripts/edit-base.sh|editor|metal-base|cron-d|override|FYD_CRON_TARGET=@OUT@|full|-"
+run_with_registry e1orphan "$E1_REPO" "$T/e1-orphan.tsv"
+[ "$W_RC" -eq 4 ] && grep -q 'metal-base' "$W_ERR" \
+	&& ok "E1: an editor whose generator was not rendered ends with 4 and the name is said" \
+	|| bad "E1: an editor whose generator was not rendered ends with 4 and the name is said (rc=${W_RC}: $(cat "$W_ERR"))"
 # =============================================================================
 # R2, last: the checkout's working tree is what it was before any render of this run
 # =============================================================================
