@@ -28,7 +28,7 @@ build_repo() {
 		return 0
 	fi
 	fp="$(fyipq__pub_fingerprint "$r/${FYIPQ_PUB_REL}")"
-	jq -n --arg a "$FYIPQ_ALGORITHM" --arg s "$FYIPQ_STANDARD" --arg c "$FYIPQ_CONTEXT" \
+	jq -n --arg a "$FYIPQ_SIGNING_ALGORITHM" --arg s "$FYIPQ_STANDARD" --arg c "$FYIPQ_CONTEXT" \
 		--arg pu "$FYIPQ_PUB_URL" --arg su "$FYIPQ_SIG_URL" --arg fp "$fp" --arg m "$FYIPQ_MIN_OPENSSL" \
 		'{schema_version:2, verification:{}, verification_pq:{algorithm:$a, standard:$s, context_string:$c,
 		  pubkey_url:$pu, pubkey_fingerprint:$fp, signature_url:$su, method:"openssl pkeyutl -verify ...",
@@ -82,20 +82,14 @@ OUT="$(FY_OPENSSL=/usr/bin/false FYD_REPO_ROOT="$R" bash "$CHECK" 2>&1)"; RC=$?
 expect "C7b no openssl, no flag" 0
 case "$OUT" in *"signature not verified (no OpenSSL >= 3.5)"*) pass "C7b line printed" ;; *) bad "C7b line missing: $OUT" ;; esac
 
-# C9 manifest claims the previous parameter set (re-signed so only the field
-# differs) -> 3. "ML-DSA-65" is the 2026-10-15 value, used here as the
-# negative fixture: the checker must require the CURRENT algorithm.
-build_repo "$R" 2
-jq '.verification_pq.algorithm="ML-DSA-65"' "$R/public/api/identity.json" > "$WORK/m.json" && cp "$WORK/m.json" "$R/public/api/identity.json"
-cp "$WORK/keys/master.pem" "$WORK/keys/${FYIPQ_UNLOCKED_BASENAME}"
-fyipq__sign "$OSSL" "$WORK/keys/${FYIPQ_UNLOCKED_BASENAME}" "$R/public/api/identity.json" "$R/${FYIPQ_SIG_REL}"
-rm -f "$WORK/keys/${FYIPQ_UNLOCKED_BASENAME}"
-run "$R" --require-sig-verify; expect "C9 verification_pq.algorithm ML-DSA-65" 3
-case "$OUT" in *"verification_pq.algorithm is 'ML-DSA-65', expected 'ML-DSA-87'"*) pass "C9 names the algorithm field" ;; *) bad "C9 output lacks the algorithm field: $OUT" ;; esac
-
-# C10 the committed key is an ML-DSA-65 key, everything else self-consistent
-# (fingerprint of that key, signature by that key, manifest fields current)
-# -> 3: a valid signature by another ML-DSA level is not the identity key.
+# C10 the manifest declares ML-DSA-87 but the committed key is an ML-DSA-65
+# key, everything else self-consistent (fingerprint of that key, signature by
+# that key, URLs and file names of the declared level) -> 3. Why it is safe to
+# accept three levels: what makes a key the identity key is the ed25519
+# signature over verification_pq (algorithm + pubkey_fingerprint); the declared
+# level, the key's actual level, the file names / URLs and the fingerprint must
+# all agree, so a valid signature by a key of another level still fails here.
+# (Spec 2026-12-08 §6.2.)
 build_repo "$R" 2
 "$OSSL" genpkey -algorithm ML-DSA-65 -out "$WORK/k65.pem" </dev/null 2>/dev/null
 "$OSSL" pkey -in "$WORK/k65.pem" -pubout -out "$R/${FYIPQ_PUB_REL}" </dev/null
@@ -107,7 +101,88 @@ fyipq__verify "$OSSL" "$R/${FYIPQ_PUB_REL}" "$R/public/api/identity.json" "$R/${
 run "$R" --require-sig-verify; expect "C10 committed key is ML-DSA-65" 3
 case "$OUT" in *"is a 'ML-DSA-65' key, expected 'ML-DSA-87'"*) pass "C10 names the key's algorithm" ;; *) bad "C10 output lacks the key algorithm: $OUT" ;; esac
 
+# resign_repo <repo> — re-sign the (edited) manifest with the fixture master key,
+# so only the edited field can be the reason for a failure.
+resign_repo() {
+	cp "$WORK/keys/master.pem" "$WORK/keys/${FYIPQ_UNLOCKED_BASENAME}"
+	fyipq__sign "$OSSL" "$WORK/keys/${FYIPQ_UNLOCKED_BASENAME}" "$1/public/api/identity.json" "$1/${FYIPQ_SIG_REL}"
+	rm -f "$WORK/keys/${FYIPQ_UNLOCKED_BASENAME}"
+}
+# edit_manifest <repo> <jq filter> [jq args...] — apply a jq edit in place.
+edit_manifest() {
+	local r="$1" f="$2"; shift 2
+	jq "$@" "$f" "$r/public/api/identity.json" > "$WORK/m.json" && cp "$WORK/m.json" "$r/public/api/identity.json"
+}
+
+# C11 verification_pq.algorithm outside the accepted set — every unexpected
+# shape (spec §6.3) -> 3, re-signed so ONLY the algorithm can be the reason,
+# and the output names the accepted set.
+n=0
+for f in \
+	'.verification_pq.algorithm=""' \
+	'.verification_pq.algorithm=null' \
+	'del(.verification_pq.algorithm)' \
+	'.verification_pq.algorithm="ml-dsa-87"' \
+	'.verification_pq.algorithm="ML-DSA-87 "' \
+	'.verification_pq.algorithm=" ML-DSA-87"' \
+	'.verification_pq.algorithm="ML-DSA-87\n"' \
+	'.verification_pq.algorithm="ML-DSA-87\u0000"' \
+	'.verification_pq.algorithm="ML-DSA-128"' \
+	'.verification_pq.algorithm="ML-DSA-44 ML-DSA-65"' \
+	'.verification_pq.algorithm=87' \
+	'.verification_pq.algorithm=["ML-DSA-87"]' \
+	'.verification_pq.algorithm={"a":"ML-DSA-87"}'; do
+	n=$((n + 1))
+	build_repo "$R" 2; edit_manifest "$R" "$f"; resign_repo "$R"
+	run "$R" --require-sig-verify; expect "C11.$n algorithm edit $f" 3
+	case "$OUT" in *"expected one of ML-DSA-44 ML-DSA-65 ML-DSA-87"*) pass "C11.$n names the accepted set" ;; *) bad "C11.$n output lacks the accepted set: $OUT" ;; esac
+done
+build_repo "$R" 2; edit_manifest "$R" '.verification_pq.algorithm="ml-dsa-87"'; resign_repo "$R"
+run "$R" --require-sig-verify
+case "$OUT" in *"verification_pq.algorithm is 'ml-dsa-87', expected one of ML-DSA-44 ML-DSA-65 ML-DSA-87"*) pass "C11 the FAIL line shows the declared value" ;; *) bad "C11 FAIL line shape: $OUT" ;; esac
+# C11 positive controls: the exact names of all three levels are accepted by the
+# same path (a check that only ever says "no" proves nothing).
+for a in ML-DSA-44 ML-DSA-65 ML-DSA-87; do
+	d="$WORK/k-$a"; mkdir -p "$d"; chmod 700 "$d"
+	fy_pq_make_master "$d" "$a"
+	r="$WORK/repo-$a"; rm -rf "$r"; mkdir -p "$r/public/api" "$r/public/.well-known"
+	pub_rel="$(fyipq__pub_rel_for "$a")"; sig_rel="$(fyipq__sig_rel_for "$a")"
+	"$OSSL" pkey -in "$d/master.pem" -pubout -out "$r/$pub_rel" </dev/null
+	jq -n --arg a "$a" --arg s "$FYIPQ_STANDARD" --arg c "$FYIPQ_CONTEXT" \
+		--arg pu "$(fyipq__pub_url_for "$a")" --arg su "$(fyipq__sig_url_for "$a")" \
+		--arg fp "$(fyipq__pub_fingerprint "$r/$pub_rel")" --arg m "$FYIPQ_MIN_OPENSSL" \
+		'{schema_version:2, verification:{}, verification_pq:{algorithm:$a, standard:$s, context_string:$c,
+		  pubkey_url:$pu, pubkey_fingerprint:$fp, signature_url:$su, method:"x", minimum_openssl_version:$m}}' > "$r/public/api/identity.json"
+	fyipq__sign "$OSSL" "$d/master.pem" "$r/public/api/identity.json" "$r/$sig_rel"
+	run "$r" --require-sig-verify; expect "C11+ $a declared, $a key and files" 0
+	case "$OUT" in *"OK: schema_version 2, $a identity checks passed"*) pass "C11+ $a OK line" ;; *) bad "C11+ $a OK line: $OUT" ;; esac
+done
+
+# C12 verification_pq itself is not an object -> 3 (no jq crash, no exit 2).
+for v in 'null' '"x"' '[]' '5' 'true'; do
+	build_repo "$R" 2; edit_manifest "$R" ".verification_pq=$v"; resign_repo "$R"
+	run "$R" --require-sig-verify; expect "C12 verification_pq=$v" 3
+	case "$OUT" in *"expected one of ML-DSA-44 ML-DSA-65 ML-DSA-87"*) pass "C12 verification_pq=$v names the accepted set" ;; *) bad "C12 verification_pq=$v output: $OUT" ;; esac
+done
+build_repo "$R" 2; edit_manifest "$R" 'del(.verification_pq)'; resign_repo "$R"
+run "$R" --require-sig-verify; expect "C12 verification_pq absent" 3
+
+# C13 invalid algorithm + no usable OpenSSL + --require-sig-verify -> 4 (the
+# OpenSSL requirement is checked before the algorithm, as before).
+build_repo "$R" 2; edit_manifest "$R" '.verification_pq.algorithm="ML-DSA-128"'; resign_repo "$R"
+OUT="$(FY_OPENSSL="$WORK/no-such-openssl" FYD_REPO_ROOT="$R" bash "$CHECK" --require-sig-verify 2>&1)"; RC=$?
+expect "C13 bad algorithm + no openssl + --require-sig-verify" 4
+# C13b same without the flag: the algorithm check does not need OpenSSL -> 3.
+OUT="$(FY_OPENSSL="$WORK/no-such-openssl" FYD_REPO_ROOT="$R" bash "$CHECK" 2>&1)"; RC=$?
+expect "C13b bad algorithm + no openssl, no flag" 3
+
+# C14 declared level and file names / URLs of another level -> 3 (P4; the
+# URLs and files come from the declared level, not from the signing level).
+build_repo "$R" 2   # 87 declared; rename the files to the 65 names
+mv "$R/${FYIPQ_PUB_REL}" "$R/$(fyipq__pub_rel_for ML-DSA-65)"; mv "$R/${FYIPQ_SIG_REL}" "$R/$(fyipq__sig_rel_for ML-DSA-65)"
+run "$R" --require-sig-verify; expect "C14 declared 87, files named mldsa65" 3
+
 # C8 unreadable / invalid manifest -> 2
 build_repo "$R" 2; printf 'not json' > "$R/public/api/identity.json"; run "$R"; expect "C8 invalid JSON" 2
 
-t_summary identity-pq-check || exit 1
+t_summary identity-pq-check && { echo "RESULT: PASS"; exit 0; } || { echo "RESULT: FAIL"; exit 1; }

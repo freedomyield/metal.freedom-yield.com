@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pq-test-key.sh — throwaway ML-DSA-87 keys for tests. Sourced.
+# pq-test-key.sh — throwaway ML-DSA keys for tests (default: the signing level). Sourced.
 # Requires scripts/lib/identity-pq.sh to be sourced first OR sources it.
 _FY_PQ_TK_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "${_FY_PQ_TK_REPO}/scripts/lib/identity-pq.sh"
@@ -14,9 +14,13 @@ fy_pq_prereq_or_skip() {
 	"$1" "no OpenSSL >= ${FYIPQ_MIN_OPENSSL} (set FY_REQUIRE_PQ=1 to make this a failure)"
 }
 
+# fy_pq_make_master <dir> [<algorithm>] — algorithm defaults to the signing
+# level; a value outside FYIPQ_ACCEPTED_ALGORITHMS stops with 1 (no key made).
 fy_pq_make_master() {
-	local o; o="$(fyipq__resolve_openssl)" || return 1
-	"$o" genpkey -algorithm "$FYIPQ_ALGORITHM" -provparam ml-dsa.output_formats=seed-only \
+	local o alg="${2-$FYIPQ_SIGNING_ALGORITHM}"
+	fyipq__is_accepted_algorithm "$alg" || return 1
+	o="$(fyipq__resolve_openssl)" || return 1
+	"$o" genpkey -algorithm "$alg" -provparam ml-dsa.output_formats=seed-only \
 		-out "$1/master.pem" </dev/null
 	chmod 600 "$1/master.pem"
 }

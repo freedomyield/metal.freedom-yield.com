@@ -201,7 +201,7 @@ if [ -f "$J" ]; then
 		|| fail "P1 fingerprint mismatch: manifest '${FP_GOT}' vs .pub '${FP_WANT}'"
 
 	VPQ_OK=1
-	for pair in "algorithm|${FYIPQ_ALGORITHM}" "standard|${FYIPQ_STANDARD}" \
+	for pair in "algorithm|${FYIPQ_SIGNING_ALGORITHM}" "standard|${FYIPQ_STANDARD}" \
 	            "context_string|${FYIPQ_CONTEXT}" "pubkey_url|${FYIPQ_PUB_URL}" \
 	            "signature_url|${FYIPQ_SIG_URL}" "minimum_openssl_version|${FYIPQ_MIN_OPENSSL}"; do
 		k="${pair%%|*}"; v="${pair#*|}"

@@ -55,7 +55,7 @@ left="$(ls "$KD" | grep -c 'unlocked' || true)"
 [ "$rc" -eq 2 ] && [ "$left" = "0" ] && pass "T5 wrong passphrase: exit 2, nothing left" || bad "T5 rc=$rc left=$left"
 # T6 mismatched committed pub
 cp "$PUB" "$WORK/pub.good"
-"$OSSL" genpkey -algorithm "$FYIPQ_ALGORITHM" -provparam ml-dsa.output_formats=seed-only -out "$WORK/other.pem" </dev/null
+"$OSSL" genpkey -algorithm "$FYIPQ_SIGNING_ALGORITHM" -provparam ml-dsa.output_formats=seed-only -out "$WORK/other.pem" </dev/null
 "$OSSL" pkey -in "$WORK/other.pem" -pubout -out "$PUB" </dev/null
 run pq-identity-unlock.sh "$PW"; rc=$?
 left="$(ls "$KD" | grep -c 'unlocked' || true)"
