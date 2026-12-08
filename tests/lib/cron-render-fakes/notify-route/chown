@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake chown for the render of install-notify-route.sh: succeeds and changes nothing (the render may not need root).
+exit 0

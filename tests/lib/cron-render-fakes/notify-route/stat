@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Fake stat for the render of install-notify-route.sh: the group of any path is a fixed non-root group (the installer refuses
+# group 0). Anything else is the real stat.
+case "${1:-} ${2:-}" in
+	'-c %g'|'-f %g') echo 4242; exit 0 ;;
+esac
+PATH="$CRON_RENDER_REAL_PATH" exec stat "$@"

@@ -1,0 +1,34 @@
+path	kind	cron_name	cron_kind	render	render_values	lint	reason
+scripts/install-watch-cron.sh	generator	metal-watch-validators	cron-d	override	FYD_CRON_USER=@CRON_USER@;FYD_CRON_FILE=@OUT@;FYD_BACKUP_DIR=@WORK@/backups;FYD_REPO_DIR=@FAKE_REPO@	full	-
+scripts/install-anchor-watch-alert-only.sh	generator	metal-anchor-watch	cron-d	override	REPO=@FAKE_REPO@;FYD_ANCHOR_WATCH_CRON=@OUT@;FAKE_FILES=scripts/notify-anchor-transition.sh,scripts/lib/notify-send.sh,scripts/watch-anchor-events.sh	full	-
+scripts/install-metal-host-drift-cron.sh	generator	metal-host-drift	cron-d	override	FYD_CRON_TARGET=@OUT@;FYD_REPO_PATH=@REPO@;FYD_BACKUP_DIR=@WORK@/backups	full	-
+scripts/install-metal-host-advance-cron.sh	generator	metal-host-advance	cron-d	override	FYD_CRON_TARGET=@OUT@;FYD_REPO_PATH=@REPO@;FYD_BACKUP_DIR=@WORK@/backups	full	-
+scripts/install-metal-identity-pins-cron.sh	generator	metal-identity-pins	cron-d	override	FYD_CRON_TARGET=@OUT@;FYD_REPO_PATH=@REPO@;FYD_BACKUP_DIR=@WORK@/backups	full	-
+scripts/install-metal-pulsevm-watch-cron.sh	generator	metal-pulsevm-watch	cron-d	override	FYD_CRON_TARGET=@OUT@;FYD_REPO_PATH=@REPO@;FYD_BACKUP_DIR=@WORK@/backups	full	-
+scripts/install-reward-tracker-cron.sh	generator	metal-reward-tracker	cron-d	override	FYD_CRON_TARGET=@OUT@;FYD_REPO_PATH=@REPO@;FYD_BACKUP_DIR=@WORK@/backups	full	-
+scripts/vps-bootstrap.sh	generator	metal-server-status	cron-d	heredoc	DEPLOY_USER=@CRON_USER@;DEPLOY_DIR=@CRON_REPO@	full	-
+scripts/vps-bootstrap.sh	generator	metal-node-info	cron-d	heredoc	DEPLOY_USER=@CRON_USER@;DEPLOY_DIR=@CRON_REPO@	full	-
+scripts/vps-bootstrap.sh	generator	metal-daily-status	cron-d	heredoc	DEPLOY_USER=@CRON_USER@;DEPLOY_DIR=@CRON_REPO@	full	-
+scripts/vps-bootstrap.sh	generator	metal-anomalies	cron-d	heredoc	DEPLOY_USER=@CRON_USER@;DEPLOY_DIR=@CRON_REPO@	full	-
+scripts/install-metal-anchor-publish-health-cron.sh	generator	metal-anchor-publish-health	cron-d	heredoc	REPO_PATH=@CRON_REPO@;CRON_USER=@CRON_USER@	full	-
+scripts/install-notify-route.sh	generator	metal-notify-flush	cron-d	fake-remote	ARGS=--install-flush-cron;FAKES=notify-route;FYD_CRON_DIR=@WORK@/cron.d;RESULT=@WORK@/cron.d/metal-notify-flush;FYD_BACKUP_DIR=@WORK@/backups;FYD_REPO_PATH=@REPO@;FYD_CRON_USER=@CRON_USER@;FYD_NOTIFY_CONF_DIR=@WORK@/conf;FYD_NOTIFY_SPOOL_DIR=@WORK@/spool;TMPDIR=@WORK@/tmp	none	the flush line is one plain job line without the start/end marker frame of CRON_CONVENTIONS 3 and 7; making it that frame is a scripts/ change for a later step
+scripts/install-web-host-external-watch.sh	generator	metal-fy-external-watch	crontab	fake-remote	FAKES=web-host;SKIP_SSH=1;SKIP_SSH_HOME=@WORK@/home;SKIP_SSH_WATCH_SRC=@FAKES@/watch-stub.sh;SKIP_SSH_SELFTEST_PATH=/usr/bin:/bin;WATCH_ACCOUNT=@ME@;VALIDATOR_HOST=203.0.113.57;FAKE_CRON_STORE=@OUT@;FAKE_CRON_WRITES=@WORK@/crontab.writes;TMPDIR=@WORK@/tmp	none	a crontab block of two plain job lines, not the cron.d frame of CRON_CONVENTIONS 3 and 7; making it that frame is a scripts/ change for a later step
+scripts/install-anomalies-web-origin-env.sh	editor	metal-anomalies-web-origin	cron-d	override	BASE=metal-anomalies;FYD_CRON_TARGET=@OUT@;FYD_BACKUP_DIR=@WORK@/backups;ARGS=--origin-ip=192.0.2.10	full	-
+scripts/install-cron-audit-markers.sh	editor	-	-	-	-	none	edits the deployed cron files in place on the host and has no test-time target; its result shape is the frame that check-cron-file.sh already checks
+scripts/install-cron-env-headers.sh	editor	-	-	-	-	none	edits the deployed cron files in place on the host and has no test-time target; it only adds env header lines
+scripts/ops/b6-enable-metal-anomalies-cron.py	editor	-	-	-	-	none	one-off operator script that edits the deployed metal-anomalies file over ssh; no test-time target
+scripts/vps-bootstrap.sh	periodic	check-validator-period	-	-	-	none	puts a script under /etc/cron.daily (no cron line is written); the name is listed so it shows as an unknown row
+scripts/audit-cron-dir.sh	mention	-	-	-	-	none	reads and checks the deployed cron files; writes none
+scripts/check-anchor-publish-health.sh	mention	-	-	-	-	none	names its cron file in a comment; writes none
+scripts/check-cron-file.sh	mention	-	-	-	-	none	the cron file linter; reads a file it is given
+scripts/check-host-drift.sh	mention	-	-	-	-	none	names its cron file in a comment; writes none
+scripts/check-identity-pins.sh	mention	-	-	-	-	none	names its cron file in a comment; writes none
+scripts/check-pulsevm-upstream.sh	mention	-	-	-	-	none	names its cron file in a comment; writes none
+scripts/check-validator-period.sh	mention	-	-	-	-	none	the script the bootstrap places under /etc/cron.daily; it writes no cron file
+scripts/check-watch-validators.sh	mention	-	-	-	-	none	names its cron file in a comment; writes none
+scripts/gen-cycle-history.sh	mention	-	-	-	-	none	names its cron file in a comment; writes none
+scripts/lib/cron-filename-guard.sh	mention	-	-	-	-	none	decides whether cron would run a file name; writes none
+scripts/lib/side-effects.sh	mention	-	-	-	-	none	names the cron dir in a comment; writes none
+scripts/notify-anchor-transition.sh	mention	-	-	-	-	none	names its cron file in a comment; writes none
+scripts/notify-cron-rc.sh	mention	-	-	-	-	none	the failure-notice helper called at the end of a cron line; writes no cron file
+scripts/security-audit.sh	mention	-	-	-	-	none	names /etc/cron.monthly in a comment; writes none
