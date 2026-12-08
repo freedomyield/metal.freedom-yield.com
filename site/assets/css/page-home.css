@@ -205,7 +205,7 @@
 
 .home-actions--start { justify-content: flex-start; margin-block-start: var(--home-space-4); }
 
-.home-button {
+a.home-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
