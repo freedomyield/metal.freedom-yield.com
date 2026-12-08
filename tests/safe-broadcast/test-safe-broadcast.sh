@@ -47,19 +47,19 @@ sbh_tree "$SB_TREE" "$SOURCE_WRAPPER"
 WRAPPER="$SB_TREE/bin/safe-broadcast"
 
 # ---- isolate token + audit log ----
-TEST_TOKEN="$(mktemp -t safe-bcast-token.XXXXXX)"
-TEST_AUDIT="$(mktemp -t safe-bcast-audit.XXXXXX)"
-TEST_TX_VALID="$(mktemp -t safe-bcast-tx.XXXXXX)"
-TEST_TX_EMPTY="$(mktemp -t safe-bcast-tx.XXXXXX)"
-TEST_DRY_LOG="$(mktemp -t safe-bcast-dryrun.XXXXXX)"
+TEST_TOKEN="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-token.XXXXXX")"
+TEST_AUDIT="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-audit.XXXXXX")"
+TEST_TX_VALID="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-tx.XXXXXX")"
+TEST_TX_EMPTY="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-tx.XXXXXX")"
+TEST_DRY_LOG="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-dryrun.XXXXXX")"
 # ---- gate 1 / gate 4 shape-binding hardening fixtures (2026-08) ----
-TEST_TX_CYCLE4="$(mktemp -t safe-bcast-tx.XXXXXX)"
-TEST_TX_UPDATEAUTH="$(mktemp -t safe-bcast-tx.XXXXXX)"
-TEST_TX_HEXDATA="$(mktemp -t safe-bcast-tx.XXXXXX)"
-TEST_DRY_LOG_CYCLE4="$(mktemp -t safe-bcast-dryrun.XXXXXX)"
-TEST_DRY_LOG_NONJSON="$(mktemp -t safe-bcast-dryrun.XXXXXX)"
-TEST_DRY_LOG_WRONG_CHAIN="$(mktemp -t safe-bcast-dryrun.XXXXXX)"
-TEST_DRY_LOG_NO_PREFIX="$(mktemp -t safe-bcast-dryrun.XXXXXX)"
+TEST_TX_CYCLE4="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-tx.XXXXXX")"
+TEST_TX_UPDATEAUTH="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-tx.XXXXXX")"
+TEST_TX_HEXDATA="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-tx.XXXXXX")"
+TEST_DRY_LOG_CYCLE4="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-dryrun.XXXXXX")"
+TEST_DRY_LOG_NONJSON="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-dryrun.XXXXXX")"
+TEST_DRY_LOG_WRONG_CHAIN="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-dryrun.XXXXXX")"
+TEST_DRY_LOG_NO_PREFIX="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-dryrun.XXXXXX")"
 export FYD_BROADCAST_TOKEN_FILE="$TEST_TOKEN"
 export FYD_BROADCAST_AUDIT_LOG="$TEST_AUDIT"
 
@@ -450,7 +450,7 @@ run_case_grep() {
 	local args=("$@")
 	local rc
 	local stderr_file
-	stderr_file="$(mktemp -t safe-bcast-stderr.XXXXXX)"
+	stderr_file="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-stderr.XXXXXX")"
 	if [ "${#args[@]}" -eq 0 ]; then
 		bash "$WRAPPER" </dev/null >/dev/null 2>"$stderr_file"
 	else
@@ -950,7 +950,7 @@ esac
 # sb_probe_fallback <login-home-override|-> — prints the wrapper's fallback.
 sb_probe_fallback() {
 	local probe resolved
-	probe="$(mktemp -t safe-bcast-fallback-probe.XXXXXX)"
+	probe="$(mktemp "${TMPDIR:-/tmp}/safe-bcast-fallback-probe.XXXXXX")"
 	{
 		printf '. "%s"\n' "${REPO_ROOT}/scripts/lib/require-keystore-home.sh"
 		[ "$1" = "-" ] || printf 'fyd_login_home() { printf "%%s" "%s"; }\n' "$1"

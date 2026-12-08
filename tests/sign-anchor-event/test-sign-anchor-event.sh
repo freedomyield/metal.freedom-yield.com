@@ -30,8 +30,8 @@ fi
 
 # Isolate config to a temp dir so we don't touch /etc/freedom-yield.
 TMP_CFG="$(tg_make_tmpdir fya-sign-cfg)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
-TMP_ANCHOR_BAD_DAG="$(mktemp -t fya-sign-anchor.XXXXXX).json"
-TMP_ANCHOR_MISSING_CYCLE="$(mktemp -t fya-sign-anchor.XXXXXX).json"
+TMP_ANCHOR_BAD_DAG="$(mktemp "${TMPDIR:-/tmp}/fya-sign-anchor.XXXXXX").json"
+TMP_ANCHOR_MISSING_CYCLE="$(mktemp "${TMPDIR:-/tmp}/fya-sign-anchor.XXXXXX").json"
 export FY_CONFIG_DIR="$TMP_CFG"
 
 echo "${FAKE_ANCHOR_ACCOUNT}" > "$TMP_CFG/xpr-account"
@@ -66,7 +66,7 @@ export HOME="$TEST_HOME"
 # Guaranteed-missing token path so a guard pass-through deterministically
 # fails at bin/safe-broadcast's gate 2 (token missing) rather than picking
 # up a stray real token from this machine.
-NO_TOKEN_FILE="$(mktemp -u -t fya-sign-notoken.XXXXXX)"
+NO_TOKEN_FILE="$(mktemp -u "${TMPDIR:-/tmp}/fya-sign-notoken.XXXXXX")"
 export FYD_BROADCAST_TOKEN_FILE="$NO_TOKEN_FILE"
 
 # ---- --output=<file> fixtures ----

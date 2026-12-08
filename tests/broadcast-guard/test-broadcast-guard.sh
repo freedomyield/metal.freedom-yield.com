@@ -24,10 +24,10 @@ if [ ! -x "$GUARD" ]; then
 fi
 
 # Isolate the test from any real operator token so tests are deterministic.
-TEST_TOKEN="$(mktemp -t fyd-guard-test.XXXXXX)"
+TEST_TOKEN="$(mktemp "${TMPDIR:-/tmp}/fyd-guard-test.XXXXXX")"
 export FYD_BROADCAST_TOKEN_FILE="$TEST_TOKEN"
 # Point audit log at a scratch file so tests don't touch the real one.
-TEST_AUDIT_LOG="$(mktemp -t fyd-guard-audit.XXXXXX)"
+TEST_AUDIT_LOG="$(mktemp "${TMPDIR:-/tmp}/fyd-guard-audit.XXXXXX")"
 export FYD_BROADCAST_AUDIT_LOG="$TEST_AUDIT_LOG"
 
 cleanup() { rm -f "$TEST_TOKEN" "$TEST_AUDIT_LOG"; }

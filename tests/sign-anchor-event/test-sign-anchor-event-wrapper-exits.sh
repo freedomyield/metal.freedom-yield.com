@@ -66,7 +66,7 @@ STUB="${TREE}/stub"
 TEST_HOME="$(tg_make_tmpdir fya-t3-sae-home)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 CFG="$(tg_make_tmpdir fya-t3-sae-cfg)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 OUTDIR="$(tg_make_tmpdir fya-t3-sae-out)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
-TOKEN_PATH="$(mktemp -u -t fya-t3-sae-token.XXXXXX)"
+TOKEN_PATH="$(mktemp -u "${TMPDIR:-/tmp}/fya-t3-sae-token.XXXXXX")"
 # shellcheck disable=SC2329  # invoked by the EXIT trap
 cleanup() { tg_remove_tmpdir "$TREE"; tg_remove_tmpdir "$TEST_HOME"; tg_remove_tmpdir "$CFG"; tg_remove_tmpdir "$OUTDIR"; }
 trap cleanup EXIT
