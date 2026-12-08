@@ -210,7 +210,7 @@ jobs:
         run: bash scripts/check-identity-pq.sh
 
   identity-pq:
-    name: identity ML-DSA-87 suites (ubuntu-26.04)
+    name: identity ML-DSA suites (ubuntu-26.04)
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
@@ -221,7 +221,9 @@ jobs:
         run: openssl version
       - name: Set up schema validator (sanctioned installer, as in the tests job)
         run: bash scripts/setup-schema-validator.sh
-      - name: identity ML-DSA-87 suites
+      - name: xxd is available (the ML-DSA levels suite decodes Wycheproof hex with it)
+        run: command -v xxd
+      - name: identity ML-DSA suites
         run: |
           set -u
           rc=0
@@ -231,9 +233,10 @@ jobs:
           bash tests/test-gen-identity-ordering-guard.sh || rc=1
           bash tests/identity-kind-discipline/test-gen-identity-kind-discipline.sh || rc=1
           bash tests/identity-pq-check/test-check-identity-pq.sh || rc=1
+          bash tests/identity-pq-levels/test-identity-pq-levels.sh || rc=1
           bash tests/identity-pq-docs/test-documented-pq-command.sh || rc=1
           exit "$rc"
-      - name: ML-DSA-87 identity signature (schema v2 manifests)
+      - name: ML-DSA identity signature (schema v2 manifests)
         run: bash scripts/check-identity-pq.sh --require-sig-verify
 
   publish-guard:
