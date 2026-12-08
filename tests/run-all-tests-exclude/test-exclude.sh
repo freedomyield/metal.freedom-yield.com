@@ -17,6 +17,7 @@
 #
 # BASELINE_RUNNER: optional path to a copy of the previous run-all-tests.sh;
 # when unset, case C only checks the count and the absence of EXCLUDED.
+# Give it only a runner of today's form (TMPDIR template); an old `mktemp -t` one would write to the user temp dir.
 
 set -u
 
@@ -46,10 +47,6 @@ mkdir -p "$TOY/tests" "$STUB_BIN" "$WORK/tmp"
 # stub ajv so the preflight's validator check passes on any host
 printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN/ajv"
 chmod +x "$STUB_BIN/ajv"
-# macOS `mktemp -t` ignores TMPDIR (writes to the user temp dir); route it into
-# $WORK/tmp so the toy run stays inside this test's own dir (and inside a sandbox)
-printf '#!/bin/sh\nexec /usr/bin/mktemp "${TMPDIR:?}/$(basename "${2:-tmp}")"\n' > "$STUB_BIN/mktemp"
-chmod +x "$STUB_BIN/mktemp"
 
 make_suite tests/alpha/test-alpha.sh
 make_suite tests/beta/test-beta.sh
