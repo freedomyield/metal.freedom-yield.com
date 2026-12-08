@@ -31,8 +31,8 @@ sha256_of_stdin() {
 # If the canonical function changes, this copy must be updated in lockstep.
 compute_merkle_root() {
 	local cur nxt left right parent count
-	cur="$(mktemp -t merkle.XXXXXX)"
-	nxt="$(mktemp -t merkle.XXXXXX)"
+	cur="$(mktemp "${TMPDIR:-/tmp}/merkle.XXXXXX")"
+	nxt="$(mktemp "${TMPDIR:-/tmp}/merkle.XXXXXX")"
 	cat > "${cur}"
 
 	count="$(wc -l < "${cur}" | tr -d ' ')"
@@ -57,7 +57,7 @@ compute_merkle_root() {
 			printf '%s\n' "${parent}" >> "${nxt}"
 		done < "${cur}"
 		mv "${nxt}" "${cur}"
-		nxt="$(mktemp -t merkle.XXXXXX)"
+		nxt="$(mktemp "${TMPDIR:-/tmp}/merkle.XXXXXX")"
 		count="$(wc -l < "${cur}" | tr -d ' ')"
 	done
 

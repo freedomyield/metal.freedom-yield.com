@@ -327,7 +327,7 @@ build_resume_scenario_config() {
 echo "[T11] resume Phase 1 polling timeout (= anchor-source.json dag unchanged) → exit 3"
 STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 ID_DIR="$(tg_make_tmpdir iddir)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
-SCEN="$(mktemp -t scen.XXXXXX).json"
+SCEN="$(mktemp "${TMPDIR:-/tmp}/scen.XXXXXX").json"
 # state-old has approved_dag = 00...00; we serve anchor-source.json with the
 # SAME dag_root_computed → the freshness poll never sees a change → timeout.
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
@@ -349,7 +349,7 @@ tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; rm -f "${SCEN}"
 echo "[T13] resume Phase 1 signature verify with test ed25519 key → PASS"
 STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 ID_DIR="$(tg_make_tmpdir iddir)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
-SCEN="$(mktemp -t scen.XXXXXX).json"
+SCEN="$(mktemp "${TMPDIR:-/tmp}/scen.XXXXXX").json"
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 build_resume_scenario_config "${SCEN}" "1700000000" \
 	"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" \
@@ -373,7 +373,7 @@ tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; rm -f "${SCEN}"
 echo "[T14] resume --apply end-to-end (= v2 Phase 1 verify → Phase 2 state write) → exit 0"
 STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 ID_DIR="$(tg_make_tmpdir iddir)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
-SCEN="$(mktemp -t scen.XXXXXX).json"
+SCEN="$(mktemp "${TMPDIR:-/tmp}/scen.XXXXXX").json"
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 build_resume_scenario_config "${SCEN}" "1700000000" \
 	"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" \
@@ -410,7 +410,7 @@ echo "[T14b] resume --apply without FY_LIVE=1 → refuse (exit 6), no state writ
 STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 BEFORE_SUM="$(shasum -a 256 "${STATE_DIR}/cycle-gate-state.json" | awk '{print $1}')"
-T14B_ERR="$(mktemp -t t14b.XXXXXX)"
+T14B_ERR="$(mktemp "${TMPDIR:-/tmp}/t14b.XXXXXX")"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" \
 	PUBLIC_BASE="http://127.0.0.1:1" \
 	NODE_ID="NodeID-TEST123" \
@@ -477,7 +477,7 @@ tg_remove_tmpdir "$STATE_DIR"
 # scripts that consult it must proceed past the gate even with a mismatched state
 # — none may print the "deferred by cycle-gate" skip marker.
 echo "[T22] all 5 cycle-artifact-write scripts proceed past ungated gate (not deferred)"
-T22_LOG="$(mktemp -t t22.XXXXXX)"
+T22_LOG="$(mktemp "${TMPDIR:-/tmp}/t22.XXXXXX")"
 T22_PASS=0
 T22_FAIL=0
 for script_name in gen-cycle-history.sh gen-evidence.sh gen-renewal-ics.sh node-info.sh uptime-history.sh; do

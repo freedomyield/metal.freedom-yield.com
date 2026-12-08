@@ -113,7 +113,7 @@ while IFS= read -r line; do
 	# Skip blank lines (= the trailing LF after the last record produces
 	# one empty read when iterating, which we explicitly ignore).
 	[ -z "${line}" ] && continue
-	TMP_LINE="$(mktemp -t hist-line.XXXXXX).json"
+	TMP_LINE="$(mktemp "${TMPDIR:-/tmp}/hist-line.XXXXXX").json"
 	printf '%s' "${line}" > "${TMP_LINE}"
 	if ! ajv_validate "${API_DIR}/anchor-history.schema.v1.json" "${TMP_LINE}"; then
 		echo "T3  FAIL  line ${LINE_NO} of anchor-history.example.jsonl does not validate" >&2

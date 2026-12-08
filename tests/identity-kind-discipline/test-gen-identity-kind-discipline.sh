@@ -129,7 +129,7 @@ derive_dag_root() {
 ARCHIVE_ROOT=""
 write_archive() {
 	local dir="$1" declared="$2" fname="$3" tmp real
-	tmp="$(mktemp -t arcbody.XXXXXX)"
+	tmp="$(mktemp "${TMPDIR:-/tmp}/arcbody.XXXXXX")"
 	printf '%s' "$ARCHIVE_BRANCHES" \
 		| jq '. + {schema_version:1, computed_at:"2026-08-14T00:00:00Z"}' > "$tmp"
 	real="$(derive_dag_root "$tmp")"

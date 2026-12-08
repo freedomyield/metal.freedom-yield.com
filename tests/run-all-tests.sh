@@ -375,7 +375,7 @@ echo
 # nothing, and only then iterated. Deriving the expected count from the same
 # loop that runs the suites would make the expectation shrink in lockstep
 # with any truncation, so the mismatch check could never fire.
-DISCOVERY_LIST="$(mktemp -t fyd-run-all-tests-discovery.XXXXXX)" || {
+DISCOVERY_LIST="$(mktemp "${TMPDIR:-/tmp}/fyd-run-all-tests-discovery.XXXXXX")" || {
 	echo "FATAL: could not create the suite-discovery list file." >&2
 	exit 2
 }

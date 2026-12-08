@@ -177,7 +177,7 @@ echo "starting Phase A at ${NOW_JST}"
 echo "  expecting: all 8 cycle scripts proceed normally (gate green)"
 echo "================================================================"
 
-PHASE_A_OUT="$(mktemp -t phase_a.XXXXXX)"
+PHASE_A_OUT="$(mktemp "${TMPDIR:-/tmp}/phase_a.XXXXXX")"
 run_all "PhaseA" > "${PHASE_A_OUT}" 2>&1
 
 # Count "deferred" log markers in Phase A — expect ZERO
@@ -221,7 +221,7 @@ echo "starting Phase B at ${NOW_JST}"
 echo "  expecting: all 8 cycle scripts skip (gate deferred, validator absent)"
 echo "================================================================"
 
-PHASE_B_OUT="$(mktemp -t phase_b.XXXXXX)"
+PHASE_B_OUT="$(mktemp "${TMPDIR:-/tmp}/phase_b.XXXXXX")"
 run_all "PhaseB" > "${PHASE_B_OUT}" 2>&1
 
 # Count per-script "deferred" markers in Phase B — expect at least 1 per script

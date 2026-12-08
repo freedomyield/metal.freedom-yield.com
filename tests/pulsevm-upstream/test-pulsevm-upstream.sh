@@ -76,7 +76,7 @@ unset S1_CODE S2_CODE S3_CODE S4_CODE \
 # alert body carried them. Per-case assertions can only test the cases someone
 # remembered; a ledger tests the population, so an alert added later without
 # the shape fails whether or not anybody thinks to assert it.
-ALL_ALERTS="$(mktemp -t pulsevm-all-alerts.XXXXXX)"
+ALL_ALERTS="$(mktemp "${TMPDIR:-/tmp}/pulsevm-all-alerts.XXXXXX")"
 # shellcheck source=tests/lib/notify-fakes.sh
 . "$REPO_ROOT/tests/lib/notify-fakes.sh"
 # shellcheck source=tests/lib/notify-alert-view.sh
