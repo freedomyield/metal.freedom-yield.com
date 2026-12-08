@@ -21,8 +21,9 @@ SELF_FILE="tests/tmpdir-guard/test-tmpdir-guard-repo.sh"
 PATTERN_MAKE='mktemp +-d'
 PATTERN_REMOVE='trap .*rm -rf'
 PATTERN_GUARDED_ASSIGN='[A-Za-z_][A-Za-z_0-9]*="\$\(tg_make_tmpdir'
-# bare whole-dir removal of VAR: rm -rf [--] "$VAR" / "${VAR}" / "${VAR:?}" (not "$VAR/sub")
-PATTERN_BARE_REMOVE_OF_GUARDED_VAR_TEMPLATE='rm -rf (-- )?"?\$\{?@VAR@(:\?)?\}?"?( |;|$|\))'
+# bare whole-dir removal of VAR as ANY argument of one rm -rf command (up to ; & | or ')'):
+# "$VAR" / "${VAR}" / "${VAR:?}" are counted; "$VAR/sub" and "$VAR.bk" are not
+PATTERN_BARE_REMOVE_OF_GUARDED_VAR_TEMPLATE='rm -rf( [^;&|)]*)? "?\$\{?@VAR@(:\?)?\}?"?( |;|$|\))'
 # Exceptions: "<file>|<fixed text that must appear in the hit line>". These are
 # data (strings that rewrite a script under test), not temp dirs of this suite.
 # Matched by file and content, never by line number. An entry that matches no
