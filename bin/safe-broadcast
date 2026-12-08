@@ -49,8 +49,12 @@
 #
 # Optional:
 #   --operator-token=<file>       Path to authorization token file.
-#                                 Default: /tmp/fyd-broadcast-token (tier-1 guard).
-#                                 5-minute TTL from mtime.
+#                                 Default: the broadcast token in the transition work dir
+#                                 under the LOGIN home (FYD_BROADCAST_TOKEN_REL in
+#                                 scripts/lib/operator-paths.sh, resolved by
+#                                 scripts/lib/transition-work-dir.sh; the same place the
+#                                 tier-1 guard reads). An unresolvable place is a missing
+#                                 token: exit 3. 5-minute TTL from mtime.
 #   --non-interactive             Skip the interactive confirmation prompt (the
 #                                 BROADCAST CONFIRMATION block is still printed
 #                                 on stderr; only the typed phrase is skipped).
@@ -75,7 +79,7 @@
 #
 #     printf '{"chain":"%s","tx_sha256":"%s"}' "<testnet-a|mainnet-a>" \
 #       "$(jq -c . <tx-json-file> | sha256sum | awk '{print $1}')" \
-#       > /tmp/fyd-broadcast-token
+#       > "<transition work dir>/${FYD_BROADCAST_TOKEN_REL##*/}"
 #     # macOS: swap `sha256sum` for `shasum -a 256`
 #
 #   NEW OPERATOR RITUAL — replaces the old bare `touch $OPERATOR_TOKEN_FILE`:
@@ -449,13 +453,27 @@ set -u
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/lib/require-keystore-home.sh
 . "${REPO_ROOT}/scripts/lib/require-keystore-home.sh"
+# The token's default place (gate 2) comes from the same names and the same
+# resolver as the script that writes it and the tier-1 guard that re-reads it.
+# A library that cannot be read leaves FTW_LOADED unset: no place, no token.
+# shellcheck source=scripts/lib/transition-work-dir.sh
+. "${REPO_ROOT}/scripts/lib/transition-work-dir.sh" 2>/dev/null || true
 
 # ---- defaults ----
 TX_JSON_FILE=""
 CHAIN=""
 TESTNET_TX_ID=""
 DRY_RUN_LOG=""
-OPERATOR_TOKEN_FILE="${FYD_BROADCAST_TOKEN_FILE:-/tmp/fyd-broadcast-token}"
+# FYD_BROADCAST_TOKEN_FILE (a test override) wins. Otherwise the default is the work dir
+# under the login home (resolve only: nothing is created here). Every way the place
+# can fail to resolve leaves it EMPTY, and gate 2 refuses an empty place (exit 3).
+OPERATOR_TOKEN_FILE="${FYD_BROADCAST_TOKEN_FILE:-}"
+if [ -z "$OPERATOR_TOKEN_FILE" ] && [ "${FTW_LOADED:-0}" = "1" ] && [ -n "${FYD_BROADCAST_TOKEN_REL:-}" ]; then
+	_SB_TOKEN_WORK_DIR="$(fyd_resolve_transition_work_dir 2>/dev/null)" || _SB_TOKEN_WORK_DIR=""
+	if [ -n "$_SB_TOKEN_WORK_DIR" ]; then
+		OPERATOR_TOKEN_FILE="${_SB_TOKEN_WORK_DIR}/${FYD_BROADCAST_TOKEN_REL##*/}"
+	fi
+fi
 INTERACTIVE=1
 ALLOW_EXISTING_CYCLE_ANCHOR=0
 
@@ -1602,6 +1620,10 @@ fi
 sb_judge_shape
 
 # Gate 2 (both testnet + mainnet): operator token must exist and be fresh.
+if [ -z "$OPERATOR_TOKEN_FILE" ]; then
+	echo "ERROR (gate 2): the operator token's place could not be resolved (the login home or the transition work-dir names are unreadable) — no token, refusing" >&2
+	exit 3
+fi
 if [ ! -f "$OPERATOR_TOKEN_FILE" ]; then
 	echo "ERROR (gate 2): operator token missing: $OPERATOR_TOKEN_FILE" >&2
 	echo "                Operator must create a chain-bound token within TTL, e.g.:" >&2
