@@ -32,6 +32,7 @@
 2. 宣言 65・ファイルは `mldsa65`・指紋も合うが、中の署名は別の文脈で作った物 → exit 3。工程 2 の L6
 3. 試験のデータの元のファイルの SHA-256 が記録と違う → 取り出しの台本が止まり、何も書かない。工程 2 の台本の試験
 4. CI の OpenSSL で Wycheproof の一部の指定（`-keyform DER`・`hexcontext-string`）が使えない → 外した試験の数を出力に書き、3 水準それぞれに `valid` の正の対照が 1 つ以上残らなければ落ちる。工程 2 の L5
+   - 2026-12-08 総監督の決定: OpenSSL 3.x の `pkeyutl -rawin` は空のメッセージを読めない（`Could not allocate 0 bytes`。4.x では起きない）。メッセージの長さが 0・その文が出た・OpenSSL の主の版が 3、の 3 つが揃った試験だけを `SKIPPED-WP` で外し、水準ごとに 2 件を上限とする（超えたら赤）
 5. `site/` を直したのに `npm run build` をせず `public/` が古いまま → `npm run check:build` が落ちる。工程 3 の最後
 
 ---
