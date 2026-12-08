@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Fake id for the render of install-notify-route.sh: `id -G -- <user>` names the same group that the fake stat reports for the
+# checkout, so the "cron account is in the checkout's group" check holds. Anything else is the real id.
+if [ "${1:-}" = '-G' ]; then echo 4242; exit 0; fi
+PATH="$CRON_RENDER_REAL_PATH" exec id "$@"
