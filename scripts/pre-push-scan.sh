@@ -26,11 +26,19 @@
 #   stdin: <local ref> <local sha> <remote ref> <remote sha>
 #
 # Per commit c:
-#   1. c's copy of each PROTECTED file (.gitleaks.toml and the five gate
-#      files, see PROTECTED below) must be byte-identical (same blob) to the
-#      rule commit's. The hook picks that commit from what the remote already
-#      publishes (see .githooks/pre-push). A change is refused here: it needs
-#      the operator's decision, never a plain push.
+#   1. c's copy of each PROTECTED file (.gitleaks.toml and the gate files,
+#      see PROTECTED below) must be byte-identical (same blob) to the rule
+#      commit's. The hook picks that commit from what the remote already
+#      publishes (see .githooks/pre-push). A change is refused unless the
+#      operator approved exactly it on the operator's own terminal
+#      (scripts/approve-gate-change.sh records "<path> <base blob> <new blob>"
+#      under GATE_APPROVAL_KEY in the local git config). An approval counts
+#      only when ALL of these hold: the base has the file, c has the file, the
+#      record names that path with exactly the base's blob and c's blob, and c's
+#      blob is also the blob at the pushed tip (so a file that changes twice in
+#      the range is refused at the middle commit). A malformed record refuses
+#      the whole push. An approved commit is still scanned by 2 and 3 below.
+#      This scanner only READS the records; it never writes or clears them.
 #   2. gitleaks scans c alone (`--log-opts="-1 -m --first-parent <c>"`) with
 #      the rule commit's rules (no file there = gitleaks defaults), with
 #      inline `gitleaks:allow` comments and any .gitleaksignore disabled, so
@@ -58,6 +66,33 @@
 # Exit: 0 every commit clean / 1 refused.
 
 set -uo pipefail
+
+# ---- definitions: the ONE place. The approval tool and the integration check
+# read them through --print-gate-definitions; nothing else copies them. ----
+# The protected set: the exception list and the gate itself. A pushed commit
+# whose copy of any of these differs from the rule commit's is refused unless
+# the operator approved exactly that change (see the header). (Without this,
+# push 1 could change the gate and push 2 would run that new gate.)
+PROTECTED=(.gitleaks.toml scripts/pre-push-scan.sh scripts/lib/push-range.sh scripts/publish-guard.sh .githooks/pre-push)
+GATE_APPROVAL_KEY="metal.prepush.approved"
+GATE_APPROVAL_LINE_RE='^([^[:space:]]+) ([0-9a-f]{40}) ([0-9a-f]{40})$'
+
+print_gate_definitions() {
+	local p
+	for p in "${PROTECTED[@]}"; do
+		printf 'protected\t%s\n' "$p"
+	done
+	printf 'approval_key\t%s\n' "$GATE_APPROVAL_KEY"
+}
+# Handled before the work-tree and protocol checks: it needs neither.
+if [[ "${1:-}" == --print-gate-definitions ]]; then
+	if [[ "$#" -ne 1 ]]; then
+		echo "pre-push-scan: --print-gate-definitions takes no other argument — REFUSED" >&2
+		exit 1
+	fi
+	print_gate_definitions
+	exit 0
+fi
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 	echo "pre-push-scan: not inside a git work tree — REFUSED" >&2
@@ -187,11 +222,77 @@ blob_of() {
 	git rev-parse -q --verify "${1}:${2:-.gitleaks.toml}" 2>/dev/null || echo none
 }
 
-# The protected set: the exception list and the gate itself. A pushed commit
-# whose copy of any of these differs from the rule commit's is refused —
-# changing them needs the operator's decision, not a plain push. (Without
-# this, push 1 could change the gate and push 2 would run that new gate.)
-PROTECTED=(.gitleaks.toml scripts/pre-push-scan.sh scripts/lib/push-range.sh scripts/publish-guard.sh .githooks/pre-push)
+# The operator's approvals of gate-file changes: lines "<path> <base blob> <new
+# blob>" held in GATE_APPROVALS as "path<TAB>before<TAB>after" (bash 3.2 on
+# the Mac has no associative array, so one line per approval and a whole-line
+# match).
+GATE_APPROVALS=""
+
+gate_approval_valid() {
+	# gate_approval_valid <record>; 0 when the record is well-formed, names a
+	# PROTECTED path exactly, and has a before that differs from its after
+	local rec="$1" p path before after
+	[[ "$rec" != *$'\n'* ]] || return 1
+	[[ "$rec" =~ $GATE_APPROVAL_LINE_RE ]] || return 1
+	path="${BASH_REMATCH[1]}"
+	before="${BASH_REMATCH[2]}"
+	after="${BASH_REMATCH[3]}"
+	[[ "$before" != "$after" ]] || return 1
+	for p in "${PROTECTED[@]}"; do
+		[[ "$p" == "$path" ]] && return 0
+	done
+	return 1
+}
+
+load_gate_approvals() {
+	# Reads the records once. 0 = ok (none, or all valid); 1 = unreadable or
+	# any record unusable (the whole push is refused). Never prints a value.
+	local raw="$WORK/approved.raw" rc rec
+	GATE_APPROVALS=""
+	git config --local -z --get-all "$GATE_APPROVAL_KEY" >"$raw" 2>/dev/null
+	rc=$?
+	[[ "$rc" -eq 1 ]] && return 0
+	[[ "$rc" -eq 0 ]] || return 1
+	while IFS= read -r -d '' rec || [[ -n "$rec" ]]; do
+		gate_approval_valid "$rec" || return 1
+		GATE_APPROVALS+="${rec// /$'\t'}"$'\n'
+	done <"$raw"
+	return 0
+}
+
+is_gate_change_approved() {
+	# is_gate_change_approved <path> <base blob> <new blob>; 0 approved, 1 not
+	local key="${1}"$'\t'"${2}"$'\t'"${3}"
+	grep -Fxq -- "$key" <<<"$GATE_APPROVALS"
+}
+
+check_gate_files() {
+	# check_gate_files <commit> <pushed tip>; 1 when a gate file of the commit
+	# is refused (the caller then skips the commit's scans: it is refused
+	# already). An approved change returns 0 and is scanned like any other.
+	local c="$1" tip="$2" short="${1:0:12}" f base_blob c_blob tip_blob refused_any=0
+	for f in "${PROTECTED[@]}"; do
+		base_blob="$(blob_of "$RULES_FROM" "$f")"
+		c_blob="$(blob_of "$c" "$f")"
+		[[ "$c_blob" == "$base_blob" ]] && continue
+		tip_blob="$(blob_of "$tip" "$f")"
+		if [[ "$base_blob" != none && "$c_blob" != none && "$c_blob" == "$tip_blob" ]] \
+			&& is_gate_change_approved "$f" "$base_blob" "$c_blob"; then
+			echo "pre-push-scan: approved gate change ${short} ${f}" >&2
+		else
+			refuse "$short" "${f} differs from the base and no matching operator approval is recorded; approve it on the operator's terminal with scripts/approve-gate-change.sh (門のファイルの変更は経営者の端末での承認が要る)"
+			refused_any=1
+		fi
+	done
+	[[ "$refused_any" -eq 0 ]]
+}
+
+finish_refused() {
+	echo >&2
+	echo "Push を中止しました。上の短い hash のコミットを直してから push してください（値は表示していません）。" >&2
+	echo "--no-verify での回避は禁止です。門のファイル（.gitleaks.toml を含む）の変更は、経営者が自分の端末で scripts/approve-gate-change.sh を打って承認してから push します。" >&2
+	exit 1
+}
 
 scan_gitleaks() {
 	# scan_gitleaks <commit> <config file>; returns 0 clean, 1 refused
@@ -310,6 +411,11 @@ scan_guard() {
 	return 1
 }
 
+if ! load_gate_approvals; then
+	refuse "-" "承認の記録が読めない (the approval records are unreadable or malformed); clear them on the operator's terminal with scripts/approve-gate-change.sh --clear"
+	finish_refused
+fi
+
 while read -r lref lsha rref rsha; do
 	[[ -z "${lref:-}" ]] && continue
 	commits="$(fyd_push_range_commits "$REMOTE_SHAS" "$lsha" "$rsha" 2>"$WORK/range.err")"
@@ -342,15 +448,7 @@ while read -r lref lsha rref rsha; do
 	fi
 
 	while read -r c; do
-		short="${c:0:12}"
-		changed=0
-		for f in "${PROTECTED[@]}"; do
-			if [[ "$(blob_of "$c" "$f")" != "$(blob_of "$RULES_FROM" "$f")" ]]; then
-				refuse "$short" "${f} differs from the base; changing the gate files needs the operator's decision (門のファイルの変更は経営者の判断が要る); exception changes go through a separate gate"
-				changed=1
-			fi
-		done
-		[[ "$changed" -eq 1 ]] && continue
+		check_gate_files "$c" "$obj" || continue
 		scan_gitleaks "$c" "$cfg"
 		scan_guard "$c"
 	done < <(printf '%s' "${commits:+$commits$'\n'}")
@@ -361,10 +459,5 @@ while read -r lref lsha rref rsha; do
 	done < <(printf '%s' "$tags")
 done
 
-if [[ "$REFUSED" -ne 0 ]]; then
-	echo >&2
-	echo "Push を中止しました。上の短い hash のコミットを直してから push してください（値は表示していません）。" >&2
-	echo "--no-verify での回避は禁止です。.gitleaks.toml の例外の変更は、この門ではなく別の門で扱います。" >&2
-	exit 1
-fi
+[[ "$REFUSED" -ne 0 ]] && finish_refused
 exit 0
