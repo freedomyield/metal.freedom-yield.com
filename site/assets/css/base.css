@@ -48,7 +48,6 @@ img, svg, canvas { max-inline-size: 100%; }
    on both sides, so a shifted image never leaves a gap. The band itself never carries text. */
 .photo-band {
   --photo-band-bleed: 80px;
-  --photo-column-inline-size: 46rem;
   position: relative;
   height: min(72svh, 44rem);
   overflow: hidden;
@@ -63,7 +62,7 @@ img, svg, canvas { max-inline-size: 100%; }
   will-change: transform;
 }
 .photo-band--column {
-  inline-size: min(var(--photo-column-inline-size), 100%);
+  inline-size: min(var(--measure-column), 100%);
   height: auto;
   aspect-ratio: 3 / 2;
   margin-block: 2.5rem;

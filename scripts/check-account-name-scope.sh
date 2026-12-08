@@ -58,8 +58,12 @@ export LC_ALL=C
 
 ANS_CONFIG="config/account-name-scope.tsv"
 ANS_NAME="check-account-name-scope"
+ANS_WORK_PREFIX="ans-gate"
 
 ans_die() { echo "${ANS_NAME}: $*" >&2; exit 2; }
+# The work dir goes under $TMPDIR (else /tmp). A bare `mktemp -d` is not enough: on macOS it
+# ignores $TMPDIR and uses the per-user temp dir, which a sandbox (safe-run) does not let us write.
+ans_make_work_dir() { mktemp -d "${TMPDIR:-/tmp}/${ANS_WORK_PREFIX}.XXXXXX"; }
 ans_usage() { sed -n '/^# Usage:/,/^# A name is found/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
 # ---- perl: the pieces shared by the three scans and the judge (one place for the word cut,
@@ -355,7 +359,7 @@ ans_main() {
 	config="${FYD_NAME_SCOPE_CONFIG-$top/$ANS_CONFIG}"
 	if [ "${FYD_NAME_SCOPE_TODAY+set}" = "set" ]; then today="$FYD_NAME_SCOPE_TODAY"; else today="$(date -u +%Y-%m-%d)" || ans_die "date failed"; fi
 
-	TMP="$(mktemp -d)" || ans_die "mktemp failed"
+	TMP="$(ans_make_work_dir)" && [ -n "$TMP" ] && [ -d "$TMP" ] || ans_die "mktemp failed"
 	trap 'rm -rf "$TMP"' EXIT
 	ans_read_scope_rows "$config" "$TMP/rows" "$today"
 	if [ "$(head -n 1 "$TMP/rows")" = "$(printf 'enabled\t0')" ]; then echo "DISABLED"; exit 0; fi
