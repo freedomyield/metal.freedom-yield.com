@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-fyd_notify "cron failed"
+fyd_notify default "cron failed" "x"

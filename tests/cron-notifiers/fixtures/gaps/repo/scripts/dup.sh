@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-fyd_notify "dup in scripts"
+fyd_notify default "dup in scripts" "x"
