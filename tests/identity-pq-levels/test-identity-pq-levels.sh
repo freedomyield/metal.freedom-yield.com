@@ -27,11 +27,9 @@ for needed_tool in jq xxd; do
 	command -v "$needed_tool" >/dev/null 2>&1 || { echo "FATAL: $needed_tool missing" >&2; exit 1; }
 done
 OSSL="$(fyipq__resolve_openssl)"
-# mktemp -t ignores $TMPDIR on macOS: build the template from $TMPDIR (same form as tests/publish-guard).
-TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}"
-WORK="$(mktemp -d "${TMP_BASE}/fya-pq-levels.XXXXXX")"
-[ -n "$WORK" ] && [ -d "$WORK" ] || { echo "FATAL: mktemp -d returned nothing" >&2; exit 1; }
-trap 'rm -rf "$WORK"' EXIT
+. "${REPO_SRC}/tests/lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir fya-pq-levels)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -331,11 +329,12 @@ expect_extract_refused() {
 
 test_t0_extractor() {
 	local fake_dir="${WORK}/t0-originals" level_number sha out_path="${WORK}/t0-out.json"
-	# the script finds scripts/lib relative to itself: give the modified copies the same layout
+	# the script finds scripts/lib and tests/lib relative to itself: give the modified copies the same layout
 	local modified_dir="${WORK}/t0-layout/tests/identity-pq-levels"
 	local modified_script="${modified_dir}/extract-wycheproof-subset.sh"
-	mkdir -p "$modified_dir" "${WORK}/t0-layout/scripts"
+	mkdir -p "$modified_dir" "${WORK}/t0-layout/scripts" "${WORK}/t0-layout/tests/lib"
 	cp -R "${REPO_SRC}/scripts/lib" "${WORK}/t0-layout/scripts/lib"
+	cp "${REPO_SRC}/tests/lib/tmpdir-guard.sh" "${WORK}/t0-layout/tests/lib/tmpdir-guard.sh"
 	# no originals at all
 	expect_extract_refused "T0 original files missing" "$extract_script_path" "${WORK}/t0-nowhere" "original file missing"
 	# originals whose SHA-256 differs from the constants
