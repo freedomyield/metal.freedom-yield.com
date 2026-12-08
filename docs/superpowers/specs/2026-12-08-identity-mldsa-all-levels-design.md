@@ -1,7 +1,7 @@
 # 設計書: identity の ML-DSA を 3 つの水準（44・65・87）の全部で確かめられるようにする
 
 - 日付: 2026-12-08（設計室の監督。コードはまだ書いていない）
-- 状態: 設計（経営者の承認待ち）
+- 状態: **承認済み**（2026-12-08、経営者「推奨で」。問い 1 = 公開のページに 1 文足す（PulseVM の名前は出さない）、問い 2 = 確かめる道具は 3 水準とも緑にしてよい（87 の固定は署名する側の試験））。実装の計画: `docs/superpowers/plans/2026-12-08-identity-mldsa-all-levels.md`
 - 依頼: 総監督 → 設計室 `.superpowers/sdd/2026-12-08/req-design-mldsa-all.md`
 - 前の設計: `docs/superpowers/specs/2026-10-15-identity-pq-signature-design.md`（rev 4）。この設計書は、その §3.1・§5.4・§5.6 の「確かめる側」の部分だけを置き換える。署名する側（鍵・解錠・署名の流れ）は rev 4 のまま
 - 監査の段（部品ごと。§9）: 確かめる道具・schema・定数の部品は **段 3**、試験のデータは **段 3**（判定の部品の試験のため）、文書とサイトの文は **段 1**
@@ -107,7 +107,7 @@ Wycheproof が使えることは 2026-12-08 に手元で使い捨てで確かめ
 5. OpenSSL ≥ 3.5 がある時: 公開鍵の実際の水準（`fyipq__pub_algorithm`）が `CLAIMED` と一致すること・署名が通ること
 6. 成功の行は `OK: schema_version 2, <CLAIMED> identity checks passed`
 
-**`CLAIMED` が署名の水準（87）と同じかは、この道具では見ない**（経営者の決定「確かめる側を 3 つ全部に」をそのまま当てる）。87 だけを作ることは署名する側の試験で固定する（§7.2 の L8）。経営者に確かめる事 2 を参照。
+**`CLAIMED` が署名の水準（87）と同じかは、この道具では見ない**（経営者の決定「確かめる側を 3 つ全部に」をそのまま当てる）。87 だけを作ることは署名する側の試験で固定する（§7.1 の P8）。経営者の答え（2026-12-08）: これでよい。
 
 守りの根拠（rev 4 の C10 の理由「別の水準の鍵の正しい署名は identity の鍵ではない」の置き換え）: identity の鍵が誰のものかを決めるのは、ed25519 の署名が覆う `verification_pq`（`algorithm` と `pubkey_fingerprint`）。宣言・指紋・鍵の実物・ファイルの名前の 4 つが揃わない限り通らないので、水準を広げても鍵のすり替えは通らない。
 
@@ -141,7 +141,7 @@ Wycheproof が使えることは 2026-12-08 に手元で使い捨てで確かめ
 ### 6.6 文書とサイトの文（段 1）
 
 - `docs/IDENTITY_VERIFICATION.md`: Step 2b の前に 2 文「水準は `verification_pq.algorithm` に書いてある。ML-DSA-44・65・87 のどれでも同じ命令で確かめられ、ファイルの名前の数字が水準と一致する」。命令の塊（`pq-verify:begin`〜`end`）は今のファイル（`mldsa87`）のまま（今ある物だけを指す）
-- 公開のページ（`/verify/`・`/data/`・トップ・各 `/ja/`）と `llms.txt`（文は HTML のほか、名前にハッシュの入った `public/assets/js/i18n/en.*.js`・`ja.*.js` にもある。変えるならファイルの名前とそれを読む所も同じ束で変える。今の作り方は 2026-12-03 のサイトの設計書と、その試験 `tests/site-content/` に従う）: 推奨は 1 文足す（英「The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87.」／日「schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。」）。**PulseVM の名前は出さない**（§8）。足すかどうかは経営者に確かめる事 1
+- 公開のページ（`/verify/`・`/data/`・トップ・各 `/ja/`）と `llms.txt`（文は HTML のほか、名前にハッシュの入った `public/assets/js/i18n/en.*.js`・`ja.*.js` にもある。変えるならファイルの名前とそれを読む所も同じ束で変える。今の作り方は 2026-12-03 のサイトの設計書と、その試験 `tests/site-content/` に従う）: 推奨は 1 文足す（英「The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87.」／日「schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。」）。**PulseVM の名前は出さない**（§8）。経営者の答え（2026-12-08）: 足す。文のソースは `site/content/{en,ja}/{verify,data}.njk`・`site/assets/js/i18n/{en,ja}.js`（トップの文）で、`npm run build` が `public/` とハッシュの入った名前を作り直す。`public/llms.txt` は手で直す
 - `openapi.json`・`.well-known/README.md`: 今あるファイル（`mldsa87`）だけを載せる。44・65 のファイルの行は足さない（無い物を載せない）
 - `docs/superpowers/specs/2026-10-15-identity-pq-signature-design.md` の頭に 1 行「確かめる側は 2026-12-08 の設計（この設計書）で 3 水準に広げた。§3.1・§5.4・§5.6 の確かめる側はそちらが正本」
 - `scripts/check-pulsevm-upstream.sh` の T9 の文: 「確かめる側は 2026-12-08 から ML-DSA-44/65/87 を受ける。マージされたら、マージされた PR の水準の集合と文字の形をこの設計書の §4 と照らす」に直す（判定は変えない）
@@ -270,7 +270,7 @@ Wycheproof が使えることは 2026-12-08 に手元で使い捨てで確かめ
 
 1. lib と道具: `scripts/lib/identity-pq.sh`・`scripts/check-identity-pq.sh`・名前の変更を当てる全ての `.sh`・C9／C10 の直し・P8
 2. 3 水準の試験: `tests/identity-pq-levels/`（台本・試験のデータ・試験）・`tests/lib/pq-test-key.sh` の水準の引数・CI の 3 つの workflow
-3. schema と文書: schema・`IDENTITY_SCHEMA_CHANGELOG.md`・`IDENTITY_VERIFICATION.md`・前の設計書の 1 行・T9 の文・（経営者が決めたら）公開のページと `llms.txt`
+3. schema と文書: schema・`IDENTITY_SCHEMA_CHANGELOG.md`・`IDENTITY_VERIFICATION.md`・前の設計書の 1 行・T9 の文・公開のページと `llms.txt`
 
 2 は 1 の関数を呼ぶので、合流は 1 → 2 の順。3 は独立。担当の指示書には「vault を引いた結果」と「機械化した道具か、しない理由」の 2 行を必ず書く（憲法 6 章 #18）。
 
