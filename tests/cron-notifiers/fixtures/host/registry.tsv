@@ -1,0 +1,3 @@
+path	kind	cron_name	cron_kind	render	render_values	lint	reason
+scripts/install-main.sh	generator	fx-main	cron-d	override	-	full	-
+scripts/install-periodic.sh	periodic	fx-daily	-	-	-	none	places a script under /etc/cron.daily

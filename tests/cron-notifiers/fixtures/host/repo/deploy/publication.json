@@ -1,0 +1,9 @@
+{
+  "publications": [
+    {"path": "api/a.json", "owner": {"cron_file": "fx-main", "cron_installer_in_repo": false, "runs_on": "validator-host"}},
+    {"path": "api/b.json", "owner": {"cron_file": "fx-hostonly", "cron_installer_in_repo": false, "runs_on": "validator-host"}},
+    {"path": "api/c.json", "owner": {"cron_file": "fx-hostonly", "cron_installer_in_repo": false, "runs_on": "validator-host"}},
+    {"path": "api/d.json", "owner": {"cron_file": "fx-has-installer", "cron_installer_in_repo": true, "runs_on": "validator-host"}},
+    {"path": "api/e.json", "owner": {"cron_file": null, "cron_installer_in_repo": null, "runs_on": "web-host"}}
+  ]
+}

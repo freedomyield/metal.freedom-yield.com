@@ -1,0 +1,7 @@
+11 5 * * * cronuser bash /home/cronuser/repo/scripts/drv-var.sh
+12 5 * * * cronuser bash /home/cronuser/repo/scripts/curl-continued.sh
+13 5 * * * cronuser bash /home/cronuser/repo/scripts/commented.sh
+14 5 * * * cronuser bash /home/cronuser/repo/scripts/chain-top.sh
+15 5 * * * cronuser bash /home/cronuser/repo/scripts/inline-mark.sh
+16 5 * * * cronuser bash /home/cronuser/repo/scripts/resolved-var.sh
+17 5 * * * cronuser bash /home/cronuser/repo/scripts/direct-top.sh

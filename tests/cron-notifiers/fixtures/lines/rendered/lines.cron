@@ -1,0 +1,15 @@
+# a comment line
+
+MAILTO=ops
+FYD_DELEGATE=/home/cronuser/repo/scripts/cycle-x.sh
+FYD_SHELL=/bin/bash
+FYD_UNRESOLVED=${HOME}/unknown-thing
+17 3 * * * cronuser { echo "=== lines start $(date) ==="; bash /home/cronuser/repo/scripts/run-daily.sh; rc=$?; echo "=== lines end rc=$rc ==="; bash /home/cronuser/repo/scripts/notify-cron-rc.sh lines "$rc"; } >> /var/log/fyd/lines.log 2>&1
+5 4 * * * cronuser cd /home/cronuser/repo && docker exec box refresh >> /var/log/fyd/docker.log 2>&1
+6 4 * * * cronuser bash -c "scripts/run-daily.sh"
+@daily cronuser /home/cronuser/repo/scripts/helper.sh
+this line is not a cron line
+7 4 * * * cronuser echo "unterminated
+8 4 * * * cronuser /home/cronuser/repo/scripts/missing.sh
+9 4 * * * cronuser A=1 /home/cronuser/repo/scripts/helper.sh | logger -t x
+10 4 * * * cronuser
