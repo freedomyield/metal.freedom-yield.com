@@ -5,11 +5,13 @@
 #     mktemp "${TMPDIR:-/tmp}/<name>.XXXXXX"      mktemp -d "${TMPDIR:-/tmp}/<name>.XXXXXX"
 #
 # What is counted: a shell call `$(mktemp ...)` or `mktemp ...` between backticks whose
-# own arguments hold neither a template (three X in a row) nor a TMPDIR-based path.
+# own arguments hold neither a template (three X in a row) nor a TMPDIR-based path, or
+# that carry a `-t` flag word.
 # The judgement is fail-closed (CLAUDE.md 5.3): every form not known to be safe
 # (`-q`, `-u`, `--tmpdir`, a variable path ...) is counted as template-less.
-# `-p <dir> <template>` and `-t <prefix>` calls name a place themselves and are not
-# counted (`-t` also ignores TMPDIR on macOS; that is a separate finding, see the report).
+# `-p <dir> <template>` calls name a place themselves and are not counted.
+# A `-t` call (`-t`, `-d -t`, `-dt` ...) is counted even when it holds a template: macOS
+# `mktemp -t` also ignores TMPDIR (2026-12-08 E6), so it is the same finding.
 #
 # CHAIN: none — reads files only (the throwaway fixture lives under TMPDIR).
 #
@@ -36,6 +38,17 @@ EXCLUDED=(
 	"scripts/lib/identity-pq.sh|identity tool (supervisor M)"
 	"scripts/operator-local/gen-identity.sh|identity tool (supervisor M)"
 	"scripts/install-metal-identity-pins-cron.sh|identity tool (supervisor M, name holds 'identity')"
+	"bin/safe-broadcast|mktemp -t call; broadcast guard (supervisor D)"
+	"scripts/install-rehearsal-preflight.sh|mktemp -t call; rehearsal script (supervisor D)"
+	"scripts/operator-local/test-commit-anchor-source.sh|mktemp -t call; cycle-transition script (supervisor D)"
+	"scripts/preview-cycle-anchor-broadcast.sh|mktemp -t call; cycle-transition script (supervisor D)"
+	"scripts/resume-after-cycle-start.sh|mktemp -t call; cycle-transition script (supervisor D)"
+	"scripts/run-anchor-pipeline.sh|mktemp -t call; cycle-transition script (supervisor D)"
+	"scripts/run-testnet-rehearsal.sh|mktemp -t call; rehearsal script (supervisor D)"
+	"scripts/sign-anchor-event.sh|mktemp -t call; cycle-transition script (supervisor D)"
+	"scripts/operator-local/test-gen-identity.sh|mktemp -t call; identity tool (supervisor M)"
+	"scripts/lib/publish-scan.sh|mktemp -t call; publish-guard (supervisor G)"
+	"scripts/install-tier1-hook.sh|mktemp -t call; push gate hook installer (supervisor G)"
 )
 
 # count_templateless_mktemp FILE...  prints "file:line: <line>" once per template-less call.
@@ -55,7 +68,9 @@ count_templateless_mktemp() {
 				else if (c == "`" && closer == "`") break
 				args = args c
 			}
-			if (args !~ /XXX|TMPDIR/) print file ":" lineno ": " whole  # JUDGE
+			# A `-t` flag word (alone or inside a flag cluster) is counted whatever else the
+			# arguments hold: BSD/macOS `-t` builds its path from the OS, not from TMPDIR.
+			if (args !~ /XXX|TMPDIR/ || args ~ /(^|[ \t])-[a-zA-Z]*t[a-zA-Z]*([ \t]|$)/) print file ":" lineno ": " whole  # JUDGE
 			rest = substr(rest, i + 1)
 		}
 	}
@@ -89,23 +104,29 @@ a="$(mktemp -p "$(dirname "$h")")"
 a=$(mktemp); b=$(mktemp "${TMPDIR:-/tmp}/x.XXXXXX")
 b=$(mktemp "${TMPDIR:-/tmp}/x.XXXXXX"); a=$(mktemp)
 a="$(mktemp "$somewhere")"
+a=$(mktemp -t bad12.XXXXXX)
+a=$(mktemp -d -t bad13.XXXXXX)
+a=$(mktemp -dt bad14.XXXXXX)
+a=`mktemp -t bad15.XXXXXX`
+a="$(mktemp -t "${TMPDIR:-/tmp}/bad16.XXXXXX")"
 a=$(mktemp "${TMPDIR:-/tmp}/ok1.XXXXXX")
 a=$(mktemp -d "${TMPDIR:-/tmp}/ok2.XXXXXX")
 a="$(mktemp -p "$(dirname "$h")" .ok3.XXXXXX)"
 a="$(umask 077; mktemp "${d}/.ok4.XXXXXX")"
-a=$(mktemp -t ok5.XXXXXX)
 a=`mktemp "${TMPDIR:-/tmp}/ok6.XXXXXX"`
 a="$(mktemp "${TMPDIR:-/tmp}/${NAME_HOLDING_TEMPLATE}")"
 # a=$(mktemp)  commented out, not counted
     # a=$(mktemp -d)  indented comment, not counted
 a=$(mktemp -d "${TMPDIR:-/tmp}/ok7.XXXXXX") || die "mktemp failed"
+a=$(mktemp -d "${TMPDIR:-/tmp}/ok-t.XXXXXX")
+a="$(mktemp -p "$(dirname "$h")" .ok-t8.XXXXXX)"
 a=$(foo) || die "mktemp failed"
 EOF
-want_bad=11
+want_bad=16
 got_bad="$(count_templateless_mktemp "$WORK/fixture.sh" | wc -l | tr -d ' ')"
 t_assert_eq "M2 fixture: template-less calls counted (unknown forms count as template-less)" "$want_bad" "$got_bad"
 got_lines="$(count_templateless_mktemp "$WORK/fixture.sh" | sed -E 's/^[^:]+:([0-9]+):.*/\1/' | tr '\n' ' ')"
-t_assert_eq "M2 fixture: the counted lines are exactly the BAD ones" "1 2 3 4 5 6 7 8 9 10 11 " "$got_lines"
+t_assert_eq "M2 fixture: the counted lines are exactly the BAD ones" "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 " "$got_lines"
 
 # --- M3: the exclusion table holds no stale row ----------------------------------
 stale=0
