@@ -92,7 +92,7 @@ WRITE=0
 # shellcheck source=tests/lib/real-home-fence.sh
 . "$ROOT/tests/lib/real-home-fence.sh"
 sbh_init
-trap 'rm -rf "$SBH_T"' EXIT
+trap 'tg_remove_tmpdir "$SBH_T"' EXIT
 
 # Default: a TREE around the repo wrapper whose copy of scripts/lib/anchor-history-read.sh
 # is the harness stub (the wrapper loads that library for every run, and none of the

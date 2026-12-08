@@ -26,7 +26,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # shellcheck source=tests/lib/assert.sh
 . "$ROOT/tests/lib/assert.sh"
 sbh_init
-trap 'rm -rf "$SBH_T"' EXIT
+trap 'tg_remove_tmpdir "$SBH_T"' EXIT
 T="$SBH_T"
 # The exit-7 / unreadable-log cases name a RELATIVE fallback audit path that
 # must resolve inside this throwaway dir (see the equivalence suite).
