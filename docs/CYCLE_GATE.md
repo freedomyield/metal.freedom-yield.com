@@ -393,7 +393,9 @@ testnet keystore の最後の利用が 7a なので。遅くとも 7c 末尾)、
 
 > **7a 本体は AI@Mac が起動し、その testnet broadcast の per-invocation 認可は
 > chat での operator の明示的な実行指示で与える。** この script は
-> `/tmp/fyd-broadcast-token` を**自分で**作り (`scripts/run-testnet-rehearsal.sh`
+> transition work dir (`~/.config/metal.freedom-yield.com/transition/`。名前の正本は
+> `scripts/lib/operator-paths.sh` の `FYD_TRANSITION_WORK_DIR_REL`) の
+> `fyd-broadcast-token` を**自分で**作り (`scripts/run-testnet-rehearsal.sh`
 > step 6/10)、`bin/safe-broadcast` を `--non-interactive` で呼ぶ (step 7/10)
 > ので、起動後に確認プロンプトは出ない。だから認可は**起動の前**に、chat で
 > 次の順に与える:
@@ -1054,10 +1056,17 @@ the values to pass on a given day are in the day-of value sheet above):
    「実行者と実行場所」節の引用ブロック。unlock だけでは起動しない)。
 
    **事前表示 (AI@Mac、broadcast なし・keystore 不要)** — rehearsal の
-   step 5/10 と同じ compose を先に走らせ、§3.4 (a) の値を chat に出す:
+   step 5/10 と同じ compose を先に走らせ、§3.4 (a) の値を chat に出す。
+   先に **transition work dir** (token・dry-run log・署名の断片・その日の作業の写しを
+   置く、project の config dir の下の 700 の 1 か所。名前の正本は
+   `scripts/lib/operator-paths.sh`) を作る 1 行を打つ (無ければ 700 で作り、絶対の道を
+   出す。自分の物でない・700 でない・symlink なら非 0 で止まり、何も書かない)。
+   `=` の後ろは `"$HOME/…"` と書く (命令の前の `HOME=…` は、同じ命令の引数の
+   `$HOME`・`~` の展開には効かない。`--output=~/…` は展開されない):
 
    ```sh
-   FY_CONFIG_DIR=$HOME/.config/metal.freedom-yield.com/key/rehearsal HOME=~/.config/metal.freedom-yield.com/key/testnet bash scripts/sign-anchor-event.sh --chain=testnet-a --anchor-source=public/api/anchor-source.json --dry-run --output=/tmp/fya-7a-preview.json | jq '{target_chain, authorization, sink, quantity, composed_memos}'
+   bash scripts/transition-work-dir.sh ensure
+   FY_CONFIG_DIR=$HOME/.config/metal.freedom-yield.com/key/rehearsal HOME=~/.config/metal.freedom-yield.com/key/testnet bash scripts/sign-anchor-event.sh --chain=testnet-a --anchor-source=public/api/anchor-source.json --dry-run --output="$HOME/.config/metal.freedom-yield.com/transition/fya-7a-preview.json" | jq '{target_chain, authorization, sink, quantity, composed_memos}'
    ```
 
    出力の `target_chain` が `testnet-a`、`composed_memos` の prefix が
@@ -1152,13 +1161,13 @@ the values to pass on a given day are in the day-of value sheet above):
    the wrong bytes. Run 7a only after step 6, against the real file.
 
    Immediately after the rehearsal completes, clean up its leftover
-   token: `rm -f /tmp/fyd-broadcast-token`. Step 6/10 of
+   token: `rm -f "$HOME/.config/metal.freedom-yield.com/transition/fyd-broadcast-token"`. Step 6/10 of
    `run-testnet-rehearsal.sh` wrote that file bound to `chain=testnet-a`
    (R16) — it cannot be reused to authorize the mainnet broadcast in 7c
    even before it expires (`bin/safe-broadcast` gate 2 refuses a
    chain-bound mismatch outright), and its 5-minute TTL means it goes
    stale shortly regardless — but leaving it in place is needless noise
-   when inspecting `/tmp` ahead of 7b/7c. This only removes a file the
+   when inspecting the transition work dir ahead of 7b/7c. This only removes a file the
    rehearsal itself created; it does not touch any gate.
 
    **7b — gate-4 material (mainnet dry run).** One path only: on the Mac,
@@ -1176,7 +1185,10 @@ the values to pass on a given day are in the day-of value sheet above):
    serve those same bytes — push + deploy first, then re-run
    (`--skip-published-check` bypasses this for offline/degraded use only).
    It then writes the dry-run log to `$DRYLOG` (default
-   `/tmp/fya-mainnet-dryrun.json`), runs the gate-1/gate-3 read-only
+   `fya-mainnet-dryrun.json` in the transition work dir, mode 600; the dir is
+   made 700 first, and when it is not usable — not ours, not 700, a symlink,
+   the login home unresolvable — the script stops with **exit 4** and writes
+   nothing), runs the gate-1/gate-3 read-only
    pre-checks, and prints the 7c command below with both gate args already
    filled in. It composes nothing and broadcasts nothing.
 
@@ -1196,7 +1208,7 @@ the values to pass on a given day are in the day-of value sheet above):
      FY_CONFIG_DIR=$HOME/.config/metal.freedom-yield.com/key/broadcast/config HOME=~/.config/metal.freedom-yield.com/key/mainnet \
        bash scripts/sign-anchor-event.sh --chain=mainnet-a \
          --anchor-source=public/api/anchor-source.json \
-         --dry-run > /tmp/fya-mainnet-dryrun.json
+         --dry-run > "$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-dryrun.json"
      ```
      `FY_CONFIG_DIR` is **not optional** here either: without it the script
      exits 3 (config missing) and the redirect leaves a **0-byte** log that
@@ -1261,7 +1273,7 @@ the values to pass on a given day are in the day-of value sheet above):
      bash scripts/sign-anchor-event.sh --chain=mainnet-a \
        --anchor-source=public/api/anchor-source.json \
        --testnet-tx-id=<rehearsal tx id> \
-       --dry-run-log=/tmp/fya-mainnet-dryrun.json \
+       --dry-run-log="$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-dryrun.json" \
        --non-interactive
    ```
    **keystore の確かめ**: `check-keystore-unlocked.sh --chain=mainnet-a` は読み取りだけ。
@@ -1406,8 +1418,10 @@ the values to pass on a given day are in the day-of value sheet above):
 
    `sign-anchor-event.sh` also accepts `--output=<path>`; left unset, its
    stdout is additionally saved to a default path
-   `/tmp/fya-<testnet|mainnet>-sign-output.json` — `/tmp/fya-mainnet-sign-output.json`
-   for this mainnet invocation. That fragment is produced **on the Mac**
+   `fya-<testnet|mainnet>-sign-output.json` in the transition work dir —
+   `$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-sign-output.json` for this mainnet invocation
+   (written 600; the dir is made 700 first, and when it is not usable the
+   fragment is not written and a `WARN` is printed — stdout stays the record). That fragment is produced **on the Mac**
    and must reach the host before step 8 runs, where it becomes step 8's
    `--input=` value below — step 7.5, immediately following, is that
    transfer.
@@ -1445,16 +1459,24 @@ the values to pass on a given day are in the day-of value sheet above):
 
 7.5. **Mac → host — scp the signing fragment.** Step 7c's
    `sign-anchor-event.sh` output landed on the **Mac** (its default
-   `--output=` path, `/tmp/fya-mainnet-sign-output.json`); step 8's
+   `--output=` path, `$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-sign-output.json`); step 8's
    `gen-anchor-receipt.sh --input=` runs on the **host** and needs that
    same JSON there. This used to be a clause buried in step 7c's closing
    prose rather than its own line item — worth calling out on its own,
    since it is a distinct host-crossing action with its own failure modes
    (wrong destination path, a stale leftover from a prior cycle, or a
    permission the `<deploy_user>` user can't read):
+   **送る前の確かめ (断片が今日の 7c の物であること)。** 名前の決まった 1 つの
+   ファイルなので、前の cycle の物が残っていても同じ名前で scp は通る。断片の
+   `tx_id` を読み、**今日の 7c の stdout の `tx_id`** (7c が exit 9 だった時は、
+   stderr の `UNCONFIRMED fragment written: <path> tx_id=<tx_id>` の行の `tx_id`) と
+   同じであることを確かめる。違えば**送らず止めて報告する**:
+   ```sh
+   jq -r .tx_id "$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-sign-output.json"
+   ```
    ```sh
    scp -i ~/.ssh/<your_validator_host_key> \
-     /tmp/fya-mainnet-sign-output.json \
+     "$HOME/.config/metal.freedom-yield.com/transition/fya-mainnet-sign-output.json" \
      "root@${VALIDATOR_HOST:?set VALIDATOR_HOST first}:<deploy_home>/.fya-sign-output.json"
    ssh -i ~/.ssh/<your_validator_host_key> \
      "root@${VALIDATOR_HOST:?set VALIDATOR_HOST first}" \
