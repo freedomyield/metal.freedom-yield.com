@@ -607,7 +607,8 @@ printf '%s\n' "$JOINED" | grep -F -- "--dry-run-log=$BASE/dryrun.json" >/dev/nul
 # the token is written where the reader (bin/safe-broadcast gate 2, the tier-1 guard) looks: <login home>/<work dir>/<name>
 # shellcheck source=scripts/lib/require-keystore-home.sh
 . "$REPO_ROOT/scripts/lib/require-keystore-home.sh"
-TOKEN_EXPECT="$(fyd_login_home)/${FYD_TRANSITION_WORK_DIR_REL}/${FYD_BROADCAST_TOKEN_REL##*/}"
+TOKEN_EXPECT_BASE="$(fyd_login_home)"
+TOKEN_EXPECT="${TOKEN_EXPECT_BASE}/${FYD_TRANSITION_WORK_DIR_REL}/${FYD_BROADCAST_TOKEN_REL##*/}"
 printf '%s\n' "$JOINED" | grep -F -- "> ${TOKEN_EXPECT} && " >/dev/null \
 	&& ok "t_stage2_noninteractive_line: the token is written to the work dir's absolute path" \
 	|| bad "t_stage2_noninteractive_line: token path is not ${TOKEN_EXPECT} (stage2: $STAGE2)"
