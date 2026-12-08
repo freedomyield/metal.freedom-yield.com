@@ -27,6 +27,11 @@ TMP_PARENT="${TMPDIR:-/tmp}"
 T="$(mktemp -d "${TMP_PARENT%/}/cron-render-test.XXXXXX")" && [ -n "$T" ] || { echo "FATAL: no temp dir" >&2; exit 1; }
 trap 'rm -rf "${T:?}"' EXIT
 
+# R2: a snapshot of this checkout's working tree (untracked and ignored files included) before ANY render in this run,
+# compared at the very end: a render that leaks a file into the checkout is found whichever call of it did it.
+tree_state() { git -C "$REPO_ROOT" status --short --ignored | LC_ALL=C sort | shasum -a 256 | cut -c1-16; }
+TREE_AT_START="$(tree_state)"
+
 # --- the one table of P13: what the lint suite printed before its renders moved into the lib (51 PASS lines, 13 files linted)
 LINT_SUITE_PASS_COUNT=51
 LINT_FILES_EXPECTED='vps-bootstrap.sh:metal-server-status
@@ -173,20 +178,15 @@ run_with_registry nothing "$R1_REPO" "$T/r1-nothing.tsv"
 FAKE_HOME="$T/fake-home"; mkdir -p "$FAKE_HOME"
 home_state() { find "$FAKE_HOME" -print | LC_ALL=C sort | shasum -a 256 | cut -c1-16; }
 HOME_BEFORE="$(home_state)"
-TREE_BEFORE="$(git -C "$REPO_ROOT" status --short --ignored | LC_ALL=C sort | shasum -a 256 | cut -c1-16)"
 ( HOME="$FAKE_HOME"; cron_render_all "$T/r2-out" ) >/dev/null 2>&1
 R2_RC=$?
 HOME_AFTER="$(home_state)"
-TREE_AFTER="$(git -C "$REPO_ROOT" status --short --ignored | LC_ALL=C sort | shasum -a 256 | cut -c1-16)"
 [ "$R2_RC" -eq 0 ] && [ -s "$T/r2-out/$CRON_RENDERED_TSV_NAME" ] \
 	&& ok "R2: the render under a fake HOME worked (so the checks below mean something)" \
 	|| bad "R2: the render under a fake HOME worked (rc=${R2_RC})"
 [ "$HOME_BEFORE" = "$HOME_AFTER" ] \
 	&& ok "R2: the fake HOME is unchanged after the render" \
 	|| bad "R2: the fake HOME is unchanged after the render"
-[ "$TREE_BEFORE" = "$TREE_AFTER" ] \
-	&& ok "R2: the checkout's working tree is unchanged after the render (git status, ignored files included)" \
-	|| bad "R2: the checkout's working tree is unchanged after the render"
 
 # =============================================================================
 # R3: a row of the wrong shape is found
@@ -246,5 +246,12 @@ R4_FULL_OUT="$(r4_mismatches "$R4_REPO" "$T/r4-full.tsv" "$T/w-r4full")"
 [ "$W_RC" -eq 0 ] && [ -z "$R4_FULL_OUT" ] \
 	&& ok "R4: the same installer with every branch rendered matches" \
 	|| bad "R4: the same installer with every branch rendered matches (${R4_FULL_OUT})"
+
+# =============================================================================
+# R2, last: the checkout's working tree is what it was before any render of this run
+# =============================================================================
+[ "$TREE_AT_START" = "$(tree_state)" ] \
+	&& ok "R2: the checkout's working tree is unchanged after every render of this run (git status, ignored files included)" \
+	|| bad "R2: the checkout's working tree is unchanged after every render of this run"
 
 t_summary cron-render
