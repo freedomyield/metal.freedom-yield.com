@@ -20,12 +20,10 @@ TOOL="$HERE/list_cron_notifiers.py"
 LIB="$HERE/../lib/cron-render.sh"
 DOC="$HERE/../../docs/MONITORING_NOTIFY_CALLERS.md"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/cron-notifiers-mutants.XXXXXX")"
-if [ -z "$WORK" ] || [ ! -d "$WORK" ]; then
-	echo "FATAL: could not make a temp dir" >&2
-	exit 1
-fi
-trap 'rm -rf "$WORK"' EXIT
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "$HERE/../lib/tmpdir-guard.sh"
+WORK="$(tg_make_tmpdir cron-notifiers-mutants)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$WORK"' EXIT
 
 cat > "$WORK/apply.py" <<'PY'
 import sys
