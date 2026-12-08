@@ -77,7 +77,7 @@ build_pair() {
 	git clone -q "$ORIGIN" "$CLONE" 2>/dev/null
 	git -C "$CLONE" "${GITQ[@]}" remote set-url origin "$ORIGIN"
 }
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 # FY_LIVE=1 is what makes the recording stub actually get called: since the
 # C3 inversion (scripts/lib/side-effects.sh, 2026-08-06) every side effect is

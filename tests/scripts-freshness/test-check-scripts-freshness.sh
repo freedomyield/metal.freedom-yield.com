@@ -67,7 +67,7 @@ build_pair() {
 	git clone -q "$ORIGIN" "$CLONE" 2>/dev/null
 	git -C "$CLONE" "${GITQ[@]}" remote set-url origin "$ORIGIN"
 }
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 run_checker() {
 	FYD_REPO_DIR="$CLONE" bash "$CHECKER" "$@"

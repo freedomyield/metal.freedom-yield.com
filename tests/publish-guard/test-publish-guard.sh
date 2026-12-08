@@ -331,7 +331,7 @@ printf '%s' "$I1_JSON" | PATH="$I1_FAKEBIN:$PATH" bash "$GUARD" >/dev/null 2>&1
 rc=$?
 if [ "$rc" -eq 2 ]; then printf 'PASS  %-62s (rc=%d)\n' "I1: real --no-verify blocked even with broken perl on PATH" "$rc"; PASS=$((PASS+1))
 else printf 'FAIL  %-62s (rc=%d, want 2)\n' "I1: real --no-verify blocked even with broken perl on PATH" "$rc" >&2; FAIL=$((FAIL+1)); fi
-rm -rf "$I1_FAKEBIN"
+tg_remove_tmpdir "$I1_FAKEBIN"
 
 echo "== Bash hook-bypass R4-A: bundled short-option clusters containing n -> block =="
 # Round-4 (2026-08-06): -n bundled with other boolean short options is a REAL,
@@ -440,7 +440,7 @@ r4f_check() {
 	chmod "$mode" "$dir/perl"
 	printf '%s' "$R4F_JSON" | PATH="$dir:$PATH" bash "$GUARD" >/dev/null 2>&1
 	rc=$?
-	rm -rf "$dir"
+	tg_remove_tmpdir "$dir"
 	if [ "$rc" -eq 2 ]; then printf 'PASS  %-62s (rc=%d)\n' "$name" "$rc"; PASS=$((PASS+1))
 	else printf 'FAIL  %-62s (rc=%d, want 2)\n' "$name" "$rc" >&2; FAIL=$((FAIL+1)); fi
 }
@@ -552,7 +552,7 @@ M2_JSON="$(jq -nc --arg c "git commit -m \"docs: mention bash ${DASH_N} check\""
 printf '%s' "$M2_JSON" | PATH="$M_DIR:$PATH" bash "$GUARD" >/dev/null 2>&1; rc=$?
 [ "$rc" -eq 0 ] && { printf 'PASS  %-62s (rc=%d)\n' "R4-M2 same stand-in perl, FP message -> still allow" "$rc"; PASS=$((PASS+1)); } \
 	|| { printf 'FAIL  %-62s (rc=%d, want 0)\n' "R4-M2 same stand-in perl, FP message -> still allow" "$rc" >&2; FAIL=$((FAIL+1)); }
-rm -rf "$M_DIR"
+tg_remove_tmpdir "$M_DIR"
 
 echo "== R4-L: the CONTENT scanner must fail closed, in every mode =="
 # Review finding F3: round 4's "8 modes fail closed" covered only the Bash
@@ -575,7 +575,7 @@ r4l_check() {
 		printf 'host %s:9651' "$PUB_IP" | PATH="$dir:$PATH" bash "$GUARD" --text >/dev/null 2>&1
 	fi
 	rc=$?
-	rm -rf "$dir"
+	tg_remove_tmpdir "$dir"
 	if [ "$rc" -eq "$exp" ]; then printf 'PASS  %-62s (rc=%d)\n' "$name" "$rc"; PASS=$((PASS+1))
 	else printf 'FAIL  %-62s (rc=%d, want %d)\n' "$name" "$rc" "$exp" >&2; FAIL=$((FAIL+1)); fi
 }
@@ -781,7 +781,7 @@ xg_selfheal
 	&& { printf 'PASS  %-62s\n' "F2-7 self-heal leaves the operator's own rules byte-identical"; PASS=$((PASS+1)); } \
 	|| { printf 'FAIL  %-62s\n' "F2-7 self-heal leaves the operator's own rules byte-identical" >&2; FAIL=$((FAIL+1)); }
 XG_EXCL=""
-rm -rf "$XG_T"
+tg_remove_tmpdir "$XG_T"
 
 echo "== R4-H: repo membership must survive path aliasing (else the write is never scanned) =="
 # Round-4 triage (2026-08-06). Membership used to be a raw string prefix
@@ -910,7 +910,7 @@ else
 	FAIL=$((FAIL+1))
 fi
 (cd "$H_MAIN" 2>/dev/null && git worktree remove --force ../linked-wt) >/dev/null 2>&1
-rm -rf "$H_ROOT"
+tg_remove_tmpdir "$H_ROOT"
 
 echo "== R4-H13+: SDD worktree NESTED in the main checkout (<repo>/.claude/worktrees/<name>) =="
 # 2026-10-07 audits: this project's SDD worktrees live physically inside the
@@ -966,7 +966,7 @@ else
 	FAIL=$((FAIL+1))
 fi
 (cd "$N_MAIN" 2>/dev/null && git worktree remove --force .claude/worktrees/x) >/dev/null 2>&1
-rm -rf "$N_ROOT"
+tg_remove_tmpdir "$N_ROOT"
 
 echo "== local denylist (exact substring, incl. embedded) =="
 DENY_TMP="$(mktemp -t pubguard-deny.XXXXXX)"

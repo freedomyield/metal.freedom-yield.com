@@ -194,6 +194,6 @@ notify_fake_spool_count() {
 notify_fake_cleanup() {
   [ -n "${NOTIFY_FAKE_DIR:-}" ] || return 0
   chmod -R u+rwx "$NOTIFY_FAKE_DIR" 2>/dev/null || true
-  rm -rf "$NOTIFY_FAKE_DIR"
+  tg_remove_tmpdir "$NOTIFY_FAKE_DIR"
   NOTIFY_FAKE_DIR=''
 }

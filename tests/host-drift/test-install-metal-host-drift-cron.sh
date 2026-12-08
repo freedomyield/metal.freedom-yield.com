@@ -35,7 +35,7 @@ bad() { t_fail "$1"; }
 
 DIR=""
 setup()    { DIR="$(tg_make_tmpdir drift-cron-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; }
-teardown() { rm -rf "$DIR"; DIR=""; }
+teardown() { tg_remove_tmpdir "$DIR"; DIR=""; }
 run_installer() {
 	FYD_CRON_TARGET="$DIR/metal-host-drift" FYD_BACKUP_DIR="$DIR/backups" \
 		FYD_REPO_PATH="$REPO_ROOT" bash "$INSTALLER" "$@"

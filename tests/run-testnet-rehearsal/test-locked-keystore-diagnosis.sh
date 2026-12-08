@@ -244,7 +244,7 @@ for c in bash sh env node jq sed grep awk tr cat mktemp rm printf basename dirna
 done
 OUT_E="$( cd "$WORK" && "$TIMEOUT_BIN" 25 env PATH="${STUB_DIR}:${NOTIMEOUT_DIR}" HOME="$TEST_HOME" \
 	bash "$REHEARSAL_SCRIPT" </dev/null 2>&1 )"; RC_E=$?
-rm -rf "$NOTIMEOUT_DIR"
+tg_remove_tmpdir "$NOTIMEOUT_DIR"
 if [ "$RC_E" -eq 1 ] \
    && printf '%s' "$OUT_E" | grep -qi "timeout(1) not on PATH" \
    && ! printf '%s' "$OUT_E" | grep -qi "must be imported"; then
