@@ -92,25 +92,31 @@
 #                                   stdout (the --dry-run compose OR the live
 #                                   receipt fragment) to this file. Applied by
 #                                   DEFAULT even without this flag — default
-#                                   path: ${FY_SIGN_OUTPUT_DIR:-/tmp}/fya-<testnet|mainnet>-sign-output.json
-#                                   (dir defaults to /tmp, deliberately NOT
-#                                   under $HOME: at real invocation time $HOME
-#                                   is the proton-cli keystore home, not a
-#                                   scratch dir — see docs/CONSTITUTION.md
-#                                   §3.5). A write failure here is a WARNING
-#                                   on stderr only; it never turns a
+#                                   path: <dir>/fya-<testnet|mainnet>-sign-output.json
+#                                   where <dir> is $FY_SIGN_OUTPUT_DIR when set, else the
+#                                   transition work dir under the LOGIN home
+#                                   (scripts/lib/transition-work-dir.sh; made 700 here
+#                                   before the first write, and not used when it is not
+#                                   ours / not 700 / a symlink). Deliberately NOT under
+#                                   $HOME: at real invocation time $HOME is the
+#                                   proton-cli keystore home, not a scratch dir — see
+#                                   docs/CONSTITUTION.md §3.5. The file is written 600.
+#                                   A write failure here (or an unusable work dir) is a
+#                                   WARNING on stderr only; it never turns a
 #                                   successful compose or successful
 #                                   broadcast into a failure exit code —
 #                                   stdout remains authoritative.
 #
 # Env vars:
 #   FY_SIGN_OUTPUT_DIR   Directory the --output default path is composed
-#                        under (default: /tmp). Tests MUST override this to a
-#                        mktemp dir — the real default path is a live
-#                        operator artifact (the last-signed fragment), not a
-#                        throwaway file; a hermetic test suite must never
-#                        read, write, or rm the real default path. Ignored
-#                        entirely when --output=<file> is given explicitly.
+#                        under (default: the transition work dir under the
+#                        login home). Tests MUST override this to a temp dir
+#                        — the real default path is a live operator artifact
+#                        (the last-signed fragment), not a throwaway file; a
+#                        hermetic test suite must never read, write, or rm
+#                        the real default path. An override dir is used as
+#                        given (never made or checked here). Ignored entirely
+#                        when --output=<file> is given explicitly.
 #
 # Config files (validator-host convention, /etc/freedom-yield/):
 #   xpr-account   XPR account name that holds the anchor permission.
@@ -144,6 +150,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/lib/require-keystore-home.sh
 . "${REPO_ROOT}/scripts/lib/require-keystore-home.sh"
+# shellcheck source=scripts/lib/transition-work-dir.sh
+. "${REPO_ROOT}/scripts/lib/transition-work-dir.sh"
 SAFE_BROADCAST="${REPO_ROOT}/bin/safe-broadcast"
 
 # -------- arg parsing --------
@@ -164,7 +172,7 @@ for arg in "$@"; do
 		--non-interactive)   NON_INTERACTIVE=1 ;;
 		--dry-run)           DRY_RUN=1 ;;
 		--output=*)          OUTPUT_FILE="${arg#*=}" ;;
-		-h|--help)           sed -n '2,140p' "$0" | sed 's/^# \?//'; exit 0 ;;
+		-h|--help)           sed -n '2,${/^#/!q;p;}' "$0" | sed -E 's/^# ?//'; exit 0 ;;  # the header: line 2 up to its first non-comment line
 		*)                   echo "ERROR: unknown arg: $arg" >&2; exit 1 ;;
 	esac
 done
@@ -183,18 +191,35 @@ esac
 # the "-a" suffix deterministically yields "testnet" or "mainnet".
 CHAIN_SHORT="${CHAIN%-a}"
 # FY_SIGN_OUTPUT_DIR overrides the DIRECTORY the default filename is composed
-# under (default /tmp). This exists so tests can redirect the default path to
-# a mktemp dir instead of colliding with /tmp/fya-<chain>-sign-output.json —
-# which on the operator's Mac is a live artifact (the last-signed fragment),
-# not disposable test scratch. Only used when --output=<file> is NOT given.
-SIGN_OUTPUT_DIR="${FY_SIGN_OUTPUT_DIR:-/tmp}"
-OUTPUT_FILE="${OUTPUT_FILE:-${SIGN_OUTPUT_DIR}/fya-${CHAIN_SHORT}-sign-output.json}"
+# under. This exists so tests can redirect the default path to a temp dir
+# instead of colliding with the operator's live artifact (the last-signed
+# fragment), not disposable test scratch. Only used when --output=<file> is NOT
+# given. With neither, the directory is the transition work dir under the LOGIN
+# home (never $HOME: at real invocation time that is a keystore dir); it is
+# resolved here (no side effect) and made/checked right before the first write
+# (write_output_fragment). An unresolvable home leaves OUTPUT_FILE empty: nothing
+# is written, with a WARN, like any other write failure.
+OUTPUT_IN_WORK_DIR=0
+if [ -z "$OUTPUT_FILE" ]; then
+	if [ -n "${FY_SIGN_OUTPUT_DIR:-}" ]; then
+		OUTPUT_FILE="${FY_SIGN_OUTPUT_DIR}/fya-${CHAIN_SHORT}-sign-output.json"
+	else
+		OUTPUT_IN_WORK_DIR=1
+		if SIGN_OUTPUT_DIR="$(fyd_resolve_transition_work_dir 2>/dev/null)"; then
+			OUTPUT_FILE="${SIGN_OUTPUT_DIR}/fya-${CHAIN_SHORT}-sign-output.json"
+		fi
+	fi
+fi
 
 # Write $2 (the JSON text already emitted to stdout by the caller) to file
 # $1 as well. Never fatal: a write failure here must not turn a successful
 # compose (--dry-run) or successful broadcast into a failure exit code —
 # stdout is authoritative regardless. See the --output usage note above for
-# why the default path is fixed under /tmp rather than $HOME.
+# why the default dir is the work dir under the login home rather than $HOME.
+# In the default (work dir) mode the dir is made 700 / checked first
+# (fyd_ensure_transition_work_dir): when it is not usable nothing is written. The
+# file is written under umask 077 (600), and an older file is removed first so it
+# cannot keep an older, wider mode (or look like today's fragment).
 #
 # Redirection ORDER matters here: 2>/dev/null MUST come before > "$file".
 # Bash applies redirections left-to-right; if > "$file" is set up first and
@@ -206,7 +231,14 @@ OUTPUT_FILE="${OUTPUT_FILE:-${SIGN_OUTPUT_DIR}/fya-${CHAIN_SHORT}-sign-output.js
 # redirection is attempted, so only our own WARN reaches the real stderr.
 write_output_fragment() {
 	local file="$1" content="$2"
-	if ! printf '%s\n' "$content" 2>/dev/null > "$file"; then
+	if [ "$OUTPUT_IN_WORK_DIR" = "1" ]; then
+		if [ -z "$file" ] || ! fyd_ensure_transition_work_dir >/dev/null; then
+			echo "WARN: the transition work dir is not usable; output fragment not written (stdout above is authoritative; continuing)" >&2
+			return 0
+		fi
+		rm -f -- "$file" 2>/dev/null || true
+	fi
+	if ! ( umask 077; printf '%s\n' "$content" 2>/dev/null > "$file" ); then
 		echo "WARN: failed to write output fragment to $file (stdout above is authoritative; continuing)" >&2
 	fi
 }

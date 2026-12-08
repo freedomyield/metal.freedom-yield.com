@@ -65,13 +65,13 @@ export PATH="$STUB_DIR:$PATH"
 export HOME="$TEST_HOME"
 # Guaranteed-missing token path so a guard pass-through deterministically
 # fails at bin/safe-broadcast's gate 2 (token missing) rather than picking
-# up a stray real /tmp/fyd-broadcast-token from this machine.
+# up a stray real token from this machine.
 NO_TOKEN_FILE="$(mktemp -u -t fya-sign-notoken.XXXXXX)"
 export FYD_BROADCAST_TOKEN_FILE="$NO_TOKEN_FILE"
 
 # ---- --output=<file> fixtures ----
 # FY_SIGN_OUTPUT_DIR (added 2026-08-04, fix round 1) redirects the DEFAULT
-# --output path away from the real /tmp/fya-<chain>-sign-output.json. On the
+# --output path away from the real <work dir>/fya-<chain>-sign-output.json. On the
 # operator's Mac that real path is a LIVE artifact — the last-signed
 # fragment, consumed as gen-anchor-receipt.sh's --input — NOT test scratch.
 # An earlier version of this suite read/wrote/rm'd that real path directly;
@@ -92,8 +92,12 @@ if command -v sha256sum >/dev/null 2>&1; then
 else
 	real_default_hash() { [ -r "$1" ] && shasum -a 256 "$1" | awk '{print $1}' || echo "ABSENT"; }
 fi
-REAL_DEFAULT_TESTNET="/tmp/fya-testnet-sign-output.json"
-REAL_DEFAULT_MAINNET="/tmp/fya-mainnet-sign-output.json"
+# the default places: the transition work dir under the login home (names from operator-paths.sh)
+# shellcheck source=scripts/lib/require-keystore-home.sh
+. "$REPO_ROOT/scripts/lib/require-keystore-home.sh"
+REAL_LOGIN_HOME="$(fyd_login_home)"
+REAL_DEFAULT_TESTNET="${REAL_LOGIN_HOME}/${FYD_TRANSITION_WORK_DIR_REL}/fya-testnet-sign-output.json"
+REAL_DEFAULT_MAINNET="${REAL_LOGIN_HOME}/${FYD_MAINNET_SIGN_OUTPUT_REL}"
 REAL_DEFAULT_TESTNET_BEFORE="$(real_default_hash "$REAL_DEFAULT_TESTNET")"
 REAL_DEFAULT_MAINNET_BEFORE="$(real_default_hash "$REAL_DEFAULT_MAINNET")"
 
@@ -192,9 +196,9 @@ fi
 
 # Default path (no --output given): must still write, keyed by the short
 # chain name (testnet-a -> "testnet"), under FY_SIGN_OUTPUT_DIR (exported
-# above to TMP_OUTPUT_DIR for this whole suite) — never the real /tmp
+# above to TMP_OUTPUT_DIR for this whole suite) — never the real work-dir
 # default. The final invariant check near the end of this file confirms the
-# real /tmp path is untouched regardless of this (or any other) case.
+# real work-dir path is untouched regardless of this (or any other) case.
 DEFAULT_OUTPUT_TESTNET="$TMP_OUTPUT_DIR/fya-testnet-sign-output.json"
 rm -f "$DEFAULT_OUTPUT_TESTNET"
 DEFAULT_DRY_OUT="$(bash "$SCRIPT" --chain=testnet-a \
@@ -275,7 +279,7 @@ fi
 run_case "keystore guard: HOME=project fixture dir → passes (delegates, exit 5)" 5 \
 	--chain=testnet-a --anchor-source="${REPO_ROOT}/public/api/anchor-source.example.json"
 
-# ---- invariant: this suite must NEVER touch the REAL /tmp default paths ----
+# ---- invariant: this suite must NEVER touch the REAL default paths ----
 # Every invocation above ran with FY_SIGN_OUTPUT_DIR exported to a mktemp
 # dir, so none of them should have been able to reach the real default path
 # composition at all — this is the assertion that proves it held for the
@@ -284,10 +288,10 @@ REAL_DEFAULT_TESTNET_AFTER="$(real_default_hash "$REAL_DEFAULT_TESTNET")"
 REAL_DEFAULT_MAINNET_AFTER="$(real_default_hash "$REAL_DEFAULT_MAINNET")"
 if [ "$REAL_DEFAULT_TESTNET_BEFORE" = "$REAL_DEFAULT_TESTNET_AFTER" ] \
 		&& [ "$REAL_DEFAULT_MAINNET_BEFORE" = "$REAL_DEFAULT_MAINNET_AFTER" ]; then
-	printf 'PASS  %-70s\n' "real /tmp default paths untouched by this entire suite"
+	printf 'PASS  %-70s\n' "real default paths untouched by this entire suite"
 	PASS=$((PASS + 1))
 else
-	printf 'FAIL  %-70s\n' "real /tmp default paths untouched by this entire suite" >&2
+	printf 'FAIL  %-70s\n' "real default paths untouched by this entire suite" >&2
 	echo "       testnet: before=[$REAL_DEFAULT_TESTNET_BEFORE] after=[$REAL_DEFAULT_TESTNET_AFTER]" >&2
 	echo "       mainnet: before=[$REAL_DEFAULT_MAINNET_BEFORE] after=[$REAL_DEFAULT_MAINNET_AFTER]" >&2
 	FAIL=$((FAIL + 1))

@@ -41,6 +41,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SCRIPT_SRC="${REPO_ROOT}/scripts/sign-anchor-event.sh"
 KEYSTORE_LIB_SRC="${REPO_ROOT}/scripts/lib/require-keystore-home.sh"
 OPERATOR_PATHS_LIB_SRC="${REPO_ROOT}/scripts/lib/operator-paths.sh"
+WORK_DIR_LIB_SRC="${REPO_ROOT}/scripts/lib/transition-work-dir.sh"
 WRAPPER_SRC="${REPO_ROOT}/bin/safe-broadcast"
 ANCHOR_SOURCE="${REPO_ROOT}/public/api/anchor-source.example.json"
 PROFILES="${REPO_ROOT}/config/a-chain-profiles.json"
@@ -74,6 +75,7 @@ mkdir -p "${TREE}/scripts/lib" "${TREE}/bin" "$STUB"
 cp "$SCRIPT_SRC" "${TREE}/scripts/sign-anchor-event.sh"
 cp "$KEYSTORE_LIB_SRC" "${TREE}/scripts/lib/require-keystore-home.sh"
 cp "$OPERATOR_PATHS_LIB_SRC" "${TREE}/scripts/lib/operator-paths.sh"
+cp "$WORK_DIR_LIB_SRC" "${TREE}/scripts/lib/transition-work-dir.sh"
 chmod 755 "${TREE}/scripts/sign-anchor-event.sh"
 
 # the stub wrapper: records its arguments (TAB separated), answers from the stub dir
@@ -113,7 +115,12 @@ if command -v sha256sum >/dev/null 2>&1; then
 else
 	real_hash() { [ -r "$1" ] && shasum -a 256 "$1" | awk '{print $1}' || echo "ABSENT"; }
 fi
-REAL_PATHS="/tmp/fya-testnet-sign-output.json /tmp/fya-mainnet-sign-output.json /tmp/fyd-broadcast-token"
+# the default places: the transition work dir under the login home (names from operator-paths.sh)
+# shellcheck source=scripts/lib/require-keystore-home.sh
+. "$KEYSTORE_LIB_SRC"
+REAL_LOGIN_HOME="$(fyd_login_home)"
+REAL_WORK_DIR="${REAL_LOGIN_HOME}/${FYD_TRANSITION_WORK_DIR_REL}"
+REAL_PATHS="${REAL_WORK_DIR}/fya-testnet-sign-output.json ${REAL_LOGIN_HOME}/${FYD_MAINNET_SIGN_OUTPUT_REL} ${REAL_LOGIN_HOME}/${FYD_BROADCAST_TOKEN_REL}"
 REAL_BEFORE=""
 for p in $REAL_PATHS; do REAL_BEFORE="${REAL_BEFORE}$(real_hash "$p") "; done
 
