@@ -557,7 +557,7 @@ setup toml; publish_seed
 H="$(cd "$R" && printf '%s\n' "  '''zz-extra-path''',"  >> .gitleaks.toml && git add .gitleaks.toml && git commit -qm "widen" && git rev-parse --short HEAD)"
 (cd "$R" && git checkout -q HEAD~1 -- .gitleaks.toml && git commit -qm "restore")
 do_push origin main
-expect_block "case 9: .gitleaks.toml changed mid-range -> refused" "separate gate" "$H"
+expect_block "case 9: .gitleaks.toml changed mid-range -> refused" "no matching operator approval" "$H"
 teardown
 
 # ---- case 10: remote sha not known locally -> refused --------------------------
@@ -645,7 +645,7 @@ setup toml; publish_seed
 (cd "$R" && : > scripts/publish-guard.sh && git add scripts/publish-guard.sh && git commit -qm "empty guard")
 H="$(commit_file note.md "host is $GUARD_WORD here" "add")"
 do_push origin main
-expect_block "case 22: guard emptied in the push -> refused (protected gate file)" "経営者の判断が要る" "scripts/publish-guard.sh"
+expect_block "case 22: guard emptied in the push -> refused (protected gate file)" "no matching operator approval" "scripts/publish-guard.sh"
 teardown
 
 # ---- case 23: a harmless change to a gate file is still refused -------------------
@@ -653,7 +653,7 @@ setup toml; publish_seed
 (cd "$R" && printf '# harmless note\n' >> scripts/pre-push-scan.sh && git add scripts/pre-push-scan.sh && git commit -qm "touch gate")
 clean_commits 1
 do_push origin main
-expect_block "case 23: gate file changed, clean content -> refused" "経営者の判断が要る" "scripts/pre-push-scan.sh"
+expect_block "case 23: gate file changed, clean content -> refused" "no matching operator approval" "scripts/pre-push-scan.sh"
 teardown
 
 # ---- case 29: each of the five protected files, changed alone -> refused ---------
@@ -661,7 +661,7 @@ for f in .gitleaks.toml scripts/pre-push-scan.sh scripts/lib/push-range.sh scrip
 	setup toml; publish_seed
 	(cd "$R" && printf '# note\n' >> "$f" && git add "$f" && git commit -qm "touch $f")
 	do_push origin main
-	expect_block "case 29: only $f changed -> refused" "経営者の判断が要る" "$f"
+	expect_block "case 29: only $f changed -> refused" "no matching operator approval" "$f"
 	teardown
 done
 
@@ -671,10 +671,10 @@ done
 setup toml; publish_seed
 (cd "$R" && printf 'exit 0\n' > scripts/publish-guard.sh && git add scripts/publish-guard.sh && git commit -qm "neuter guard")
 do_push origin main
-expect_block "case 30: push 1 (gate changed) -> refused" "経営者の判断が要る"
+expect_block "case 30: push 1 (gate changed) -> refused" "no matching operator approval"
 H="$(commit_file note.md "host is $GUARD_WORD here" "add")"
 do_push origin main
-expect_block "case 30: push 2 on top -> still refused" "経営者の判断が要る"
+expect_block "case 30: push 2 on top -> still refused" "no matching operator approval"
 if [ "$(remote_sha refs/heads/main)" = "$(cd "$R" && git rev-parse HEAD~2)" ]; then ok "case 30: remote never moved"; else bad "case 30: remote never moved"; fi
 teardown
 
@@ -723,6 +723,256 @@ FULL="$(cd "$R" && git rev-parse HEAD)"
 do_push origin main
 expect_block "case 36b: color.ui/color.diff=always, secret -> refused" "gitleaks found a secret" "${FULL:0:7}"
 teardown
+
+# ======================= operator approval of gate-file changes (cases 40-41) =======================
+# A gate-file change is let through only by a recorded approval that names the
+# path, the base's blob and the new blob exactly (`git config --local --add
+# metal.prepush.approved "<path> <before> <after>"`). The scanner only reads
+# the records. Every approved commit is still scanned by gitleaks and
+# publish-guard.
+APPROVAL_KEY="metal.prepush.approved"   # the contract: --print-gate-definitions must print this same key
+GATE_PATHS=".gitleaks.toml scripts/pre-push-scan.sh scripts/lib/push-range.sh scripts/publish-guard.sh .githooks/pre-push"
+ZERO40="$(printf '%040d' 0)"
+AAAA40="$(printf '%040d' 0 | tr 0 a)"
+G_BEFORE=""; G_AFTER=""; G_H=""
+
+blob_at() { (cd "$R" && git rev-parse -q --verify "$1:$2"); }   # <rev> <path> -> blob id
+approve_record() { (cd "$R" && git config --local --add "$APPROVAL_KEY" "$1"); }   # <record text, kept verbatim>
+touch_gate_file() {
+	# touch_gate_file <gate path> <note> [<extra path> <extra content>]: ONE commit that
+	# appends a harmless comment line to the gate file (and writes the extra file);
+	# sets G_BEFORE (the blob at HEAD before = the base's), G_AFTER, G_H.
+	G_BEFORE="$(blob_at HEAD "$1")"
+	(
+		cd "$R" || exit 1
+		printf '# %s\n' "$2" >> "$1" && git add "$1" || exit 1
+		if [ -n "${3:-}" ]; then printf '%s\n' "$4" > "$3" && git add "$3" || exit 1; fi
+		git commit -qm "touch $1"
+	) || return 1
+	G_AFTER="$(blob_at HEAD "$1")"
+	G_H="$(cd "$R" && git rev-parse --short HEAD)"
+}
+expect_out() {
+	# expect_out <label> <needle that must be in the last push output>
+	if printf '%s' "$OUT" | grep -qF -- "$2"; then ok "$1"; else bad "$1: output must name [$2] (out: $(printf '%s' "$OUT" | tail -4 | tr '\n' '|'))"; fi
+}
+remote_unchanged_since() {
+	# remote_unchanged_since <label> <sha before the push>
+	if [ "$(remote_sha refs/heads/main)" = "$2" ]; then ok "$1"; else bad "$1"; fi
+}
+
+# ---- case 40a: one approved change of each gate file -> allowed, noted, record untouched ----
+for f in $GATE_PATHS; do
+	setup toml; publish_seed
+	touch_gate_file "$f" "approved note"
+	approve_record "$f $G_BEFORE $G_AFTER"
+	do_push origin main
+	expect_pass "case 40a: approved change of $f -> allowed"
+	expect_out "case 40a: $f approval is noted on stderr" "approved gate change"
+	if [ "$(remote_sha refs/heads/main)" = "$(cd "$R" && git rev-parse HEAD)" ]; then ok "case 40a: $f remote moved"; else bad "case 40a: $f remote moved"; fi
+	if [ "$(cd "$R" && git config --local --get-all "$APPROVAL_KEY" | wc -l | tr -d ' ')" = 1 ]; then ok "case 40a: $f scanner left the record alone"; else bad "case 40a: $f scanner left the record alone"; fi
+	teardown
+done
+
+# ---- case 40b: approved change + a gitleaks hit in the SAME commit -> refused ----
+setup toml; publish_seed
+touch_gate_file scripts/publish-guard.sh "approved note" secret.txt "aws=$AWS_PROBE"
+approve_record "scripts/publish-guard.sh $G_BEFORE $G_AFTER"
+before="$(remote_sha refs/heads/main)"
+do_push origin main
+expect_block "case 40b: approved gate change + secret in the same commit -> refused" "gitleaks found a secret" "$G_H"
+remote_unchanged_since "case 40b: remote ref unchanged" "$before"
+teardown
+
+# ---- case 40c: approved change + a publish-guard hit in the SAME commit -> refused ----
+setup toml; publish_seed
+touch_gate_file scripts/publish-guard.sh "approved note" note.md "host is $GUARD_WORD here"
+approve_record "scripts/publish-guard.sh $G_BEFORE $G_AFTER"
+before="$(remote_sha refs/heads/main)"
+do_push origin main
+expect_block "case 40c: approved gate change + guard value in the same commit -> refused" "publish-guard found a forbidden value" "$G_H"
+remote_unchanged_since "case 40c: remote ref unchanged" "$before"
+teardown
+
+# ---- case 40d: a malformed or unusable record refuses the WHOLE push -----------------
+# A valid approval sits next to the bad record and must not rescue the push.
+set_bad_record() {
+	# set_bad_record <shape> <path> <before> <after>  -> BAD_REC
+	local f="$2" b="$3" a="$4"
+	case "$1" in
+	two-fields) BAD_REC="$f $b" ;;
+	four-fields) BAD_REC="$f $b $a extra" ;;
+	double-space) BAD_REC="$f  $b $a" ;;
+	short-hex) BAD_REC="$f ${b#?} $a" ;;
+	long-hex) BAD_REC="$f $b ${a}0" ;;
+	upper-hex) BAD_REC="$f $(printf '%s' "$b" | tr a-f A-F) $a" ;;
+	leading-space) BAD_REC=" $f $b $a" ;;
+	trailing-space) BAD_REC="$f $b $a " ;;
+	tab-separated) BAD_REC="$f"$'\t'"$b"$'\t'"$a" ;;
+	trailing-newline) BAD_REC="$f $b $a"$'\n' ;;
+	two-lines-in-one) BAD_REC="$f $b $a"$'\n'"$f $b $a" ;;
+	empty) BAD_REC="" ;;
+	outside-list) BAD_REC="scripts/not-a-gate-file.sh $b $a" ;;
+	dot-slash) BAD_REC="./$f $b $a" ;;
+	other-case) BAD_REC="$(printf '%s' "$f" | tr a-z A-Z) $b $a" ;;
+	same-blob) BAD_REC="$f $b $b" ;;
+	esac
+}
+for shape in two-fields four-fields double-space short-hex long-hex upper-hex leading-space trailing-space tab-separated trailing-newline two-lines-in-one empty outside-list dot-slash other-case same-blob; do
+	setup toml; publish_seed
+	touch_gate_file scripts/publish-guard.sh "approved note"
+	approve_record "scripts/publish-guard.sh $G_BEFORE $G_AFTER"
+	set_bad_record "$shape" scripts/publish-guard.sh "$G_BEFORE" "$G_AFTER"
+	approve_record "$BAD_REC"
+	before="$(remote_sha refs/heads/main)"
+	do_push origin main
+	expect_block "case 40d: record shape [$shape] -> whole push refused" "承認の記録が読めない"
+	remote_unchanged_since "case 40d: [$shape] remote ref unchanged" "$before"
+	if printf '%s' "$OUT" | grep -qF -- "$G_BEFORE"; then bad "case 40d: [$shape] refusal must not print the recorded value"; else ok "case 40d: [$shape] refusal prints no recorded value"; fi
+	teardown
+done
+# the same bad record also stops a push that touches no gate file at all
+setup toml; publish_seed
+clean_commits 1
+approve_record "scripts/publish-guard.sh $AAAA40"
+do_push origin main
+expect_block "case 40d: bad record also stops a push with no gate change" "承認の記録が読めない"
+teardown
+
+# ---- case 40e: `git config` fails (rc other than 0/1) -> whole push refused ----------
+# Run the scanner directly (git puts its own exec dir first on PATH inside a hook, so
+# a `git` stand-in cannot be put in front there). The stand-in fails only for the
+# approval key; the control run, the same call without it, must pass.
+setup toml; publish_seed
+clean_commits 1
+mkdir -p "$WORK/badcfgbin"
+REAL_GIT="$(command -v git)"
+printf '#!/bin/sh\ncase "$*" in *%s*) exit 3 ;; esac\nexec "%s" "$@"\n' "$APPROVAL_KEY" "$REAL_GIT" > "$WORK/badcfgbin/git"
+chmod +x "$WORK/badcfgbin/git"
+BASE_SHA="$(cd "$R" && git rev-parse HEAD~1)"
+TIP_SHA="$(cd "$R" && git rev-parse HEAD)"
+printf '%s\n' "$BASE_SHA" > "$WORK/remote-shas"
+run_scanner_direct() {
+	# run_scanner_direct <PATH>; sets OUT and RC
+	OUT="$(cd "$R" && printf 'refs/heads/main %s refs/heads/main %s\n' "$TIP_SHA" "$BASE_SHA" \
+		| PATH="$1" FYD_PREPUSH_PROTOCOL=3 FYD_PREPUSH_RULES_FROM="$BASE_SHA" FYD_PREPUSH_REMOTE_SHAS="$WORK/remote-shas" \
+			bash scripts/pre-push-scan.sh origin none 2>&1)"
+	RC=$?
+}
+run_scanner_direct "$PATH"
+expect_pass "case 40e: control, records readable, same direct call -> allowed"
+run_scanner_direct "$WORK/badcfgbin:$PATH"
+expect_block "case 40e: reading the records fails (rc 3) -> whole push refused" "承認の記録が読めない"
+teardown
+
+# ---- case 40f: the record names the wrong path / a stale base / a changed result --------
+setup toml; publish_seed
+touch_gate_file scripts/publish-guard.sh "approved note"
+approve_record "scripts/pre-push-scan.sh $G_BEFORE $G_AFTER"
+do_push origin main
+expect_block "case 40f: approval for another gate path -> refused" "no matching operator approval" "$G_H"
+teardown
+
+setup toml; publish_seed
+touch_gate_file scripts/publish-guard.sh "approved note"
+STALE="$(printf 'an older version\n' | git hash-object --stdin)"
+approve_record "scripts/publish-guard.sh $STALE $G_AFTER"
+do_push origin main
+expect_block "case 40f: stale approval (before is not the base's blob) -> refused" "no matching operator approval" "$G_H"
+teardown
+
+setup toml; publish_seed
+touch_gate_file scripts/publish-guard.sh "approved note"
+ONE_BYTE_OFF="$(cd "$R" && { git show HEAD:scripts/publish-guard.sh; printf 'x'; } | git hash-object --stdin)"
+approve_record "scripts/publish-guard.sh $G_BEFORE $ONE_BYTE_OFF"
+do_push origin main
+expect_block "case 40f: approval whose after is 1 byte off the pushed file -> refused" "no matching operator approval" "$G_H"
+teardown
+
+# ---- case 40g: a gate file changed twice in the range -> refused at the middle commit ---
+# Both versions approved against the same base still do not pass: only the version the
+# push ends with can be approved.
+for mode in final-only both; do
+	setup toml; publish_seed
+	touch_gate_file scripts/publish-guard.sh "first note"
+	MID_BLOB="$G_AFTER"; MID_H="$G_H"
+	touch_gate_file scripts/publish-guard.sh "second note"
+	BASE_BLOB="$(blob_at HEAD~2 scripts/publish-guard.sh)"
+	approve_record "scripts/publish-guard.sh $BASE_BLOB $G_AFTER"
+	if [ "$mode" = both ]; then approve_record "scripts/publish-guard.sh $BASE_BLOB $MID_BLOB"; fi
+	before="$(remote_sha refs/heads/main)"
+	do_push origin main
+	expect_block "case 40g: [$mode] gate file changed twice in the range -> refused at the middle commit" "no matching operator approval" "$MID_H"
+	remote_unchanged_since "case 40g: [$mode] remote ref unchanged" "$before"
+	teardown
+done
+
+# ---- case 40h: deleting a gate file / adding one the base lacks cannot be approved -------
+setup toml; publish_seed
+(cd "$R" && git rm -q scripts/publish-guard.sh && git commit -qm "drop the guard")
+G_H="$(cd "$R" && git rev-parse --short HEAD)"
+approve_record "scripts/publish-guard.sh $(blob_at HEAD~1 scripts/publish-guard.sh) $ZERO40"
+do_push origin main
+expect_block "case 40h: deleting a gate file, even with a zero-blob record -> refused" "no matching operator approval" "$G_H"
+teardown
+
+setup; publish_seed
+(cd "$R" && cp "$SRC/.gitleaks.toml" .gitleaks.toml && git add .gitleaks.toml && git commit -qm "add the exception list")
+G_H="$(cd "$R" && git rev-parse --short HEAD)"
+approve_record ".gitleaks.toml $ZERO40 $(blob_at HEAD .gitleaks.toml)"
+do_push origin main
+expect_block "case 40h: adding a gate file the base lacks, even with a zero-blob record -> refused" "no matching operator approval" "$G_H"
+teardown
+
+# ---- case 40i: the pin path (empty remote) reads the records too -------------------------
+setup toml
+clean_commits 1
+set_pins
+arm
+approve_record "scripts/publish-guard.sh $(blob_at HEAD scripts/publish-guard.sh) $(blob_at HEAD scripts/publish-guard.sh)"
+do_push origin main
+expect_block "case 40i: empty remote (pin path), bad record -> refused" "承認の記録が読めない"
+teardown
+
+setup toml
+clean_commits 1
+set_pins
+arm
+approve_record "scripts/publish-guard.sh $AAAA40 $(blob_at HEAD scripts/publish-guard.sh)"
+do_push origin main
+expect_pass "case 40i: empty remote (pin path), well-formed record -> allowed"
+teardown
+
+# ---- case 41: --print-gate-definitions needs no git work tree and no protocol value ------
+DEFS_DIR="$(mktemp -d "${TMPDIR:-/tmp}/pre-push-scan-defs.XXXXXX")" || { echo "FATAL: mktemp" >&2; exit 1; }
+[ -n "$DEFS_DIR" ] || exit 1
+export GIT_CEILING_DIRECTORIES
+GIT_CEILING_DIRECTORIES="$(dirname "$DEFS_DIR")"
+TAB="$(printf '\t')"
+if (cd "$DEFS_DIR" && git rev-parse --show-toplevel >/dev/null 2>&1); then
+	bad "case 41: fixture dir must be outside any git work tree"
+else
+	DEFS_OUT="$(cd "$DEFS_DIR" && env -u FYD_PREPUSH_PROTOCOL bash "$SRC/scripts/pre-push-scan.sh" --print-gate-definitions 2>"$DEFS_DIR/err")"
+	DEFS_RC=$?
+	t_assert_eq "case 41: --print-gate-definitions exits 0 outside a work tree" 0 "$DEFS_RC"
+	t_assert_eq "case 41: it prints nothing on stderr" 0 "$(wc -c < "$DEFS_DIR/err" | tr -d ' ')"
+	t_assert_eq "case 41: it prints exactly 6 lines" 6 "$(printf '%s\n' "$DEFS_OUT" | wc -l | tr -d ' ')"
+	t_assert_eq "case 41: lines 1-5 are protected<TAB><path>" 5 "$(printf '%s\n' "$DEFS_OUT" | head -5 | grep -c "^protected${TAB}[^${TAB}][^${TAB}]*\$")"
+	t_assert_eq "case 41: line 6 is the approval key" "approval_key${TAB}${APPROVAL_KEY}" "$(printf '%s\n' "$DEFS_OUT" | tail -1)"
+	missing=0
+	while IFS="$TAB" read -r kind gpath; do
+		[ "$kind" = protected ] || continue
+		[ -f "$SRC/$gpath" ] || { missing=$((missing + 1)); echo "  not a file: $gpath" >&2; }
+	done <<DEFS
+$DEFS_OUT
+DEFS
+	t_assert_eq "case 41: every listed gate path is a file in the source tree" 0 "$missing"
+	EXTRA_OUT="$(cd "$DEFS_DIR" && env -u FYD_PREPUSH_PROTOCOL bash "$SRC/scripts/pre-push-scan.sh" --print-gate-definitions extra 2>/dev/null)"
+	EXTRA_RC=$?
+	if [ "$EXTRA_RC" -ne 0 ] && [ -z "$EXTRA_OUT" ]; then ok "case 41: with another argument it prints nothing and fails"; else bad "case 41: with another argument it prints nothing and fails (rc=$EXTRA_RC)"; fi
+fi
+unset GIT_CEILING_DIRECTORIES
+rm -rf "$DEFS_DIR"
 
 # ---- summary --------------------------------------------------------------------
 t_summary pre-push-scan || true
