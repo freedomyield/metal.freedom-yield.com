@@ -290,7 +290,7 @@ fi
 SRC_SHA256="$(sha256_pipe < "$SOURCE_PATH")"
 echo "  source sha256:  $SRC_SHA256"
 
-HEAD_TMP="$(mktemp -t fya-head-anchor-source.XXXXXX)"
+HEAD_TMP="$(mktemp "${TMPDIR:-/tmp}/fya-head-anchor-source.XXXXXX")"
 trap 'rm -f "$HEAD_TMP"' EXIT
 GUARD_STATUS=""
 if ! command -v git >/dev/null 2>&1; then
@@ -368,7 +368,7 @@ if [ "$GUARD_STATUS" = "match" ]; then
 		# `Cache-Control: no-cache` REQUEST header is not guaranteed to bypass
 		# a shared/edge cache by itself.
 		CACHE_BUST="$(date +%s)-$$-${RANDOM}"
-		PUB_TMP="$(mktemp -t fya-published-anchor-source.XXXXXX)"
+		PUB_TMP="$(mktemp "${TMPDIR:-/tmp}/fya-published-anchor-source.XXXXXX")"
 		trap 'rm -f "$HEAD_TMP" "$PUB_TMP"' EXIT
 		PUB_HTTP="$("$CURL_BIN" -sS -o "$PUB_TMP" -w '%{http_code}' --max-time 15 \
 			-H 'Cache-Control: no-cache' -H 'Pragma: no-cache' \

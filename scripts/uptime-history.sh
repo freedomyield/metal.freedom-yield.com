@@ -231,7 +231,7 @@ elif [ "$LAST_END" != "$END_UNIX" ]; then
     if [ -f "$CYCLE_NOTES_JSON" ]; then
       NOTE_JSON=$(jq -c --arg k "$PREV_CYCLE_N" '.[$k] // null' "$CYCLE_NOTES_JSON" 2>/dev/null || echo "null")
     fi
-    TMP=$(mktemp)
+    TMP=$(mktemp "${TMPDIR:-/tmp}/uptime-history-tmp.XXXXXX")
     read_or "$OUT_CYCLES" '{"cycles":[]}' \
     | jq --argjson cn "$PREV_CYCLE_N" \
        --arg nid "$NODE_ID" \
@@ -277,7 +277,7 @@ jq -n -c \
 # === Regenerate uptime-recent.json (last N days) ====================
 # Pull the trailing RECENT_DAYS rows from the JSONL. This file is what
 # the web chart consumes; small and cheap to regenerate every run.
-RECENT_TMP=$(mktemp)
+RECENT_TMP=$(mktemp "${TMPDIR:-/tmp}/uptime-history-recent-tmp.XXXXXX")
 read_or "$HIST_JSONL" '' | tail -n "$RECENT_DAYS" \
   | jq -s --arg gen "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson days "$RECENT_DAYS" \
       '{generated_at:$gen, window_days:$days, entries:.}' > "$RECENT_TMP"

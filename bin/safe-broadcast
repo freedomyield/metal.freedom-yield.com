@@ -1920,8 +1920,8 @@ fi
 # wrapper does, after the four gates above have passed). Raw direct calls
 # without this marker are blocked even with a fresh token.
 export FYD_SAFE_BROADCAST=1
-BROADCAST_OUT="$(mktemp -t safe-broadcast.XXXXXX)"
-BROADCAST_ERR="$(mktemp -t safe-broadcast.XXXXXX)"
+BROADCAST_OUT="$(mktemp "${TMPDIR:-/tmp}/safe-broadcast.XXXXXX")"
+BROADCAST_ERR="$(mktemp "${TMPDIR:-/tmp}/safe-broadcast.XXXXXX")"
 trap 'rm -f "$BROADCAST_OUT" "$BROADCAST_ERR"' EXIT
 
 PROTON_ARGS=(transaction:push "$PUSH_TX_JSON")

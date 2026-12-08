@@ -140,11 +140,11 @@ log_phase() { printf '\n[resume] ==== %s ====\n' "$*" >&2; }
 
 # Temp files for fetched artifacts. Single trap covers all of them so the
 # cleanup runs whether we exit at Phase 1 or Phase 2.
-IDENTITY_TMP="$(mktemp -t identity.XXXXXX)"
-ANCHORSRC_TMP="$(mktemp -t anchorsrc.XXXXXX)"
-PUBKEY_TMP="$(mktemp -t pubkey.XXXXXX)"
-SIG_TMP="$(mktemp -t sig.XXXXXX)"
-ALLOWED_TMP="$(mktemp -t allowed.XXXXXX)"
+IDENTITY_TMP="$(mktemp "${TMPDIR:-/tmp}/identity.XXXXXX")"
+ANCHORSRC_TMP="$(mktemp "${TMPDIR:-/tmp}/anchorsrc.XXXXXX")"
+PUBKEY_TMP="$(mktemp "${TMPDIR:-/tmp}/pubkey.XXXXXX")"
+SIG_TMP="$(mktemp "${TMPDIR:-/tmp}/sig.XXXXXX")"
+ALLOWED_TMP="$(mktemp "${TMPDIR:-/tmp}/allowed.XXXXXX")"
 trap 'rm -f "${IDENTITY_TMP}" "${ANCHORSRC_TMP}" "${PUBKEY_TMP}" "${SIG_TMP}" "${ALLOWED_TMP}"' EXIT
 
 # ============================================================================

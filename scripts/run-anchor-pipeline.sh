@@ -196,7 +196,7 @@ SIGN_ARGS=(--chain="$CHAIN" --anchor-source="$ANCHOR_SOURCE")
 [ -n "$DRY_RUN_LOG" ]        && SIGN_ARGS+=(--dry-run-log="$DRY_RUN_LOG")
 [ -n "$NON_INTERACTIVE" ]    && SIGN_ARGS+=("$NON_INTERACTIVE")
 
-SIGN_OUT="$(mktemp -t run-anchor-sign.XXXXXX)"
+SIGN_OUT="$(mktemp "${TMPDIR:-/tmp}/run-anchor-sign.XXXXXX")"
 trap 'rm -f "$SIGN_OUT"' EXIT
 
 if ! bash "${REPO_ROOT}/scripts/sign-anchor-event.sh" "${SIGN_ARGS[@]}" > "$SIGN_OUT"; then
