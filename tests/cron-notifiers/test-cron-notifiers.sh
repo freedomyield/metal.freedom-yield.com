@@ -3,7 +3,8 @@
 # (spec: docs/superpowers/specs/2026-12-03-cron-entry-conservation-design.md, chapters 7-9).
 #
 # Cases that read hand-written rendered dirs under tests/cron-notifiers/fixtures/ (P1 P2 P5 P6 P7 P8 P9 P10 P14 P15 P16, the input /
-# render failures X1 X2, and X3: a pattern that does not match ends safe), and the cases that render first:
+# render failures X1 X2, X3: a pattern that does not match ends safe, and the gaps / conservation cases of the review: A1-A5 rows and the two
+# conservation checks, fixtures/gaps and conservation_probe.py), and the cases that render first:
 #   P3 P4  made-up installers (fixtures/render/) rendered by cron_render_all (heredoc), then the tool
 #   P11    the real repo rendered by cron_render_all, then the tool: the result is the table P11_* below
 #   P12    the tool's output and the table in the document (DOC_REL) say the same thing
@@ -314,6 +315,57 @@ case_nomatch() {
 	tsv_has "X3 head variable whose assignment holds no script is a mark" "$cn" '$1=="nomatch:10" && $6=="unknown:var-path:assigned-nothing.sh"'
 }
 
+# ---------------------------------------------------------------- gaps: the 7.2 / 7.3 / 7.4 rows no other case reads (A1-A5 of the review)
+# One made-up installer (fixtures/gaps), seven lines, each there for one row of the tables.
+case_gaps() {
+	local f="$FIX/gaps" out="$WORK/out-gaps" cn nn
+	run_tool "$f/repo" "$f/registry.tsv" "$f/rendered" "$out"
+	t_assert_eq "gaps: exit 0" "$EXIT_OK" "$RC"
+	cn="$out/$OUT_CRON_NOTIFIERS"
+	nn="$out/$OUT_NOT_NOTIFIERS"
+
+	# 7.4 the same name under scripts/ and bin/ is two scripts: both are reached, one row each
+	tsv_has "7.4 dup.sh under scripts/ is reached" "$cn" '$1=="gaps:1" && $5=="scripts/dup.sh"'
+	tsv_has "7.4 dup.sh under bin/ is reached too" "$cn" '$1=="gaps:1" && $5=="bin/dup.sh"'
+	t_assert_eq "7.4 two rows for the one line" 2 "$(tsv_count "$cn" '$1=="gaps:1"')"
+
+	# 7.2 python3 runs a script like bash does
+	tsv_has "7.2 python3 scripts/x.py is an entry" "$cn" '$1=="gaps:2" && $5=="scripts/x.py" && $6=="cron:x.py(i)"'
+	tsv_has_none "7.2 python3 is not an unlisted command" "$cn" '$1=="gaps:2" && $6 ~ /^unknown:/'
+
+	# 7.3 an env value that names a script the repo does not have is unknown, not a setting
+	tsv_has "7.3 an env value .sh not in the repo is unknown:not-in-repo" "$cn" '$1=="gaps:3" && $6=="unknown:not-in-repo"'
+	t_assert_eq "7.3 and it is not kept as a setting" 0 "$(tsv_count "$out/$OUT_ENV_SETTINGS" '$1=="gaps:3"')"
+	tsv_has "7.3 the command of that line is still an entry" "$nn" '$1=="gaps:3" && $4 ~ /scripts\/helper.sh$/'
+
+	# 7.2 logger is harmless only as the last segment after a pipe (a closed list: anything else is unknown)
+	tsv_has "7.2 a logger on its own is unknown:unlisted-command" "$cn" '$1=="gaps:4" && $4=="logger" && $6=="unknown:unlisted-command"'
+	tsv_has "7.2 a logger after a pipe with more after it is unknown:unlisted-command" "$cn" '$1=="gaps:5" && $4=="logger" && $6=="unknown:unlisted-command"'
+	tsv_has "7.2 the command before that pipe is still an entry" "$nn" '$1=="gaps:5" && $4 ~ /scripts\/helper.sh$/'
+
+	# 7.2 an empty space between separators ({ }) is no segment
+	tsv_has_none "7.2 { } leaves no row" "$cn" '$1=="gaps:6"'
+	tsv_has "7.2 the cd and the script of that line are the only segments" "$nn" '$1=="gaps:6" && $4 ~ /scripts\/helper.sh$/'
+	tsv_has_none "7.2 a { } after a last logger does not make that logger a non-last segment (no row)" "$cn" '$1=="gaps:7"'
+	tsv_has "7.2 and the command before that logger is an entry" "$nn" '$1=="gaps:7" && $4 ~ /scripts\/helper.sh$/'
+	t_assert_eq "7.2 segments in all: 11 (1 + 1 + 1 + 1 + 3 + 2 + 2)" 11 "$(counts_value "$out" segments)"
+	t_assert_eq "7.2 segments: 3 harmless 6 entry 2 unknown" "3:6:2" "$(counts_value "$out" harmless):$(counts_value "$out" entry):$(counts_value "$out" unknown_segments)"
+}
+
+# ---------------------------------------------------------------- conservation: the two checks refuse a count that does not add up (7.1 / 7.2, exit 3)
+# conservation_probe.py loads the tool, calls both checks with counts that do and do not add up, and runs the tool once with one line
+# and once with one segment counted more than the exits hold.
+case_conservation() {
+	local probe="$HERE/conservation_probe.py" f="$FIX/gaps" got
+	got="$(python3 -I "$probe" "$TOOL" "$f/repo" "$f/registry.tsv" "$f/rendered" "$WORK/out-conservation" 2>&1)"
+	t_assert_eq "7.1 conservation: counts that add up give no problem" "0:0" "$(printf '%s\n' "$got" | sed -n 's/^line_ok=//p'):$(printf '%s\n' "$got" | sed -n 's/^segment_ok=//p')"
+	t_assert_eq "7.1 line conservation: a count that does not add up is a problem" 1 "$(printf '%s\n' "$got" | sed -n 's/^line_bad=//p')"
+	t_assert_eq "7.2 segment conservation: a count that does not add up is a problem" 1 "$(printf '%s\n' "$got" | sed -n 's/^segment_bad=//p')"
+	t_assert_eq "7.1 control: the tool on the made-up repo exits 0" 0 "$(printf '%s\n' "$got" | sed -n 's/^run_clean_rc=//p')"
+	t_assert_eq "7.1 one line counted more than the exits hold: exit 3, said as a line problem" "3:line" "$(printf '%s\n' "$got" | sed -n 's/^run_extra_line_rc=//p'):$(printf '%s\n' "$got" | sed -n 's/^run_extra_line_msg=//p')"
+	t_assert_eq "7.2 one segment counted more than the exits hold: exit 3, said as a segment problem" "3:segment" "$(printf '%s\n' "$got" | sed -n 's/^run_extra_segment_rc=//p'):$(printf '%s\n' "$got" | sed -n 's/^run_extra_segment_msg=//p')"
+}
+
 # ---------------------------------------------------------------- inputs: X1 (7.8) and a render failure
 case_inputs() {
 	local f="$FIX/lines" c
@@ -410,6 +462,8 @@ case_registry
 case_count
 case_host
 case_nomatch
+case_gaps
+case_conservation
 case_inputs
 case_render_fixtures
 case_real_repo

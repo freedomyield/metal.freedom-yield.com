@@ -318,5 +318,79 @@ mutant P12c "P12 the document holds the block between" doc <<'EOF'
 =====>
 EOF
 
+# ---- A1-A5 and B of the first review: rows of the tables no other case read, and the two conservation checks
+mutant A1a "7.4 two rows for the one line" <<'EOF'
+    if paths:
+        return list(paths), None
+    return [], "not-in-repo"
+=====>
+    if paths:
+        return list(paths)[:1], None
+    return [], "not-in-repo"
+EOF
+
+mutant A1b "7.4 two rows for the one line" <<'EOF'
+    if paths:
+        return list(paths), None
+    return [], "not-in-repo"
+=====>
+    if paths:
+        return list(paths)[-1:], None
+    return [], "not-in-repo"
+EOF
+
+mutant A2 "7.2 python3 scripts/x.py is an entry" <<'EOF'
+PYTHON_WORDS = ("python3", "/usr/bin/python3")
+=====>
+PYTHON_WORDS = ()
+EOF
+
+mutant A3 "7.3 an env value .sh not in the repo is unknown:not-in-repo" <<'EOF'
+    if last.endswith(SCRIPT_SUFFIXES):
+        return "unknown", "not-in-repo"
+=====>
+    if last.endswith(SCRIPT_SUFFIXES):
+        return "setting", None
+EOF
+
+mutant A4a "7.2 a logger on its own is unknown:unlisted-command" <<'EOF'
+    if head == "logger" and segment.after_pipe and segment.is_last:
+=====>
+    if head == "logger":
+EOF
+
+mutant A4b "7.2 a logger after a pipe with more after it is unknown:unlisted-command" <<'EOF'
+    if head == "logger" and segment.after_pipe and segment.is_last:
+=====>
+    if head == "logger" and segment.after_pipe:
+EOF
+
+mutant A4c "7.2 a logger on its own is unknown:unlisted-command" <<'EOF'
+    if head == "logger" and segment.after_pipe and segment.is_last:
+=====>
+    if head == "logger" and segment.is_last:
+EOF
+
+mutant A5 "7.2 a { } after a last logger does not make that logger a non-last segment (no row)" <<'EOF'
+        elif is_separator_token(token):
+            if current:
+                segments.append((current, after_pipe))
+=====>
+        elif is_separator_token(token):
+            segments.append((current, after_pipe))
+EOF
+
+mutant B1 "7.1 line conservation: a count that does not add up is a problem" <<'EOF'
+    if parts != counts["lines"]:
+=====>
+    if False:
+EOF
+
+mutant B2 "7.2 segment conservation: a count that does not add up is a problem" <<'EOF'
+    if parts != counts["segments"]:
+=====>
+    if False:
+EOF
+
 echo "caught=$CAUGHT survived=$SURVIVED errors=$ERRORS"
 [ "$SURVIVED" -eq 0 ] && [ "$ERRORS" -eq 0 ]
