@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # test-tmpdir-guard-repo.sh — gate: no tracked test makes a temp dir with a bare
-# `mktemp -d`, or removes one with `trap '... rm -rf ...'`, outside the guard
+# `mktemp -d`, removes one with `trap '... rm -rf ...'`, or removes a variable made
+# by tg_make_tmpdir with a bare `rm -rf "$VAR"`, outside the guard
 # (tests/lib/tmpdir-guard.sh). Looks at tracked files only (git grep); writes nothing.
 #
 # CHAIN: none. No network, no proton, no key.
@@ -19,6 +20,10 @@ GUARD_FILE="tests/lib/tmpdir-guard.sh"
 SELF_FILE="tests/tmpdir-guard/test-tmpdir-guard-repo.sh"
 PATTERN_MAKE='mktemp +-d'
 PATTERN_REMOVE='trap .*rm -rf'
+PATTERN_GUARDED_ASSIGN='[A-Za-z_][A-Za-z_0-9]*="\$\(tg_make_tmpdir'
+# bare whole-dir removal of VAR as ANY argument of one rm -rf command (up to ; & | or ')'):
+# "$VAR" / "${VAR}" / "${VAR:?}" are counted; "$VAR/sub" and "$VAR.bk" are not
+PATTERN_BARE_REMOVE_OF_GUARDED_VAR_TEMPLATE='rm -rf( [^;&|)]*)? "?\$\{?@VAR@(:\?)?\}?"?( |;|$|\))'
 # Exceptions: "<file>|<fixed text that must appear in the hit line>". These are
 # data (strings that rewrite a script under test), not temp dirs of this suite.
 # Matched by file and content, never by line number. An entry that matches no
@@ -32,6 +37,9 @@ EXCEPTIONS=(
 	'tests/site-js/test-site-js-masked-sync.sh|rm -rf "$WORK_DIR"'
 	'tests/site-palette/test-site-tokens.sh|rm -rf "$TMP"'
 	'tests/install-notify-route/mutants-touched-scripts.sh|mktemp -d -t'
+	# an old site's HTML copied as data (a shell command shown on a page), not test code
+	'tests/site-content/fixtures/old-07f413e/ja/verify/index.html|<code>TMP=$(mktemp -d)'
+	'tests/site-content/fixtures/old-07f413e/verify/index.html|<code>TMP=$(mktemp -d)'
 )
 
 # --- scan --------------------------------------------------------------------
@@ -66,6 +74,33 @@ scan() { # <label> <pattern>
 
 scan make "$PATTERN_MAKE"
 scan remove "$PATTERN_REMOVE"
+
+# A variable made by tg_make_tmpdir must be removed by tg_remove_tmpdir only.
+# Fail closed: a git grep that cannot run is a violation, never a pass.
+scan_bare_remove_of_guarded_vars() {
+	local assigns rc line file rest var pat hits found
+	assigns="$(git grep -nE "$PATTERN_GUARDED_ASSIGN" -- tests)"; rc=$?
+	if [ "$rc" -gt 1 ]; then
+		echo "FAIL: [bare-remove] git grep failed (rc $rc); cannot count"
+		violations=$((violations+1)); return
+	fi
+	found="$(
+		while IFS= read -r line; do
+			file="${line%%:*}"; rest="${line#*:}"; rest="${rest#*:}"
+			var="$(printf '%s' "$rest" | grep -oE "$PATTERN_GUARDED_ASSIGN" | head -1 | cut -d= -f1)"
+			[ -n "$var" ] || continue
+			pat="${PATTERN_BARE_REMOVE_OF_GUARDED_VAR_TEMPLATE//@VAR@/$var}"
+			hits="$(grep -nE "$pat" "$file" | grep -Ev '^[0-9]+:[[:space:]]*#')" || true
+			[ -z "$hits" ] || printf '%s\n' "$hits" | sed "s|^|$file [$var] |"
+		done <<< "$assigns" | sort -u
+	)"
+	[ -n "$found" ] || return 0
+	while IFS= read -r line; do
+		echo "FAIL: [bare-remove] $line (use tg_remove_tmpdir)"
+		violations=$((violations+1))
+	done <<< "$found"
+}
+scan_bare_remove_of_guarded_vars
 
 stale=0
 i=0

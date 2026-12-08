@@ -27,7 +27,7 @@ bad() { t_fail "$1"; }
 
 DIR=""
 setup()    { DIR="$(tg_make_tmpdir audit-cron-dir-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }; }
-teardown() { rm -rf "$DIR"; DIR=""; }
+teardown() { tg_remove_tmpdir "$DIR"; DIR=""; }
 
 # ---- case 1: all-clean directory -> exit 0, correct counts -----------------
 setup

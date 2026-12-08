@@ -121,7 +121,7 @@ STUBEOF
 
 	printf 'dummy-ed25519-key-material\n' > "$KEY_FILE"
 }
-teardown() { rm -rf "$BASE"; BASE=""; }
+teardown() { tg_remove_tmpdir "$BASE"; BASE=""; }
 
 run_sync() {
 	PATH="$STUBDIR:$PATH" \

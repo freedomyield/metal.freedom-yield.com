@@ -229,7 +229,7 @@ put_file "$HDR" "0 1 * * * cronuser { echo \"=== ${J} start \$(date -u +\\%FT\\%
 put_file "$HDR" "0 1 * * * cronuser { echo \"=== ${J} start ===\"; $(call_text "$J" '')bash /x/run.sh; rc=\$?; echo \"=== ${J} end rc=\$rc ===\"; } ${SINK_LOGGER}"; check_file "call before the markers: review" review
 # the call is after the end marker but not right after it (another command sits between)
 put_file "$HDR" "0 1 * * * cronuser { echo \"=== ${J} start ===\"; bash /x/run.sh; rc=\$?; echo \"=== ${J} end rc=\$rc ===\"; true; $(call_text "$J" '')} ${SINK_LOGGER}"; check_file "call after the end marker with another command between: review" review
-rm -rf "$V_DIR" "$V_BK" "$V_REF"
+tg_remove_tmpdir "$V_DIR"; tg_remove_tmpdir "$V_BK"; rm -rf "$V_REF"
 
 # ---- C2: the cron files the repo's installers write are all compliant (read from the installers, not copied) ------
 # Each installer's `<<CRON` heredoc is rendered with this checkout as REPO_PATH, put in a dir under the job name the installer gives it,
@@ -247,7 +247,7 @@ ROUT="$(FYD_CRON_DIR="$R_DIR" FYD_BACKUP_DIR="$R_DIR.bk" bash "$INSTALLER" --dry
 if [ "$R_COUNT" -eq 3 ] && grep -qF "DRY-RUN summary: would fix 0, already compliant 3, needs operator review 0," <<<"$ROUT"; then
 	t_pass "real shapes: the 3 installers' cron files are all already compliant"
 else t_fail "real shapes: the 3 installers' cron files are all already compliant" "rendered=$R_COUNT $ROUT"; fi
-rm -rf "$R_DIR" "$R_DIR.bk"
+tg_remove_tmpdir "$R_DIR"; rm -rf "$R_DIR.bk"
 
 t_summary failure-notice
 [ "$FAIL" -eq 0 ] && { echo "RESULT: PASS"; exit 0; }
