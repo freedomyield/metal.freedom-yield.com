@@ -1,0 +1,2 @@
+path	kind	cron_name	cron_kind	render	render_values	lint	reason
+scripts/install-walk.sh	generator	walk	cron-d	override	-	full	-

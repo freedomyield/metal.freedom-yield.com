@@ -54,7 +54,7 @@ TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repo
 cd "$TOP" || die "cannot enter the repository root"
 git rev-parse --verify --quiet "${BASE}^{commit}" >/dev/null 2>&1 || die "base is not a commit: $BASE"
 
-TMP="$(mktemp -d)" || die "mktemp failed"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/check-doc-moves.XXXXXX")" || die "mktemp failed"
 trap 'rm -rf "$TMP"' EXIT
 
 git diff --name-status -M -z "$BASE" HEAD > "$TMP/diff" 2>"$TMP/diff.err" || die "git diff failed: $(head -n 1 "$TMP/diff.err")"

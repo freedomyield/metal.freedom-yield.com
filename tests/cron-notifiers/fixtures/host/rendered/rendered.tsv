@@ -1,0 +1,2 @@
+generator	cron_name	cron_kind	file
+scripts/install-main.sh	fx-main	cron-d	fx-main.cron

@@ -1,0 +1,5 @@
+path	kind	cron_name	cron_kind	render	render_values	lint	reason
+scripts/install-x.sh	generator	metal-x	cron-d	heredoc	X_SCHEDULE=*/5 * * * *;cron_user=@CRON_USER@;REPO=@CRON_REPO@;X_REL=scripts/cycle-x.sh	full	-
+scripts/install-y.sh	generator	metal-y	cron-d	heredoc	REPO=@CRON_REPO@;Y_REL=scripts/cycle-x.sh	full	-
+scripts/install-a.sh	generator	metal-a	cron-d	heredoc	REPO=@CRON_REPO@	full	-
+scripts/install-b.sh	generator	metal-b	cron-d	heredoc	REPO=@CRON_REPO@;X_REL=scripts/x.sh	full	-

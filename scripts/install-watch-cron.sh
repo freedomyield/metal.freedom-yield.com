@@ -109,7 +109,7 @@ FY_LIVE=1
 EOF
 )"
 
-TMP="$(mktemp)"
+TMP="$(mktemp "${TMPDIR:-/tmp}/watch-cron.XXXXXX")"
 printf '%s\n' "$CONTENT" > "$TMP"
 
 CHECKER="${FYD_CRON_CHECKER:-$(cd "$(dirname "$0")" && pwd)/check-cron-file.sh}"

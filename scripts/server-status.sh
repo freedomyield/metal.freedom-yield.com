@@ -105,8 +105,8 @@ F2B_BANNED=$( (fail2ban-client status sshd 2>/dev/null || true) \
 F2B_BANNED="${F2B_BANNED:-null}"
 
 # === assemble JSON =====================================================
-TMP=$(mktemp)
-ERR=$(mktemp)
+TMP=$(mktemp "${TMPDIR:-/tmp}/server-status.XXXXXX")
+ERR=$(mktemp "${TMPDIR:-/tmp}/server-status-err.XXXXXX")
 if ! jq -n \
     --arg     observedAt  "$NOW" \
     --argjson load1       "$LOAD1" \

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Fake crontab for the render of install-web-host-external-watch.sh: `-u <user> -l`, `-u <user> -r`, `-u <user> <file>`.
+# The store is the file FAKE_CRON_STORE names (the render's output); it does not exist until the first write.
+[ "${1:-}" = -u ] || { echo "fake crontab: -u required" >&2; exit 64; }
+user="$2"; shift 2
+case "$1" in
+	-l) if [ -e "$FAKE_CRON_STORE" ]; then cat "$FAKE_CRON_STORE"; else echo "no crontab for $user" >&2; exit 1; fi ;;
+	-r) rm -f "$FAKE_CRON_STORE" ;;
+	*)  echo w >> "$FAKE_CRON_WRITES"; cat "$1" > "$FAKE_CRON_STORE" ;;
+esac

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>見える化: [metal.freedom-yield.com] cron の行から知らせの入り口を数える部品の作り直し</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16171d; color: #e6e6eb; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
+  main { max-width: 1400px; margin: 0 auto; padding: 40px 32px 80px; }
+  .project { display: inline-block; background: #e8d36a; color: #16171d; font-size: 14px; padding: 2px 12px; border-radius: 999px; margin-bottom: 12px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .meta { color: #9a9aa6; font-size: 14px; margin-bottom: 24px; }
+  .why { background: #1f2a24; border: 1px solid #2f4a3a; border-radius: 12px; padding: 8px 24px 16px; margin-bottom: 24px; }
+  .why h2 { border: none; margin-top: 16px; font-size: 18px; }
+  .scope { background: #23242d; border-left: 4px solid #e8d36a; padding: 12px 16px; margin-bottom: 40px; }
+  h2 { font-size: 22px; border-bottom: 1px solid #33343f; padding-bottom: 8px; margin-top: 48px; }
+  p { margin: 12px 0; }
+  code { background: #2a2b36; padding: 1px 6px; border-radius: 4px; }
+  .figure { background: #1c1d25; border: 1px solid #33343f; border-radius: 12px; padding: 24px; overflow-x: auto; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pair h3 { font-size: 16px; margin: 0 0 8px; color: #9a9aa6; }
+</style>
+</head>
+<body>
+<main>
+  <div class="project">プロジェクト: <strong>metal.freedom-yield.com</strong></div>
+  <h1>cron の行から「知らせの入り口」を数える部品の作り直し（行と語の保存で型を閉じる）</h1>
+  <div class="meta">設計書: <code>docs/superpowers/specs/2026-12-03-cron-entry-conservation-design.md</code> ／ 2026-12-03</div>
+  <div class="why">
+    <h2>何に使うか</h2>
+    <p>validator の転換の日の前に、AI が「その日に決まった時刻で自動で動く仕事（cron）のうち、経営者に知らせを出す物」の一覧を作り、1 つずつ空打ちで確かめるために使います。一覧は repo の文書の 1 か所に置き、試験の機械が毎回それと照らします。</p>
+    <h2>なんのための工程か</h2>
+    <p>今の一覧づくりの道具は、知らない書き方の行を黙って落とすことが 2 回見つかりました。落ちた行の知らせは、転換の前の確かめを通らないまま本番の日を迎えます。この作り直しで、道具に入れた行は必ずどこかに出て、出なければ道具そのものが失敗で止まるようにします。</p>
+    <h2>今、何をしようとしているか</h2>
+    <p>確かめの担当が同じ型の指摘を 2 回出したので、直しを重ねずに設計室へ戻った段です。この設計書で「型をまとめて閉じる作り」を決めます。実装は 12/7 の転換の後の見込みで、置き場（repo に入れて毎回照らすか）など 4 つは経営者の判断を待ちます。</p>
+  </div>
+  <div class="scope"><strong>この図が見せている範囲:</strong> 一覧を出す道具と、その元になる cron の文字の描き方・分け方・数の照らしだけ（知らせを送る部品そのものと、空打ちの台本は描かない）</div>
+
+  <h2>今と変えた後（型 A・A2 がどこで起きて、どう閉じるか）</h2>
+  <p>左は今の道具。cron の行の文字から、知っている形（<code>.sh</code> で終わる語）だけを拾うので、変数で書いた道（型 A）や、入り口でない「失敗の知らせ」の語が数に混ざる行（型 A2）が、どこにも出ずに消えます。右は変えた後。installer（cron を作る台本）を試験の形で動かして変数が埋まった文字を得て、全ての区切りを決まった表で分け、表に無い物は「unknown（分からない）」に倒し、入れた数と出た数が合わなければ失敗で止まります。</p>
+  <div class="pair">
+    <div class="figure"><h3>今</h3>
+<pre class="mermaid">
+flowchart TB
+  S["installer の文字<br/>（変数のまま）"] --> T{"script の語を<br/>正規の式で拾えたか"}
+  T -->|拾えた| N["入り口の数に足す<br/>（notify-cron-rc.sh も足す）"]
+  T -->|拾えない| X["何も出ない<br/>＝型 A"]
+  N --> Z{"入り口の数が 0 か"}
+  Z -->|0| U["unknown の行"]
+  Z -->|1 以上| W["辿る"]
+  N -.->|"rc の知らせの語だけの行も 1 以上"| X2["script の無い行が消える<br/>＝型 A2"]
+</pre>
+    </div>
+    <div class="figure"><h3>変えた後</h3>
+<pre class="mermaid">
+flowchart TB
+  R["cron_render_all<br/>（installer を試験の形で動かし<br/>変数の埋まった文字を描く）"] --> L["classify_cron_file_line<br/>（1 行ずつ: 空・注釈・env・cron・その他）"]
+  L --> G["split_command_segments<br/>（shlex で区切る）"]
+  G --> C{"classify_segment<br/>（表を上から当てる）"}
+  C -->|frame| F["枠（目印・rc・失敗の知らせ）<br/>入り口に数えない"]
+  C -->|entry| E["入り口 → 辿る"]
+  C -->|harmless| H["cd・logger"]
+  C -->|表に無い| U2["unknown の行"]
+  E --> K{"数の照らし<br/>入れた数 = 出た数"}
+  F --> K
+  H --> K
+  U2 --> K
+  K -->|合わない| STOP["終了 3（止まる）"]
+  K -->|合う| OUT["一覧（tsv）"]
+</pre>
+    </div>
+  </div>
+
+  <h2>呼び出しの順番（試験 1 本で全部を回す）</h2>
+  <p>CI（push のたびに動く試験の機械）と、転換の前に手で流す時の順番です。<code>test-cron-notifiers.sh</code> が入口、<code>cron-render.sh</code> が描く役、<code>list_cron_notifiers.py</code> が分けて数える役、<code>MONITORING_NOTIFY_CALLERS.md</code> が一覧の正本の文書です。失敗した時: 登録に無い台本がある・数が合わない時は 3、描けない時は 4 で止まり、表と一覧が違う時は試験が落ちます。</p>
+  <div class="figure">
+<pre class="mermaid">
+sequenceDiagram
+  participant T as test-cron-notifiers.sh
+  participant R as cron-render.sh（cron_render_all）
+  participant P as list_cron_notifiers.py
+  participant D as MONITORING_NOTIFY_CALLERS.md の表
+  participant LT as test-cron-generators-lint.sh
+  T->>R: 登録の表 cron-generators.tsv の installer を全て描く
+  R-->>T: 描いた cron の file と rendered.tsv
+  T->>P: --repo --registry --rendered --out
+  Note over P: 候補の file ⊆ 登録（漏れは 3）
+  Note over P: 静的に数えた行 = 描いた行（違えば 3）
+  Note over P: 行と区切りを表で分け、保存の数を照らす
+  Note over P: 入り口から辿り fyd_notify に届くかを見る
+  P-->>T: cron-notifiers.tsv ほか 3 つ（終了 0）
+  T->>D: 囲みの中の表と tsv を照らす
+  D-->>T: 同じなら合格
+  LT->>R: 同じ描く手を使う（描き方を 2 か所に書かない）
+  R-->>LT: 描いた file を check-cron-file.sh で照らす
+</pre>
+  </div>
+
+  <h2>区切りの分け方（判定の表）</h2>
+  <p>cron の行の 1 つの区切り（<code>;</code> や <code>&&</code> で分けた 1 つの命令）を、上から順に当てて分けます。どれにも当たらない物は必ず「unknown」に倒れます（知らない物を許す側に倒さない）。1 行に入り口も unknown も 0 なら、その行は <code>unknown:no-entry</code> として出ます（型 A2 の閉じ方）。</p>
+  <div class="figure">
+<pre class="mermaid">
+flowchart TB
+  A["区切り 1 つ"] --> Q0{"shlex で区切れたか"}
+  Q0 -->|いいえ| U0["行ごと unknown:unparsable"]
+  Q0 -->|はい| Q1{"目印の echo・rc=$?・<br/>notify-cron-rc.sh か"}
+  Q1 -->|はい| FR["frame（入り口に数えない）"]
+  Q1 -->|いいえ| Q2{"cd か・最後の logger か"}
+  Q2 -->|はい| HA["harmless"]
+  Q2 -->|いいえ| Q3{"bash・sh・python3 に -c が付くか"}
+  Q3 -->|はい| U1["unknown:inline-shell"]
+  Q3 -->|いいえ| Q4{"実行の語＋道、<br/>または先頭が道か"}
+  Q4 -->|いいえ| U2["unknown:unlisted-command"]
+  Q4 -->|はい| Q5{"resolve_script_path<br/>repo の script に当たるか"}
+  Q5 -->|当たる| EN["entry"]
+  Q5 -->|変数が残る| U3["unknown:var-path"]
+  Q5 -->|repo に無い| U4["unknown:not-in-repo"]
+</pre>
+  </div>
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+</body>
+</html>

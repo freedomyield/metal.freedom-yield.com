@@ -88,7 +88,7 @@ METALGO_IMAGE="${METALGO_IMAGE:-metalblockchain/metalgo:v1.13.5}"
 BOOT_TIMEOUT="${DR_DRILL_BOOT_TIMEOUT:-60}"
 CONTAINER_NAME="metal-dr-drill"
 HTTP_PORT=19650
-WORKDIR=$(mktemp -d)
+WORKDIR=$(mktemp -d "${TMPDIR:-/tmp}/dr-drill.XXXXXX")
 
 # Expected SHA-256 of the original key files (recorded after deployment)
 EXPECTED_SHA_CRT="${EXPECTED_SHA_CRT:-8e32e649f2e3dbc4bad590e746d644a5eb7f717c2dc9a21230461d5dfa9cb67b}"

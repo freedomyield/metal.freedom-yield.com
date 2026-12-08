@@ -13,16 +13,13 @@
 # output. This suite closes that gap once, for every generator, instead of
 # leaving it to each installer's own (partial, inconsistent) test coverage.
 #
-# CHAIN: none — every generator below is invoked in test-harness mode
-#        (tempdir targets / synthetic fake repos via each installer's own
-#        FYD_* override, or — for the two installers with no override at
-#        all — by extracting and rendering their heredoc in an isolated
-#        subshell, the exact technique tests/anchor-publish-health/
-#        test-install-metal-anchor-publish-health-cron.sh already uses).
-#        /etc/cron.d is never touched, and no file inside this checkout is
-#        ever mutated (every FYD_REPO_DIR / FYD_REPO_PATH below points at
-#        either a synthetic tmp fake-repo, or — read-only existence checks
-#        only, never a write target — this checkout's own REPO_ROOT).
+# CHAIN: none — every generator is rendered by cron_render_all (tests/lib/cron-render.sh; the registry
+#        tests/lib/cron-generators.tsv says how: an installer run with its own FYD_* overrides, its
+#        heredoc cut out and printed in an isolated subshell, or an installer run against fake
+#        ssh / crontab binaries; an editor row is laid over its generator's file). This suite only
+#        lints what was rendered. /etc/cron.d is never touched, and no file inside this checkout is
+#        ever mutated (every render writes under one temp dir; the installers' repo paths point at
+#        a synthetic fake repo there, or — read-only existence checks only — at this checkout).
 #
 # Usage:
 #   bash tests/cron-generators-lint/test-cron-generators-lint.sh
@@ -79,55 +76,121 @@ failure_notice_is_wired() {
 	fi
 }
 
+
 # =============================================================================
-# Group A: scripts/vps-bootstrap.sh's 4 embedded generators. No FYD_*
-# override exists (curl-piped bootstrap script, always writes real
-# /etc/cron.d/ + touches real /var/log/ as root) — so each heredoc BODY is
-# extracted verbatim (between its `cat > /etc/cron.d/<name> <<EOF` line and
-# the matching bare `EOF`) and rendered in an isolated subshell with
-# DEPLOY_USER/DEPLOY_DIR set, exactly as the real function would interpolate
-# them, minus the root-only write/chown/systemctl side effects.
+# Rendering: every generator is rendered ONCE by cron_render_all (tests/lib/cron-render.sh; the registry
+# tests/lib/cron-generators.tsv names how each one is rendered — `override`, `heredoc` or `fake-remote`).
+# This suite only reads the result and lints the rows the registry marks lint=full. It never renders by itself.
+# Nothing is written to /etc/cron.d, a real crontab or this checkout: every render writes under $RENDERED.
 # =============================================================================
 
-extract_heredoc_body() {
-	# $1 = cron basename (e.g. metal-server-status) -> prints the heredoc body
-	local name="$1"
-	awk -v pat="cat > /etc/cron.d/${name} <<EOF" \
-		'index($0, pat){flag=1; next} flag && /^EOF$/{exit} flag{print}' \
-		"$BOOTSTRAP"
+# shellcheck source=tests/lib/cron-render.sh
+. "$REPO_ROOT/tests/lib/cron-render.sh"
+RENDERED="$WORK/rendered"
+cron_render_all "$RENDERED" 2>"$WORK/cron-render.err"
+RC=$?
+[ "$RC" -eq 0 ] || bad "cron_render_all renders every registered generator (rc=$RC, stderr: $(cat "$WORK/cron-render.err"))"
+
+# lint_row_facts <cron name> (ROW_KIND = the registry kind of the row: a generator and the editor laid over it share a cron name) — the facts of one lint=full row that the registry does not carry (one table, here):
+#   ROW_LABEL      the name this suite prints for the row
+#   ROW_NOTICE     "yes" when the row's end-marker lines must call notify-cron-rc.sh; ROW_CODES = the handled codes it must pass
+#   ROW_PRELUDE    how the row's render is reported: bootstrap (a vps-bootstrap.sh heredoc) / heredoc (another heredoc) / generate (an installer run)
+lint_row_facts() {
+	ROW_NOTICE=yes; ROW_CODES=''; ROW_PRELUDE=generate
+	case "${ROW_KIND}:$1" in
+		generator:metal-server-status|generator:metal-node-info|generator:metal-daily-status|generator:metal-anomalies)
+			ROW_LABEL="vps-bootstrap.sh:$1"; ROW_PRELUDE=bootstrap ;;
+		generator:metal-watch-validators)         ROW_LABEL=install-watch-cron.sh ;;
+		generator:metal-anchor-watch)             ROW_LABEL=install-anchor-watch-alert-only.sh ;;
+		generator:metal-host-drift)               ROW_LABEL=install-metal-host-drift-cron.sh; ROW_CODES=1 ;;
+		generator:metal-host-advance)             ROW_LABEL=install-metal-host-advance-cron.sh ;;
+		generator:metal-identity-pins)            ROW_LABEL=install-metal-identity-pins-cron.sh; ROW_CODES=2,4 ;;
+		generator:metal-pulsevm-watch)            ROW_LABEL=install-metal-pulsevm-watch-cron.sh; ROW_CODES=3 ;;
+		generator:metal-reward-tracker)           ROW_LABEL=install-reward-tracker-cron.sh ;;
+		generator:metal-anchor-publish-health)    ROW_LABEL=install-metal-anchor-publish-health-cron.sh; ROW_CODES=2,4,5; ROW_PRELUDE=heredoc ;;
+		editor:metal-anomalies)         ROW_LABEL="install-anomalies-web-origin-env.sh (on vps-bootstrap.sh:metal-anomalies)"; ROW_NOTICE=no ;;
+		*) return 1 ;;
+	esac
 }
 
-render_bootstrap_cron() {
-	# $1 = cron basename -> prints the rendered cron file content on stdout
-	local name="$1" body render
-	body="$(extract_heredoc_body "$name")"
-	render="$(mktemp -p "$WORK")"
-	{
-		printf '#!/usr/bin/env bash\nset -euo pipefail\n'
-		printf 'DEPLOY_USER="cronuser"\nDEPLOY_DIR="/home/cronuser/metal.freedom-yield.com"\n'
-		printf 'cat <<EOF\n'
-		printf '%s\n' "$body"
-		printf 'EOF\n'
-	} > "$render"
-	bash "$render"
+# lint_row_prelude <cron name> <file> — the "the render worked" lines that come before the lint of a row.
+lint_row_prelude() {
+	local name="$1" f="$2" err
+	err="$(cron_render_work_dir "$RENDERED" "$name")/render.err"
+	case "$ROW_PRELUDE" in
+		bootstrap)
+			[ -s "$f" ] \
+				&& ok "extract: found the ${name} heredoc in scripts/vps-bootstrap.sh" \
+				|| bad "extract: found the ${name} heredoc in scripts/vps-bootstrap.sh"
+			[ -s "$f" ] && [ ! -s "$err" ] \
+				&& ok "render: ${name} heredoc renders cleanly (no stderr, rc=0)" \
+				|| bad "render: ${name} heredoc renders cleanly (stderr: $(cat "$err" 2>/dev/null))" ;;
+		heredoc)
+			[ -s "$f" ] \
+				&& ok "extract: found the EXPECTED heredoc in ${ROW_LABEL}" \
+				|| bad "extract: found the EXPECTED heredoc in ${ROW_LABEL}"
+			[ -s "$f" ] && [ ! -s "$err" ] \
+				&& ok "render: ${ROW_LABEL} heredoc renders cleanly" \
+				|| bad "render: ${ROW_LABEL} heredoc renders cleanly (stderr: $(cat "$err" 2>/dev/null))" ;;
+		generate)
+			if [ "$ROW_KIND" = editor ]; then
+				[ -f "$f" ] && grep -qxF 'WEB_ORIGIN_IP=192.0.2.10' "$f" \
+					&& ok "generate: install-anomalies-web-origin-env.sh adds WEB_ORIGIN_IP to bootstrap's metal-anomalies" \
+					|| bad "generate: install-anomalies-web-origin-env.sh adds WEB_ORIGIN_IP to bootstrap's metal-anomalies"
+			else
+				[ -f "$f" ] \
+					&& ok "generate: ${ROW_LABEL} writes a candidate file" \
+					|| bad "generate: ${ROW_LABEL} writes a candidate file"
+			fi ;;
+	esac
 }
 
-for name in metal-server-status metal-node-info metal-daily-status metal-anomalies; do
-	BODY="$(extract_heredoc_body "$name")"
-	[ -n "$BODY" ] \
-		&& ok "extract: found the ${name} heredoc in scripts/vps-bootstrap.sh" \
-		|| bad "extract: found the ${name} heredoc in scripts/vps-bootstrap.sh"
+# lint_row_extras <cron name> <file> — the checks that belong to one installer only (kept as they were before the move).
+lint_row_extras() {
+	local name="$1" f="$2" again
+	case "$name" in
+		metal-pulsevm-watch|metal-reward-tracker)
+			# Rule 6 is satisfied here DYNAMICALLY, not by an allowlist entry: the checker script sources scripts/lib/side-effects.sh,
+			# so check-cron-file.sh resolves it as side-effecting on its own. Assert both halves — the file carries FY_LIVE=1, and the
+			# linter names the script as the reason — so a refactor that stops sourcing the lib cannot quietly turn Rule 6 into a no-op.
+			local script="check-pulsevm-upstream.sh"
+			[ "$name" = metal-reward-tracker ] && script="reward-tracker.sh"
+			grep -qE '^FY_LIVE=1$' "$f" \
+				&& ok "${ROW_LABEL}: env header carries FY_LIVE=1" \
+				|| bad "${ROW_LABEL}: env header missing FY_LIVE=1"
+			bash "$CHECKER" "$f" 2>&1 | grep -q "FY_LIVE=1 present (required by:.*${script}" \
+				&& ok "${ROW_LABEL}: Rule 6 detects the checker dynamically (no allowlist entry needed)" \
+				|| bad "${ROW_LABEL}: Rule 6 did not name ${script} as the reason" ;;
+	esac
+	case "${ROW_KIND}:${name}" in
+		generator:metal-reward-tracker)
+			# Idempotency: re-running against the SAME target with no change must report clean rather than re-writing.
+			again="$(cron_render_rerun "$RENDERED" "$name" 2>&1)"
+			printf '%s' "$again" | grep -q 'already up to date' \
+				&& ok "install-reward-tracker-cron.sh: re-running with no change is idempotent (no-op)" \
+				|| bad "install-reward-tracker-cron.sh: re-run did not report idempotent no-op" "$again" ;;
+		editor:metal-anomalies)
+			again="$(cron_render_rerun "$RENDERED" "$name" 2>&1)"
+			printf '%s' "$again" | grep -q 'no change' \
+				&& ok "install-anomalies-web-origin-env.sh: re-running with the same value is idempotent (no-op)" \
+				|| bad "install-anomalies-web-origin-env.sh: re-run did not report idempotent no-op" ;;
+	esac
+}
 
-	OUT="$WORK/${name}"
-	render_bootstrap_cron "$name" > "$OUT" 2>"$WORK/${name}.err"
-	RC=$?
-	[ "$RC" -eq 0 ] && [ ! -s "$WORK/${name}.err" ] \
-		&& ok "render: ${name} heredoc renders cleanly (no stderr, rc=0)" \
-		|| bad "render: ${name} heredoc renders cleanly (rc=$RC, stderr: $(cat "$WORK/${name}.err" 2>/dev/null))"
-
-	lint_file_is_clean "vps-bootstrap.sh:${name}" "$OUT"
-	failure_notice_is_wired "vps-bootstrap.sh:${name}" "$name" "$OUT"
-done
+# ---- the lint of every lint=full row of the registry (the rows marked lint=none are not linted: their reason is in the registry)
+while IFS=$'\t' read -r reg_path reg_kind reg_name reg_cron_kind reg_render reg_values reg_lint reg_reason; do
+	[ "$reg_lint" = full ] || continue
+	ROW_KIND="$reg_kind"
+	if ! lint_row_facts "$reg_name"; then
+		bad "lint table: no facts for the lint=full row ${reg_name} (add it to lint_row_facts)"
+		continue
+	fi
+	ROW_FILE="$RENDERED/${reg_name}.cron"
+	lint_row_prelude "$reg_name" "$ROW_FILE"
+	lint_file_is_clean "$ROW_LABEL" "$ROW_FILE"
+	if [ "$ROW_NOTICE" = yes ]; then failure_notice_is_wired "$ROW_LABEL" "$reg_name" "$ROW_FILE" "$ROW_CODES"; fi
+	lint_row_extras "$reg_name" "$ROW_FILE"
+done < <(tail -n +2 "$CRON_REGISTRY_PATH")
 
 # ---- mutation check: the pre-fix shape (real production defect, quoted
 # verbatim in the H2 brief) must FAIL lint — proves the detector actually
@@ -146,178 +209,6 @@ RC=$?
 grep -q 'found a chain that redirects only the last command' "$WORK/mutation.out" \
 	&& ok "mutation: failure is specifically Rule 2 (un-braced chain), matching the cited defect" \
 	|| bad "mutation: failure is specifically Rule 2 (out: $(cat "$WORK/mutation.out"))"
-
-# =============================================================================
-# Group B: standalone scripts/install-*-cron.sh installers that already
-# support a test-harness target override. Run for real against a tempdir /
-# synthetic fake repo (never this checkout's real files), then lint the
-# result.
-# =============================================================================
-
-# ---- install-watch-cron.sh --------------------------------------------------
-WATCH_OUT="$WORK/watch-cron-file"
-FYD_CRON_USER=cronuser FYD_CRON_FILE="$WATCH_OUT" FYD_BACKUP_DIR="$WORK/watch-backups" FYD_REPO_DIR="$WORK/watch-fake-repo" \
-	bash "${REPO_ROOT}/scripts/install-watch-cron.sh" >/dev/null 2>&1
-RC=$?
-[ "$RC" -eq 0 ] && [ -f "$WATCH_OUT" ] \
-	&& ok "generate: install-watch-cron.sh writes a candidate file" \
-	|| bad "generate: install-watch-cron.sh writes a candidate file (rc=$RC)"
-lint_file_is_clean "install-watch-cron.sh" "$WATCH_OUT"
-failure_notice_is_wired "install-watch-cron.sh" metal-watch-validators "$WATCH_OUT"
-
-# ---- install-anchor-watch-alert-only.sh -------------------------------------
-AW_FAKE_REPO="$WORK/anchor-watch-fake-repo"
-mkdir -p "$AW_FAKE_REPO/scripts/lib"
-printf '#!/usr/bin/env bash\ntrue\n' > "$AW_FAKE_REPO/scripts/notify-anchor-transition.sh"
-printf '#!/usr/bin/env bash\ntrue\n' > "$AW_FAKE_REPO/scripts/lib/notify-send.sh"
-printf '#!/usr/bin/env bash\ntrue\n' > "$AW_FAKE_REPO/scripts/watch-anchor-events.sh"
-AW_OUT="$WORK/anchor-watch-cron-file"
-REPO="$AW_FAKE_REPO" FYD_ANCHOR_WATCH_CRON="$AW_OUT" \
-	bash "${REPO_ROOT}/scripts/install-anchor-watch-alert-only.sh" >/dev/null 2>&1
-RC=$?
-[ "$RC" -eq 0 ] && [ -f "$AW_OUT" ] \
-	&& ok "generate: install-anchor-watch-alert-only.sh writes a candidate file" \
-	|| bad "generate: install-anchor-watch-alert-only.sh writes a candidate file (rc=$RC)"
-lint_file_is_clean "install-anchor-watch-alert-only.sh" "$AW_OUT"
-failure_notice_is_wired "install-anchor-watch-alert-only.sh" metal-anchor-watch "$AW_OUT"
-
-# ---- install-metal-host-drift-cron.sh (REPO_PATH is read-only-checked
-# against this checkout's real scripts/check-host-drift.sh; nothing is
-# written there) --------------------------------------------------------------
-HD_OUT="$WORK/host-drift-cron-file"
-FYD_CRON_TARGET="$HD_OUT" FYD_REPO_PATH="$REPO_ROOT" FYD_BACKUP_DIR="$WORK/hd-backups" \
-	bash "${REPO_ROOT}/scripts/install-metal-host-drift-cron.sh" >/dev/null 2>&1
-RC=$?
-[ "$RC" -eq 0 ] && [ -f "$HD_OUT" ] \
-	&& ok "generate: install-metal-host-drift-cron.sh writes a candidate file" \
-	|| bad "generate: install-metal-host-drift-cron.sh writes a candidate file (rc=$RC)"
-lint_file_is_clean "install-metal-host-drift-cron.sh" "$HD_OUT"
-failure_notice_is_wired "install-metal-host-drift-cron.sh" metal-host-drift "$HD_OUT" 1
-
-# ---- install-metal-host-advance-cron.sh --------------------------------------
-HA_OUT="$WORK/host-advance-cron-file"
-FYD_CRON_TARGET="$HA_OUT" FYD_REPO_PATH="$REPO_ROOT" FYD_BACKUP_DIR="$WORK/ha-backups" \
-	bash "${REPO_ROOT}/scripts/install-metal-host-advance-cron.sh" >/dev/null 2>&1
-RC=$?
-[ "$RC" -eq 0 ] && [ -f "$HA_OUT" ] \
-	&& ok "generate: install-metal-host-advance-cron.sh writes a candidate file" \
-	|| bad "generate: install-metal-host-advance-cron.sh writes a candidate file (rc=$RC)"
-lint_file_is_clean "install-metal-host-advance-cron.sh" "$HA_OUT"
-failure_notice_is_wired "install-metal-host-advance-cron.sh" metal-host-advance "$HA_OUT"
-
-# ---- install-metal-identity-pins-cron.sh -------------------------------------
-IP_OUT="$WORK/identity-pins-cron-file"
-FYD_CRON_TARGET="$IP_OUT" FYD_REPO_PATH="$REPO_ROOT" FYD_BACKUP_DIR="$WORK/ip-backups" \
-	bash "${REPO_ROOT}/scripts/install-metal-identity-pins-cron.sh" >/dev/null 2>&1
-RC=$?
-[ "$RC" -eq 0 ] && [ -f "$IP_OUT" ] \
-	&& ok "generate: install-metal-identity-pins-cron.sh writes a candidate file" \
-	|| bad "generate: install-metal-identity-pins-cron.sh writes a candidate file (rc=$RC)"
-lint_file_is_clean "install-metal-identity-pins-cron.sh" "$IP_OUT"
-failure_notice_is_wired "install-metal-identity-pins-cron.sh" metal-identity-pins "$IP_OUT" 2,4
-
-# ---- install-metal-pulsevm-watch-cron.sh --------------------------------------
-PV_OUT="$WORK/pulsevm-watch-cron-file"
-FYD_CRON_TARGET="$PV_OUT" FYD_REPO_PATH="$REPO_ROOT" FYD_BACKUP_DIR="$WORK/pv-backups" \
-	bash "${REPO_ROOT}/scripts/install-metal-pulsevm-watch-cron.sh" >/dev/null 2>&1
-RC=$?
-[ "$RC" -eq 0 ] && [ -f "$PV_OUT" ] \
-	&& ok "generate: install-metal-pulsevm-watch-cron.sh writes a candidate file" \
-	|| bad "generate: install-metal-pulsevm-watch-cron.sh writes a candidate file (rc=$RC)"
-lint_file_is_clean "install-metal-pulsevm-watch-cron.sh" "$PV_OUT"
-failure_notice_is_wired "install-metal-pulsevm-watch-cron.sh" metal-pulsevm-watch "$PV_OUT" 3
-# Rule 6 is satisfied here DYNAMICALLY, not by an allowlist entry:
-# check-pulsevm-upstream.sh sources scripts/lib/side-effects.sh, so
-# check-cron-file.sh resolves it as side-effecting on its own. Assert both
-# halves — that the generated file carries FY_LIVE=1, and that the linter
-# names this script as the reason — so a future refactor that stops sourcing
-# the lib cannot quietly turn Rule 6 into a no-op for this cron.
-grep -qE '^FY_LIVE=1$' "$PV_OUT" \
-	&& ok "install-metal-pulsevm-watch-cron.sh: env header carries FY_LIVE=1" \
-	|| bad "install-metal-pulsevm-watch-cron.sh: env header missing FY_LIVE=1"
-bash "$CHECKER" "$PV_OUT" 2>&1 | grep -q 'FY_LIVE=1 present (required by:.*check-pulsevm-upstream.sh' \
-	&& ok "install-metal-pulsevm-watch-cron.sh: Rule 6 detects the checker dynamically (no allowlist entry needed)" \
-	|| bad "install-metal-pulsevm-watch-cron.sh: Rule 6 did not name check-pulsevm-upstream.sh as the reason"
-
-# ---- install-reward-tracker-cron.sh -----------------------------------------
-RT_OUT="$WORK/reward-tracker-cron-file"
-FYD_CRON_TARGET="$RT_OUT" FYD_REPO_PATH="$REPO_ROOT" FYD_BACKUP_DIR="$WORK/rt-backups" \
-	bash "${REPO_ROOT}/scripts/install-reward-tracker-cron.sh" >/dev/null 2>&1
-RC=$?
-[ "$RC" -eq 0 ] && [ -f "$RT_OUT" ] \
-	&& ok "generate: install-reward-tracker-cron.sh writes a candidate file" \
-	|| bad "generate: install-reward-tracker-cron.sh writes a candidate file (rc=$RC)"
-lint_file_is_clean "install-reward-tracker-cron.sh" "$RT_OUT"
-failure_notice_is_wired "install-reward-tracker-cron.sh" metal-reward-tracker "$RT_OUT"
-# Same dynamic-Rule-6 shape as install-metal-pulsevm-watch-cron.sh above:
-# reward-tracker.sh sources scripts/lib/side-effects.sh, so check-cron-file.sh
-# resolves it as side-effecting without an allowlist entry.
-grep -qE '^FY_LIVE=1$' "$RT_OUT" \
-	&& ok "install-reward-tracker-cron.sh: env header carries FY_LIVE=1" \
-	|| bad "install-reward-tracker-cron.sh: env header missing FY_LIVE=1"
-bash "$CHECKER" "$RT_OUT" 2>&1 | grep -q 'FY_LIVE=1 present (required by:.*reward-tracker.sh' \
-	&& ok "install-reward-tracker-cron.sh: Rule 6 detects the checker dynamically (no allowlist entry needed)" \
-	|| bad "install-reward-tracker-cron.sh: Rule 6 did not name reward-tracker.sh as the reason"
-# Idempotency (task brief requirement: "既存 install script と同じ冪等性") —
-# re-running against the SAME target with no change must report clean rather
-# than re-writing.
-RT_REPEAT_OUT="$(FYD_CRON_TARGET="$RT_OUT" FYD_REPO_PATH="$REPO_ROOT" FYD_BACKUP_DIR="$WORK/rt-backups" \
-	bash "${REPO_ROOT}/scripts/install-reward-tracker-cron.sh" 2>&1)"
-printf '%s' "$RT_REPEAT_OUT" | grep -q 'already up to date' \
-	&& ok "install-reward-tracker-cron.sh: re-running with no change is idempotent (no-op)" \
-	|| bad "install-reward-tracker-cron.sh: re-run did not report idempotent no-op" "$RT_REPEAT_OUT"
-
-# ---- install-anomalies-web-origin-env.sh -------------------------------------
-# Not a whole-file generator: it edits the metal-anomalies file that
-# vps-bootstrap.sh generates, adding the WEB_ORIGIN_IP env line (web-probe
-# design spec 2026-09-24 §3.6). So lint the COMPOSITION — bootstrap's rendered
-# metal-anomalies with the installer applied — which is exactly the file the
-# validator host ends up carrying. 192.0.2.10 is an RFC 5737 doc address.
-WO_OUT="$WORK/web-origin-env-cron-file"
-render_bootstrap_cron metal-anomalies > "$WO_OUT"
-FYD_CRON_TARGET="$WO_OUT" FYD_BACKUP_DIR="$WORK/wo-backups" \
-	bash "${REPO_ROOT}/scripts/install-anomalies-web-origin-env.sh" --origin-ip=192.0.2.10 >/dev/null 2>&1
-RC=$?
-[ "$RC" -eq 0 ] && grep -qxF 'WEB_ORIGIN_IP=192.0.2.10' "$WO_OUT" \
-	&& ok "generate: install-anomalies-web-origin-env.sh adds WEB_ORIGIN_IP to bootstrap's metal-anomalies" \
-	|| bad "generate: install-anomalies-web-origin-env.sh adds WEB_ORIGIN_IP to bootstrap's metal-anomalies (rc=$RC)"
-lint_file_is_clean "install-anomalies-web-origin-env.sh (on vps-bootstrap.sh:metal-anomalies)" "$WO_OUT"
-WO_REPEAT_OUT="$(FYD_CRON_TARGET="$WO_OUT" FYD_BACKUP_DIR="$WORK/wo-backups" \
-	bash "${REPO_ROOT}/scripts/install-anomalies-web-origin-env.sh" --origin-ip=192.0.2.10 2>&1)"
-printf '%s' "$WO_REPEAT_OUT" | grep -q 'no change' \
-	&& ok "install-anomalies-web-origin-env.sh: re-running with the same value is idempotent (no-op)" \
-	|| bad "install-anomalies-web-origin-env.sh: re-run did not report idempotent no-op"
-
-
-# =============================================================================
-# Group C: install-metal-anchor-publish-health-cron.sh — no FYD_* override
-# at all (always root, always /etc/cron.d/metal-anchor-publish-health), so
-# extract + render its `read -r -d '' EXPECTED <<CRON ... CRON` heredoc the
-# same way its own dedicated test does.
-# =============================================================================
-
-AH_INSTALLER="${REPO_ROOT}/scripts/install-metal-anchor-publish-health-cron.sh"
-AH_HEREDOC="$WORK/ah-heredoc-block.sh"
-awk '/<<CRON/{flag=1} flag{print} /^CRON$/{if (flag && NR>1) exit}' "$AH_INSTALLER" > "$AH_HEREDOC"
-[ -s "$AH_HEREDOC" ] \
-	&& ok "extract: found the EXPECTED heredoc in install-metal-anchor-publish-health-cron.sh" \
-	|| bad "extract: found the EXPECTED heredoc in install-metal-anchor-publish-health-cron.sh"
-
-AH_RENDER="$WORK/ah-render.sh"
-{
-	printf '#!/usr/bin/env bash\nset -euo pipefail\n'
-	printf 'REPO_PATH="/home/cronuser/metal.freedom-yield.com"\nCRON_USER="cronuser"\n'
-	cat "$AH_HEREDOC"
-	printf 'printf "%%s\\n" "$EXPECTED"\n'
-} > "$AH_RENDER"
-AH_OUT="$WORK/anchor-publish-health-cron-file"
-bash "$AH_RENDER" > "$AH_OUT" 2>"$WORK/ah-render.err"
-RC=$?
-[ "$RC" -eq 0 ] && [ ! -s "$WORK/ah-render.err" ] \
-	&& ok "render: install-metal-anchor-publish-health-cron.sh heredoc renders cleanly" \
-	|| bad "render: install-metal-anchor-publish-health-cron.sh heredoc renders cleanly (rc=$RC, stderr: $(cat "$WORK/ah-render.err" 2>/dev/null))"
-lint_file_is_clean "install-metal-anchor-publish-health-cron.sh" "$AH_OUT"
-failure_notice_is_wired "install-metal-anchor-publish-health-cron.sh" metal-anchor-publish-health "$AH_OUT" 2,4,5
 
 # ---- summary ------------------------------------------------------------------
 t_summary cron-generators-lint

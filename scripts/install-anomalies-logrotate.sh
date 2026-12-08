@@ -134,8 +134,8 @@ CONF
 MAIN_CONF="${FYD_LOGROTATE_MAIN_CONF:-/etc/logrotate.conf}"
 TARGET_DIR="$(dirname "$TARGET")"
 
-TMP="$(mktemp)"
-VALIDATE_TMP="$(mktemp)"
+TMP="$(mktemp "${TMPDIR:-/tmp}/anomalies-logrotate.XXXXXX")"
+VALIDATE_TMP="$(mktemp "${TMPDIR:-/tmp}/anomalies-logrotate-validate.XXXXXX")"
 trap 'rm -f "$TMP" "$VALIDATE_TMP" "${VALIDATE_TMP}.state"' EXIT
 printf '%s\n' "$EXPECTED" >"$TMP"
 

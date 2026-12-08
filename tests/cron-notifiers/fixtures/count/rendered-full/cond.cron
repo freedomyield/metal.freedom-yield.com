@@ -1,0 +1,2 @@
+31 7 * * * cronuser /home/cronuser/repo/scripts/job.sh
+32 7 * * * cronuser /home/cronuser/repo/scripts/job.sh

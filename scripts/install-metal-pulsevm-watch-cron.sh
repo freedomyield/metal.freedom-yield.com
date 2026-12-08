@@ -136,7 +136,7 @@ if [ -f "$CRON_TARGET" ] && [ "$(cat "$CRON_TARGET")" = "$EXPECTED" ]; then
 	exit 0
 fi
 
-TMP="$(mktemp)"
+TMP="$(mktemp "${TMPDIR:-/tmp}/pulsevm-watch-cron.XXXXXX")"
 printf '%s\n' "$EXPECTED" > "$TMP"
 
 # Pre-flight lint when the repo's linter is available. FYD_CRON_SCRIPTS_DIR

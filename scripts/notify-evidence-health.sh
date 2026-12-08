@@ -86,7 +86,7 @@ fi
 # ---- A2: evidence.json generated_at freshness ----
 A2_RESULT="FAIL"
 A2_DETAIL="fetch failed"
-EVIDENCE_TMP=$(mktemp)
+EVIDENCE_TMP=$(mktemp "${TMPDIR:-/tmp}/notify-evidence-health.XXXXXX")
 trap 'rm -f "${EVIDENCE_TMP}"' EXIT
 if curl -sSLf "${EVIDENCE_URL}" -o "${EVIDENCE_TMP}" 2>/dev/null; then
 	GENERATED_AT=$(jq -r '.generated_at // empty' "${EVIDENCE_TMP}" 2>/dev/null)

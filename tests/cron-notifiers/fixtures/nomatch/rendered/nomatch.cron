@@ -1,0 +1,11 @@
+EMPTY=
+1BAD=x
+1 2 3 4
+18 9 * * * cronuser echo hello
+19 9 * * * cronuser bash
+20 9 * * * cronuser =x
+21 9 * * * cronuser bash /home/cronuser/repo/scripts/var-twopart.sh
+22 9 * * * cronuser bash /home/cronuser/repo/scripts/no-token.sh
+23 9 * * * cronuser bash /home/cronuser/repo/scripts/empty-target.sh
+24 9 * * * cronuser bash /home/cronuser/repo/scripts/assigned-nothing.sh
+25 9 * * * cronuser bash /home/cronuser/repo/scripts/tok-var.sh

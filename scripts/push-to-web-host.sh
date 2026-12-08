@@ -253,7 +253,7 @@ trap 'cleanup_snapshot; exit 143' TERM
 ATTEMPTS=3
 DELAY=5
 for i in $(seq 1 "$ATTEMPTS"); do
-  SNAPSHOT="$(mktemp -t fyd-push.XXXXXX)" || {
+  SNAPSHOT="$(mktemp "${TMPDIR:-/tmp}/fyd-push.XXXXXX")" || {
     echo "ERROR: cannot create a temporary file to stage ${FILENAME}" >&2
     exit 1
   }

@@ -241,7 +241,7 @@ for f in "$CRON_DIR"/metal-* "$CRON_DIR"/freedom-yield-*; do
 
 	# Insert the missing header(s) after the leading comment/blank block —
 	# the position the already-compliant project cron files use.
-	tmp="$(mktemp)"
+	tmp="$(mktemp "${TMPDIR:-/tmp}/cron-env-headers.XXXXXX")"
 	awk -v add_shell="$need_shell" -v add_path="$need_path" -v add_fy_live="$need_fy_live" \
 		-v shell_line="$SHELL_LINE" -v path_line="$PATH_LINE" -v fy_live_line="$FY_LIVE_LINE" '
 		BEGIN { inserted = 0 }

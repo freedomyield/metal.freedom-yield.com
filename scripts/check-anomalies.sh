@@ -781,7 +781,7 @@ ORIG_FRESH=$(orig_get '.api_freshness'); [ "$ORIG_FRESH" = "null" ] && ORIG_FRES
 # origin spike was ~7.6s, so 10s was too tight.
 fresh_fetch() {
   local tmp
-  tmp=$(mktemp)
+  tmp=$(mktemp "${TMPDIR:-/tmp}/check-anomalies.XXXXXX")
   PUBLIC_HTTP_CODE=$(curl -sS -o "$tmp" -w '%{http_code}' --max-time 20 "${WEB_URL}/api/validator.json" 2>/dev/null)
   PUBLIC_CURL_RC=$?
   PUBLIC_OBS=""

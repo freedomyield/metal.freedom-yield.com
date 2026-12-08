@@ -53,3 +53,6 @@ shape	tests/reward-tracker/test-reward-tracker.sh	(fyd_notify never invokes the 
 shape	tests/run-testnet-rehearsal/test-pipeline-not-fy-live-gated.sh	fyd_live_write|fyd_notify|fyd_push
 # shape: die() builds the body from its own message words ("$*" is one body argument; priority and title are fixed); it is not a second way to call
 shape	scripts/check-identity-pins.sh	fyd_notify high "identity-pins: cannot run (exit 2)" "$*"
+# shape: a line of the document table header (the text of a markdown heading that names fyd_notify), not a call; the table and P12 use the same words
+
+shape	tests/cron-notifiers/test-cron-notifiers.sh	Reaches `fyd_notify` in

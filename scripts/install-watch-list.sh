@@ -111,7 +111,7 @@ if [ -f "$TARGET" ]; then
 	echo "backed up prior list to ${TARGET}.bak-${STAMP}"
 fi
 
-TMP="$(mktemp)"
+TMP="$(mktemp "${TMPDIR:-/tmp}/watch-list.XXXXXX")"
 printf '%s\n' "$CONTENT" > "$TMP"
 chmod 640 "$TMP"
 if [ "$ETC_DIR" = "/etc/freedom-yield" ]; then

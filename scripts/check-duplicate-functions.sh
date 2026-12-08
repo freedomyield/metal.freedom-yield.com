@@ -62,7 +62,7 @@ cd "$TOP" || g2_die "cannot enter the repository root"
 ALLOW="scripts/duplicate-functions.allow"
 [ -f "$ALLOW" ] && [ -r "$ALLOW" ] || g2_die "allowlist missing or unreadable: $ALLOW"
 
-TMP="$(mktemp -d)" || g2_die "mktemp failed"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/check-duplicate-functions.XXXXXX")" || g2_die "mktemp failed"
 trap 'rm -rf "$TMP"' EXIT
 
 git ls-files -z -- scripts bin > "$TMP/tracked" 2>"$TMP/ls.err" || g2_die "git ls-files failed: $(head -n 1 "$TMP/ls.err")"

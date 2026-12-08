@@ -1,0 +1,4 @@
+path	kind	cron_name	cron_kind	render	render_values	lint	reason
+scripts/install-known.sh	generator	known	cron-d	override	-	full	-
+scripts/install-rogue.sh	mention	-	-	-	-	none	fixture: registered only to prove the stale case is the cause
+scripts/gone.sh	mention	-	-	-	-	none	fixture: this file is not in the repo
