@@ -454,8 +454,8 @@ sha256_of_stdin() {
 #   - single-leaf input returns that leaf unchanged
 compute_merkle_root() {
 	local cur nxt left right parent count
-	cur="$(mktemp -t merkle.XXXXXX)"
-	nxt="$(mktemp -t merkle.XXXXXX)"
+	cur="$(mktemp "${TMPDIR:-/tmp}/merkle.XXXXXX")"
+	nxt="$(mktemp "${TMPDIR:-/tmp}/merkle.XXXXXX")"
 	cat > "${cur}"
 
 	count="$(wc -l < "${cur}" | tr -d ' ')"
@@ -482,7 +482,7 @@ compute_merkle_root() {
 		done < "${cur}"
 
 		mv "${nxt}" "${cur}"
-		nxt="$(mktemp -t merkle.XXXXXX)"
+		nxt="$(mktemp "${TMPDIR:-/tmp}/merkle.XXXXXX")"
 		count="$(wc -l < "${cur}" | tr -d ' ')"
 	done
 
@@ -504,8 +504,8 @@ cycle_history_jsonl|${ARTIFACT_BASE}/api/cycle-history.jsonl|${ARTIFACT_BASE}/ap
 uptime_cycles_json|${ARTIFACT_BASE}/api/uptime-cycles.json|
 incidents_json|${ARTIFACT_BASE}/api/incidents.json|${ARTIFACT_BASE}/api/incidents.schema.v1.json"
 
-LEAVES_TMP="$(mktemp -t leaves.XXXXXX)"      # sorted leaf body (pinned only)
-MANIFEST_TMP="$(mktemp -t manifest.XXXXXX)"  # incremental manifest JSON
+LEAVES_TMP="$(mktemp "${TMPDIR:-/tmp}/leaves.XXXXXX")"      # sorted leaf body (pinned only)
+MANIFEST_TMP="$(mktemp "${TMPDIR:-/tmp}/manifest.XXXXXX")"  # incremental manifest JSON
 LIVE_COUNT=0                                 # leaves that answered 200
 printf '%s' '{}' > "${MANIFEST_TMP}"
 
@@ -547,7 +547,7 @@ while IFS='|' read -r LEAF_KEY LEAF_URL LEAF_SCHEMA_URL; do
 	# downloading it would only add a failure mode to the signing path.
 	LEAF_SHA=""
 	if kind_is_pinnable "${LEAF_KIND}"; then
-		LEAF_BODY="$(mktemp -t leaf.XXXXXX)"
+		LEAF_BODY="$(mktemp "${TMPDIR:-/tmp}/leaf.XXXXXX")"
 		if ! curl -sSLf -o "${LEAF_BODY}" "${LEAF_URL}"; then
 			rm -f "${LEAF_BODY}"
 			echo "  skip ${LEAF_KEY}: fetch failed at ${LEAF_URL}" >&2
@@ -571,7 +571,7 @@ while IFS='|' read -r LEAF_KEY LEAF_URL LEAF_SCHEMA_URL; do
 			echo "  warn ${LEAF_KEY}: schema URL HTTP ${SCHEMA_CODE}; dropping schema fields for this leaf" >&2
 			LEAF_SCHEMA_URL=""
 		elif kind_is_pinnable "${LEAF_SCHEMA_KIND}"; then
-			SCHEMA_BODY="$(mktemp -t schema.XXXXXX)"
+			SCHEMA_BODY="$(mktemp "${TMPDIR:-/tmp}/schema.XXXXXX")"
 			curl -sSLf -o "${SCHEMA_BODY}" "${LEAF_SCHEMA_URL}"
 			LEAF_SCHEMA_SHA="$(sha256_of_stdin < "${SCHEMA_BODY}")"
 			rm -f "${SCHEMA_BODY}"
@@ -610,7 +610,7 @@ ARCHIVE_LEAF_KEY="anchor_source_archive_json"
 resolve_archive_record() {
 	# stdout: "<url>\t<sha256>\t<kind>" on success. Return 1 otherwise.
 	local hist_tmp code rel base hex arc_tmp arc_url arc_root arc_sha arc_kind
-	hist_tmp="$(mktemp -t anchorhist.XXXXXX)"
+	hist_tmp="$(mktemp "${TMPDIR:-/tmp}/anchorhist.XXXXXX")"
 	code="$(curl -sSLI -o /dev/null -w "%{http_code}" "${ARTIFACT_BASE}/api/anchor-history.jsonl" 2>/dev/null || printf '000')"
 	if [ "${code}" != "200" ] || ! curl -sSLf -o "${hist_tmp}" "${ARTIFACT_BASE}/api/anchor-history.jsonl" 2>/dev/null; then
 		rm -f "${hist_tmp}"
@@ -654,7 +654,7 @@ resolve_archive_record() {
 		echo "  skip ${ARCHIVE_LEAF_KEY}: HTTP ${code} at ${arc_url}" >&2
 		return 1
 	fi
-	arc_tmp="$(mktemp -t anchorarc.XXXXXX)"
+	arc_tmp="$(mktemp "${TMPDIR:-/tmp}/anchorarc.XXXXXX")"
 	if ! curl -sSLf -o "${arc_tmp}" "${arc_url}" 2>/dev/null; then
 		rm -f "${arc_tmp}"
 		echo "  skip ${ARCHIVE_LEAF_KEY}: fetch failed at ${arc_url}" >&2
@@ -790,7 +790,7 @@ fi
 # Cycle-ledger freshness — fetch /api/cycle-history.jsonl to feed the ordering
 # guard below. Only the latest cycle_n (and a leaf count for the log line) is
 # needed; no branch root is computed here (the DAG lives in anchor-source.json).
-CY_BODY_TMP="$(mktemp -t cy_body.XXXXXX)"
+CY_BODY_TMP="$(mktemp "${TMPDIR:-/tmp}/cy_body.XXXXXX")"
 CY_URL="${ARTIFACT_BASE}/api/cycle-history.jsonl"
 CY_CODE="$(curl -sSLI -o /dev/null -w "%{http_code}" "${CY_URL}")"
 if [ "${CY_CODE}" = "200" ] && curl -sSLf -o "${CY_BODY_TMP}" "${CY_URL}"; then
@@ -843,7 +843,7 @@ fi
 
 # ---- 4. Compose identity.json into a tmp file. ------------------------------
 
-TMP_JSON="$(mktemp -t identity.XXXXXX)"
+TMP_JSON="$(mktemp "${TMPDIR:-/tmp}/identity.XXXXXX")"
 TMP_PQ_SIG="${TMP_JSON}.${FYIPQ_FILE_TAG}.sig"
 FYID_CLEANUP_FILES="${TMP_JSON} ${TMP_JSON}.sig ${TMP_PQ_SIG}"
 
@@ -977,7 +977,7 @@ fyipq__drop_unlocked "${PQ_UNLOCKED}"
 
 # ---- 6. Self-verify before publishing. --------------------------------------
 
-ALLOWED="$(mktemp -t allowed_signers.XXXXXX)"
+ALLOWED="$(mktemp "${TMPDIR:-/tmp}/allowed_signers.XXXXXX")"
 FYID_CLEANUP_FILES="${FYID_CLEANUP_FILES} ${ALLOWED}"
 PUB_LINE="$(cat "${OPERATOR_IDENTITY_KEY}.pub")"
 printf '%s %s\n' "${PRINCIPAL}" "${PUB_LINE}" > "${ALLOWED}"

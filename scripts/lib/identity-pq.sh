@@ -152,7 +152,7 @@ fyipq__pub_fingerprint() {
 	# Decode to a temp file so base64's OWN exit status is checked: in a pipe
 	# only the last command's status is seen, and a bad body would otherwise
 	# hash the empty input.
-	tmp="$(mktemp)" || return 1
+	tmp="$(mktemp "${TMPDIR:-/tmp}/fyipq-fingerprint.XXXXXX")" || return 1
 	if ! printf '%s' "$body" | base64 -d >"$tmp" 2>/dev/null; then
 		rm -f "$tmp"; return 1
 	fi
