@@ -61,7 +61,7 @@ OUT="$(run_inst 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] && ok "T1 fresh install exits 0" || bad "T1 fresh install exits 0" "rc=$RC $OUT"
 [ "$(cat "$TARGET" 2>/dev/null)" = "$EXPECTED" ] \
 	&& ok "T1 config is exactly the 90-day contract (daily / rotate 90 / compress / create 644 cronuser cronuser)" \
-	|| bad "T1 config is exactly the 90-day contract" "$(diff <(printf '%s\n' "$EXPECTED") "$TARGET" 2>&1 | head -5)"
+	|| bad "T1 config is exactly the 90-day contract" "$(printf '%s\n' "$EXPECTED" >"$WORK/expected-T1.txt"; diff "$WORK/expected-T1.txt" "$TARGET" 2>&1 | head -5)"
 [ "$(mode_of "$TARGET")" = "644" ] && ok "T1 config mode 0644" || bad "T1 config mode 0644" "$(mode_of "$TARGET")"
 
 # --- T2 provisioning --------------------------------------------------------------
@@ -206,7 +206,7 @@ MAINCONF
 		|| bad "T9 (su before include) install succeeds" "rc=$RC $OUT"
 	[ "$(cat "$base/logrotate.d/anomalies" 2>/dev/null)" = "$EXPECTED9" ] \
 		&& ok "T9 installed snippet is still exactly the 90-day contract (validation context change doesn't alter it)" \
-		|| bad "T9 installed snippet is still exactly the 90-day contract" "$(diff <(printf '%s\n' "$EXPECTED9") "$base/logrotate.d/anomalies" 2>&1 | head -5)"
+		|| bad "T9 installed snippet is still exactly the 90-day contract" "$(printf '%s\n' "$EXPECTED9" >"$WORK/expected-T9.txt"; diff "$WORK/expected-T9.txt" "$base/logrotate.d/anomalies" 2>&1 | head -5)"
 	for name in anomalies-web-diag.log anomalies-web-blips.log; do
 		[ -f "$base/log/$name" ] && ok "T9 ${name} provisioned" || bad "T9 ${name} provisioned"
 	done
@@ -307,7 +307,7 @@ MAINCONF
 		|| bad "T11 install succeeds despite a broken inline stanza after the include" "rc=$RC $OUT"
 	[ "$(cat "$base/logrotate.d/anomalies" 2>/dev/null)" = "$EXPECTED11" ] \
 		&& ok "T11 installed snippet is still exactly the 90-day contract" \
-		|| bad "T11 installed snippet is still exactly the 90-day contract" "$(diff <(printf '%s\n' "$EXPECTED11") "$base/logrotate.d/anomalies" 2>&1 | head -5)"
+		|| bad "T11 installed snippet is still exactly the 90-day contract" "$(printf '%s\n' "$EXPECTED11" >"$WORK/expected-T11.txt"; diff "$WORK/expected-T11.txt" "$base/logrotate.d/anomalies" 2>&1 | head -5)"
 	for name in anomalies-web-diag.log anomalies-web-blips.log; do
 		[ -f "$base/log/$name" ] && ok "T11 ${name} provisioned" || bad "T11 ${name} provisioned"
 	done

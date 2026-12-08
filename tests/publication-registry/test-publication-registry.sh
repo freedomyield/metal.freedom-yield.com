@@ -120,7 +120,7 @@ t5() {
 	if [ -z "$declared" ]; then
 		# No declared drift is a legitimate end state (Phase 1 fixes the file).
 		# It is only correct if canonical and as-built are then identical.
-		if diff -q <(bash "$RENDER" push-allowlist-doc) <(bash "$RENDER" push-allowlist-doc --as-built) >/dev/null; then
+		if cmp -s <(bash "$RENDER" push-allowlist-doc) <(bash "$RENDER" push-allowlist-doc --as-built); then
 			pass "T5  known_render_drift is empty and canonical == as-built (drift resolved)"
 		else
 			fail "T5  canonical and as-built differ but known_render_drift declares nothing"

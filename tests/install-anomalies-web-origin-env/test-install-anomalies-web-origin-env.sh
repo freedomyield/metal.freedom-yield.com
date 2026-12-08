@@ -66,7 +66,7 @@ WO_LINE="$(grep -n '^WEB_ORIGIN_IP=' "$F" | cut -d: -f1)"
 [ "$WO_LINE" = "$(( $(first_cmd_line "$F") - 1 ))" ] \
 	&& ok "T1 placed directly above the first command line (end of the env header block)" \
 	|| bad "T1 placed directly above the first command line" "line=$WO_LINE first_cmd=$(first_cmd_line "$F")"
-diff <(grep -v '^WEB_ORIGIN_IP=' "$F") "$WORK/orig" >/dev/null \
+cmp -s <(grep -v '^WEB_ORIGIN_IP=' "$F") "$WORK/orig" \
 	&& ok "T1 every other line preserved" || bad "T1 every other line preserved"
 bash "$CHECKER" "$F" >/dev/null 2>&1 \
 	&& ok "T1 result passes check-cron-file.sh" || bad "T1 result passes check-cron-file.sh"

@@ -186,7 +186,7 @@ CUSTOM_OUTPUT="$TMP_OUTPUT_DIR/custom.json"
 CUSTOM_DRY_OUT="$(bash "$SCRIPT" --chain=testnet-a \
 	--anchor-source="${REPO_ROOT}/public/api/anchor-source.example.json" \
 	--dry-run --output="$CUSTOM_OUTPUT" 2>/dev/null)"
-if [ -r "$CUSTOM_OUTPUT" ] && diff -q <(printf '%s\n' "$CUSTOM_DRY_OUT") "$CUSTOM_OUTPUT" >/dev/null 2>&1; then
+if [ -r "$CUSTOM_OUTPUT" ] && cmp -s <(printf '%s\n' "$CUSTOM_DRY_OUT") "$CUSTOM_OUTPUT"; then
 	printf 'PASS  %-70s\n' "--output=<file>: file content matches stdout"
 	PASS=$((PASS + 1))
 else
@@ -203,7 +203,7 @@ DEFAULT_OUTPUT_TESTNET="$TMP_OUTPUT_DIR/fya-testnet-sign-output.json"
 rm -f "$DEFAULT_OUTPUT_TESTNET"
 DEFAULT_DRY_OUT="$(bash "$SCRIPT" --chain=testnet-a \
 	--anchor-source="${REPO_ROOT}/public/api/anchor-source.example.json" --dry-run 2>/dev/null)"
-if [ -r "$DEFAULT_OUTPUT_TESTNET" ] && diff -q <(printf '%s\n' "$DEFAULT_DRY_OUT") "$DEFAULT_OUTPUT_TESTNET" >/dev/null 2>&1; then
+if [ -r "$DEFAULT_OUTPUT_TESTNET" ] && cmp -s <(printf '%s\n' "$DEFAULT_DRY_OUT") "$DEFAULT_OUTPUT_TESTNET"; then
 	printf 'PASS  %-70s\n' "--output default path (FY_SIGN_OUTPUT_DIR-scoped): written, matches stdout"
 	PASS=$((PASS + 1))
 else
@@ -219,7 +219,7 @@ ENV_OVERRIDE_DIR="$(tg_make_tmpdir fya-sign-env-override)" || { echo "FATAL: can
 ENV_OVERRIDE_DRY_OUT="$(FY_SIGN_OUTPUT_DIR="$ENV_OVERRIDE_DIR" bash "$SCRIPT" --chain=mainnet-a \
 	--anchor-source="${REPO_ROOT}/public/api/anchor-source.example.json" --dry-run 2>/dev/null)"
 ENV_OVERRIDE_FILE="$ENV_OVERRIDE_DIR/fya-mainnet-sign-output.json"
-if [ -r "$ENV_OVERRIDE_FILE" ] && diff -q <(printf '%s\n' "$ENV_OVERRIDE_DRY_OUT") "$ENV_OVERRIDE_FILE" >/dev/null 2>&1; then
+if [ -r "$ENV_OVERRIDE_FILE" ] && cmp -s <(printf '%s\n' "$ENV_OVERRIDE_DRY_OUT") "$ENV_OVERRIDE_FILE"; then
 	printf 'PASS  %-70s\n' "FY_SIGN_OUTPUT_DIR override: writes under override dir, matches stdout"
 	PASS=$((PASS + 1))
 else
