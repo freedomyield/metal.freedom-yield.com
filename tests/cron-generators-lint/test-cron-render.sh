@@ -29,9 +29,10 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ok()  { t_pass "$1"; }
 bad() { t_fail "$@"; }
 
-TMP_PARENT="${TMPDIR:-/tmp}"
-T="$(mktemp -d "${TMP_PARENT%/}/cron-render-test.XXXXXX")" && [ -n "$T" ] || { echo "FATAL: no temp dir" >&2; exit 1; }
-trap 'rm -rf "${T:?}"' EXIT
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
+T="$(tg_make_tmpdir cron-render-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+trap 'tg_remove_tmpdir "$T"' EXIT
 
 # R2: a snapshot of this checkout's working tree (untracked and ignored files included) before ANY render in this run,
 # compared at the very end: a render that leaks a file into the checkout is found whichever call of it did it.

@@ -38,11 +38,9 @@ originals_dir="$1"
 output_path="$2"
 command -v jq >/dev/null 2>&1 || { echo "ERROR: jq not found" >&2; exit 2; }
 
-# mktemp -t ignores $TMPDIR on macOS: build the template from $TMPDIR.
-tmp_base="${TMPDIR:-/tmp}"; tmp_base="${tmp_base%/}"
-work_dir="$(mktemp -d "${tmp_base}/wycheproof-subset.XXXXXX")" || exit 2
-[ -n "$work_dir" ] && [ -d "$work_dir" ] || { echo "ERROR: mktemp -d returned nothing" >&2; exit 2; }
-trap 'rm -rf "$work_dir"' EXIT
+. "${SCRIPT_DIR}/../lib/tmpdir-guard.sh"
+work_dir="$(tg_make_tmpdir wycheproof-subset)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 2; }
+trap 'tg_remove_tmpdir "$work_dir"' EXIT
 
 # expected_sha256_for <number> — the constant for one level.
 expected_sha256_for() {

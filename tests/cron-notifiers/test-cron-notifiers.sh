@@ -29,6 +29,8 @@ DOC="${CRON_NOTIFIERS_DOC:-$REPO_ROOT/docs/MONITORING_NOTIFY_CALLERS.md}"
 
 # shellcheck source=tests/lib/assert.sh
 . "$REPO_ROOT/tests/lib/assert.sh"
+# shellcheck source=tests/lib/tmpdir-guard.sh
+. "$REPO_ROOT/tests/lib/tmpdir-guard.sh"
 # the lib keeps its own copy of this root when it is not loaded from tests/lib (a mutated copy)
 CRON_RENDER_REPO_ROOT="$REPO_ROOT"
 # shellcheck source=tests/lib/cron-render.sh
@@ -74,12 +76,8 @@ readonly DOC_DAILY_LABEL='Rows of relation `daily` (counted, not listed):'
 readonly DOC_LISTED_AWK='$7=="transition" || $7=="unknown" || $6=="all-crons"'
 readonly DOC_DAILY_AWK='$7=="daily" && $6!="all-crons"'
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/cron-notifiers-test.XXXXXX")"
-if [ -z "$WORK" ] || [ ! -d "$WORK" ]; then
-	echo "FATAL: could not make a temp dir" >&2
-	exit 1
-fi
-teardown() { rm -rf "$WORK"; }
+WORK="$(tg_make_tmpdir cron-notifiers-test)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+teardown() { tg_remove_tmpdir "$WORK"; }
 trap teardown EXIT
 
 if [ ! -f "$TOOL" ]; then
