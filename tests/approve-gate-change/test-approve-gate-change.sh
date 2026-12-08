@@ -11,7 +11,8 @@
 #
 # Terminals: a controlling terminal is made with python3's pty (no BSD/GNU `script`). The "no
 # terminal" cases run the tool in a new session with no controlling terminal, and still feed it the
-# correct answer on stdin, because that is what an AI or a cron job would try.
+# correct answer on stdin (a socket, so it can also be written to), because that is what an AI or a
+# cron job would try.
 #
 # MUTANTS: APPROVE_TOOL=<path> runs the same cases against a broken copy kept outside the repo
 # (tests/approve-gate-change/mutants-approve-gate-change.sh). APPROVE_TEST_NOPTY=1 runs only the cases
@@ -54,9 +55,26 @@ cmd = ["bash", tool] + sys.argv[6:]
 MARK = "文字を打ってください".encode()
 LIMIT = 15
 if mode == "notty":
-    p = subprocess.run(cmd, cwd=cwd, input=typed.encode(), stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT, start_new_session=True, timeout=LIMIT)
-    open(out_path, "wb").write(p.stdout)
+    # stdin is a socket (readable AND writable, like a harness that wires the answer to both ends) with
+    # the answer already on it; no controlling terminal (new session).
+    import socket
+    ours, theirs = socket.socketpair()
+    p = subprocess.Popen(cmd, cwd=cwd, stdin=theirs, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, start_new_session=True)
+    theirs.close()
+    ours.sendall(typed.encode())
+    ours.shutdown(socket.SHUT_WR)
+    out, _ = p.communicate(timeout=LIMIT)
+    ours.settimeout(1)
+    try:
+        while True:
+            more = ours.recv(4096)
+            if not more:
+                break
+            out += more
+    except OSError:
+        pass
+    open(out_path, "wb").write(out)
     sys.exit(p.returncode)
 pid, fd = pty.fork()
 if pid == 0:
@@ -210,6 +228,65 @@ t_assert_eq "stale record: the base has no such file" 0 "$(fn_rc approve_is_stal
 t_assert_eq "stale record: before equals the base blob (kept)" 1 "$(fn_rc approve_is_stale_record ".gitleaks.toml $A40 $B40" "$A40")"
 t_assert_eq "stale record: a record with no blobs is stale" 0 "$(fn_rc approve_is_stale_record "garbage" "$A40")"
 
+# The record check mirrors the scanner's (gate_approval_valid): a record is usable only when it is one
+# line "<listed path> <40 hex> <40 hex>" whose two blobs differ.
+fn_rc_paths() { ( . "$TOOL" >/dev/null 2>&1; GATE_PATHS=(.gitleaks.toml scripts/publish-guard.sh); "$@" ) >/dev/null 2>&1; printf '%s' "$?"; }
+bad_record_for() {	# bad_record_for <shape> -> BAD_REC  (the shapes of the scanner's case 40d)
+	local f=".gitleaks.toml" b="$A40" a="$B40"
+	case "$1" in
+		two-fields) BAD_REC="$f $b" ;;
+		four-fields) BAD_REC="$f $b $a extra" ;;
+		double-space) BAD_REC="$f  $b $a" ;;
+		short-hex) BAD_REC="$f ${b#?} $a" ;;
+		long-hex) BAD_REC="$f $b ${a}0" ;;
+		upper-hex) BAD_REC="$f $(printf '%s' "$b" | tr a-f A-F) $a" ;;
+		leading-space) BAD_REC=" $f $b $a" ;;
+		trailing-space) BAD_REC="$f $b $a " ;;
+		tab-separated) BAD_REC="$f"$'\t'"$b"$'\t'"$a" ;;
+		trailing-newline) BAD_REC="$f $b $a"$'\n' ;;
+		two-lines-in-one) BAD_REC="$f $b $a"$'\n'"$f $b $a" ;;
+		empty) BAD_REC="" ;;
+		outside-list) BAD_REC="scripts/not-a-gate-file.sh $b $a" ;;
+		dot-slash) BAD_REC="./$f $b $a" ;;
+		other-case) BAD_REC="$(printf '%s' "$f" | tr a-z A-Z) $b $a" ;;
+		same-blob) BAD_REC="$f $b $b" ;;
+	esac
+}
+BAD_SHAPES="two-fields four-fields double-space short-hex long-hex upper-hex leading-space trailing-space tab-separated trailing-newline two-lines-in-one empty outside-list dot-slash other-case same-blob"
+t_assert_eq "record check: a good record" 0 "$(fn_rc_paths approve_record_is_valid ".gitleaks.toml $A40 $B40")"
+t_assert_eq "record check: a good record for another listed file" 0 "$(fn_rc_paths approve_record_is_valid "scripts/publish-guard.sh $A40 $B40")"
+for shape in $BAD_SHAPES; do
+	bad_record_for "$shape"
+	t_assert_eq "record check: [$shape] is refused" 1 "$(fn_rc_paths approve_record_is_valid "$BAD_REC")"
+done
+
+# The base scanner's output is read strictly: anything off the agreed shape is "no approval path".
+fn_parse() { ( . "$TOOL" >/dev/null 2>&1; parse_gate_definitions "$1"; rc=$?; printf '%s %s %s' "$rc" "${#GATE_PATHS[@]}" "$GATE_KEY" ) 2>/dev/null; }
+fn_parse_rc() { fn_parse "$1" | cut -d" " -f1; }
+P_LINES="protected${TAB}a.toml"$'\n'"protected${TAB}scripts/b.sh"
+K_LINE="approval_key${TAB}metal.prepush.x"
+t_assert_eq "definitions: the agreed shape" "0 2 metal.prepush.x" "$(fn_parse "$P_LINES"$'\n'"$K_LINE")"
+t_assert_eq "definitions: a key outside the prefix" 1 "$(fn_parse_rc "$P_LINES"$'\n'"approval_key${TAB}core.hooksPath")"
+t_assert_eq "definitions: the prefix alone is not a key" 1 "$(fn_parse_rc "$P_LINES"$'\n'"approval_key${TAB}metal.prepush.")"
+t_assert_eq "definitions: a line without a tab" 1 "$(fn_parse_rc "$P_LINES"$'\n'"protected scripts/x.sh"$'\n'"$K_LINE")"
+t_assert_eq "definitions: an unknown kind" 1 "$(fn_parse_rc "$P_LINES"$'\n'"other${TAB}x"$'\n'"$K_LINE")"
+t_assert_eq "definitions: a path with a space" 1 "$(fn_parse_rc "$P_LINES"$'\n'"protected${TAB}docs/a b.md"$'\n'"$K_LINE")"
+t_assert_eq "definitions: two keys" 1 "$(fn_parse_rc "$P_LINES"$'\n'"$K_LINE"$'\n'"approval_key${TAB}metal.prepush.y")"
+t_assert_eq "definitions: no key" 1 "$(fn_parse_rc "$P_LINES")"
+t_assert_eq "definitions: no protected file" 1 "$(fn_parse_rc "$K_LINE")"
+t_assert_eq "definitions: empty output" 1 "$(fn_parse_rc "")"
+t_assert_eq "definitions: an empty line inside" 1 "$(fn_parse_rc "$P_LINES"$'\n'$'\n'"$K_LINE")"
+
+# What the operator reads is the diff with control and direction-changing characters shown as "?".
+fn_neutralise() { printf "$1" | ( . "$TOOL" >/dev/null 2>&1; approve_neutralise_text ) | od -An -tx1 | tr -d ' \n'; }
+t_assert_eq "neutralise: C1, direction marks, bad bytes and CR become ?; Japanese, tab, newline stay" \
+	"613f623f63e697a5093f0a" "$(fn_neutralise 'a\xe2\x80\xaeb\xc2\x9bc\xe6\x97\xa5\t\xff\n')"
+t_assert_eq "neutralise: every listed direction character" "3f3f3f3f3f3f3f3f3f3f" \
+	"$(fn_neutralise '\xe2\x80\x8e\xe2\x80\x8f\xe2\x80\xaa\xe2\x80\xab\xe2\x80\xac\xe2\x80\xad\xe2\x80\xae\xe2\x81\xa6\xe2\x81\xa9\xc2\x9f')"
+t_assert_eq "neutralise: neighbours of the ranges stay (U+00A0, U+2010, U+202F)" "c2a0e28090e280af" \
+	"$(fn_neutralise '\xc2\xa0\xe2\x80\x90\xe2\x80\xaf')"
+t_assert_eq "neutralise: NUL and DEL become ?" "3f3f" "$(fn_neutralise '\x00\x7f')"
+
 # ---- 1. the terminal ----------------------------------------------------------------------------
 setup; change_gitleaks
 run_tool notty "$(typed_ok)"$'\n' "$(tip)"
@@ -279,6 +356,24 @@ run_tool pty "$(typed_ok)"$'\n' "$(tip)"
 check "real scanner as the base: approve" 0 1 "承認を記録した"
 t_assert_eq "real scanner as the base: record is <path> <blob before> <blob after>" ".gitleaks.toml $(base_blob .gitleaks.toml) $(rgit rev-parse "$(tip):.gitleaks.toml")" "$(records)"
 fi
+
+# A gate file with a NUL byte, or marked -diff in the attributes, still shows its changed lines in full.
+setup; printf 'before-nul\0after\nchanged-line-nul\n' > "$R/.gitleaks.toml"; rcommit "nul" .gitleaks.toml
+run_tool notty "" --show "$(tip)"
+check "--show: a gate file with a NUL byte shows its lines" 0 0 "+changed-line-nul"
+[ "$(grep -c 'Binary files' "$TOOL_OUT")" = 0 ] && t_pass "--show: NUL file: not a 'Binary files' line" || t_fail "--show: NUL file: not a 'Binary files' line"
+[ "$(tr -cd '\000' < "$TOOL_OUT" | wc -c | tr -d ' ')" = 0 ] && t_pass "--show: NUL file: no NUL byte in the output" || t_fail "--show: NUL file: no NUL byte in the output"
+
+setup; printf '.gitleaks.toml -diff\n' > "$R/.git/info/attributes"; put .gitleaks.toml "changed-line-attr"; rcommit "attr" .gitleaks.toml
+run_tool notty "" --show "$(tip)"
+check "--show: a -diff gate file shows its lines" 0 0 "+changed-line-attr"
+[ "$(grep -c 'Binary files' "$TOOL_OUT")" = 0 ] && t_pass "--show: -diff file: not a 'Binary files' line" || t_fail "--show: -diff file: not a 'Binary files' line"
+
+setup; printf '# bidi \xe2\x80\xaeevil c1 \xc2\x9bx \xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e line\n' > "$R/.gitleaks.toml"; rcommit "bidi" .gitleaks.toml
+run_tool notty "" --show "$(tip)"
+check "--show: direction and C1 characters" 0 0 "# bidi ?evil c1 ?x"
+[ "$(LC_ALL=C grep -c "$(printf '\xe2\x80\xae')\|$(printf '\xc2\x9b')" "$TOOL_OUT")" = 0 ] && t_pass "--show: U+202E and U+009B are not in the output" || t_fail "--show: U+202E and U+009B are not in the output"
+[ "$(LC_ALL=C grep -c "$(printf '\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e')" "$TOOL_OUT")" -ge 1 ] && t_pass "--show: Japanese text is shown as it is" || t_fail "--show: Japanese text is shown as it is"
 
 if [ -z "$NOPTY" ]; then
 # ---- 3. the design's table for the tool ---------------------------------------------------------
@@ -374,13 +469,14 @@ check "stale record is dropped, a valid one for another file stays" 0 2 "承認�
 [ "$(records | grep -c "$A40")" = 0 ] && t_pass "the stale record is gone" || t_fail "the stale record is gone"
 [ "$(records | grep -c '^scripts/lib/push-range.sh ')" = 1 ] && t_pass "the valid record stays" || t_fail "the valid record stays"
 
-for bad in "only two fields" ".gitleaks.toml $A40" ".gitleaks.toml $(printf '%s' "$A40" | tr a A) $B40" "docs/other.md $A40 $B40" " .gitleaks.toml $A40 $B40"; do
+for shape in $BAD_SHAPES; do
+	bad_record_for "$shape"
 	setup; change_gitleaks
-	rgit config --local --add "$KEY" "$bad"
+	rgit config --local --add "$KEY" "$BAD_REC"
 	before_cfg="$(rgit config --local --list)"
 	run_tool pty "$(typed_ok)"$'\n' "$(tip)"
-	check "malformed record [$bad]" 1 1 "壊れている"
-	t_assert_eq "malformed record [$bad]: config unchanged" "$before_cfg" "$(rgit config --local --list)"
+	check "malformed record [$shape]" 1 "" "壊れている"
+	t_assert_eq "malformed record [$shape]: config unchanged" "$before_cfg" "$(rgit config --local --list)"
 done
 
 setup; change_gitleaks

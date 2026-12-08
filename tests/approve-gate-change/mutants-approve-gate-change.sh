@@ -99,6 +99,42 @@ mutant "range check: a file changed back is skipped" \
 	'{ :; }' \
 	'a gate file changed and changed back on the way'
 
+# 11-13. the read side: what the tool accepts from the base scanner and from the records
+mutant "definitions: the key prefix check is dropped" \
+	'case "$value" in "$APPROVE_KEY_PREFIX"?*) ;; *) return 1 ;; esac' \
+	'case "$value" in *) ;; esac' \
+	'definitions: a key outside the prefix'
+
+mutant "records: a path outside the list is accepted" \
+	'gate_path_is_known "${BASH_REMATCH[1]}"' \
+	'true' \
+	'record check: [outside-list] is refused'
+
+mutant "definitions: the count check (>= 1 file, exactly 1 key) is dropped" \
+	'[ "${#GATE_PATHS[@]}" -ge 1 ] && [ "$keys" -eq 1 ]' \
+	'true' \
+	'definitions: two keys'
+
+# 14. what the operator reads: control and direction characters are shown as "?"
+mutant "show: the replacement of control and direction characters is dropped" \
+	'$s =~ s/[\x{0}-\x{8}\x{b}-\x{1f}\x{7f}-\x{9f}\x{200e}\x{200f}\x{202a}-\x{202e}\x{2066}-\x{2069}]/?/g;' \
+	'1;' \
+	'neutralise: C1, direction marks'
+
+# 15. what the operator reads: the full text even for a NUL / -diff file
+mutant "show: --text dropped from the diff" \
+	'git --no-pager diff --text --no-color' \
+	'git --no-pager diff --no-color' \
+	'--show: a gate file with a NUL byte shows its lines'
+
+# 16. a record the scanner would refuse is refused here too. (The explicit newline guard in
+#     approve_record_is_valid mirrors the scanner's but is also covered by the anchored regex, so
+#     removing it alone changes no outcome: no mutant for it.)
+mutant "records: two equal blobs are accepted" \
+	'[ "${BASH_REMATCH[2]}" != "${BASH_REMATCH[3]}" ] || return 1' \
+	':' \
+	'record check: [same-blob] is refused'
+
 wait
 
 i=0

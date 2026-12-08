@@ -40,7 +40,7 @@ APPROVE_TTY="/dev/tty"
 APPROVE_NO_BLOB="none"
 # The tool writes only under this key prefix, whatever the scanner prints (never core.* and the like).
 APPROVE_KEY_PREFIX="metal.prepush."
-APPROVE_RECORD_RE='^[^[:space:]]+ [0-9a-f]{40} [0-9a-f]{40}$'
+APPROVE_RECORD_RE='^([^[:space:]]+) ([0-9a-f]{40}) ([0-9a-f]{40})$'
 APPROVE_SHA_RE='^[0-9a-f]{40}$'
 
 # ---- state shared between the steps (set only in the main shell, never inside $( ) ------------
@@ -51,6 +51,7 @@ TIP=""          # the commit to approve
 CHANGES=()      # "<path> <blob before> <blob after>" for each gate file that differs
 EXISTING=()     # the records already in the config (validated)
 SCANNER_TMP=""
+RECORDS_TMP=""
 
 approve_refuse() { printf 'approve-gate-change: %s\n' "$*" >&2; }
 
@@ -174,37 +175,64 @@ collect_gate_changes() {
 	done
 }
 
-# show_gate_change_summary <fd> — tip, base, before -> after per file, then the full diff. Control
-# characters are shown as "?" so a changed file cannot repaint the screen the operator is reading.
+# approve_neutralise_text — stdin to stdout, read as UTF-8: control characters (C0 except tab and
+# newline, DEL, C1), direction-changing characters (U+200E/F, U+202A-202E, U+2066-2069) and bytes that
+# are not UTF-8 become "?"; other text, Japanese included, is kept. So a changed file can neither
+# repaint nor reorder what the operator reads.
+approve_neutralise_text() {
+	perl -MEncode -e '
+		binmode STDIN; binmode STDOUT; local $/;
+		my $in = <STDIN>; $in = "" unless defined $in;
+		my $s = Encode::decode("UTF-8", $in, sub { "?" });
+		$s =~ s/[\x{0}-\x{8}\x{b}-\x{1f}\x{7f}-\x{9f}\x{200e}\x{200f}\x{202a}-\x{202e}\x{2066}-\x{2069}]/?/g;
+		print Encode::encode("UTF-8", $s);'
+}
+
+# show_gate_change_summary <fd> — tip, base, before -> after per file, then the full diff (--text: a file
+# with a NUL byte or marked -diff is shown as text too, never as "Binary files differ").
 show_gate_change_summary() {
 	local fd="$1" line path before after
-	local paths=()
+	local paths=() rcs=()
 	printf '先端 %s\n基点 %s\n' "$TIP" "$BASE" >&"$fd"
 	for line in "${CHANGES[@]}"; do
 		read -r path before after <<<"$line"
 		paths+=("$path")
 		printf '  %s\n    %s -> %s\n' "$path" "${before:0:12}" "${after:0:12}" >&"$fd"
 	done
-	git --no-pager diff --no-color --no-ext-diff --no-textconv "$BASE" "$TIP" -- "${paths[@]}" \
-		| LC_ALL=C tr '\000-\010\013-\037\177' '?' >&"$fd"
-	[ "${PIPESTATUS[0]}" -eq 0 ]
+	git --no-pager diff --text --no-color --no-ext-diff --no-textconv "$BASE" "$TIP" -- "${paths[@]}" \
+		| approve_neutralise_text >&"$fd"
+	rcs=("${PIPESTATUS[@]}")
+	[ "${rcs[0]}" -eq 0 ] && [ "${rcs[1]}" -eq 0 ]
 }
 
-# load_gate_records — EXISTING = the records in the config; a malformed or foreign line refuses all.
+# approve_record_is_valid <record> — the same test as the scanner's gate_approval_valid: one line
+# "<listed path> <40 hex> <40 hex>" whose two blobs differ.
+approve_record_is_valid() {
+	local rec="$1"
+	[[ "$rec" != *$'\n'* ]] || return 1
+	[[ "$rec" =~ $APPROVE_RECORD_RE ]] || return 1
+	[ "${BASH_REMATCH[2]}" != "${BASH_REMATCH[3]}" ] || return 1
+	gate_path_is_known "${BASH_REMATCH[1]}"
+}
+
+# load_gate_records — EXISTING = the records in the config, read value by value (-z) like the scanner;
+# any record the scanner would refuse refuses all.
 load_gate_records() {
-	local out rc line
+	local rc rec
 	EXISTING=()
-	out="$(git config --local --get-all "$GATE_KEY" 2>/dev/null)"
+	RECORDS_TMP="$(mktemp "${TMPDIR:-/tmp}/approve-records.XXXXXX")" || return 1
+	[ -n "$RECORDS_TMP" ] || return 1
+	git config --local -z --get-all "$GATE_KEY" >"$RECORDS_TMP" 2>/dev/null
 	rc=$?
 	[ "$rc" -ne 1 ] || return 0
 	[ "$rc" -eq 0 ] || { approve_refuse "承認の記録を読めない（git config rc=$rc）"; return 1; }
-	while IFS= read -r line; do
-		if ! [[ "$line" =~ $APPROVE_RECORD_RE ]] || ! gate_path_is_known "${line%% *}"; then
+	while IFS= read -r -d '' rec || [ -n "$rec" ]; do
+		if ! approve_record_is_valid "$rec"; then
 			approve_refuse "承認の記録が壊れている。--clear で消してから"
 			return 1
 		fi
-		EXISTING+=("$line")
-	done <<<"$out"
+		EXISTING+=("$rec")
+	done <"$RECORDS_TMP"
 }
 
 gate_path_is_known() {
@@ -306,7 +334,7 @@ run_records() {
 
 approve_main() {
 	local mode=approve tip_arg="" npos=0 arg top
-	trap 'rm -f "$SCANNER_TMP"' EXIT
+	trap 'rm -f "$SCANNER_TMP" "$RECORDS_TMP"' EXIT
 	for arg in "$@"; do
 		case "$arg" in
 			-h | --help) approve_usage; return 0 ;;
