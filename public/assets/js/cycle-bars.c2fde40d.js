@@ -32,6 +32,20 @@ function barClass(cycle) {
   return `art-grow art-cycle-bars__bar${modifiers.join("")}`;
 }
 
+// 1 本の cycle の当たりの面（棒の間まで含む縦の帯）と、吹き出しに出す字（chart-tip.js が読む）
+function buildColumnGroup(svg, cycle, x, nodes) {
+  const cycleText = `cycle ${cycle.cycleNumber}`;
+  const valueText = textOf(cycle.valueText);
+  const dateText = textOf(cycle.dateText);
+  const group = createSvgElement(svg, "g", {
+    class: "art-cycle-bars__col", tabindex: 0, "data-tip-value": valueText, "data-tip-label": cycleText, "data-tip-detail": dateText,
+    "aria-label": [cycleText, valueText, dateText].filter(Boolean).join(", "),
+  });
+  const hit = createSvgElement(svg, "rect", { class: "chart-hit", x: x - (BAR_PITCH - BAR_WIDTH) / 2, y: 0, width: BAR_PITCH, height: VIEW_HEIGHT });
+  group.append(hit, ...nodes);
+  return group;
+}
+
 function buildCycleColumn(svg, cycle, index, floorPct) {
   const x = BAR_LEFT_X + index * BAR_PITCH;
   const centerX = x + BAR_WIDTH / 2;
@@ -44,7 +58,7 @@ function buildCycleColumn(svg, cycle, index, floorPct) {
   }
   nodes.push(createSvgElement(svg, "text", { class: valueClass, x: centerX, y: y - VALUE_GAP_Y, "text-anchor": "middle" }, textOf(cycle.valueText)));
   nodes.push(createSvgElement(svg, "text", { class: "art-cycle-bars__cycle", x: centerX, y: CYCLE_LABEL_Y, "text-anchor": "middle" }, `cycle ${cycle.cycleNumber}`));
-  return nodes;
+  return [buildColumnGroup(svg, cycle, x, nodes)];
 }
 
 export function renderCycleBars(svg, model) {

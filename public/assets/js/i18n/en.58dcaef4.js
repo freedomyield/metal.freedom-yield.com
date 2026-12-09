@@ -269,6 +269,7 @@ export default {
   "home.cycles.description": "Uptime for each cycle. The axis runs from {floor} (the reward threshold) to 100%. {values}",
   "home.cycles.item": "Cycle {n}: {value}.",
   "home.cycles.inProgress": "{value} (in progress)",
+  "home.cycles.dates": "{start} to {end}",
   "home.cycles.colCycle": "Cycle",
   "home.cycles.colUptime": "Uptime",
   "home.outage.title": "About {n} hours unreachable from outside.",

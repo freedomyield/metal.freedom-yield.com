@@ -395,7 +395,7 @@ a.home-button {
 .art-ring__reveal { stroke: var(--color-bg-page); stroke-dasharray: 1 0; }
 
 /* ---- 絵の置き場（2〜7・10 の svg は部品が描く。幅は 100%） ---- */
-.home-art { max-width: 60rem; margin: var(--home-space-5) auto 0; }
+.home-art { position: relative; max-width: 60rem; margin: var(--home-space-5) auto 0; }
 .home-art--day-strip { max-width: 68rem; }
 .home-art--outage-week { max-width: 44rem; margin-block-start: var(--home-space-3); }
 .home-art__svg { display: block; width: 100%; height: auto; }

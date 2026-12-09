@@ -12,6 +12,8 @@ const TICK_TOP_Y = 70;
 const TICK_CYCLE_TOP_Y = 30;
 const TICK_GAP_TOP_Y = 118;
 const CYCLE_LABEL_Y = 176;
+const BAND_TOP_Y = 20; // cycle の帯（吹き出しの当たり）の上下。長い線の上から「cN」の字の下まで
+const BAND_BOTTOM_Y = 186;
 const DAY_COUNT_MAX = 3660; // 10 年分。外から来た数が桁違いに大きい時に描き続けない上限
 const ID_PREFIX = "art-day-ticks";
 
@@ -25,6 +27,26 @@ function collectCycleStarts(model) {
     }
   }
   return byDay;
+}
+
+// cycle ごとの帯（始まりの日から次の始まりの前の日まで）。吹き出しの字は chart-tip.js が読む
+function buildCycleBands(svg, model, width) {
+  if (!Array.isArray(model.cycleStarts)) return [];
+  const starts = model.cycleStarts
+    .filter((start) => start && Number.isInteger(start.cycleNumber) && Number.isInteger(start.dayIndex) && start.dayIndex >= 0 && start.dayIndex < model.dayCount)
+    .sort((a, b) => a.dayIndex - b.dayIndex);
+  return starts.map((start, index) => {
+    const x = SIDE_MARGIN + start.dayIndex * TICK_PITCH;
+    const nextX = index + 1 < starts.length ? SIDE_MARGIN + starts[index + 1].dayIndex * TICK_PITCH : width - SIDE_MARGIN;
+    const cycleText = `cycle ${start.cycleNumber}`;
+    const dateText = typeof start.dateText === "string" ? start.dateText : "";
+    const band = createSvgElement(svg, "g", {
+      class: "art-day-ticks__band", tabindex: 0, "data-tip-value": dateText, "data-tip-label": cycleText,
+      "aria-label": [cycleText, dateText].filter(Boolean).join(", "),
+    });
+    band.append(createSvgElement(svg, "rect", { class: "chart-hit", x, y: BAND_TOP_Y, width: nextX - x, height: BAND_BOTTOM_Y - BAND_TOP_Y }));
+    return band;
+  });
 }
 
 function collectOutageDays(model) {
@@ -59,7 +81,8 @@ export function renderDayTicks(svg, model) {
   const ticksGroup = createSvgElement(svg, "g", { "clip-path": `url(#${ID_PREFIX}-reveal)` });
   ticksGroup.append(...ticks);
   const base = createSvgElement(svg, "line", { class: "art-day-ticks__base", x1: SIDE_MARGIN, y1: BASE_Y + 0.5, x2: width - SIDE_MARGIN, y2: BASE_Y + 0.5 });
-  svg.replaceChildren(...labelSvgImage(svg, { idBase: ID_PREFIX, viewBox: `0 0 ${width} ${VIEW_HEIGHT}`, label: model.label, description: model.description }), clip, ticksGroup, ...labels, base);
+  const bands = buildCycleBands(svg, model, width);
+  svg.replaceChildren(...labelSvgImage(svg, { idBase: ID_PREFIX, viewBox: `0 0 ${width} ${VIEW_HEIGHT}`, label: model.label, description: model.description }), ...bands, clip, ticksGroup, ...labels, base);
 }
 
 // ---------- 運用の記録のページの日ごとの帯（設計書 6.5・7.7）----------

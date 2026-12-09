@@ -269,6 +269,7 @@ export default {
   "home.cycles.description": "cycle ごとの稼働率。縦の軸は {floor}（報酬の基準）から 100%。{values}",
   "home.cycles.item": "cycle {n} は {value}。",
   "home.cycles.inProgress": "{value}（途中）",
+  "home.cycles.dates": "{start}〜{end}",
   "home.cycles.colCycle": "cycle",
   "home.cycles.colUptime": "稼働率",
   "home.outage.title": "約 {n} 時間、外から届かなかった。",

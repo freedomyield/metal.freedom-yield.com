@@ -93,7 +93,7 @@ test("(P1) 日の目盛り: 立ち上がる帯（art-grow）が 1 つあり、�
 
 // ---------- cycle の棒 ----------
 const CYCLES = [
-  { cycleNumber: 1, uptimePct: 100, isCurrent: false, valueText: "100%" },
+  { cycleNumber: 1, uptimePct: 100, isCurrent: false, valueText: "100%", dateText: "2026-05-19 to 2026-06-04" },
   { cycleNumber: 2, uptimePct: 99.92, isCurrent: false, valueText: "99.92%" },
   { cycleNumber: 5, uptimePct: 87.31, isCurrent: false, valueText: "87.31%" },
   { cycleNumber: 7, uptimePct: 95, isCurrent: true, valueText: "95%（途中）" },
@@ -444,4 +444,27 @@ test("(P6) CSS: 描き終えの印が付いた時だけ動く部品は、印の�
   const hiding = css.match(/[^{}]*\{[^{}]*(scale: 0 1|scale: 1 0|stroke-dashoffset: 1|opacity: 0;)[^{}]*\}/g) ?? [];
   assert.ok(hiding.length >= 3, `hiding ${hiding.length}`);
   for (const rule of hiding) assert.ok(rule.includes(".is-waiting"), rule.trim());
+});
+
+test("(P1) 吹き出し: cycle の棒は 1 本ずつ、選べる組に値・cycle・期間の字を持つ（期間が無ければ空）", () => {
+  const svg = fakeSvg();
+  renderCycleBars(svg, barModel());
+  const cols = byClass(svg, "art-cycle-bars__col");
+  assert.equal(cols.length, CYCLES.length);
+  assert.deepEqual([cols[0].attrs["data-tip-value"], cols[0].attrs["data-tip-label"], cols[0].attrs["data-tip-detail"]], ["100%", "cycle 1", "2026-05-19 to 2026-06-04"]);
+  assert.equal(cols[0].attrs.tabindex, "0");
+  assert.equal(cols[0].attrs["aria-label"], "cycle 1, 100%, 2026-05-19 to 2026-06-04");
+  assert.equal(cols[1].attrs["data-tip-detail"], "");
+  assert.ok(cols.every((col) => byClass(col, "chart-hit").length === 1));
+});
+
+test("(P1) 吹き出し: 日の目盛りは cycle ごとに帯を 1 つ、始まりから次の始まりまで（最後は右の端まで）", () => {
+  const svg = fakeSvg();
+  renderDayTicks(svg, dayModel({ cycleStarts: [{ dayIndex: 12, cycleNumber: 2, dateText: "B" }, { dayIndex: 0, cycleNumber: 1, dateText: "A" }, { dayIndex: 99, cycleNumber: 3, dateText: "X" }] }));
+  const bands = byClass(svg, "art-day-ticks__band");
+  assert.deepEqual(bands.map((band) => [band.attrs["data-tip-label"], band.attrs["data-tip-value"]]), [["cycle 1", "A"], ["cycle 2", "B"]]);
+  const hits = bands.map((band) => byClass(band, "chart-hit")[0].attrs);
+  assert.equal(Number(hits[0].x) + Number(hits[0].width), Number(hits[1].x));
+  const width = Number(svg.attrs.viewBox.split(" ")[2]);
+  assert.equal(Number(hits[1].x) + Number(hits[1].width), width - 10);
 });

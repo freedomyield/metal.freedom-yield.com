@@ -18,6 +18,7 @@ import * as stakeLayersPart from "./art-stake-layers.js";
 import * as validatorFieldPart from "./art-validator-field.js";
 import * as cycleBarsPart from "./cycle-bars.js";
 import * as dayStripPart from "./day-strip.js";
+import * as chartTipPart from "./chart-tip.js";
 import { openSourceDrawer, renderSourceValues } from "./source-drawer.js";
 
 // 型（site/content/{en,ja}/index.njk と site/_includes/home・figures）と組の印。型の試験もこの表を読む。
@@ -45,7 +46,7 @@ export const ART_BINDINGS = Object.freeze({
 });
 
 // 絵の部品（名 → 関数）。静的 import なので hash-assets.mjs が名を書き換える。
-const ART_PARTS = Object.freeze(Object.assign({}, dayStripPart, cycleBarsPart, outageNetPart, validatorFieldPart, anchorTreePart, anchorChainPart, stakeLayersPart));
+const ART_PARTS = Object.freeze(Object.assign({}, chartTipPart, dayStripPart, cycleBarsPart, outageNetPart, validatorFieldPart, anchorTreePart, anchorChainPart, stakeLayersPart));
 
 const HOME_FEEDS = Object.freeze(["validator", "uptimeCycles", "anchorHistory", "knownOutages"]);
 const NARROW_QUERY = `(max-width: ${NARROW_VIEWPORT_MAX_PX}px)`;
@@ -111,6 +112,7 @@ function drawArts(doc, model, { lang, artParts, isNarrow }) {
     }
     if (artName === "anchorChain") svg.dataset.layout = isNarrow ? CHAIN_LAYOUT.narrow : CHAIN_LAYOUT.wide;
     render(svg, model[artName]);
+    if (typeof artParts.bindChartTip === "function") artParts.bindChartTip(svg);
   }
   const tbody = doc.querySelector(HOME_SELECTORS.cycleTable);
   if (tbody && model.cycleBars && typeof artParts.renderCycleTable === "function") {

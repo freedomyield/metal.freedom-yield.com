@@ -172,3 +172,18 @@ test("英語の label と description に日本語の字が無い", () => {
     assert.ok(!JA_CHARS.test(model[key].label + model[key].description), key);
   }
 });
+
+test("2・3: cycle ごとに期間の字（始まりの日〜終わりの日）を持つ。今の cycle は validator の startTime〜endTime", () => {
+  const feeds = freshFeeds();
+  const model = build(feeds);
+  const first = feeds.uptimeCycles.cycles[0];
+  const day = (unix) => new Date(unix * 1000).toISOString().slice(0, 10);
+  const expected = `${day(first.start_unix)} to ${day(first.end_unix)}`;
+  assert.equal(model.cycleBars.cycles[0].dateText, expected);
+  assert.equal(model.dayTicks.cycleStarts.find((start) => start.cycleNumber === first.cycle_n).dateText, expected);
+  const current = model.cycleBars.cycles.at(-1);
+  assert.equal(current.dateText, `${day(Number(feeds.validator.startTime))} to ${day(Number(feeds.validator.endTime))}`);
+  assert.equal(build(feeds, "ja").cycleBars.cycles[0].dateText, `${day(first.start_unix)}〜${day(first.end_unix)}`);
+  feeds.uptimeCycles.cycles[0].end_unix = null;
+  assert.equal(build(feeds).cycleBars.cycles[0].dateText, `${day(first.start_unix)} to —`);
+});

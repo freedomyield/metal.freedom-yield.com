@@ -5,9 +5,9 @@
 import { NARROW_VIEWPORT_MAX_PX } from "./constants.41dd2d5e.js";
 import { startDrawOnView } from "./draw-on-view.70f50303.js";
 import { fetchFeed, readPointer } from "./feed-client.1c8d719e.js";
-import { buildHomeModel } from "./home-model.20d81de2.js";
-import { detectLang, t } from "./i18n.f4e04123.js";
-import { mountLiveStatus } from "./live-status.d1d4254d.js";
+import { buildHomeModel } from "./home-model.da649806.js";
+import { detectLang, t } from "./i18n.def04900.js";
+import { mountLiveStatus } from "./live-status.8c4628dc.js";
 import { startParallax } from "./parallax.d5eea746.js";
 import { startHeroGlow } from "./hero-glow.9d3d4941.js";
 import { startSlot } from "./hero-slot.a41550d3.js";
@@ -16,9 +16,10 @@ import * as anchorTreePart from "./art-anchor-tree.e0bd6392.js";
 import * as outageNetPart from "./art-outage-net.345f40bc.js";
 import * as stakeLayersPart from "./art-stake-layers.bd35dabd.js";
 import * as validatorFieldPart from "./art-validator-field.64ca8828.js";
-import * as cycleBarsPart from "./cycle-bars.571e0d4f.js";
-import * as dayStripPart from "./day-strip.ab8ee36a.js";
-import { openSourceDrawer, renderSourceValues } from "./source-drawer.989896e3.js";
+import * as cycleBarsPart from "./cycle-bars.c2fde40d.js";
+import * as dayStripPart from "./day-strip.0009ebc6.js";
+import * as chartTipPart from "./chart-tip.b87c6669.js";
+import { openSourceDrawer, renderSourceValues } from "./source-drawer.c17d70de.js";
 
 // 型（site/content/{en,ja}/index.njk と site/_includes/home・figures）と組の印。型の試験もこの表を読む。
 export const HOME_SELECTORS = Object.freeze({
@@ -45,7 +46,7 @@ export const ART_BINDINGS = Object.freeze({
 });
 
 // 絵の部品（名 → 関数）。静的 import なので hash-assets.mjs が名を書き換える。
-const ART_PARTS = Object.freeze(Object.assign({}, dayStripPart, cycleBarsPart, outageNetPart, validatorFieldPart, anchorTreePart, anchorChainPart, stakeLayersPart));
+const ART_PARTS = Object.freeze(Object.assign({}, chartTipPart, dayStripPart, cycleBarsPart, outageNetPart, validatorFieldPart, anchorTreePart, anchorChainPart, stakeLayersPart));
 
 const HOME_FEEDS = Object.freeze(["validator", "uptimeCycles", "anchorHistory", "knownOutages"]);
 const NARROW_QUERY = `(max-width: ${NARROW_VIEWPORT_MAX_PX}px)`;
@@ -111,6 +112,7 @@ function drawArts(doc, model, { lang, artParts, isNarrow }) {
     }
     if (artName === "anchorChain") svg.dataset.layout = isNarrow ? CHAIN_LAYOUT.narrow : CHAIN_LAYOUT.wide;
     render(svg, model[artName]);
+    if (typeof artParts.bindChartTip === "function") artParts.bindChartTip(svg);
   }
   const tbody = doc.querySelector(HOME_SELECTORS.cycleTable);
   if (tbody && model.cycleBars && typeof artParts.renderCycleTable === "function") {

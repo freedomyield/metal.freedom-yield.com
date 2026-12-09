@@ -7,7 +7,7 @@ import {
 } from "./constants.41dd2d5e.js";
 import { deriveCycleNumber, deriveOperatingDays } from "./derived-values.026f1582.js";
 import { formatDate, formatMetal, formatPercent } from "./format.4485b4bb.js";
-import { t } from "./i18n.f4e04123.js";
+import { t } from "./i18n.def04900.js";
 import { countAnchors, firstAnchoredCycle, isAnchorRow } from "./prism-model.2fba2130.js";
 
 const HEX_64_PATTERN = /^[0-9a-f]{64}$/;
@@ -42,7 +42,11 @@ function dayIndexOf(unixSeconds, firstStartUnix) {
 
 // metalgo は startTime を数字だけの文字列で返す。それ以外は null。
 function readStartUnix(validator) {
-  const value = isObject(validator) ? validator.startTime : undefined;
+  return readUnixField(validator, "startTime");
+}
+
+function readUnixField(validator, fieldName) {
+  const value = isObject(validator) ? validator[fieldName] : undefined;
   if (isFiniteNumber(value)) return value;
   return typeof value === "string" && UNIX_SECONDS_STRING_PATTERN.test(value) ? Number(value) : null;
 }
@@ -57,14 +61,22 @@ function pickLatestOutage(knownOutages) {
   return spans.length === 0 ? null : spans.reduce((latest, span) => (span.endUnix > latest.endUnix ? span : latest));
 }
 
-function buildCycleStarts(cycles, validator, firstStartUnix, dayCount) {
+// cycle の期間の字（始まりの日〜終わりの日）。どちらかが読めなければ「—」
+function cycleDateText(startUnix, endUnix, lang) {
+  const start = isFiniteNumber(startUnix) ? unixToDateText(startUnix, lang) : formatDate(undefined, lang);
+  const end = isFiniteNumber(endUnix) ? unixToDateText(endUnix, lang) : formatDate(undefined, lang);
+  return t("home.cycles.dates", lang, { start, end });
+}
+
+function buildCycleStarts(cycles, validator, firstStartUnix, dayCount, lang) {
   const starts = cycles
     .filter((cycle) => Number.isInteger(cycle.cycle_n) && isFiniteNumber(cycle.start_unix))
-    .map((cycle) => ({ dayIndex: dayIndexOf(cycle.start_unix, firstStartUnix), cycleNumber: cycle.cycle_n }));
+    .map((cycle) => ({ dayIndex: dayIndexOf(cycle.start_unix, firstStartUnix), cycleNumber: cycle.cycle_n, dateText: cycleDateText(cycle.start_unix, cycle.end_unix, lang) }));
   const currentNumber = deriveCycleNumber(cycles, validator);
   const currentStartUnix = readStartUnix(validator);
   if (currentNumber !== null && currentStartUnix !== null) {
-    starts.push({ dayIndex: dayIndexOf(currentStartUnix, firstStartUnix), cycleNumber: currentNumber });
+    const dateText = cycleDateText(currentStartUnix, readUnixField(validator, "endTime"), lang);
+    starts.push({ dayIndex: dayIndexOf(currentStartUnix, firstStartUnix), cycleNumber: currentNumber, dateText });
   }
   return starts.filter((start) => start.dayIndex >= 0 && start.dayIndex < dayCount);
 }
@@ -85,7 +97,7 @@ function buildDays(cycles, feeds, outage, { nowUnix, lang }) {
   const days = { count, startDate: unixToDateText(firstStartUnix, lang), endDate: unixToDateText(nowUnix, lang) };
   const dayTicks = {
     dayCount: count,
-    cycleStarts: buildCycleStarts(cycles, feeds.validator, firstStartUnix, count),
+    cycleStarts: buildCycleStarts(cycles, feeds.validator, firstStartUnix, count, lang),
     outageDayIndexes: buildOutageDayIndexes(outage, firstStartUnix, count),
     label: t("home.days.label", lang),
     description: t("home.days.description", lang, { start: days.startDate, end: days.endDate, n: count }),
@@ -96,14 +108,16 @@ function buildDays(cycles, feeds, outage, { nowUnix, lang }) {
 function buildCycleBars(cycles, validator, lang) {
   const finished = cycles.filter((cycle) => Number.isInteger(cycle.cycle_n)).map((cycle) => {
     const uptimePct = finiteOrNull(cycle.final_uptime_pct);
-    return { cycleNumber: cycle.cycle_n, uptimePct, isCurrent: false, valueText: formatPercent(uptimePct, lang) };
+    const dateText = cycleDateText(cycle.start_unix, cycle.end_unix, lang);
+    return { cycleNumber: cycle.cycle_n, uptimePct, isCurrent: false, valueText: formatPercent(uptimePct, lang), dateText };
   });
   if (finished.length === 0) return null;
   const currentNumber = deriveCycleNumber(cycles, validator);
   if (currentNumber !== null) {
     const uptimePct = finiteOrNull(validator.uptime?.network);
     const valueText = t("home.cycles.inProgress", lang, { value: formatPercent(uptimePct, lang) });
-    finished.push({ cycleNumber: currentNumber, uptimePct, isCurrent: true, valueText });
+    const dateText = cycleDateText(readStartUnix(validator), readUnixField(validator, "endTime"), lang);
+    finished.push({ cycleNumber: currentNumber, uptimePct, isCurrent: true, valueText, dateText });
   }
   const values = finished.map((cycle) => t("home.cycles.item", lang, { n: cycle.cycleNumber, value: cycle.valueText })).join(" ");
   return {

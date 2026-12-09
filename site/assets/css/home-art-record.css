@@ -93,3 +93,36 @@
   .art-validator-field__halo { transition: scale var(--art-record-halo-duration) var(--ease-standard), opacity var(--art-record-halo-duration) var(--ease-standard); }
   .is-waiting .art-validator-field__halo { scale: 3; opacity: 0; }
 }
+
+/* 吹き出し（chart-tip.js）。cycle の棒と日の目盛りの帯に、マウス・キーボードで日付を出す。値が太字、名前はその下 */
+.chart-hit { fill: transparent; }
+/* 日の目盛りは線と字を帯の上に描くので、線と字はマウスを通し、下の帯が受ける */
+.art-day-ticks__tick,
+.art-day-ticks__cycle,
+.art-day-ticks__base { pointer-events: none; }
+.art-cycle-bars__col,
+.art-day-ticks__band { cursor: default; outline: none; }
+.art-cycle-bars__col:is(:hover, :focus-visible) .art-cycle-bars__bar { opacity: 0.78; }
+.art-day-ticks__band:is(:hover, :focus-visible) .chart-hit { fill: color-mix(in srgb, var(--color-text-primary) 6%, transparent); }
+.art-cycle-bars__col:focus-visible .chart-hit,
+.art-day-ticks__band:focus-visible .chart-hit { stroke: var(--color-text-primary); stroke-width: 2; }
+.chart-tip {
+  position: absolute;
+  inset-inline-start: var(--tip-x);
+  inset-block-start: var(--tip-y);
+  z-index: 2;
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-bg-page);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 0.5rem));
+}
+.chart-tip[hidden] { display: none; }
+.chart-tip__value { color: var(--color-text-primary); font-weight: 600; }
