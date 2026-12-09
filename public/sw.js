@@ -4,7 +4,7 @@
 // network-only (never cached, never answered from cache).
 "use strict";
 
-const CACHE_VERSION = "337b8fd619f0";
+const CACHE_VERSION = "3b4c081e05bd";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -25,7 +25,7 @@ const SHELL_ASSETS = [
 	"/assets/css/journal.9e7025cc.css",
 	"/assets/css/live-status.dc63c4e5.css",
 	"/assets/css/page-delegate.9a00f1bf.css",
-	"/assets/css/page-home.b8dbaee1.css",
+	"/assets/css/page-home.08faa4fc.css",
 	"/assets/css/page-journal.858a24ab.css",
 	"/assets/css/page-network.57e3e271.css",
 	"/assets/css/reward-calculator.0237d712.css",
@@ -33,7 +33,7 @@ const SHELL_ASSETS = [
 	"/assets/css/source-drawer.db945b07.css",
 	"/assets/css/theme-instrument.8f7a0674.css",
 	"/assets/css/theme-paper.6d404400.css",
-	"/assets/css/tokens.12d97b08.css",
+	"/assets/css/tokens.af49abaf.css",
 	"/assets/icon-192.png",
 	"/assets/icon-512.png",
 	"/assets/js/art-anchor-chain.5369e436.js",
@@ -61,10 +61,10 @@ const SHELL_ASSETS = [
 	"/assets/js/live-status.872c791e.js",
 	"/assets/js/network-charts.a6e030dd.js",
 	"/assets/js/network-stats.d2b13430.js",
-	"/assets/js/page-delegate.0b7cb769.js",
-	"/assets/js/page-home.d9afd9da.js",
+	"/assets/js/page-delegate.e5de1094.js",
+	"/assets/js/page-home.4a31ea1b.js",
 	"/assets/js/page-incidents.f3af9e05.js",
-	"/assets/js/page-journal.bd23124d.js",
+	"/assets/js/page-journal.c1a3698c.js",
 	"/assets/js/page-network.8779421c.js",
 	"/assets/js/parallax.a9951fbc.js",
 	"/assets/js/peer-map.6d126ff7.js",
@@ -74,7 +74,7 @@ const SHELL_ASSETS = [
 	"/assets/js/reward-calculator.be19b2c5.js",
 	"/assets/js/site-nav.13086240.js",
 	"/assets/js/source-drawer-model.ecb58e92.js",
-	"/assets/js/source-drawer.08df1db8.js",
+	"/assets/js/source-drawer.038c3bef.js",
 	"/assets/js/svg-element.afcbb9b8.js",
 	"/assets/js/uptime-band.24b08096.js",
 	"/assets/logo.svg",

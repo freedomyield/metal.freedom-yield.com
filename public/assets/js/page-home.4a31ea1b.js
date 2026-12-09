@@ -16,7 +16,7 @@ import * as stakeLayersPart from "./art-stake-layers.bd35dabd.js";
 import * as validatorFieldPart from "./art-validator-field.64ca8828.js";
 import * as cycleBarsPart from "./cycle-bars.571e0d4f.js";
 import * as dayStripPart from "./day-strip.642d9198.js";
-import { openSourceDrawer, renderSourceValues } from "./source-drawer.08df1db8.js";
+import { openSourceDrawer, renderSourceValues } from "./source-drawer.038c3bef.js";
 
 // 型（site/content/{en,ja}/index.njk と site/_includes/home・figures）と組の印。型の試験もこの表を読む。
 export const HOME_SELECTORS = Object.freeze({

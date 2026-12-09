@@ -10,7 +10,7 @@ import { summarizeCycles } from "./journal-model.c6e012c4.js";
 import { mountLiveStatus } from "./live-status.872c791e.js";
 import { NARROW_VIEWPORT_MAX_PX, REWARD_UPTIME_PCT } from "./constants.6d7ff6b4.js";
 import { buildStripModel, hasSeriousDayInPeriod, planDayStrip } from "./record-strip-model.0aa87f54.js";
-import { renderSourceValues } from "./source-drawer.08df1db8.js";
+import { renderSourceValues } from "./source-drawer.038c3bef.js";
 import { buildDayStripUptimeBand, renderUptimeBand } from "./uptime-band.24b08096.js";
 
 // 部品を付ける要素の場所（journal.njk の data- 属性。ここが正本）。

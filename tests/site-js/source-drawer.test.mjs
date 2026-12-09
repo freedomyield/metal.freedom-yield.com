@@ -326,3 +326,18 @@ test("renderSourceValues: pressing a value opens the drawer (once per button, ev
   assert.equal(doc.drawers.length, 1);
   for (const value of FAKE_VALUES) assert.equal(doc.drawers[0].textContent.includes(value), false);
 });
+
+test("renderSourceValues: a percent value keeps its text and puts the % in its own span", async () => {
+  const doc = new FakeDocument("home");
+  const { root, buttons } = makeValueRoot(doc, [
+    { sourceFile: FEED_FILE, sourcePointer: "/uptime/network", format: "percent" },
+    { sourceFile: FEED_FILE, sourcePointer: "/stake/self", format: "metal" },
+  ]);
+  const fetchFeedImpl = async () => ({ uptime: { network: 100 }, stake: { self: 33835 } });
+  await renderSourceValues(root, "en", { fetchFeedImpl, documentImpl: doc });
+  assert.equal(buttons[0].textContent, "100.00%");
+  const units = buttons[0].findAll("source-value__unit");
+  assert.equal(units.length, 1);
+  assert.equal(units[0].textContent, "%");
+  assert.equal(buttons[1].findAll("source-value__unit").length, 0);
+});

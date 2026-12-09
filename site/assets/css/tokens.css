@@ -31,8 +31,8 @@
   --text-body: 1.0625rem;
   --text-lead: clamp(1.1875rem, 1.0714rem + 0.4762vw, 1.5rem);
   --text-section-title: clamp(2rem, 1.4429rem + 2.2857vw, 3.5rem);
-  --text-hero-title: clamp(2.25rem, 1.4143rem + 3.4286vw, 4.5rem);
-  --figure-hero: clamp(5.5rem, 2.5286rem + 12.1905vw, 13.5rem);
+  --text-hero-title: clamp(2rem, 1.4057rem + 2.4381vw, 3.6rem);
+  --figure-hero: clamp(5rem, 2.4rem + 10.6667vw, 12rem);
   --figure-side: clamp(2.5rem, 1.9429rem + 2.2857vw, 4rem);
 
   --line-heading: 1.16;

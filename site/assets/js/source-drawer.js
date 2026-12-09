@@ -14,6 +14,8 @@ const DASH = "—";
 const SOURCE_VALUE_SELECTOR = "button.source-value[data-source-file][data-source-pointer]";
 const ESCAPE_KEY = "Escape";
 const TAB_KEY = "Tab";
+const PERCENT_SIGN = "%";
+const UNIT_CLASS = "source-value__unit";
 const FOCUSABLE_SELECTOR = "button, a[href]";
 
 const VALUE_FORMATTERS = Object.freeze({
@@ -68,8 +70,21 @@ function paintValue(button, doc, lang) {
     markMissing(button);
     return;
   }
-  button.textContent = text;
+  paintText(button, text);
   delete button.dataset.sourceMissing;
+}
+
+// 率の「%」は別の span に入れる（数字と単位の大きさを CSS で分けられるように）。文字の並びは変えない
+function paintText(button, text) {
+  if (button.dataset.format !== "percent" || !text.endsWith(PERCENT_SIGN)) {
+    button.textContent = text;
+    return;
+  }
+  const unit = button.ownerDocument.createElement("span");
+  unit.className = UNIT_CLASS;
+  unit.textContent = PERCENT_SIGN;
+  button.textContent = text.slice(0, -PERCENT_SIGN.length);
+  button.append(unit);
 }
 
 async function loadFeedOrUndefined(feedName, fetchFeedImpl) {
