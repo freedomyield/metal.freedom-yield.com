@@ -10,7 +10,7 @@
 #   METAL_NETWORK         = "tahoe" (Phase 1) または "mainnet" (Phase 2)
 #   METAL_PUBLIC_IP       = VPS の public IPv4(必須、ピア到達用)
 #   METAL_STAKING_BIND    = "0.0.0.0" (VPS 本番では必須、port 9651 を公開)
-#   METAL_IMAGE_TAG       = pin したい image tag(例: "v1.13.5")、未設定なら "latest"
+#   METAL_IMAGE_TAG       = pin したい image tag(例: "v1.14.2")、未設定なら "latest"
 #   METALGO_DATA_PATH     = (任意) 追加 storage volume を bind mount したい場合のホストパス
 #                            例: /mnt/data-volume/metalgo
 #                            未設定なら named volume

@@ -147,7 +147,7 @@ if want drill; then
 	assert_contains "drill: --network-id=local" "--network-id=local" "$R"
 	assert_not_contains "drill: never mainnet" "mainnet" "$R"
 	assert_contains "drill: staking dir found under the dated top dir" "staker-backup-20260518/staking:/root/.metalgo/staking:ro" "$R"
-	assert_contains "drill: default image is the production pin" "metalblockchain/metalgo:v1.13.5" "$R"
+	assert_contains "drill: default image is the production pin" "metalblockchain/metalgo:v1.14.2" "$R"
 	assert_not_contains "drill: not :latest" "metalgo:latest" "$R"
 fi
 
@@ -245,7 +245,7 @@ if [ -z "$ONLY" ] && [ -z "${DRILL_SCRIPT_UNDER_TEST:-}" ]; then
 		'plaintext-wrongset: exit 1'
 	mutate enc-at-home-root newest 's/for f in "\$HOME\/\$\{FYD_BACKUP_DIR_REL\}"\/staker-backup-/for f in "\$HOME"\/staker-backup-/' \
 		'newest: picks staker-backup-20260518'
-	mutate image-latest drill 's/metalgo:v1\.13\.5\}/metalgo:latest}/' \
+	mutate image-latest drill 's/metalgo:v1\.14\.2\}/metalgo:latest}/' \
 		'drill: default image is the production pin'
 fi
 

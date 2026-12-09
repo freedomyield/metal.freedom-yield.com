@@ -524,7 +524,7 @@ validator host の IP / ホスト名を持っている場所 (全部更新する
 
 ```bash
 # 1. 準備確認(鍵に触れない): 最新の ~/staker-backup-*/staking を解決し、docker と
-#    本番と同じ image (既定 metalblockchain/metalgo:v1.13.5) を確認、使い捨て鍵で
+#    本番と同じ image (既定 metalblockchain/metalgo:v1.14.2) を確認、使い捨て鍵で
 #    --network-id=local の metalgo を起動して info API が答えるかを見る
 bash scripts/dr-drill.sh --dry-run --from-plaintext
 # 2. 本番: 最新の ~/staker-backup-*/staking(FileVault で守られた Mac 上の平文。

@@ -30,7 +30,7 @@
 #             keys and checks info.getNodeID answers. No key material touched.
 # Env:    ENCRYPTED_BACKUP  (default: newest ~/.config/metal.freedom-yield.com/backup/staker-backup-*.tar.gz.enc)
 #         EXPECTED_NODEID   (default: NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v)
-#         METALGO_IMAGE     (default: metalblockchain/metalgo:v1.13.5 — the
+#         METALGO_IMAGE     (default: metalblockchain/metalgo:v1.14.2 — the
 #                            production version; bump together with production)
 #         EXPECTED_SHA_CRT / EXPECTED_SHA_KEY / EXPECTED_SHA_BLS
 #                           (default: the recorded originals below)
@@ -84,7 +84,7 @@ if [ "$SOURCE" = "plaintext" ] && [ -z "$PLAIN_DIR" ]; then
 fi
 KEY_FILES=(staker.crt staker.key signer.key)
 EXPECTED_NODEID="${EXPECTED_NODEID:-NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v}"
-METALGO_IMAGE="${METALGO_IMAGE:-metalblockchain/metalgo:v1.13.5}"
+METALGO_IMAGE="${METALGO_IMAGE:-metalblockchain/metalgo:v1.14.2}"
 BOOT_TIMEOUT="${DR_DRILL_BOOT_TIMEOUT:-60}"
 CONTAINER_NAME="metal-dr-drill"
 HTTP_PORT=19650
