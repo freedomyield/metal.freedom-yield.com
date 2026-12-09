@@ -25,7 +25,7 @@ function setUp() {
   const svg = makeEl("svg", doc);
   host.append(svg);
   const target = makeEl("g", doc);
-  target.dataset = { tipValue: "<b>99.92%</b>", tipLabel: "cycle 2", tipDetail: "2026-06-04 to 2026-07-04" };
+  target.dataset = { tipValue: "<b>99.92%</b>", tipLabel: "cycle 2", tipDetail: "2026-06-04 to 2026-07-04", tipNote: "About 100 hours unreachable from outside" };
   target.closest = (selector) => (selector === "[data-tip-value]" ? target : null);
   target.querySelector = () => ({ getBoundingClientRect: () => ({ left: 300, top: 70, width: 92, height: 340 }) });
   svg.contains = (node) => node === target;
@@ -46,7 +46,7 @@ test("乗ると値・名前・期間を字のまま出し、上の真ん中に�
   svg.fire("pointerover", { target });
   assert.equal(tip.hidden, false);
   assert.deepEqual(tip.children.map((line) => [line.className, line.textContent]), [
-    ["chart-tip__value", "<b>99.92%</b>"], ["chart-tip__label", "cycle 2"], ["chart-tip__label", "2026-06-04 to 2026-07-04"],
+    ["chart-tip__value", "<b>99.92%</b>"], ["chart-tip__label", "cycle 2"], ["chart-tip__label", "2026-06-04 to 2026-07-04"], ["chart-tip__label", "About 100 hours unreachable from outside"],
   ]);
   assert.deepEqual([tip.props["--tip-x"], tip.props["--tip-y"]], ["246.0px", "20.0px"]);
   svg.fire("pointerout", { target, relatedTarget: outside });

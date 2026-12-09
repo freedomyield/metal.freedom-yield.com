@@ -7,7 +7,7 @@ import { DERIVED_FORMULAS } from "./derived-values.026f1582.js";
 import { fetchFeed, readPointer } from "./feed-client.1c8d719e.js";
 import { FEED_URLS } from "./feed-urls.817e08a2.js";
 import { formatAgo, formatDate, formatMetal, formatPercent } from "./format.4485b4bb.js";
-import { detectLang, t } from "./i18n.def04900.js";
+import { detectLang, t } from "./i18n.4119de15.js";
 import { buildDrawerModel } from "./source-drawer-model.ecb58e92.js";
 
 const DASH = "—";

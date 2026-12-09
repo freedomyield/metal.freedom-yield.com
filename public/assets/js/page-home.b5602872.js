@@ -5,9 +5,9 @@
 import { NARROW_VIEWPORT_MAX_PX } from "./constants.41dd2d5e.js";
 import { startDrawOnView } from "./draw-on-view.70f50303.js";
 import { fetchFeed, readPointer } from "./feed-client.1c8d719e.js";
-import { buildHomeModel } from "./home-model.da649806.js";
-import { detectLang, t } from "./i18n.def04900.js";
-import { mountLiveStatus } from "./live-status.8c4628dc.js";
+import { buildHomeModel } from "./home-model.6c2ba231.js";
+import { detectLang, t } from "./i18n.4119de15.js";
+import { mountLiveStatus } from "./live-status.bd3041d5.js";
 import { startParallax } from "./parallax.d5eea746.js";
 import { startHeroGlow } from "./hero-glow.9d3d4941.js";
 import { startSlot } from "./hero-slot.a41550d3.js";
@@ -16,10 +16,10 @@ import * as anchorTreePart from "./art-anchor-tree.e0bd6392.js";
 import * as outageNetPart from "./art-outage-net.345f40bc.js";
 import * as stakeLayersPart from "./art-stake-layers.bd35dabd.js";
 import * as validatorFieldPart from "./art-validator-field.64ca8828.js";
-import * as cycleBarsPart from "./cycle-bars.c2fde40d.js";
+import * as cycleBarsPart from "./cycle-bars.666337b4.js";
 import * as dayStripPart from "./day-strip.0009ebc6.js";
-import * as chartTipPart from "./chart-tip.b87c6669.js";
-import { openSourceDrawer, renderSourceValues } from "./source-drawer.c17d70de.js";
+import * as chartTipPart from "./chart-tip.0cb14533.js";
+import { openSourceDrawer, renderSourceValues } from "./source-drawer.a96e244d.js";
 
 // 型（site/content/{en,ja}/index.njk と site/_includes/home・figures）と組の印。型の試験もこの表を読む。
 export const HOME_SELECTORS = Object.freeze({
@@ -78,6 +78,7 @@ function textValuesOf(model) {
     "home.days.title": days && { n: days.count, date: days.startDate },
     "home.cycles.title": cycleCount === null ? null : { n: cycleCount },
     "home.outage.title": outage && { n: outage.hours },
+    "home.cycles.note": outage && outage.cycleNumber !== null ? { n: outage.cycleNumber, hours: outage.hours } : null,
     "home.outage.lede": outage && { start: outage.startDate, end: outage.endDate },
     "home.network.title": validatorCount === null ? null : { n: validatorCount },
     "home.network.lede": validatorCount === null ? null : { n: validatorCount },
@@ -91,7 +92,9 @@ function fillTexts(doc, model, lang) {
   const values = textValuesOf(model);
   for (const element of doc.querySelectorAll(HOME_SELECTORS.text)) {
     const key = element.dataset.homeText;
-    if (values[key]) element.textContent = t(key, lang, values[key]);
+    if (!values[key]) continue;
+    element.textContent = t(key, lang, values[key]);
+    element.closest?.("[data-home-reveal]")?.removeAttribute("hidden"); // 値が入った時だけ出す行
   }
 }
 

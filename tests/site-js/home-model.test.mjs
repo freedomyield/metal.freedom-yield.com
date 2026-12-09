@@ -187,3 +187,18 @@ test("2・3: cycle ごとに期間の字（始まりの日〜終わりの日）�
   feeds.uptimeCycles.cycles[0].end_unix = null;
   assert.equal(build(feeds).cycleBars.cycles[0].dateText, `${day(first.start_unix)} to —`);
 });
+
+test("4: 外から届かなかった区間が始まった cycle に、棒の一言（noteText）と outage.cycleNumber を付ける。他の cycle は空", () => {
+  const feeds = freshFeeds();
+  const model = build(feeds);
+  const startUnix = Date.parse(feeds.knownOutages[0].start) / 1000;
+  const owner = feeds.uptimeCycles.cycles.find((cycle) => cycle.start_unix <= startUnix && startUnix < cycle.end_unix);
+  assert.ok(owner, "fixture outage falls inside a finished cycle");
+  assert.equal(model.outage.cycleNumber, owner.cycle_n);
+  const noted = model.cycleBars.cycles.filter((cycle) => cycle.noteText);
+  assert.deepEqual(noted.map((cycle) => cycle.cycleNumber), [owner.cycle_n]);
+  assert.equal(noted[0].noteText, `About ${model.outage.hours} hours unreachable from outside`);
+  feeds.knownOutages = [];
+  const quiet = build(feeds);
+  assert.ok(quiet.cycleBars.cycles.every((cycle) => !cycle.noteText));
+});

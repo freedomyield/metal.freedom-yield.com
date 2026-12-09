@@ -78,6 +78,7 @@ function textValuesOf(model) {
     "home.days.title": days && { n: days.count, date: days.startDate },
     "home.cycles.title": cycleCount === null ? null : { n: cycleCount },
     "home.outage.title": outage && { n: outage.hours },
+    "home.cycles.note": outage && outage.cycleNumber !== null ? { n: outage.cycleNumber, hours: outage.hours } : null,
     "home.outage.lede": outage && { start: outage.startDate, end: outage.endDate },
     "home.network.title": validatorCount === null ? null : { n: validatorCount },
     "home.network.lede": validatorCount === null ? null : { n: validatorCount },
@@ -91,7 +92,9 @@ function fillTexts(doc, model, lang) {
   const values = textValuesOf(model);
   for (const element of doc.querySelectorAll(HOME_SELECTORS.text)) {
     const key = element.dataset.homeText;
-    if (values[key]) element.textContent = t(key, lang, values[key]);
+    if (!values[key]) continue;
+    element.textContent = t(key, lang, values[key]);
+    element.closest?.("[data-home-reveal]")?.removeAttribute("hidden"); // 値が入った時だけ出す行
   }
 }
 

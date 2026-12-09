@@ -3,7 +3,7 @@
 // Leaflet（L）はページの HTML が自分の vendor の写しから読む。無ければ地図は「取れない」の表示へ倒れる。
 import { readPalette } from "./css-palette.7131300f.js";
 import { fetchFeed } from "./feed-client.1c8d719e.js";
-import { detectLang, t } from "./i18n.def04900.js";
+import { detectLang, t } from "./i18n.4119de15.js";
 import { renderNetworkCharts } from "./network-charts.a6e030dd.js";
 import { mountPeerMap } from "./peer-map.cf7f204c.js";
 

@@ -95,7 +95,7 @@ test("(P1) 日の目盛り: 立ち上がる帯（art-grow）が 1 つあり、�
 const CYCLES = [
   { cycleNumber: 1, uptimePct: 100, isCurrent: false, valueText: "100%", dateText: "2026-05-19 to 2026-06-04" },
   { cycleNumber: 2, uptimePct: 99.92, isCurrent: false, valueText: "99.92%" },
-  { cycleNumber: 5, uptimePct: 87.31, isCurrent: false, valueText: "87.31%" },
+  { cycleNumber: 5, uptimePct: 87.31, isCurrent: false, valueText: "87.31%", noteText: "About 100 hours unreachable from outside" },
   { cycleNumber: 7, uptimePct: 95, isCurrent: true, valueText: "95%（途中）" },
 ];
 const barModel = (over = {}) => withText({ cycles: CYCLES, floorPct: 80, ...over });
@@ -467,4 +467,13 @@ test("(P1) 吹き出し: 日の目盛りは cycle ごとに帯を 1 つ、始ま
   assert.equal(Number(hits[0].x) + Number(hits[0].width), Number(hits[1].x));
   const width = Number(svg.attrs.viewBox.split(" ")[2]);
   assert.equal(Number(hits[1].x) + Number(hits[1].width), width - 10);
+});
+
+test("(P1) 吹き出し: 低い cycle の一言は data-tip-note と aria-label に入る。一言の無い cycle は空", () => {
+  const svg = fakeSvg();
+  renderCycleBars(svg, barModel());
+  const cols = byClass(svg, "art-cycle-bars__col");
+  assert.equal(cols[2].attrs["data-tip-note"], "About 100 hours unreachable from outside");
+  assert.match(cols[2].attrs["aria-label"], /About 100 hours unreachable from outside$/);
+  assert.equal(cols[0].attrs["data-tip-note"], "");
 });

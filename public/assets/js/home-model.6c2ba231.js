@@ -7,7 +7,7 @@ import {
 } from "./constants.41dd2d5e.js";
 import { deriveCycleNumber, deriveOperatingDays } from "./derived-values.026f1582.js";
 import { formatDate, formatMetal, formatPercent } from "./format.4485b4bb.js";
-import { t } from "./i18n.def04900.js";
+import { t } from "./i18n.4119de15.js";
 import { countAnchors, firstAnchoredCycle, isAnchorRow } from "./prism-model.2fba2130.js";
 
 const HEX_64_PATTERN = /^[0-9a-f]{64}$/;
@@ -105,11 +105,23 @@ function buildDays(cycles, feeds, outage, { nowUnix, lang }) {
   return { days, dayTicks };
 }
 
-function buildCycleBars(cycles, validator, lang) {
+// 外から届かなかった区間が始まった cycle の番号（終わった cycle の中だけ）。無ければ null
+function outageCycleNumber(cycles, outage) {
+  if (outage === null) return null;
+  const hit = cycles.find((cycle) => Number.isInteger(cycle.cycle_n) && isFiniteNumber(cycle.start_unix) && isFiniteNumber(cycle.end_unix)
+    && cycle.start_unix <= outage.startUnix && outage.startUnix < cycle.end_unix);
+  return hit ? hit.cycle_n : null;
+}
+
+const outageHours = (outage) => Math.round((outage.endUnix - outage.startUnix) / SECONDS_PER_HOUR);
+
+function buildCycleBars(cycles, validator, lang, outage = null) {
+  const lowCycleNumber = outageCycleNumber(cycles, outage);
   const finished = cycles.filter((cycle) => Number.isInteger(cycle.cycle_n)).map((cycle) => {
     const uptimePct = finiteOrNull(cycle.final_uptime_pct);
     const dateText = cycleDateText(cycle.start_unix, cycle.end_unix, lang);
-    return { cycleNumber: cycle.cycle_n, uptimePct, isCurrent: false, valueText: formatPercent(uptimePct, lang), dateText };
+    const noteText = cycle.cycle_n === lowCycleNumber ? t("home.cycles.outageNote", lang, { hours: outageHours(outage) }) : "";
+    return { cycleNumber: cycle.cycle_n, uptimePct, isCurrent: false, valueText: formatPercent(uptimePct, lang), dateText, noteText };
   });
   if (finished.length === 0) return null;
   const currentNumber = deriveCycleNumber(cycles, validator);
@@ -136,11 +148,12 @@ function buildOutageWeek(outage) {
   return { dayCount: OUTAGE_WEEK_DAYS, outageStartFraction: fraction(outage.startUnix), outageEndFraction: fraction(outage.endUnix) };
 }
 
-function buildOutage(outage, lang) {
+function buildOutage(outage, cycles, lang) {
   if (outage === null) return { outage: null, outageWeek: null };
   return {
     outage: {
-      hours: Math.round((outage.endUnix - outage.startUnix) / SECONDS_PER_HOUR),
+      hours: outageHours(outage),
+      cycleNumber: outageCycleNumber(cycles, outage),
       startDate: unixToDateText(outage.startUnix, lang),
       endDate: unixToDateText(outage.endUnix, lang),
     },
@@ -232,13 +245,13 @@ export function buildHomeModel(feeds, { nowUnix, lang }) {
   const validator = isObject(source.validator) ? source.validator : {};
   const cycles = readCycles(source.uptimeCycles);
   const latestOutage = pickLatestOutage(source.knownOutages);
-  const cycleBars = buildCycleBars(cycles, validator, lang);
+  const cycleBars = buildCycleBars(cycles, validator, lang, latestOutage);
   return {
     uptimePct: readUptimePct(validator),
     ...buildDays(cycles, { validator }, latestOutage, { nowUnix, lang }),
     cycleBars,
     cycleCount: cycleBars === null ? null : cycleBars.cycles.length,
-    ...buildOutage(latestOutage, lang),
+    ...buildOutage(latestOutage, cycles, lang),
     outageNet: { label: t("home.outage.netLabel", lang), description: t("home.outage.netDescription", lang) },
     ...buildValidatorField(validator, lang),
     ...buildAnchors(source.anchorHistory, lang),

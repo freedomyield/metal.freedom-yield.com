@@ -9,6 +9,7 @@
       <div class="home-chart-stage__plane" data-parallax="0.12" aria-hidden="true"></div>
       {% include "figures/cycle-bars.njk" %}
     </div>
+    <p class="home-source home-cycles-note" data-home-reveal hidden><span data-home-text="home.cycles.note">{{ "home.cycles.note" | t | replace("{n}", "—") | replace("{hours}", "—") }}</span> <a href="#home-outage">{{ "home.cycles.noteLink" | t }}</a></p>
     <details class="home-table">
       <summary>{{ "strip.showTable" | t }}</summary>
       <table>

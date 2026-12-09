@@ -438,6 +438,8 @@ a.home-button {
 .home-split__text .home-section__title,
 .home-split__text .home-section__lede,
 .home-split__text .home-source { margin-inline: 0; text-align: start; }
+/* cycle の棒の下の 1 行（低い cycle の理由と、説明の節への入口）。長くなるので行の長さを絞る */
+.home-cycles-note { max-width: 40rem; margin-inline: auto; }
 
 .home-split__art svg,
 .home-split__art .home-art { display: block; width: 100%; max-width: 34rem; margin-inline: auto; }

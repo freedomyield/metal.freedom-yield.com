@@ -25,13 +25,14 @@ const NOW_UNIX = Math.floor(Date.parse(FEEDS.validator.observedAt) / 1000);
 const UNTOUCHED = "—";
 
 class FakeEl {
-  constructor(dataset = {}) { this.dataset = { ...dataset }; this.textContent = UNTOUCHED; this.listeners = {}; }
+  constructor(dataset = {}) { this.dataset = { ...dataset }; this.textContent = UNTOUCHED; this.listeners = {}; this.reveal = { hidden: true, removeAttribute: (name) => { if (name === "hidden") this.reveal.hidden = false; } }; }
+  closest(selector) { return selector === "[data-home-reveal]" ? this.reveal : null; }
   addEventListener(name, listener) { (this.listeners[name] ??= []).push(listener); }
   fire(name) { (this.listeners[name] ?? []).forEach((listener) => listener({})); }
 }
 
 const TEXT_KEYS = ["home.days.title", "home.cycles.title", "home.outage.title", "home.outage.lede", "home.network.title",
-  "home.network.lede", "home.anchor.lede", "home.chain.lede", "home.stake.received"];
+  "home.network.lede", "home.anchor.lede", "home.chain.lede", "home.stake.received", "home.cycles.note"];
 
 function makeDoc() {
   const single = { liveStatus: new FakeEl(), cycleTable: new FakeEl() };
@@ -117,6 +118,8 @@ test("見出しと文の数は辞書の差し込みで入る（数字は JS が�
   assert.equal(doc.text("home.network.title").textContent, t("home.network.title", "ja", { n: model.validatorCount }));
   assert.equal(doc.text("home.days.title").textContent, t("home.days.title", "ja", { n: model.days.count, date: model.days.startDate }));
   assert.equal(doc.text("home.outage.title").textContent, t("home.outage.title", "ja", { n: 100 }));
+  assert.equal(doc.text("home.cycles.note").textContent, t("home.cycles.note", "ja", { n: model.outage.cycleNumber, hours: 100 }));
+  assert.equal(doc.text("home.cycles.note").reveal.hidden, false);
   assert.equal(doc.text("home.stake.received").textContent, t("home.stake.received", "ja", { n: FEEDS.validator.stake.delegatorCount }));
 });
 
@@ -140,6 +143,8 @@ test("known-outages が取れない: 4 の時間と 7 日の帯だけ「取れ�
   assert.equal(named(ART_BINDINGS.outageWeek.render).length, 0);
   assert.equal(doc.status("outageWeek").textContent, t("home.unavailable", "en"));
   assert.equal(doc.text("home.outage.title").textContent, UNTOUCHED);
+  assert.equal(doc.text("home.cycles.note").textContent, UNTOUCHED);
+  assert.equal(doc.text("home.cycles.note").reveal.hidden, true);
   assert.equal(named(ART_BINDINGS.outageNet.render).length, 1);
   assert.equal(named(ART_BINDINGS.cycleBars.render).length, 1);
 });

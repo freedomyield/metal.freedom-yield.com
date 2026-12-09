@@ -14,7 +14,7 @@ function makeLine(doc, className, text) {
 function fillTip(tip, target) {
   const doc = tip.ownerDocument;
   const lines = [makeLine(doc, "chart-tip__value", target.dataset.tipValue ?? "")];
-  for (const text of [target.dataset.tipLabel, target.dataset.tipDetail]) {
+  for (const text of [target.dataset.tipLabel, target.dataset.tipDetail, target.dataset.tipNote]) {
     if (text) lines.push(makeLine(doc, "chart-tip__label", text));
   }
   tip.replaceChildren(...lines);

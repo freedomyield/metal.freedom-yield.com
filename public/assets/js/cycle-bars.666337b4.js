@@ -37,9 +37,10 @@ function buildColumnGroup(svg, cycle, x, nodes) {
   const cycleText = `cycle ${cycle.cycleNumber}`;
   const valueText = textOf(cycle.valueText);
   const dateText = textOf(cycle.dateText);
+  const noteText = textOf(cycle.noteText);
   const group = createSvgElement(svg, "g", {
-    class: "art-cycle-bars__col", tabindex: 0, "data-tip-value": valueText, "data-tip-label": cycleText, "data-tip-detail": dateText,
-    "aria-label": [cycleText, valueText, dateText].filter(Boolean).join(", "),
+    class: "art-cycle-bars__col", tabindex: 0, "data-tip-value": valueText, "data-tip-label": cycleText, "data-tip-detail": dateText, "data-tip-note": noteText,
+    "aria-label": [cycleText, valueText, dateText, noteText].filter(Boolean).join(", "),
   });
   const hit = createSvgElement(svg, "rect", { class: "chart-hit", x: x - (BAR_PITCH - BAR_WIDTH) / 2, y: 0, width: BAR_PITCH, height: VIEW_HEIGHT });
   group.append(hit, ...nodes);
