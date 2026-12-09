@@ -399,6 +399,9 @@ a.home-button {
 .home-art--day-strip { max-width: 68rem; }
 .home-art--outage-week { max-width: 44rem; margin-block-start: var(--home-space-3); }
 .home-art__svg { display: block; width: 100%; height: auto; }
+/* 絵そのものは押す物ではないので、クリックで枠を出さない（Safari は svg に焦点を移し、枠を描く）。
+   キーボードで選べる中の部品（吹き出しの棒・帯）は、自分の印を持つ */
+.home-art__svg:focus { outline: none; }
 .home-art__svg text { font-family: var(--font-sans); }
 
 .home-chart-stage {
