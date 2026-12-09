@@ -30,9 +30,11 @@ h1, h2, h3, h4, h5, h6 {
   text-wrap: balance;
 }
 :lang(ja) :is(h1, h2, h3, h4, h5, h6) { word-break: keep-all; }
-/* the old step-5 and step-4 became one size; the home hero title is set by its own class */
-h1, h2 { font-size: var(--text-section-title); }
-h3, h4, h5, h6 { font-size: var(--text-lead); }
+/* 見出しの段は 3 つだけ: ページの題（h1）・節（h2）・小見出し（h3 以下）。太さは全て --weight-heading。
+   ホームの節の題は自分の class（.home-section__title）で大きく出す */
+h1 { font-size: var(--text-section-title); }
+h2 { font-size: var(--text-lead); }
+h3, h4, h5, h6 { font-size: var(--text-body); }
 
 p, li, dd, blockquote { max-inline-size: var(--measure); }
 p { margin: 0 0 1em; }

@@ -64,6 +64,8 @@
   --measure: 40em;
   --measure-column: 46rem; /* width of the text column: document body, home table, photo band column. photo-band.njk sizes repeats it (HTML cannot read this) */
   --gutter: clamp(20px, 4.4vw, 64px);
+  /* 中のページの中身の最大の幅。全てのページの左の端は、これと --gutter で決まる（2026-12-09 経営者「揃えて」） */
+  --page-wrap: 72rem;
 }
 
 /* record light: kept as it is until design 6.5 is rewritten (D4). The palette gate reads this set */

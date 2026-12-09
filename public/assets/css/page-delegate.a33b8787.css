@@ -3,7 +3,7 @@
 .delegate-terms,
 .delegate-section,
 .notfound {
-  max-inline-size: 48rem;
+  max-inline-size: var(--page-wrap);
   margin-inline: auto;
   padding: var(--gutter);
 }

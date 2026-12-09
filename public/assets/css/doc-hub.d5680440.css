@@ -2,7 +2,7 @@
    ここはハブだけの違い: 頭の字の組・2 列のまとまり・1 ページ 1 項目の行・機械で読む方への帯。
    まとまりの見出しの下に黒い 2px の線、各ページは 題（リンク）・型の札・要約・更新日。 */
 .hub__head-inner {
-  max-inline-size: 72rem;
+  max-inline-size: var(--page-wrap);
   margin-inline: auto;
   padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter) clamp(2rem, 4vw, 3rem);
 }
@@ -24,7 +24,7 @@
 }
 
 .hub__body {
-  max-inline-size: 72rem;
+  max-inline-size: var(--page-wrap);
   margin-inline: auto;
   padding: clamp(2rem, 4vw, 3rem) var(--gutter) clamp(2.5rem, 5vw, 4rem);
 }
@@ -112,7 +112,7 @@
 }
 
 .hub__machine-inner {
-  max-inline-size: 72rem;
+  max-inline-size: var(--page-wrap);
   margin-inline: auto;
   padding: clamp(1.5rem, 3vw, 2rem) var(--gutter);
 }

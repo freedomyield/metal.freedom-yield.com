@@ -1,14 +1,13 @@
 /* 運用の記録のページの並べ方。色は tokens.css の変数だけ。部品の見た目は journal.css・day-strip.css・home-art-record.css（cycle の棒）。 */
 .journal-page {
 	padding: clamp(2rem, 6vw, 5rem) var(--gutter) 4rem;
-	max-inline-size: 78rem;
+	max-inline-size: var(--page-wrap);
 	margin-inline: auto;
 }
 
 .journal-page__title {
 	margin: 0 0 0.4em;
 	font-size: var(--text-section-title);
-	font-weight: 200;
 	letter-spacing: 0.01em;
 }
 
@@ -16,7 +15,7 @@
 	color: var(--color-text-secondary);
 	font-size: var(--text-lead);
 	line-height: 1.7;
-	max-inline-size: 36em;
+	max-inline-size: var(--measure);
 }
 
 /* 記録のまとめ: 表の見出しの並びで、値を大きく・名を小さく。 */
@@ -31,7 +30,9 @@
 
 .journal-facts__item { display: flex; flex-direction: column-reverse; gap: 0.25rem; }
 .journal-facts dt { font-size: var(--text-label); color: var(--color-text-secondary); }
-.journal-facts dd { margin: 0; font-size: var(--text-lead); font-weight: 300; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.journal-facts dd { margin: 0; font-size: var(--text-lead); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* 元のファイルの道は値ではないので、本文の大きさで 1 行に収める */
+.journal-facts dd code { font-size: var(--text-body); }
 .journal-facts dd code { font-size: var(--text-body); }
 
 .journal-section__title { font-size: var(--text-lead); margin-block-end: 1rem; }
@@ -42,8 +43,8 @@
 .journal-strip__readout {
 	margin: 0 0 0.75rem;
 	min-block-size: 1.85em;
-	font-family: var(--font-mono);
 	font-size: var(--text-label);
+	font-variant-numeric: tabular-nums;
 	color: var(--color-text-primary);
 }
 .journal-strip__message { margin: 0.5rem 0 0; color: var(--ember); }

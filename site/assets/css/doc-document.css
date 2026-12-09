@@ -1,7 +1,7 @@
 /* 文書の型（設計書 6.8）。頭の暗い板の色は theme-paper.css の .paper-head。ここは紙の組の変数だけ。
    規程の型（doc-policy.css）と同じ頭の形で、節に番号は付けない。印刷では頭も紙の色で出し、目次を外す。 */
 .document__head-inner {
-  max-inline-size: 72rem;
+  max-inline-size: var(--page-wrap);
   margin-inline: auto;
   padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter) 2rem;
 }
@@ -9,7 +9,7 @@
 .document__title {
   margin: 0 0 0.75rem;
   font-size: var(--text-section-title);
-  font-weight: 200;
+  font-weight: var(--weight-heading);
   line-height: 1.12;
   letter-spacing: -0.01em;
 }
@@ -47,7 +47,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2rem 4rem;
-  max-inline-size: 72rem;
+  max-inline-size: var(--page-wrap);
   margin-inline: auto;
   padding: 3rem var(--gutter) 5rem;
 }
@@ -87,11 +87,11 @@
 .document__body h2 {
   margin: 0 0 1rem;
   font-size: var(--text-lead);
-  font-weight: 400;
+  font-weight: var(--weight-heading);
   line-height: 1.25;
   scroll-margin-block-start: 1.5rem;
 }
-.document__body h3 { margin: 1.5rem 0 0.5rem; font-size: var(--text-lead); font-weight: 500; line-height: 1.3; }
+.document__body h3 { margin: 1.5rem 0 0.5rem; font-size: var(--text-body); font-weight: var(--weight-heading); line-height: 1.3; }
 
 .document__lead { color: var(--color-text-secondary); }
 
@@ -173,7 +173,7 @@
 /* 章の見出し（概要の章の区切り） */
 .document__chapter { padding-block: 2.25rem 0; border-block-start: 1px solid var(--color-line); }
 .document__chapter-mark { margin: 0; font-size: var(--text-label); color: var(--color-text-secondary); }
-.document__chapter-title { margin: 0.25rem 0 0.5rem; font-size: var(--text-lead); font-weight: 300; }
+.document__chapter-title { margin: 0.25rem 0 0.5rem; font-size: var(--text-lead); font-weight: var(--weight-heading); }
 .document__chapter-lede { margin: 0; color: var(--color-text-secondary); }
 
 /* 特徴の並び・今後の予定 */

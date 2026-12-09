@@ -3,7 +3,7 @@
 .network {
   display: grid;
   gap: calc(var(--gutter) * 1.25);
-  max-inline-size: 72rem;
+  max-inline-size: var(--page-wrap);
   margin-inline: auto;
   padding: var(--gutter);
 }
@@ -32,8 +32,8 @@
 
 .network__fact dd {
   margin: 0;
-  font-size: var(--text-section-title);
-  font-weight: 300;
+  font-size: var(--text-lead);
+  font-variant-numeric: tabular-nums;
 }
 
 .network__status {

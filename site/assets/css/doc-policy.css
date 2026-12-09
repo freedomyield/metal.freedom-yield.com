@@ -1,7 +1,7 @@
 /* 規程の型（設計書 6.8）。頭の明るい地は theme-paper.css の .paper-head。ここは頭の中の並びと本文の組。
    節の番号は CSS の数え（目次の ol と同じ 1. 2. …）。印刷では頭も紙の色で出し、目次を外す。 */
 .policy__head-inner {
-  max-inline-size: 72rem;
+  max-inline-size: var(--page-wrap);
   margin-inline: auto;
   padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter) 2rem;
 }
@@ -47,7 +47,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2rem 4rem;
-  max-inline-size: 72rem;
+  max-inline-size: var(--page-wrap);
   margin-inline: auto;
   padding: 3rem var(--gutter) 5rem;
 }
@@ -101,7 +101,7 @@
   gap: 0.9rem;
   align-items: baseline;
   font-size: var(--text-lead);
-  font-weight: 400;
+  font-weight: var(--weight-heading);
 }
 .policy__section-title::before {
   counter-increment: policy-section;
