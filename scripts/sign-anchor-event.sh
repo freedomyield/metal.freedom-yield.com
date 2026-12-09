@@ -18,7 +18,7 @@
 # Authority chain:
 #   ed25519 operator identity key (Mac) → /api/identity.json
 #     → anchor-source.json (dag_root_computed + 3 branch roots)
-#       → metalfreedom@anchor (validator host, K1 via proton-cli)
+#       → <anchor-account>@anchor (validator host, K1 via proton-cli)
 #         → bin/safe-broadcast (tier-2 gate)
 #           → proton transaction:push (4 eosio.token::transfer actions)
 #             → on-chain: 4 rows with memos fya<S>c<N>-{id,ob,ar}:<hex>
@@ -120,7 +120,8 @@
 #
 # Config files (validator-host convention, /etc/freedom-yield/):
 #   xpr-account   XPR account name that holds the anchor permission.
-#                 Mainnet: metalfreedom (or the mainnet operator account).
+#                 Mainnet: the anchor account (the value lives only in this config file;
+#                 the public /verify/ page shows it).
 #                 Testnet: rehearsal test account (see PHASE_ALPHA_TESTNET_DRY_RUN.md).
 #   anchor-sink   sink account for eosio.token::transfer (BLOCK-1: != xpr-account).
 #   xpr-quantity  transfer quantity in EOSIO asset form (default "0.0001 XPR").

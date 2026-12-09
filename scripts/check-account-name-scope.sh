@@ -48,8 +48,8 @@
 # Today (UTC): `date -u +%Y-%m-%d`; tests use FYD_NAME_SCOPE_TODAY.
 #
 # Where it connects: tests/account-name-scope/test-account-name-scope.sh (picked up by
-# tests/run-all-tests.sh). Nothing else refers to it. The pre-commit hook gets one
-# `--index` line after the 12/7 transition. No AI step anywhere in this flow.
+# tests/run-all-tests.sh). The pre-commit hook (.githooks/pre-commit, block (g)) calls it
+# with `--index`. Nothing else refers to it. No AI step anywhere in this flow.
 # How to remove it: set `enabled 0` in the definition (the gate prints DISABLED), or delete
 # this file, the definition and tests/account-name-scope/; nothing else reads them.
 

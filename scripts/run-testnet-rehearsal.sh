@@ -12,7 +12,8 @@
 # Runs the full anchor pipeline against XPR testnet, using the
 # operator-local rehearsal config (~/.config/metal.freedom-yield.com/key/rehearsal)
 # with actor read from that config's xpr-account file (rehearsal
-# convention: frdomyieltst), sink=fyhistorytst, chain=proton-test.
+# convention: the rehearsal anchor account), sink = the rehearsal sink account
+# (anchor-sink in the same config dir), chain=proton-test.
 #
 # Prerequisites (checked by this script; failed check → exit >0):
 #   - proton-cli installed on this host (Mac local, not the validator host)

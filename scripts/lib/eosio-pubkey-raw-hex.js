@@ -31,7 +31,7 @@
 // Verified structurally (not from memory alone) against 3 real testnet
 // get_account responses during this repair — see w3-report.md — where the
 // legacy-format checksum recomputed correctly for all 3 (owner/active/
-// anchor permissions of the frdomyieltst testnet account). The PUB_K1_
+// anchor permissions of the rehearsal anchor testnet account). The PUB_K1_
 // checksum formula (ripemd160(keydata ++ "K1")) is the standard, stable
 // Antelope/EOSIO spec; this script's own hermetic test constructs a
 // synthetic (non-real, fabricated) key pair in BOTH formats from the same

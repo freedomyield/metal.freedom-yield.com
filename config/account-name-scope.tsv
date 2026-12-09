@@ -26,7 +26,3 @@ enabled	1
 f66a48c33fa5f120442d04feae02cf5f9ea0e68a8926fca27fb4ef9be6fa9bd2	anchor-sink	public/api/legacy-a-chain/*.json	-	raw chain responses whose sha256 the verifier checks
 383c42c1d5f9492b1df490eadb2ff3f3447c5eca33e59760c550d9f2fd8dffd4	anchor-account	scripts/preview-cycle-anchor-broadcast.sh	2026-12-25	frozen until L5 lands by 12/25 (before the 2027-01-11 transition)
 f66a48c33fa5f120442d04feae02cf5f9ea0e68a8926fca27fb4ef9be6fa9bd2	anchor-sink	scripts/preview-cycle-anchor-broadcast.sh	2026-12-25	frozen until L5 lands by 12/25 (before the 2027-01-11 transition)
-383c42c1d5f9492b1df490eadb2ff3f3447c5eca33e59760c550d9f2fd8dffd4	anchor-account	scripts/sign-anchor-event.sh	2026-12-25	frozen until L5 lands by 12/25 (before the 2027-01-11 transition)
-4d152202c32e7468c36b81247a172f5689f7d13bbe90b5c45a4372f9d61b2de6	rehearsal-anchor-account	scripts/run-testnet-rehearsal.sh	2026-12-25	frozen until L5 lands by 12/25 (before the 2027-01-11 transition)
-aa4f98a4484d1bffd6f11b2b5c9eafe3ddd86da94eabffeb328b01dc641acbdb	rehearsal-anchor-sink	scripts/run-testnet-rehearsal.sh	2026-12-25	frozen until L5 lands by 12/25 (before the 2027-01-11 transition)
-4d152202c32e7468c36b81247a172f5689f7d13bbe90b5c45a4372f9d61b2de6	rehearsal-anchor-account	scripts/lib/eosio-pubkey-raw-hex.js	2026-12-25	frozen until L5 lands by 12/25 (before the 2027-01-11 transition)
