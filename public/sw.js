@@ -2,7 +2,8 @@
 // Pre-caches the app shell; pages (navigations) and validator.json are
 // network-first, so a new deploy shows on the next load; /status/*, the
 // operator /api/* feeds and any request made with cache: "no-store" are
-// network-only (never cached, never answered from cache).
+// network-only (never cached, never answered from cache). A request with a
+// Range header is not touched at all.
 "use strict";
 
 const CACHE_VERSION = "8fb58daa1a16";
@@ -160,6 +161,10 @@ function isNetworkOnly(req, url) {
 self.addEventListener("fetch", (event) => {
 	const req = event.request;
 	if (req.method !== "GET") return;
+
+	// A request with a Range header (a part of a big file, such as the map data) is
+	// left to the browser: answering it here would return the whole file or keep it.
+	if (req.headers.get("range")) return;
 
 	const url = new URL(req.url);
 	if (url.origin !== self.location.origin) return;
