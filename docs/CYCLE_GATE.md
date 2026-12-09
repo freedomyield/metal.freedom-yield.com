@@ -254,6 +254,10 @@ Exit codes:
   **step 2.5 が該当する** (step 2 の末尾、**step 3 より前**)。飛ばすと閉じる
   cycle の incident 件数が 1 件過少のまま append-only 台帳に確定し、後から
   直せない。
+- **2027-01-11 の転換 (cycle 8 が閉じる日) だけ: step 2.5 は公開待ちの開示が
+  無くても該当する。** 既に公開している `2026-09-25-01` の summary の数を直す
+  1 回限りの訂正があるため (下の step 2.5 の「1 回限りの訂正」)。終わったら
+  その節ごと消す。
 - **当日より前の稽古で渡す rehearsal フラグはこの表の値ではない** — 稽古の時点
   ではまだ cycle `N` が刻まれた最新なので、稽古のフラグは `N` で、当日の 7a
   (`N+1`) と 1 ずれる (前例: 2026-09-01 の稽古は 4、9/4 当日は 5 —
@@ -770,6 +774,30 @@ the values to pass on a given day are in the day-of value sheet above):
       終了状態 (2026-08-18 レビュー N4/N5)。**step 4b では何もしない** —
       pending file の後片付けは step 2.5 の中で閉じている。同じ本文を
       2 箇所に残さないための削除であって、公開後の掃除ではない。
+
+   **1 回限りの訂正 — 2027-01-11 の転換だけ (2026-12-09 に経営者が「次の転換で直す」と決めた)。**
+   公開済みの `2026-09-25-01` の summary は cycle 5 の稼働を「roughly 85-86%」と
+   書いている。cycle が閉じる前の見込みのまま残ったもので、確定値は
+   `uptime-cycles.json` の `final_uptime_pct` = 87.3124 (= 87.31%)。ホームの
+   棒も 87.31% を出している。incidents.json は署名済み manifest に pin されて
+   いるので、その日でなく、再署名する転換の日の step 2.5 に乗せる。
+   開示の entry が別にあれば、その挿入 (手順 1) の後に続けて、同じ commit に入れる。
+   無ければ、手順 1 の挿入の代わりにこれだけを行い、手順 3 の一時 baseline
+   entry と手順 4 の push はそのまま通す (`reason` の文は「訂正を公開する」に
+   読み替えてよい)。
+
+   - **AI@Mac** — 当日の日付 (JST の `YYYY-MM-DD`) を入れて、次の 1 行で書き換える。
+     **手で貼らない**:
+     ```sh
+     N="$(bash scripts/transition-work-dir.sh ensure)/incidents.new"; jq --arg d "<当日 YYYY-MM-DD>" '(.incidents[] | select(.id=="2026-09-25-01") | .summary) |= (sub("fell to roughly 85-86% and remained"; "closed at 87.31% and remained") + " Corrected \($d): an earlier version of this entry gave cycle 5 uptime as roughly 85-86%, an estimate written before the cycle closed; the final network-observed value is 87.31%.")' public/api/incidents.json > "$N" && mv "$N" public/api/incidents.json
+     ```
+   - 合格条件 (2026-12-09 に scratch の写しで実測): `diff <(jq 'del(.incidents[] | select(.id=="2026-09-25-01") | .summary)' <前>) <(同 <後>)` が空
+     (= summary 以外は 1 byte も動かない)。summary は「fell to roughly 85-86%」が
+     「closed at 87.31%」に替わり、末尾に `Corrected <日付>: …` の 1 文が足される。
+     `grep -c "85-86" public/api/incidents.json` は 1 のまま (訂正の文の中の 1 回だけ)。
+   - 当日 `final_uptime_pct` が 87.3124 でなければ書き換えずに止まる
+     (`jq '.cycles[] | select(.cycle_n==5) | .final_uptime_pct'` で採る)。
+   - 終わったら、この節と、上の「当日に渡す実値」の 2027-01-11 の 1 行を消す。
 
    **一時 baseline entry (手順 3 の中身)。** `public/api/incidents.json` は
    `deploy/feed-excludes.txt` に載っていない = **`tracked` 級**で、署名済み
