@@ -4,7 +4,7 @@
 // network-only (never cached, never answered from cache).
 "use strict";
 
-const CACHE_VERSION = "36db093ea3ee";
+const CACHE_VERSION = "34468a7ae3a4";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -12,8 +12,8 @@ const SHELL_ASSETS = [
 	"/",
 	"/about-metal/",
 	"/assets/apple-touch-icon.png",
-	"/assets/css/base.f948d7c8.css",
-	"/assets/css/day-strip.c815481d.css",
+	"/assets/css/base.1ceb5254.css",
+	"/assets/css/day-strip.c758cb69.css",
 	"/assets/css/doc-changelog.12d27a02.css",
 	"/assets/css/doc-document.7562dfe7.css",
 	"/assets/css/doc-hub.395b416d.css",
@@ -25,8 +25,8 @@ const SHELL_ASSETS = [
 	"/assets/css/journal.9e7025cc.css",
 	"/assets/css/live-status.dc63c4e5.css",
 	"/assets/css/page-delegate.9a00f1bf.css",
-	"/assets/css/page-home.6b864300.css",
-	"/assets/css/page-journal.858a24ab.css",
+	"/assets/css/page-home.0e80eabe.css",
+	"/assets/css/page-journal.caaed4e4.css",
 	"/assets/css/page-network.57e3e271.css",
 	"/assets/css/reward-calculator.0237d712.css",
 	"/assets/css/site-nav.8e259b83.css",

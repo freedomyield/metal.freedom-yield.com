@@ -85,6 +85,10 @@ img, svg, canvas { max-inline-size: 100%; }
   outline: var(--focus-ring-width) solid var(--color-accent-text);
   outline-offset: var(--focus-ring-offset);
 }
+/* 図（svg）の全体には枠を描かない（2026-12-09 経営者「ボーダーを消して」）。
+   キーボードで選べる図は、選んだ中身が図の外の欄に出るので、それが今どこかの印になる */
+svg:focus,
+svg:focus-visible { outline: none; }
 
 /* first Tab stop: jump to the main text */
 .skip-link {

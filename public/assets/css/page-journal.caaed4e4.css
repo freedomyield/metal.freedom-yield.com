@@ -59,10 +59,6 @@
 .journal-cycles { margin-block-start: clamp(3rem, 8vw, 6rem); }
 .journal-cycles__figure { max-inline-size: 48rem; }
 .journal-cycles__bars { display: block; inline-size: 100%; block-size: auto; }
-.journal-cycles__bars:focus-visible {
-	outline: var(--focus-ring-width) solid var(--color-accent-text);
-	outline-offset: var(--focus-ring-offset);
-}
 .journal-cycles__bars .art-cycle-bars__bar { cursor: pointer; }
 .journal-cycles__table { margin-block-start: 1.5rem; }
 .journal-cycles__table summary {

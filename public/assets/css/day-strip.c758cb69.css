@@ -10,11 +10,6 @@
   touch-action: pan-y;
 }
 
-.day-strip:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-accent-text);
-  outline-offset: var(--focus-ring-offset);
-}
-
 .day-strip__tick--good { stroke: var(--color-bar); stroke-width: 2; stroke-linecap: round; }
 .day-strip__tick--serious { stroke: var(--color-text-primary); stroke-width: 5; }
 .day-strip__tick--nodata { stroke: var(--color-text-secondary); stroke-width: 1.5; stroke-dasharray: 2 4; }
