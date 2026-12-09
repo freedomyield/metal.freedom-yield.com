@@ -40,6 +40,7 @@ VPS が「明日突然消失」した時に、同じ NodeID を持つ validator 
 - `scripts/vps-bootstrap.sh` の step_metalgo は、別 project の metalgo コンテナを見つけると何も作らず止まる (fail closed)。`.env` で名前を揃えた後は、そのコンテナを自 project のものとして扱う。`.env` に `METALGO_DATA_VOLUME` があれば compose 呼び出し (ps / create / up) のすべてに adopt override を足し、stdin は常に `/dev/null` (それでも先に `scripts/check-compose-naming.sh` で MATCH を確認する)。
 - 名前を固定で仮定しない。本書の手順は metalgo コンテナを compose label `com.docker.compose.service=metalgo` で特定する。
 - この label 特定は compose の service 名が `metalgo` であることを前提にしている。現行本番 host でも、この label が付いた metalgo コンテナがちょうど 1 つであることを 2026-10-02 に read-only で実測した (operator 承認)。将来この label が違っていれば、label による特定と `scripts/vps-bootstrap.sh` の他 project 検出 (`resolve_metalgo_data_dir`、`:327`) はそのコンテナを見落とす。
+- metalgo の版を上げる・戻す手順 (`.env` の `METAL_IMAGE_TAG` を札で指定し、作り直しと NodeID の確かめまで) は `docs/METALGO_UPGRADE.md`。
 - 新 host への移設は repo の既定の命名で新規に作る (`.env` に `METALGO_COMPOSE_PROJECT` / `METALGO_CONTAINER_NAME` / `METALGO_DATA_VOLUME` を書かない。volume は repo の compose が作る) ので、この揃え方が要るのは旧 host 側だけ。旧 host の当日手順の草案は operator-local (`docs/tasks/`、gitignore 対象)。
 
 ---
