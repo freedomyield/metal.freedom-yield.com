@@ -1,7 +1,7 @@
 // 公開 JSON から計算で出す値（稼働の状態・cycle の番号・残りの日）。DOM に触らない純関数。
 // 欠け・型違い・想定外は、全て安全な側（unconfirmed / null）に倒す。既定値で欠けを埋めない。
 
-import { OBSERVATION_STALE_SECONDS, SECONDS_PER_DAY } from "./constants.e1514f08.js";
+import { OBSERVATION_STALE_SECONDS, SECONDS_PER_DAY } from "./constants.41dd2d5e.js";
 
 const ISO_DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 const UNIX_SECONDS_STRING_PATTERN = /^\d+$/;

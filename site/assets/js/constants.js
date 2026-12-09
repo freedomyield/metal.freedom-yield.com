@@ -19,6 +19,7 @@ export const NARROW_VIEWPORT_MAX_PX = 760; // 7.2
 
 // ホームの動きと絵（設計書 6.4・6.4a・6.9・7.2）
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"; // 6.9
+export const SLOT_SPIN_ROUNDS = 2; // 最初の画面の数字が、止まるまでに 0〜9 を回る回数
 export const HERO_GLOW_EASE = 0.06; // 最初の画面の光がマウスへ寄る速さ（1 こまで差の 6%）
 export const HERO_GLOW_SETTLE = 0.001; // これより差が小さければ止める
 export const PARALLAX_MAX_SHIFT_PX = 80; // 7.2（速さの比は面ごとに data-parallax に書く）

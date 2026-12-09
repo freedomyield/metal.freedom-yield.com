@@ -2,7 +2,7 @@
 // JS が [data-draw] に待ちの印を付け、見えたら外して描き終えの印を付ける。描く動きそのものは CSS（.is-waiting の規則）。
 // 動きを減らす設定・IntersectionObserver が無い・matchMedia が無い時は何もしない（印が無い＝描き終えた形＝安全な側）。
 
-import { DRAW_VISIBLE_RATIO, REDUCED_MOTION_QUERY } from "./constants.e1514f08.js";
+import { DRAW_VISIBLE_RATIO, REDUCED_MOTION_QUERY } from "./constants.41dd2d5e.js";
 
 export const DRAW_SELECTOR = "[data-draw]";
 export const WAITING_CLASS = "is-waiting";

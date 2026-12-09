@@ -10,6 +10,7 @@ import { detectLang, t } from "./i18n.js";
 import { mountLiveStatus } from "./live-status.js";
 import { startParallax } from "./parallax.js";
 import { startHeroGlow } from "./hero-glow.js";
+import { startSlot } from "./hero-slot.js";
 import * as anchorChainPart from "./art-anchor-chain.js";
 import * as anchorTreePart from "./art-anchor-tree.js";
 import * as outageNetPart from "./art-outage-net.js";
@@ -52,7 +53,7 @@ const CHAIN_LAYOUT = Object.freeze({ narrow: "column", wide: "row" });
 const MILLISECONDS_PER_SECOND = 1000;
 
 const DEFAULT_PARTS = Object.freeze({
-  mountLiveStatus, renderSourceValues, openSourceDrawer, startDrawOnView, startParallax, startHeroGlow,
+  mountLiveStatus, renderSourceValues, openSourceDrawer, startDrawOnView, startParallax, startHeroGlow, startSlot,
 });
 
 function readNowUnix() {
@@ -126,7 +127,9 @@ function fillJsonExcerpt(doc, validator) {
 }
 
 function bindSources(doc, { lang, parts }) {
-  for (const container of doc.querySelectorAll(HOME_SELECTORS.values)) parts.renderSourceValues(container, lang);
+  for (const container of doc.querySelectorAll(HOME_SELECTORS.values)) {
+    Promise.resolve(parts.renderSourceValues(container, lang)).then(() => parts.startSlot(container));
+  }
   for (const button of doc.querySelectorAll(HOME_SELECTORS.source)) {
     button.addEventListener("click", () => parts.openSourceDrawer(button));
   }

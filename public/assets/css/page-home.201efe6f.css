@@ -293,6 +293,40 @@
 }
 .home-hero .home-figure-caption { margin-block-start: var(--home-space-3); }
 
+/* 数字のスロット: 1 文字ずつの窓。窓の幅は止まる文字の幅（.slot__sizer）で、帯はその上を縦に送る */
+.home-hero {
+  --slot-duration: 1400ms;
+  --slot-delay: 150ms;
+  --slot-step: 110ms;
+  --slot-dots-duration: 500ms;
+  --ring-sweep-duration: 2000ms;
+  --ring-sweep-delay: 100ms;
+}
+.home-figure__value.is-rolling { text-decoration-color: transparent; }
+.slot__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.slot__digit {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  overflow: clip; /* 数字は同じ幅（tabular-nums）なので、窓で横も切ってよい。帯がページの高さを伸ばさない */
+}
+.slot__sizer { visibility: hidden; }
+.slot__strip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  white-space: pre;
+  text-align: center;
+  transform: translate(-50%, calc(var(--slot-stop) * -1em));
+}
+
 .home-figure-caption {
   max-width: 30em;
   margin: var(--home-space-2) auto 0;
@@ -527,6 +561,19 @@ a.home-button {
 [data-parallax] { will-change: transform; }
 
 /* 最初の画面の入場（CSS だけ。札 → 見出し → 数字 → ボタンの順に --enter-step ずつ）。動きを減らす設定では動かさない */
+@keyframes home-ring-sweep {
+  from { stroke-dasharray: 0 1; }
+  to { stroke-dasharray: 1 0; }
+}
+
+@keyframes home-slot-roll {
+  from { transform: translate(-50%, 0); }
+}
+
+@keyframes home-slot-dots {
+  from { text-decoration-color: transparent; }
+}
+
 @keyframes home-enter-rise {
   from { opacity: 0; translate: 0 14px; filter: blur(4px); }
   to { opacity: 1; translate: 0 0; filter: blur(0); }
@@ -539,8 +586,13 @@ a.home-button {
   .home-hero [data-enter-step="3"] { animation-delay: calc(var(--enter-step) * 3); }
 
   /* 見えた時に 1 回だけ描く（draw-on-view.js が is-waiting を外して is-drawn を付ける） */
-  .art-ring__reveal { transition: stroke-dasharray 1600ms var(--ease-standard) 300ms; }
+  /* 円の飾り: 12 時から右回りに一周して描く。待ちの間は消しておく */
   .art-ring.is-waiting .art-ring__reveal { stroke-dasharray: 0 1; }
+  .art-ring.is-drawn .art-ring__reveal { animation: home-ring-sweep var(--ring-sweep-duration) var(--ease-standard) var(--ring-sweep-delay) both; }
+
+  /* 数字のスロット（hero-slot.js が組む）。帯は止まる行の位置が素の形で、アニメーションは回り始めだけを足す */
+  .slot__strip { animation: home-slot-roll var(--slot-duration) var(--ease-slot) calc(var(--slot-delay) + var(--slot-order) * var(--slot-step)) both; }
+  .home-figure__value.is-settled { animation: home-slot-dots var(--slot-dots-duration) var(--ease-standard) both; }
 
   .art-wire__line { transition: stroke-dashoffset 900ms var(--ease-standard) 200ms; stroke-dasharray: 1; }
   .home-source-demo.is-waiting .art-wire__line { stroke-dashoffset: 1; }

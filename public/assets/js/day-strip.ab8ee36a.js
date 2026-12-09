@@ -2,7 +2,7 @@
 // 外から届かなかった日は短い線にする。model だけを読んで描く（取得しない・色の値を持たない。色は home-art-record.css）。
 
 import { createSvgElement, clearSvg, labelSvgImage, isCountInRange } from "./svg-element.afcbb9b8.js";
-import { DAY_STATES, FIRST_ANCHORED_CYCLE } from "./record-strip-model.202ee86c.js";
+import { DAY_STATES, FIRST_ANCHORED_CYCLE } from "./record-strip-model.18a2b9b4.js";
 
 const TICK_PITCH = 5;
 const SIDE_MARGIN = 10;

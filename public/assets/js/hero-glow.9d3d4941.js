@@ -4,7 +4,7 @@
 // 書くのは element.style.setProperty だけ（CSP: インラインの style 属性を型に書かない）。
 // 動きを減らす設定・マウスの無い端末では何もしない。面が画面の外にある間は描かない。
 
-import { HERO_GLOW_EASE, HERO_GLOW_SETTLE, REDUCED_MOTION_QUERY } from "./constants.e1514f08.js";
+import { HERO_GLOW_EASE, HERO_GLOW_SETTLE, REDUCED_MOTION_QUERY } from "./constants.41dd2d5e.js";
 
 export const HERO_GLOW_SELECTOR = "[data-hero-glow]";
 const MOUSE_POINTER = "mouse";

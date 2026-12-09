@@ -66,6 +66,7 @@ function makeParts(order) {
     startDrawOnView: record("startDrawOnView"),
     startParallax: record("startParallax"),
     startHeroGlow: record("startHeroGlow"),
+    startSlot: record("startSlot"),
   };
   const names = Object.values(ART_BINDINGS).flatMap((binding) => [binding.render, binding.table].filter(Boolean));
   const artParts = Object.fromEntries(names.map((name) => [name, record(name)]));
