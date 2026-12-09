@@ -35,10 +35,39 @@ test("既にある定数を変えていない", () => {
   assert.equal(constants.SECONDS_PER_DAY, 86400);
 });
 
-test("(A) 計算機の範囲と地図の URL の形", () => {
+test("(A) 計算機の範囲", () => {
   assert.equal(constants.AMOUNT_MIN_METAL, 25);
   assert.equal(constants.AMOUNT_MAX_METAL, 3000000);
-  assert.equal(constants.TILE_URL_TEMPLATE, "https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+});
+
+// 地図の設計書 2 の定義の表
+const MAP_ADDRESSES = {
+  MAP_DATA_URL: "/assets/vendor/map/world-z5.pmtiles",
+  MAP_GLYPHS_URL: "/assets/vendor/map/fonts/{fontstack}/{range}.pbf",
+  MAP_SPRITE_URL: "/assets/vendor/map/sprites/v4/dark",
+  MAPLIBRE_MODULE_URL: "/assets/vendor/maplibre/maplibre-gl.mjs",
+  MAPLIBRE_WORKER_URL: "/assets/vendor/maplibre/maplibre-gl-worker.mjs",
+};
+
+test("(P2) 地図の住所の定数は表の値で、全てこのサイトの /assets/vendor/ の下（外の住所が無い）", () => {
+  for (const [name, value] of Object.entries(MAP_ADDRESSES)) {
+    assert.strictEqual(constants[name], value, name);
+    assert.ok(constants[name].startsWith("/assets/vendor/") && !constants[name].includes("://"), name);
+  }
+});
+
+test("地図の型の名・言語・出典の定数", () => {
+  assert.equal(constants.MAP_FLAVOR, "dark");
+  assert.equal(constants.MAP_LABEL_LANG, "en");
+  assert.match(constants.MAP_ATTRIBUTION, /Protomaps/);
+  assert.match(constants.MAP_ATTRIBUTION, /href="https:\/\/www\.openstreetmap\.org\/copyright"/);
+});
+
+test("(P2) OSM のタイルの定数は消えた（外のタイルの通信先が constants に無い）", () => {
+  for (const name of Object.keys(constants)) assert.ok(!name.startsWith("TILE_"), `${name} が残っている`);
+  for (const [name, value] of Object.entries(constants)) {
+    if (typeof value === "string" && name.startsWith("MAP")) assert.ok(!value.includes("tile.openstreetmap"), name);
+  }
 });
 
 test("(B) 25 と 3000000 の文字は site/assets/js/ で constants.js にだけ在る", async () => {

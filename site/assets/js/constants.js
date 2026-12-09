@@ -35,10 +35,17 @@ export const COUNT_UP_MS = 1400; // 7.2
 export const DRAWER_TRANSITION_MS = 240; // 6.9
 export const TX_HEAD_CHARS = 12; // 6.9
 
-// 委任の報酬の計算機の入力の範囲（METAL）と、地図の外の URL（設計書 7.2）
+// 委任の報酬の計算機の入力の範囲（METAL）（設計書 7.2）
 export const AMOUNT_MIN_METAL = 25; // 7.2
 export const AMOUNT_MAX_METAL = 3000000; // 7.2
-export const TILE_URL_TEMPLATE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"; // 7.2
-// OSM のタイルの利用の決まり: 出典の表示と、参照元（Referer）を送ること。サイト全体は no-referrer なので、タイルだけ origin を送る
-export const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-export const TILE_REFERRER_POLICY = "strict-origin-when-cross-origin";
+
+// 地図の住所と型（地図の設計書 2）。住所はこのサイトの中だけ（外の地図のサーバは使わない）
+export const MAP_DATA_URL = "/assets/vendor/map/world-z5.pmtiles"; // 地図の設計書 2
+export const MAP_GLYPHS_URL = "/assets/vendor/map/fonts/{fontstack}/{range}.pbf"; // 地図の設計書 2
+export const MAPLIBRE_MODULE_URL = "/assets/vendor/maplibre/maplibre-gl.mjs"; // 地図の設計書 2
+export const MAPLIBRE_WORKER_URL = "/assets/vendor/maplibre/maplibre-gl-worker.mjs"; // 地図の設計書 2
+export const MAP_FLAVOR = "dark"; // 地図の設計書 2
+export const MAP_SPRITE_URL = "/assets/vendor/map/sprites/v4/" + MAP_FLAVOR; // 地図の設計書 2。記号の画像の組は型の名と同じ（値は /assets/vendor/map/sprites/v4/dark）
+export const MAP_LABEL_LANG = "en"; // 地名は en・ja のどちらのページでも英語（日本語の字の形は持たない）
+// 地図のデータ（Protomaps・OSM の ODbL）の出典の表示
+export const MAP_ATTRIBUTION = '<a href="https://github.com/protomaps/basemaps">Protomaps</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'; // 地図の設計書 2

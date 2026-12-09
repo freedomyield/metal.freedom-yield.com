@@ -1,6 +1,8 @@
 // ネットワークのページの入口。どの部品をどの要素に付けるかだけを決める（設計書 7.3）。
 // 取得は feed-client.js、計算は network-stats.js、描画は network-charts.js と peer-map.js の側。
-// Leaflet（L）はページの HTML が自分の vendor の写しから読む。無ければ地図は「取れない」の表示へ倒れる。
+// pmtiles と basemaps（global）はページの HTML が自分の vendor の写しから読み、MapLibre はここで読む。
+// どれかが読めなければ地図は「取れない」の表示へ倒れる。
+import { MAPLIBRE_MODULE_URL, MAPLIBRE_WORKER_URL } from "./constants.js";
 import { readPalette } from "./css-palette.js";
 import { fetchFeed } from "./feed-client.js";
 import { detectLang, t } from "./i18n.js";
@@ -8,6 +10,7 @@ import { renderNetworkCharts } from "./network-charts.js";
 import { mountPeerMap } from "./peer-map.js";
 
 const MAP_ELEMENT_ID = "peer-map";
+const DATA_PROTOCOL_NAME = "pmtiles";
 const MAP_STATUS_SELECTOR = "[data-peer-map-status]";
 const CHARTS_STATUS_SELECTOR = "[data-network-status]";
 const CHARTS_ROOT_SELECTOR = "main";
@@ -18,12 +21,21 @@ const OPTIONAL_FEED_FIELDS = Object.freeze([
   ["peersChanges", "feed_changes"],
 ]);
 
+// MapLibre を読み、作業の線（worker）の住所を決め、pmtiles の読み方を登録して、地図の部品に渡す物を返す。欠けは例外。
+export async function loadMapLibraries({ importModule = (url) => import(url), globals = globalThis } = {}) {
+  if (!globals.pmtiles || !globals.basemaps) throw new Error("pmtiles or basemaps is not loaded");
+  const maplibregl = await importModule(MAPLIBRE_MODULE_URL);
+  maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
+  maplibregl.addProtocol(DATA_PROTOCOL_NAME, new globals.pmtiles.Protocol().tile);
+  return { maplibregl, layers: globals.basemaps.layers, namedFlavor: globals.basemaps.namedFlavor };
+}
+
 const defaultDeps = {
   fetchFeedImpl: fetchFeed,
   renderCharts: renderNetworkCharts,
   mountMap: mountPeerMap,
   readPaletteImpl: readPalette,
-  leaflet: globalThis.L,
+  loadMapLibrariesImpl: loadMapLibraries,
   t,
 };
 
@@ -70,9 +82,9 @@ async function showMap(doc, lang, deps) {
   const statusElement = doc.querySelector(MAP_STATUS_SELECTOR);
   const geoDoc = await loadFeedOrNull("peerGeo", deps.fetchFeedImpl);
   try {
-    if (!deps.leaflet) throw new Error("leaflet is not loaded");
+    const libs = await deps.loadMapLibrariesImpl();
     const styles = buildMarkerStyles(deps.readPaletteImpl());
-    deps.mountMap(container, geoDoc, { L: deps.leaflet, lang, statusElement, t: deps.t, styles });
+    deps.mountMap(container, geoDoc, { ...libs, lang, statusElement, t: deps.t, styles });
   } catch {
     showUnavailable(statusElement, deps.t("network.map.unavailable", lang));
   }

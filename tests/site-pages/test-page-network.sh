@@ -31,7 +31,8 @@ check_page() {
   grep -q '<script type="module" src="/assets/js/page-network.js"></script>' "$file" && ok "$label: page-network.js" || bad "$label: page-network.js"
   grep -q '<link rel="stylesheet" href="/assets/css/page-network.css">' "$file" && ok "$label: page-network.css の link" || bad "$label: page-network.css の link"
   grep -q 'id="peer-map"' "$file" && grep -q 'data-peer-map-status' "$file" && grep -q 'data-network-status' "$file" && ok "$label: 部品を付ける要素" || bad "$label: 部品を付ける要素"
-  grep -q 'src="/assets/vendor/leaflet/leaflet.js"' "$file" && ok "$label: Leaflet の vendor の写しを読む" || bad "$label: Leaflet の読み込み"
+  grep -q 'href="/assets/vendor/maplibre/maplibre-gl.css"' "$file" && grep -q 'src="/assets/vendor/pmtiles/pmtiles.js"' "$file" && grep -q 'src="/assets/vendor/basemaps/basemaps.js"' "$file" && ok "$label: 地図の vendor の写し（maplibre の css・pmtiles・basemaps）を読む" || bad "$label: 地図の vendor の読み込み"
+  grep -qi 'leaflet' "$file" && bad "$label: Leaflet の語が残っている" || ok "$label: Leaflet の語が無い"
   # 入口と部品が書く data-field が全て在る
   local missing=0 f
   for f in totalValidators generatedAt fee_2 fee_2_5 fee_5_10 fee_10p stake_2_10k stake_10_100k stake_100k_1m stake_1m_plus self_nodeId self_fee self_stake self_feeBucket self_stakeBucket feed_gini feed_fee_market feed_changes; do

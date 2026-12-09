@@ -846,8 +846,10 @@ JS_BUILTINS = {
 # language surface (JS_BUILTINS), not feed fields. Only names the site JS reads.
 # ownerDocument: DOM Node property (peer-map.js, journal-view.js read it off the
 # container element to create nodes); not a feed field.
+# location: DOM Document property (peer-map.js reads the page origin off the document to
+# build the map's absolute addresses); not a feed field.
 JS_HOST_NAMES = {"textContent", "dataset", "setInterval", "clearInterval",
-                 "ownerDocument"}
+                 "ownerDocument", "location"}
 
 FETCH_RE = re.compile(r"""fetch\s*\(\s*['"]([^'"]*?/api/[A-Za-z0-9._/-]+)['"]""")
 # `.then(function (d) {`, `.then(d => `, `.then((d) => `

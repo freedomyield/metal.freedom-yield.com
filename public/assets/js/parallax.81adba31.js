@@ -2,7 +2,7 @@
 // 動く量 =（面の親の中心 − 画面の中心）× 比（data-parallax）。上下 PARALLAX_MAX_SHIFT_PX まで。
 // 書くのは element.style.transform だけ（CSP: インラインの style 属性を型に書かない）。動きを減らす設定では書かない。
 
-import { PARALLAX_MAX_SHIFT_PX, REDUCED_MOTION_QUERY } from "./constants.eedc066d.js";
+import { PARALLAX_MAX_SHIFT_PX, REDUCED_MOTION_QUERY } from "./constants.b5581259.js";
 
 export const PARALLAX_SELECTOR = "[data-parallax]";
 const SHIFT_DECIMALS = 1;

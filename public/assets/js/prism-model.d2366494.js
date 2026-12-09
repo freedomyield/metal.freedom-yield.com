@@ -1,8 +1,8 @@
 // 水晶の面の形と、ホームの数字の計算（設計書 6.4・6.5）。DOM に触らない純関数。
 // 欠け・型違い・想定外は、全て安全な側（刻印なし・暗い・弱い光・今の面を出さない）に倒す。
 
-import { deriveCycleNumber } from "./derived-values.37098a18.js";
-import { FACE_LIGHT_FLOOR_PCT, FACE_LIGHT_MIN, TX_HEAD_CHARS, UNCONFIRMED_LIGHT_SCALE } from "./constants.eedc066d.js";
+import { deriveCycleNumber } from "./derived-values.b9a20f54.js";
+import { FACE_LIGHT_FLOOR_PCT, FACE_LIGHT_MIN, TX_HEAD_CHARS, UNCONFIRMED_LIGHT_SCALE } from "./constants.b5581259.js";
 
 const ANCHOR_EVENT_TYPE = "cyclestart";
 const TX_ID_PATTERN = /^[0-9a-f]{64}$/;

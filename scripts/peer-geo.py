@@ -15,7 +15,7 @@ Designed to be called from cron every ~30 minutes.
 
 The shape stays small: a top-level object with `generatedAt`,
 `selfNodeID`, and `peers[]`. Each peer is just `{nodeID, lat, lng,
-country, city, cc}` so the client can plot it on Leaflet without
+country, city, cc}` so the client can plot it on the map without
 exposing the IP back to the public site. (IPs are public via the RPC
 anyway, but keeping them out of the JSON is good hygiene.)
 

@@ -1,5 +1,5 @@
 /* ネットワークのページ（暗い組）。色・余白・字の大きさは tokens.css の変数だけ。
-   地図は暗い面に合わせ、Leaflet の既定の明るい部品をここで抑える。 */
+   地図は暗い面に合わせ、MapLibre の既定の明るい部品（出典の欄・＋−・吹き出し）をここで抑える。 */
 .network {
   display: grid;
   gap: calc(var(--gutter) * 1.25);
@@ -59,36 +59,38 @@
   background: var(--color-bg-quiet);
 }
 
-.network-map .leaflet-container,
-.network-map.leaflet-container {
+.network-map.maplibregl-map {
   background: var(--color-bg-quiet);
   font-family: var(--font-sans);
 }
 
-.network-map .peer-map-tile {
-  filter: invert(1) hue-rotate(180deg) brightness(0.8) saturate(0.45);
-}
-
-.network-map .leaflet-control-attribution {
+.network-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
   color: var(--color-text-secondary);
   background: var(--color-bg-quiet);
 }
 
-.network-map .leaflet-control-attribution a { color: var(--color-text-primary); }
+.network-map .maplibregl-ctrl-attrib a { color: var(--color-text-primary); }
 
-.network-map .leaflet-bar a {
-  color: var(--color-text-primary);
+.network-map .maplibregl-ctrl-group {
   background: var(--color-bg-page);
-  border-color: var(--color-line);
+  border: 1px solid var(--color-line);
 }
 
-.network-map .leaflet-bar a:hover { background: var(--color-bg-quiet); }
+.network-map .maplibregl-ctrl-group button + button { border-top-color: var(--color-line); }
+.network-map .maplibregl-ctrl-group button:not(:disabled):hover { background-color: var(--color-bg-quiet); }
 
-.network-map .leaflet-tooltip {
+.network-map .maplibregl-popup-content {
   color: var(--color-text-primary);
   background: var(--color-bg-page);
-  border-color: var(--color-line);
+  border: 1px solid var(--color-line);
+  padding: var(--text-label);
+  font-size: var(--text-label);
 }
+
+.network-map :is(.maplibregl-popup-anchor-top, .maplibregl-popup-anchor-top-left, .maplibregl-popup-anchor-top-right) .maplibregl-popup-tip { border-bottom-color: var(--color-bg-page); }
+.network-map :is(.maplibregl-popup-anchor-bottom, .maplibregl-popup-anchor-bottom-left, .maplibregl-popup-anchor-bottom-right) .maplibregl-popup-tip { border-top-color: var(--color-bg-page); }
+.network-map .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--color-bg-page); }
+.network-map .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--color-bg-page); }
 
 .network-map__caption {
   display: flex;

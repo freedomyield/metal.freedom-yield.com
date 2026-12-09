@@ -4,7 +4,7 @@
 // CSS は止まった位置を素の形にしているので、アニメーションが動かなくても正しい数字が見える（安全な側）。
 // 全ての帯が止まったら、元の文字（1 つの文字の並び）に戻す。動きを減らす設定では何もしない。
 
-import { REDUCED_MOTION_QUERY, SLOT_SPIN_ROUNDS } from "./constants.eedc066d.js";
+import { REDUCED_MOTION_QUERY, SLOT_SPIN_ROUNDS } from "./constants.b5581259.js";
 
 export const SLOT_TARGET_SELECTOR = ".home-figure__value";
 const DIGIT_PATTERN = /^[0-9]$/;

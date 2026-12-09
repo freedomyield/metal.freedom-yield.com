@@ -2,8 +2,8 @@
 // 取得は feed-client.js を通すだけ。伏せる判定・整形の JSON・行の位置は source-drawer-model.js の側。
 // 外から来た文字列は textContent だけで置く（HTML の文字列は作らない）。
 
-import { MASKED_FIELD_NAMES } from "./constants.eedc066d.js";
-import { DERIVED_FORMULAS } from "./derived-values.37098a18.js";
+import { MASKED_FIELD_NAMES } from "./constants.b5581259.js";
+import { DERIVED_FORMULAS } from "./derived-values.b9a20f54.js";
 import { fetchFeed, readPointer } from "./feed-client.1c8d719e.js";
 import { FEED_URLS } from "./feed-urls.817e08a2.js";
 import { formatAgo, formatDate, formatMetal, formatPercent } from "./format.4485b4bb.js";

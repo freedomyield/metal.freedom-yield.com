@@ -598,11 +598,19 @@ OUT="$(python3 "$BASE/mutant-host.py" --repo="$MIRROR" 2>&1)"; RC=$?
 # ---- B10: the real journal-view.js .ownerDocument read fails without ownerDocument
 restore_mirror
 mutant_checker owner '"clearInterval",
-                 "ownerDocument"}' '"clearInterval"}'
+                 "ownerDocument", "location"}' '"clearInterval", "location"}'
 OUT="$(python3 "$BASE/mutant-owner.py" --repo="$MIRROR" 2>&1)"; RC=$?
 [ "$RC" -eq 1 ] && echo "$OUT" | grep -q "site/assets/js/journal-view.js" && echo "$OUT" | grep -q "\.ownerDocument " \
 	&& ok "B10 journal-view.js's .ownerDocument read is HIGH once ownerDocument leaves JS_HOST_NAMES" \
 	|| bad "B10 ownerDocument host mutation (rc=$RC): $OUT"
+
+# ---- B10b: the real peer-map.js .location read fails without location in JS_HOST_NAMES
+restore_mirror
+mutant_checker location '"ownerDocument", "location"}' '"ownerDocument"}'
+OUT="$(python3 "$BASE/mutant-location.py" --repo="$MIRROR" 2>&1)"; RC=$?
+[ "$RC" -eq 1 ] && echo "$OUT" | grep -q "site/assets/js/peer-map.js" && echo "$OUT" | grep -q "\.location " \
+	&& ok "B10b peer-map.js's .location read is HIGH once location leaves JS_HOST_NAMES" \
+	|| bad "B10b location host mutation (rc=$RC): $OUT"
 
 # ---- B11: every real part has its row — dropping one row from the table is HIGH
 restore_mirror
