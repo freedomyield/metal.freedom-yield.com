@@ -126,3 +126,6 @@
 @media (width < 40rem) {
 	.cycle-chain__explorer { grid-row: auto; }
 }
+
+/* 稼働の状態の行は導入の文の後ろ（h1 の上には何も置かない）。まとめの表との間に余白を取る */
+.journal-page__head .live-status { margin-block: 1.25rem 0; }

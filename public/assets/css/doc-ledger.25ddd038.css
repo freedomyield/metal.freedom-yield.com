@@ -1,11 +1,5 @@
 /* 台帳の型（設計書 6.8）。頭と目次は doc-policy.css。ここは帳簿の行・数の札・表。
    1 つの証拠 = 1 行（主張・状態の札・説明・元のファイルへの行）。節の番号は付けない（順序の意味が無い）。 */
-.ledger__eyebrow {
-  margin: 0 0 0.75rem;
-  font-size: var(--text-label);
-  opacity: 0.72;
-}
-
 .ledger__intro { color: var(--color-text-secondary); max-inline-size: var(--measure); }
 
 .ledger__summary {

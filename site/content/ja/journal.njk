@@ -6,9 +6,9 @@ pageStyles: ["live-status.css", "day-strip.css", "home-art-record.css", "journal
 ---
 <article class="journal-page">
   <header class="journal-page__head">
-{% include "live-status.njk" %}
     <h1 class="journal-page__title">{{ "page.journal.title" | t }}</h1>
     <p class="journal-page__lead">{{ "journal.page.lead" | t }}</p>
+{% include "live-status.njk" %}
     <dl class="journal-facts" aria-label="{{ 'journal.page.summaryLabel' | t }}">
       <div class="journal-facts__item"><dt>{{ "journal.page.sinceLabel" | t }}</dt><dd>{{ "journal.page.sinceValue" | t }}</dd></div>
       <div class="journal-facts__item"><dt>{{ "journal.page.cyclesClosedLabel" | t }}</dt><dd data-journal-field="cycleCount">—</dd></div>

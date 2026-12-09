@@ -2,7 +2,7 @@
 layout: theme-paper.njk
 ---
 {# 採点表の型（設計書 6.8）。明るい頭（題・1 行の要約・頭書き）と、上に満たした数の要約の棒と、項目の表。
-   front matter: slug・title・updated・summary・eyebrow（任意）・rows（[{ id, state }]。state は met・disclosed・bilateral・open）。
+   front matter: slug・title・updated・summary・rows（[{ id, state }]。state は met・disclosed・bilateral・open）。
    棒の区画 = 項目 1 つ。数は型が rows から数える（手で書かない）。想定外の state・state の欠けは open に数える（満たしに数えない）。
    本文（content）は表そのもの。状態の言葉は辞書 scorecard.state*、行の言葉は本文。 #}
 {% set pageEntry = slug | pageBySlug %}
@@ -12,8 +12,7 @@ layout: theme-paper.njk
 <article class="scorecard">
   <header class="policy__head paper-head">
     <div class="policy__head-inner">
-{% if eyebrow %}      <p class="scorecard__eyebrow">{{ eyebrow }}</p>
-{% endif %}      <h1 class="policy__title">{{ title }}</h1>
+      <h1 class="policy__title">{{ title }}</h1>
       <p class="policy__summary">{{ summary }}</p>
       <dl class="policy__meta">
 {% if pageEntry.publishedOn %}        <div class="policy__meta-item"><dt>{{ "policy.published" | t }}</dt><dd><time datetime="{{ pageEntry.publishedOn }}">{{ pageEntry.publishedOn }}</time></dd></div>

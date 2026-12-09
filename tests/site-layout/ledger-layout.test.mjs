@@ -41,7 +41,7 @@ function readSections(head) {
 function renderLedgerPage(lang) {
   const { head, body } = splitFrontMatter(readFileSync(CONTENT_FILES[lang], 'utf8'));
   const sections = readSections(head);
-  const ctx = { lang, slug: SLUG, site, sections, title: readScalar(head, 'title'), updated: readScalar(head, 'updated'), summary: readScalar(head, 'summary'), eyebrow: readScalar(head, 'eyebrow') };
+  const ctx = { lang, slug: SLUG, site, sections, title: readScalar(head, 'title'), updated: readScalar(head, 'updated'), summary: readScalar(head, 'summary') };
   const content = env.renderString(body, ctx);
   const layout = splitFrontMatter(readFileSync(LAYOUT_FILE, 'utf8')).body;
   return env.renderString(layout, { ...ctx, content });

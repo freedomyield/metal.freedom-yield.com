@@ -5,7 +5,7 @@
 // network-only (never cached, never answered from cache).
 "use strict";
 
-const CACHE_VERSION = "43720a3a7604";
+const CACHE_VERSION = "8fb58daa1a16";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -18,16 +18,16 @@ const SHELL_ASSETS = [
 	"/assets/css/doc-changelog.6123b546.css",
 	"/assets/css/doc-document.b0cbc5c3.css",
 	"/assets/css/doc-hub.d5680440.css",
-	"/assets/css/doc-ledger.3f53ef9f.css",
+	"/assets/css/doc-ledger.25ddd038.css",
 	"/assets/css/doc-policy.ed240840.css",
-	"/assets/css/doc-scorecard.989e57f8.css",
+	"/assets/css/doc-scorecard.8885f205.css",
 	"/assets/css/home-art-anchor.46c18d55.css",
 	"/assets/css/home-art-record.cf43eec0.css",
 	"/assets/css/journal.c9132564.css",
 	"/assets/css/live-status.dc63c4e5.css",
 	"/assets/css/page-delegate.a33b8787.css",
 	"/assets/css/page-home.5b29fc28.css",
-	"/assets/css/page-journal.e3f504ff.css",
+	"/assets/css/page-journal.e70a46fa.css",
 	"/assets/css/page-network.22f790a3.css",
 	"/assets/css/reward-calculator.0237d712.css",
 	"/assets/css/site-nav.af987114.css",
