@@ -80,8 +80,11 @@
 #                            against --source). Loud stderr warning when
 #                            given. Only for deliberate offline/degraded use —
 #                            a real cycle broadcast should verify the public
-#                            site already serves the committed bytes.
-#   --skip-compose           Accepted no-op, kept so the flag reads as an
+#                            site already serves the committed bytes. It does
+#                            NOT skip the check of the dry-run against the
+#                            public anchor record (exit 13 / 14): that one
+#                            always runs.
+#   --skip-compose          Accepted no-op, kept so the flag reads as an
 #                            explicit statement of intent. This script never
 #                            composes; there is nothing to skip.
 #
@@ -95,6 +98,10 @@
 # convention as scripts/check-anchor-publish-health.sh) is the published-copy
 # guard's fetch target; FYD_CURL (default curl) lets tests stub that fetch —
 # also the same convention as check-anchor-publish-health.sh.
+# ANCHOR_SITE_BASE (default https://metal.freedom-yield.com, same convention as
+# ANCHOR_SOURCE_URL) is where the public anchor record is read from: its
+# anchor history (the last line = the previous anchor) and that line's
+# archived receipt, fetched through FYD_CURL in the same way.
 # FYD_A_CHAIN_PROFILE_MAINNET / FYD_A_CHAIN_PROFILE_TESTNET / FYD_MAINNET_CHAIN_ID
 # / XPR_TESTNET_RPC are read exactly as bin/safe-broadcast reads them (chain
 # profile), so the [4/5] pre-checks show what the real gates will compare.
@@ -124,6 +131,18 @@
 #      absent.sh (run as a child in [4/5] with the dry-run log's memo_prefix)
 #      did not exit 0, or could not run, or the log has no memo_prefix. Do not
 #      unlock, do not authorize.
+#   13 the expectation cannot be read from the public anchor record — the
+#      anchor history or its receipt could not be fetched (not HTTP 200, no
+#      curl, timeout), the history is empty or its last line is not one JSON
+#      object, a field (signing_actor, signing_permission, tx_id,
+#      archived_receipt_path, the receipt's anchor.sink) is missing, null or
+#      malformed, the receipt path's 64 hex differs from tx_id, or the
+#      receipt's tx_id / signing_actor differs from the history line. Nothing
+#      can be compared. Do not unlock, do not authorize.
+#   14 MISMATCH — the expectation read from the public anchor record differs
+#      from the config (xpr-account / anchor-sink), or from the authorization
+#      or the sink of an action in the dry-run log, or the dry-run log has no
+#      action. Do not unlock, do not authorize.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -241,6 +260,136 @@ sb_history_lookup() {
 	return 1
 }
 
+# ---- the expectation of the recipients / auth line comes from the PUBLIC anchor record ----
+# (L5 of the 2026-11-19 anchor-name-out design.) The operator compares, at gate 2, the expected
+# actor@permission -> sink with what the dry-run will actually sign. That expectation used to be a
+# literal in this file; it is now read at run time from what the site already publishes — the last
+# line of the anchor history (the previous anchor) and the receipt that line names — and checked
+# against the config and every action of the dry-run log. Fail-closed: only when every value is
+# present, well-formed and equal does the preview go on; otherwise exit 13 (cannot read) or 14
+# (MISMATCH). Regexes use \A..\z: jq's ^..$ also accepts a trailing newline.
+ANCHOR_SITE_BASE="${ANCHOR_SITE_BASE:-https://metal.freedom-yield.com}"
+PV_ANCHOR_HISTORY_REL="api/anchor-history.jsonl"
+PV_ACCOUNT_NAME_RE='\A[a-z1-5.]{1,12}\z'
+PV_TX_ID_RE='\A[0-9a-f]{64}\z'
+PV_RECEIPT_PATH_RE='\Aapi/archive/anchor-receipt-[0-9a-f]{64}\.json\z'
+
+# pv_fetch_public_record <url> <out_file> — the published-copy guard's fetch shape: cache-bust
+# query, no-cache headers, 15 s, and HTTP 200 only. Anything else returns 1 (reason on stderr).
+pv_fetch_public_record() {
+	local url="$1" out_file="$2" curl_bin="${FYD_CURL:-curl}" cache_bust http_code
+	if ! command -v "$curl_bin" >/dev/null 2>&1; then
+		echo "  ✗ cannot fetch ${url}: '${curl_bin}' is not available" >&2
+		return 1
+	fi
+	cache_bust="$(date +%s)-$$-${RANDOM}"
+	http_code="$("$curl_bin" -sS -o "$out_file" -w '%{http_code}' --max-time 15 \
+		-H 'Cache-Control: no-cache' -H 'Pragma: no-cache' \
+		"${url}?cb=${cache_bust}" 2>/dev/null || echo "000")"
+	if [ "$http_code" != "200" ]; then
+		echo "  ✗ could not fetch the public anchor record ${url} (HTTP=${http_code})" >&2
+		return 1
+	fi
+}
+
+# pv_read_expected_signer <history_file> — the last non-blank line, read as ONE JSON object, printed
+# as "signing_actor<TAB>signing_permission<TAB>tx_id<TAB>archived_receipt_path". Returns 1 when the
+# file is empty, the line is not one object, a field is missing / null / malformed, or the receipt
+# path's 64 hex is not the line's tx_id.
+pv_read_expected_signer() {
+	local history_file="$1" last_line
+	last_line="$(grep -v '^[[:space:]]*$' "$history_file" | tail -n 1)" || last_line=""
+	if [ -z "$last_line" ]; then
+		echo "  ✗ the public anchor history is empty — there is no previous anchor to read the expectation from" >&2
+		return 1
+	fi
+	printf '%s\n' "$last_line" | jq -e -r -s \
+		--arg name_re "$PV_ACCOUNT_NAME_RE" --arg tx_re "$PV_TX_ID_RE" --arg path_re "$PV_RECEIPT_PATH_RE" '
+		def well_formed($re): type == "string" and test($re);
+		if length == 1 and (.[0] | type) == "object" then .[0] else error("not one JSON object") end
+		| if (.signing_actor | well_formed($name_re)) and (.signing_permission | well_formed($name_re))
+		     and (.tx_id | well_formed($tx_re)) and (.archived_receipt_path | well_formed($path_re))
+		     and ((.archived_receipt_path | match("[0-9a-f]{64}").string) == .tx_id)
+		  then [.signing_actor, .signing_permission, .tx_id, .archived_receipt_path] | @tsv
+		  else error("a field is missing, null or malformed") end' 2>/dev/null || {
+		echo "  ✗ the last line of the public anchor history is not one JSON object with a well-formed" >&2
+		echo "    signing_actor, signing_permission, tx_id and an archived_receipt_path naming that tx_id" >&2
+		return 1
+	}
+}
+
+# pv_read_expected_sink <receipt_file> <tx_id> <signing_actor> — prints the receipt's anchor.sink
+# (the history line has no sink field) once the receipt is one JSON object whose anchor.tx_id and
+# signing_actor are the history line's. Returns 1 otherwise.
+pv_read_expected_sink() {
+	local receipt_file="$1" tx_id="$2" signing_actor="$3"
+	jq -e -r -s --arg tx "$tx_id" --arg actor "$signing_actor" --arg name_re "$PV_ACCOUNT_NAME_RE" '
+		if length == 1 and (.[0] | type) == "object" then .[0] else error("not one JSON object") end
+		| if (.anchor | type) == "object" and .anchor.tx_id == $tx and .signing_actor == $actor
+		     and (.anchor.sink | type) == "string" and (.anchor.sink | test($name_re))
+		  then .anchor.sink
+		  else error("the receipt does not belong to the history line, or has no sink") end' \
+		"$receipt_file" 2>/dev/null || {
+		echo "  ✗ the archived receipt is not one JSON object whose anchor.tx_id and signing_actor are the" >&2
+		echo "    history line's, with a well-formed anchor.sink" >&2
+		return 1
+	}
+}
+
+# pv_read_config_value <file> — the file's content without leading / trailing whitespace.
+pv_read_config_value() {
+	local value
+	value="$(cat -- "$1")" || return 1
+	value="${value#"${value%%[![:space:]]*}"}"
+	value="${value%"${value##*[![:space:]]}"}"
+	printf '%s' "$value"
+}
+
+# pv_check_dryrun_against_expected <drylog> <actor> <permission> <sink> — EVERY action of the
+# dry-run log must carry authorization[0] = actor@permission and data.to = sink, and there must be
+# at least one action. Prints one "MISMATCH …" line per difference; returns 1 when there is one.
+pv_check_dryrun_against_expected() {
+	local drylog="$1" actor="$2" permission="$3" sink="$4" findings
+	findings="$(jq -r --arg a "$actor" --arg p "$permission" --arg s "$sink" '
+		.tx.actions as $acts
+		| if ($acts | type) != "array" or ($acts | length) == 0 then "MISMATCH the dry-run log has no action"
+		  else $acts | to_entries[] | .key as $i | .value
+		    | (.authorization[0].actor // null) as $da | (.authorization[0].permission // null) as $dp
+		    | (.data.to // null) as $dt
+		    | (if $da != $a then "MISMATCH action \($i) actor: dry-run=\($da) record=\($a)" else empty end),
+		      (if $dp != $p then "MISMATCH action \($i) permission: dry-run=\($dp) record=\($p)" else empty end),
+		      (if $dt != $s then "MISMATCH action \($i) sink: dry-run=\($dt) record=\($s)" else empty end)
+		  end' "$drylog" 2>/dev/null)" || findings="MISMATCH the dry-run log's actions cannot be read"
+	[ -n "$findings" ] || return 0
+	printf '%s\n' "$findings" | sed 's/^/  ✗ /' >&2
+	return 1
+}
+
+# pv_verify_against_public_record <drylog> <config_dir> — reads the expectation (sets
+# PV_EXPECT_ACTOR / _PERMISSION / _TX_ID / _SINK) and checks it against the config and the dry-run.
+# Returns 0 only when everything agrees; 13 when the public record cannot be read; 14 on MISMATCH.
+pv_verify_against_public_record() {
+	local drylog="$1" config_dir="$2" signer receipt_path cfg_actor cfg_sink mismatch=0
+	pv_fetch_public_record "${ANCHOR_SITE_BASE}/${PV_ANCHOR_HISTORY_REL}" "$PV_HISTORY_TMP" || return 13
+	signer="$(pv_read_expected_signer "$PV_HISTORY_TMP")" || return 13
+	IFS=$'\t' read -r PV_EXPECT_ACTOR PV_EXPECT_PERMISSION PV_EXPECT_TX_ID receipt_path <<< "$signer"
+	pv_fetch_public_record "${ANCHOR_SITE_BASE}/${receipt_path}" "$PV_RECEIPT_TMP" || return 13
+	PV_EXPECT_SINK="$(pv_read_expected_sink "$PV_RECEIPT_TMP" "$PV_EXPECT_TX_ID" "$PV_EXPECT_ACTOR")" || return 13
+	cfg_actor="$(pv_read_config_value "${config_dir}/xpr-account")" || cfg_actor=""
+	cfg_sink="$(pv_read_config_value "${config_dir}/anchor-sink")" || cfg_sink=""
+	if [ "$cfg_actor" != "$PV_EXPECT_ACTOR" ]; then
+		echo "  ✗ MISMATCH config xpr-account vs the public anchor record: config=${cfg_actor} record=${PV_EXPECT_ACTOR}" >&2
+		mismatch=1
+	fi
+	if [ "$cfg_sink" != "$PV_EXPECT_SINK" ]; then
+		echo "  ✗ MISMATCH config anchor-sink vs the public anchor record: config=${cfg_sink} record=${PV_EXPECT_SINK}" >&2
+		mismatch=1
+	fi
+	pv_check_dryrun_against_expected "$drylog" "$PV_EXPECT_ACTOR" "$PV_EXPECT_PERMISSION" "$PV_EXPECT_SINK" || mismatch=1
+	[ "$mismatch" -eq 0 ] || return 14
+	return 0
+}
+
 # Evidence bases and strictness, derived as bin/safe-broadcast gate 1 derives
 # them: XPR_TESTNET_RPC may only narrow to one allowed base (otherwise the real
 # gate REFUSES — nothing is looked up and the [4/5] line shows MISS); the
@@ -292,6 +441,7 @@ echo "  source sha256:  $SRC_SHA256"
 
 HEAD_TMP="$(mktemp "${TMPDIR:-/tmp}/fya-head-anchor-source.XXXXXX")"
 trap 'rm -f "$HEAD_TMP"' EXIT
+PUB_TMP=""   # set only by the published-copy guard; never taken from the environment (the last trap removes it)
 GUARD_STATUS=""
 if ! command -v git >/dev/null 2>&1; then
 	GUARD_STATUS="no-git-binary"
@@ -458,10 +608,27 @@ echo "  memo count (expect 4): ${MEMOS:-?}"
 # recursive form only ever matched the data objects and printed "?@?" for
 # actor@permission. Gate 2 requires the operator to NAME actor+permission, so
 # this line has to show the real values.
-echo "  ── recipients / auth (expect: metalfreedom@anchor → fyhistory, 0.0001 XPR ×4) ──"
+# The expectation is read from the public anchor record and checked BEFORE it is shown (functions
+# pv_* above). --skip-published-check does not skip this. 13 = cannot read, 14 = MISMATCH.
+PV_HISTORY_TMP="$(mktemp "${TMPDIR:-/tmp}/fya-public-anchor-history.XXXXXX")"
+PV_RECEIPT_TMP="$(mktemp "${TMPDIR:-/tmp}/fya-public-anchor-receipt.XXXXXX")"
+trap 'rm -f -- "$HEAD_TMP" ${PUB_TMP:+"$PUB_TMP"} "$PV_HISTORY_TMP" "$PV_RECEIPT_TMP"' EXIT
+PV_VERIFY_RC=0
+pv_verify_against_public_record "$DRYLOG" "$CONFIG_DIR" || PV_VERIFY_RC=$?
+if [ "$PV_VERIFY_RC" -eq 14 ]; then
+	echo "  ✗ MISMATCH — the public anchor record, the config and the dry-run do not agree (lines above)." >&2
+	echo "    do not unlock, do not authorize; the operator decides which one is right (exit 14)" >&2
+	exit 14
+elif [ "$PV_VERIFY_RC" -ne 0 ]; then
+	echo "  ✗ the expectation cannot be read from the public anchor record (reason above) — nothing compared." >&2
+	echo "    do not unlock, do not authorize; check the site's health and re-run 7b (exit 13)" >&2
+	exit 13
+fi
+echo "  ── recipients / auth (expect, from the public anchor record of tx ${PV_EXPECT_TX_ID:0:12}…: ${PV_EXPECT_ACTOR}@${PV_EXPECT_PERMISSION} → ${PV_EXPECT_SINK}, 0.0001 XPR ×4) ──"
 jq -r '.tx.actions[] |
   "    \(.authorization[0].actor // "?")@\(.authorization[0].permission // "?") → \(.data.to // "?")  \(.data.quantity // "?")"' \
   "$DRYLOG" 2>/dev/null | sort -u || true
+echo "  ✓ the dry-run's authorization and sink match the public anchor record and the config"
 
 echo
 echo "── [4/5] read-only gate pre-checks (safe-broadcast enforces these for real) ──"

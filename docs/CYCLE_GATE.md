@@ -1198,6 +1198,17 @@ the values to pass on a given day are in the day-of value sheet above):
      この cycle の不在が証明できない。**exit 12 なら unlock に進まない・認可を求めない**
      (子が無い・実行できない時も 12)。印字される 7c の行は `--non-interactive` を含み、
      token を書く行と `&&` の 1 行 (token の期限は 60 秒)。
+   - **recipients / auth の期待は公開の刻印の記録から読む (`[3/5]`、L5 2026-12-09)**:
+     期待の actor@permission は公開の `api/anchor-history.jsonl` の最後の空でない行
+     (直前の刻印) から、送り先はその行の `archived_receipt_path` の受領書の
+     `anchor.sink` から読む (どちらも `ANCHOR_SITE_BASE` から cache-bust して取る。
+     設定の `xpr-account`・`anchor-sink` からは読まない)。その期待を、設定の 2 つと
+     dry-run log の**全ての** action の `authorization[0]`・`data.to` に照らす。
+     **exit 13** = 公開の記録が読めない (取れない・空・形の違い・受領書が行と合わない)
+     ので照らせない。**exit 14** = MISMATCH (公開の記録・設定・dry-run のどれかが違う。
+     どれが正しいかは経営者が決める)。**13・14 なら unlock に進まない・認可を求めない**。
+     `--skip-published-check` でもこの照らしは飛ばさない。この新しい形は、次の転換
+     (2027-01-11) の前の稽古で 7b を通してから使う。
    - **Do not run it on the validator host** (`sudo -u <deploy_user> … preview-…`).
      The §3.5 keystore guard refuses a login-HOME invocation with **exit 8**,
      and a host-side recompose would silently produce a *different*

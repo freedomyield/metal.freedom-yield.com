@@ -41,6 +41,14 @@
 #      reaches [2/5] / exits 3 same as case 1.
 #   6. the pre-existing local-HEAD guard (exit 9) and its --allow-uncommitted
 #      escape hatch are UNCHANGED by this fix (regression guard).
+#   pr_*. (L5, 2026-12-09) the recipients / auth expectation is read from the
+#      public anchor record (history last line + its receipt, served by the
+#      same FYD_CURL stub) and checked against the config and EVERY action of
+#      the dry-run: cannot read -> exit 13, MISMATCH -> exit 14, both even
+#      with --skip-published-check. The fake sign-anchor-event.sh reads the
+#      config as the real one does, so a config that differs from the record
+#      gives a dry-run that agrees with the config (the case that only a
+#      record-based expectation can catch).
 #
 # Usage:
 #   bash tests/preview-cycle-anchor-broadcast/test-preview-cycle-anchor-broadcast.sh
@@ -109,9 +117,13 @@ setup() {
 	# Recording curl stub. Emulates:
 	#   curl -sS -o <outfile> -w "%{http_code}" --max-time N \
 	#     -H '...' -H '...' <url>?cb=<unique>
-	# Controlled by env: PUB_FAIL=1 (simulate curl connection failure, no
-	# output, exit 1 -> caller's `|| echo 000` fires), PUB_CODE (HTTP status
-	# to report, default 200), PUB_BODY_FILE (fixture body to serve).
+	# Controlled by env, per kind of URL: <K>_FAIL=1 (simulate curl connection
+	# failure, no output, exit 1 -> caller's `|| echo 000` fires), <K>_CODE
+	# (HTTP status to report, default 200), <K>_BODY_FILE (fixture body to
+	# serve), where <K> is PUB (the published anchor-source.json), HIST (the
+	# public anchor history) or RCPT (an archived receipt). A receipt is served
+	# only at RCPT_URL (the exact URL without the query); any other receipt
+	# URL answers 404.
 	cat > "$CURL_STUB" <<'STUBEOF'
 #!/usr/bin/env bash
 outfile=""
@@ -127,12 +139,22 @@ while [ $# -gt 0 ]; do
 	esac
 done
 printf '%s\n' "$url" >> "${CURL_URL_LOG:?}"
-if [ "${PUB_FAIL:-0}" = "1" ]; then
+case "$url" in
+	*/api/anchor-history.jsonl\?cb=*) kind=HIST ;;
+	*/api/archive/anchor-receipt-*) kind=RCPT ;;
+	*) kind=PUB ;;
+esac
+fail_var="${kind}_FAIL"; code_var="${kind}_CODE"; body_var="${kind}_BODY_FILE"
+if [ "${!fail_var:-0}" = "1" ]; then
 	exit 1
 fi
-code="${PUB_CODE:-200}"
-if [ -n "$outfile" ] && [ -n "${PUB_BODY_FILE:-}" ] && [ -f "${PUB_BODY_FILE}" ]; then
-	cat "$PUB_BODY_FILE" > "$outfile"
+code="${!code_var:-200}"
+body="${!body_var:-}"
+if [ "$kind" = RCPT ] && [ "${url%%\?*}" != "${RCPT_URL:-}" ]; then
+	code=404; body=""
+fi
+if [ -n "$outfile" ] && [ -n "$body" ] && [ -f "$body" ]; then
+	cat "$body" > "$outfile"
 fi
 printf '%s' "$code"
 STUBEOF
@@ -300,15 +322,53 @@ teardown
 # PATH; the fixture repo carries a stub scripts/sign-anchor-event.sh so the
 # script runs all the way through [4/5] and exits 0.
 HIST_TX="$(printf '%064d' 7)"
+# The public anchor record (L5): fake names only. The history carries an OLDER
+# line with another actor first, then the previous anchor's line, then a blank
+# line — so reading anything but the last non-blank line is caught.
+FAKE_ACTOR="fakeanchor12"; FAKE_SINK="fakesink1"
+FAKE_TX="$(printf 'ab%.0s' $(seq 32))"
+OLDER_TX="$(printf 'cd%.0s' $(seq 32))"
+SITE_BASE="https://example.test"
+receipt_rel() { printf 'api/archive/anchor-receipt-%s.json' "$1"; }
+# write_history [jq filter applied to the last line]
+write_history() {
+	{
+		jq -nc --arg tx "$OLDER_TX" --arg p "$(receipt_rel "$OLDER_TX")" \
+			'{signing_actor:"olderacct1",signing_permission:"active",tx_id:$tx,archived_receipt_path:$p}'
+		jq -nc --arg a "$FAKE_ACTOR" --arg tx "$FAKE_TX" --arg p "$(receipt_rel "$FAKE_TX")" \
+			'{schema_version:2,event_type:"cycle",signing_actor:$a,signing_permission:"anchor",tx_id:$tx,archived_receipt_path:$p}' \
+			| jq -c "${1:-.}"
+		printf '\n'
+	} > "$BASE/hist.jsonl"
+}
+# write_receipt [jq filter]
+write_receipt() {
+	jq -nc --arg a "$FAKE_ACTOR" --arg tx "$FAKE_TX" --arg s "$FAKE_SINK" \
+		'{signing_actor:$a,anchor:{tx_id:$tx,sink:$s,quantity:"0.0001 XPR"}}' | jq -c "${1:-.}" > "$BASE/rcpt.json"
+}
 G1_STUBDIR=""; G1_LOG=""; G1_TREE=""; G1_TREE_V2=""
 g1_setup() {
 	setup
 	G1_STUBDIR="$BASE/stubbin"; G1_LOG="$BASE/hist-requests.log"; : > "$G1_LOG"
 	mkdir -p "$G1_STUBDIR" "$BASE/cfg" "$FIXTURE_REPO/scripts"
-	: > "$BASE/cfg/xpr-account"; : > "$BASE/cfg/anchor-sink"
+	# surrounding whitespace: the preview must trim it, as sign-anchor-event.sh does
+	printf ' %s \n' "$FAKE_ACTOR" > "$BASE/cfg/xpr-account"
+	printf '%s\n\n' "$FAKE_SINK" > "$BASE/cfg/anchor-sink"
+	write_history; write_receipt
+	# Fake of the real child: like it, the dry-run's actor and sink come from
+	# FY_CONFIG_DIR. Knobs: STUB_MEMO_PREFIX (default fya1c4; "none" = no
+	# memo_prefix), STUB_ODD_TO (the 4th action's to), STUB_ODD_PERMISSION
+	# (the 3rd action's permission), STUB_NO_ACTIONS=1 (an empty action list).
 	cat > "$FIXTURE_REPO/scripts/sign-anchor-event.sh" <<'SIGNEOF'
 #!/usr/bin/env bash
-printf '%s\n' '{"memo_prefix":"fya1c4","tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya1c4","to":"x","quantity":"0.0001 XPR"}}]}}'
+from="$(tr -d '\r\n\t ' < "$FY_CONFIG_DIR/xpr-account")"
+to="$(tr -d '\r\n\t ' < "$FY_CONFIG_DIR/anchor-sink")"
+jq -nc --arg from "$from" --arg to "$to" --arg prefix "${STUB_MEMO_PREFIX:-fya1c4}" \
+	--arg odd_to "${STUB_ODD_TO:-}" --arg odd_perm "${STUB_ODD_PERMISSION:-}" --arg none "${STUB_NO_ACTIONS:-0}" '
+	def act($i): {authorization:[{actor:$from, permission:(if $i == 2 and $odd_perm != "" then $odd_perm else "anchor" end)}],
+	              data:{from:$from, to:(if $i == 3 and $odd_to != "" then $odd_to else $to end), memo:$prefix, quantity:"0.0001 XPR"}};
+	(if $prefix == "none" then {} else {memo_prefix:$prefix} end)
+	+ {tx:{actions:(if $none == "1" then [] else [act(0), act(1), act(2), act(3)] end)}}'
 SIGNEOF
 	# The absence check is a CHILD of the preview, resolved from REPO like
 	# sign-anchor-event.sh: this fake lives in the fixture repo and records
@@ -371,6 +431,8 @@ g1_run() {
 	env PATH="$G1_STUBDIR:$PATH" HIST_LOG="$G1_LOG" CURL_URL_LOG="$CURL_LOG" \
 		HOME="$TEST_HOME" REPO="$FIXTURE_REPO" FY_CONFIG_DIR="$BASE/cfg" \
 		ABS_ARGS_LOG="$BASE/abs-args.log" \
+		ANCHOR_SITE_BASE="$SITE_BASE" HIST_BODY_FILE="$BASE/hist.jsonl" RCPT_BODY_FILE="$BASE/rcpt.json" \
+		RCPT_URL="${SITE_BASE}/$(receipt_rel "$FAKE_TX")" \
 		DRYLOG="$BASE/dryrun.json" FYD_CURL="$CURL_STUB" "$@" \
 		bash "$script" --source=public/api/anchor-source.json \
 			--testnet-tx-id="$HIST_TX" --skip-published-check 2>&1
@@ -559,11 +621,7 @@ teardown
 # t_absence_prefix_from_drylog: the child receives the prefix the DRY-RUN LOG
 # carries (not one rebuilt from --source, which says fya1c4 here).
 g1_setup
-cat > "$FIXTURE_REPO/scripts/sign-anchor-event.sh" <<'SIGNEOF'
-#!/usr/bin/env bash
-printf '%s\n' '{"memo_prefix":"fya9c77","tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya9c77","to":"x","quantity":"0.0001 XPR"}}]}}'
-SIGNEOF
-OUT="$(g1_run "$SCRIPT")"; RC=$?
+OUT="$(g1_run "$SCRIPT" STUB_MEMO_PREFIX=fya9c77)"; RC=$?
 grep -q -- '--memo-prefix=fya9c77' "$(ABS_LOG_FILE)" \
 	&& ok "t_absence_prefix_from_drylog: child got --memo-prefix=fya9c77 (the log's value)" \
 	|| bad "t_absence_prefix_from_drylog: child args: $(cat "$(ABS_LOG_FILE)" 2>/dev/null)"
@@ -572,11 +630,7 @@ teardown
 # t_absence_prefix_unreadable: the log has no .memo_prefix -> the child is not
 # called and the preview stops with exit 12 (safe side).
 g1_setup
-cat > "$FIXTURE_REPO/scripts/sign-anchor-event.sh" <<'SIGNEOF'
-#!/usr/bin/env bash
-printf '%s\n' '{"tx":{"actions":[{"authorization":[{"actor":"a","permission":"anchor"}],"data":{"memo":"fya1c4","to":"x","quantity":"0.0001 XPR"}}]}}'
-SIGNEOF
-OUT="$(g1_run "$SCRIPT")"; RC=$?
+OUT="$(g1_run "$SCRIPT" STUB_MEMO_PREFIX=none)"; RC=$?
 [ "$RC" -eq 12 ] && ok "t_absence_prefix_unreadable: no .memo_prefix -> exit 12" || bad "t_absence_prefix_unreadable: expected exit 12, got $RC (out: $OUT)"
 [ ! -s "$(ABS_LOG_FILE)" ] && ok "t_absence_prefix_unreadable: child not called" || bad "t_absence_prefix_unreadable: child was called: $(cat "$(ABS_LOG_FILE)")"
 teardown
@@ -637,6 +691,8 @@ d6_mode() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1" 2>/dev/null; }
 d6_run() {
 	env -u DRYLOG PATH="$1:$G1_STUBDIR:$PATH" HIST_LOG="$G1_LOG" CURL_URL_LOG="$CURL_LOG" \
 		HOME="$TEST_HOME" REPO="$FIXTURE_REPO" FY_CONFIG_DIR="$BASE/cfg" ABS_ARGS_LOG="$BASE/abs-args.log" \
+		ANCHOR_SITE_BASE="$SITE_BASE" HIST_BODY_FILE="$BASE/hist.jsonl" RCPT_BODY_FILE="$BASE/rcpt.json" \
+		RCPT_URL="${SITE_BASE}/$(receipt_rel "$FAKE_TX")" \
 		FYD_CURL="$CURL_STUB" bash "$SCRIPT" --source=public/api/anchor-source.json \
 		--testnet-tx-id="$HIST_TX" --skip-published-check 2>&1
 }
@@ -675,6 +731,89 @@ OUT="$(d6_run "$D6_IDEMPTY_DIR")"; RC=$?
 	&& ok "t_preview_drylog_default: login home unresolvable -> exit 4, no [5/5], nothing made" \
 	|| bad "t_preview_drylog_default: unresolvable home: rc=$RC (out: $OUT)"
 teardown
+
+# ---- L5 (2026-12-09): the recipients / auth expectation comes from the PUBLIC
+#      anchor record (history last line + its receipt), never from the config,
+#      and is checked against the config and every dry-run action. All runs
+#      below carry --skip-published-check (g1_run): it must not skip this. ----
+PR_EXPECT_LINE="(expect, from the public anchor record of tx ${FAKE_TX:0:12}…: ${FAKE_ACTOR}@anchor → ${FAKE_SINK}, 0.0001 XPR ×4)"
+PR_OK_LINE="the dry-run's authorization and sink match the public anchor record and the config"
+
+# pr_ok: everything agrees -> exit 0, the expectation shows the values READ
+# from the record, the check mark is printed, both fetches were cache-busted
+# and the receipt fetched is the one the last line names.
+g1_setup
+OUT="$(g1_run "$SCRIPT")"; RC=$?
+[ "$RC" -eq 0 ] && ok "pr_ok: everything agrees -> exit 0" || bad "pr_ok: expected exit 0, got $RC (out: $OUT)"
+printf '%s\n' "$OUT" | grep -qF -- "$PR_EXPECT_LINE" \
+	&& ok "pr_ok: the expectation line shows the actor, permission, sink and tx read from the record" \
+	|| bad "pr_ok: expectation line missing or wrong (out: $OUT)"
+printf '%s\n' "$OUT" | grep -qF -- "✓ $PR_OK_LINE" && ok "pr_ok: the check mark line is printed" || bad "pr_ok: check mark line missing"
+printf '%s\n' "$OUT" | grep -qF -- "${FAKE_ACTOR}@anchor → ${FAKE_SINK}  0.0001 XPR" \
+	&& ok "pr_ok: the dry-run's actual line is still shown" || bad "pr_ok: the dry-run's actual line is missing"
+grep -qE '^https://example\.test/api/anchor-history\.jsonl\?cb=.+' "$CURL_LOG" \
+	&& ok "pr_ok: the history fetch is cache-busted" || bad "pr_ok: no cache-busted history fetch (log: $(cat "$CURL_LOG"))"
+grep -qF -- "${SITE_BASE}/$(receipt_rel "$FAKE_TX")?cb=" "$CURL_LOG" \
+	&& ok "pr_ok: the receipt named by the LAST line is fetched, cache-busted" || bad "pr_ok: receipt fetch wrong (log: $(cat "$CURL_LOG"))"
+teardown
+
+# pr_expect <rc> <name> [VAR=val ...] — fixtures already written; asserts the
+# exit, that 7b stops before the absence child and [5/5], says "do not unlock",
+# and prints no check mark.
+pr_expect() {
+	local want="$1" name="$2"; shift 2
+	OUT="$(g1_run "$SCRIPT" "$@")"; RC=$?
+	[ "$RC" -eq "$want" ] && ok "$name: exit $want" || bad "$name: expected exit $want, got $RC (out: $OUT)"
+	printf '%s\n' "$OUT" | grep -qF '[5/5]' && bad "$name: [5/5] was printed" || ok "$name: [5/5] not printed"
+	[ ! -s "$BASE/abs-args.log" ] && ok "$name: stopped before the absence check" || bad "$name: the absence child was called"
+	printf '%s\n' "$OUT" | grep -qi 'do not unlock' && ok "$name: says do not unlock" || bad "$name: 'do not unlock' missing"
+	printf '%s\n' "$OUT" | grep -qF -- "$PR_OK_LINE" && bad "$name: the check mark line was printed" || ok "$name: no check mark line"
+}
+
+# -- cannot read the public record -> 13 --
+g1_setup; pr_expect 13 pr_hist_404 HIST_CODE=404; teardown
+g1_setup; pr_expect 13 pr_hist_000 HIST_FAIL=1; teardown
+g1_setup; pr_expect 13 pr_no_curl FYD_CURL="$BASE/no-such-curl"; teardown
+g1_setup; : > "$BASE/hist.jsonl"; pr_expect 13 pr_hist_empty; teardown
+g1_setup; printf '  \n\t\n\n' > "$BASE/hist.jsonl"; pr_expect 13 pr_hist_blank_only; teardown
+g1_setup; { head -1 "$BASE/hist.jsonl"; printf 'not json\n'; } > "$BASE/hist.jsonl.new"; mv "$BASE/hist.jsonl.new" "$BASE/hist.jsonl"
+pr_expect 13 pr_last_line_not_json; teardown
+g1_setup; L="$(sed -n 2p "$BASE/hist.jsonl")"; printf '%s %s\n' "$L" "$L" > "$BASE/hist.jsonl"; pr_expect 13 pr_last_line_two_objects; teardown
+g1_setup; write_history 'del(.signing_actor)'; pr_expect 13 pr_actor_absent; teardown
+g1_setup; write_history '.signing_actor = null'; pr_expect 13 pr_actor_null; teardown
+g1_setup; write_history '.signing_actor = "Fakeanchor12"'; pr_expect 13 pr_actor_uppercase; teardown
+g1_setup; write_history '.signing_actor = "fakeanchor12\n"'; pr_expect 13 pr_actor_trailing_newline; teardown
+g1_setup; write_history '.signing_permission = null'; pr_expect 13 pr_permission_null; teardown
+g1_setup; write_history '.tx_id = "not-a-tx"'; pr_expect 13 pr_tx_id_malformed; teardown
+g1_setup; write_history 'del(.archived_receipt_path)'; pr_expect 13 pr_receipt_path_absent; teardown
+# a path that escapes, served by the stub: only the path rule stops it
+DOTDOT_REL="api/archive/../anchor-receipt-${FAKE_TX}.json"
+g1_setup; write_history ".archived_receipt_path = \"$DOTDOT_REL\""
+pr_expect 13 pr_receipt_path_dotdot RCPT_URL="${SITE_BASE}/${DOTDOT_REL}"; teardown
+# the path names ANOTHER tx and the stub serves a receipt that would agree:
+# only the "path hex == tx_id" rule stops it
+g1_setup; write_history ".archived_receipt_path = \"$(receipt_rel "$OLDER_TX")\""
+pr_expect 13 pr_receipt_path_other_tx RCPT_URL="${SITE_BASE}/$(receipt_rel "$OLDER_TX")"; teardown
+g1_setup; pr_expect 13 pr_receipt_404 RCPT_CODE=404; teardown
+g1_setup; printf 'not json' > "$BASE/rcpt.json"; pr_expect 13 pr_receipt_not_json; teardown
+g1_setup; write_receipt 'del(.anchor.sink)'; pr_expect 13 pr_receipt_sink_absent; teardown
+g1_setup; write_receipt '.anchor.sink = "Fake Sink"'; pr_expect 13 pr_receipt_sink_malformed; teardown
+g1_setup; write_receipt ".anchor.tx_id = \"$OLDER_TX\""; pr_expect 13 pr_receipt_tx_id_differs; teardown
+g1_setup; write_receipt '.signing_actor = "olderacct1"'; pr_expect 13 pr_receipt_actor_differs; teardown
+
+# -- MISMATCH -> 14 (the fake child composes the dry-run from the config, as
+#    the real one does, so the dry-run agrees with the config here) --
+g1_setup; printf 'otheracct1\n' > "$BASE/cfg/xpr-account"; pr_expect 14 pr_config_actor_differs
+printf '%s\n' "$OUT" | grep -qF 'MISMATCH config xpr-account' && ok "pr_config_actor_differs: names the config xpr-account" || bad "pr_config_actor_differs: no MISMATCH line for xpr-account"
+teardown
+g1_setup; printf 'othersink1\n' > "$BASE/cfg/anchor-sink"; pr_expect 14 pr_config_sink_differs
+printf '%s\n' "$OUT" | grep -qF 'MISMATCH config anchor-sink' && ok "pr_config_sink_differs: names the config anchor-sink" || bad "pr_config_sink_differs: no MISMATCH line for anchor-sink"
+teardown
+g1_setup; pr_expect 14 pr_dryrun_one_action_other_sink STUB_ODD_TO=othersink1
+printf '%s\n' "$OUT" | grep -qF 'MISMATCH action 3 sink' && ok "pr_dryrun_one_action_other_sink: names action 3" || bad "pr_dryrun_one_action_other_sink: no MISMATCH line for action 3"
+teardown
+g1_setup; pr_expect 14 pr_dryrun_one_action_other_permission STUB_ODD_PERMISSION=active; teardown
+g1_setup; pr_expect 14 pr_dryrun_no_action STUB_NO_ACTIONS=1; teardown
 
 # G8: the lookup helpers in the preview are identical to bin/safe-broadcast's
 #     (one question, two askers: compare the definitions mechanically).
