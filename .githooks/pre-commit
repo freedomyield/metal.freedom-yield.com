@@ -69,6 +69,20 @@ if [[ -x "${GUARD}" ]]; then
 	fi
 fi
 
+# (g) account-name scope gate — the four on-chain account names may appear only in the places
+#     listed in config/account-name-scope.tsv. Runs on the staged tree (--index).
+#     Any non-zero exit blocks: 1 = a name outside its place / expired row / obsolete row,
+#     2 = the gate could not judge (fail closed). Skipped only when the gate script is absent
+#     (remove scripts/check-account-name-scope.sh, the tsv and tests/account-name-scope/ to drop it).
+NAME_SCOPE_GATE="$(git rev-parse --show-toplevel)/scripts/check-account-name-scope.sh"
+if [[ -x "${NAME_SCOPE_GATE}" ]]; then
+	if ! "${NAME_SCOPE_GATE}" --index; then
+		echo "ERROR: アカウント名が例外の場所の外に在る・期限切れ・照らせない"
+		echo "  対処: config/account-name-scope.tsv と上の門の出力を見る。--no-verify は使わない"
+		BLOCKED=1
+	fi
+fi
+
 if [[ "${BLOCKED}" -ne 0 ]]; then
 	echo
 	echo "Commit を中止します。問題箇所を修正してから再度 git commit してください"
