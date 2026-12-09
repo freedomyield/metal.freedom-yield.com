@@ -358,17 +358,22 @@ g1_setup() {
 	# Fake of the real child: like it, the dry-run's actor and sink come from
 	# FY_CONFIG_DIR. Knobs: STUB_MEMO_PREFIX (default fya1c4; "none" = no
 	# memo_prefix), STUB_ODD_TO (the 4th action's to), STUB_ODD_PERMISSION
-	# (the 3rd action's permission), STUB_NO_ACTIONS=1 (an empty action list).
+	# (the 3rd action's permission), STUB_NO_ACTIONS=1 (an empty action list),
+	# STUB_NO_TO=1 (the 2nd action has no data.to), STUB_NO_AUTH=1 (the 2nd
+	# action has no authorization).
 	cat > "$FIXTURE_REPO/scripts/sign-anchor-event.sh" <<'SIGNEOF'
 #!/usr/bin/env bash
 from="$(tr -d '\r\n\t ' < "$FY_CONFIG_DIR/xpr-account")"
 to="$(tr -d '\r\n\t ' < "$FY_CONFIG_DIR/anchor-sink")"
 jq -nc --arg from "$from" --arg to "$to" --arg prefix "${STUB_MEMO_PREFIX:-fya1c4}" \
-	--arg odd_to "${STUB_ODD_TO:-}" --arg odd_perm "${STUB_ODD_PERMISSION:-}" --arg none "${STUB_NO_ACTIONS:-0}" '
+	--arg odd_to "${STUB_ODD_TO:-}" --arg odd_perm "${STUB_ODD_PERMISSION:-}" --arg none "${STUB_NO_ACTIONS:-0}" \
+	--arg no_to "${STUB_NO_TO:-0}" --arg no_auth "${STUB_NO_AUTH:-0}" '
 	def act($i): {authorization:[{actor:$from, permission:(if $i == 2 and $odd_perm != "" then $odd_perm else "anchor" end)}],
 	              data:{from:$from, to:(if $i == 3 and $odd_to != "" then $odd_to else $to end), memo:$prefix, quantity:"0.0001 XPR"}};
 	(if $prefix == "none" then {} else {memo_prefix:$prefix} end)
-	+ {tx:{actions:(if $none == "1" then [] else [act(0), act(1), act(2), act(3)] end)}}'
+	+ {tx:{actions:(if $none == "1" then [] else [act(0), act(1), act(2), act(3)]
+	    | (if $no_to == "1" then .[1] |= del(.data.to) else . end)
+	    | (if $no_auth == "1" then .[1] |= del(.authorization) else . end) end)}}'
 SIGNEOF
 	# The absence check is a CHILD of the preview, resolved from REPO like
 	# sign-anchor-event.sh: this fake lives in the fixture repo and records
@@ -818,6 +823,12 @@ printf '%s\n' "$OUT" | grep -qF 'MISMATCH action 3 sink' && ok "pr_dryrun_one_ac
 teardown
 g1_setup; pr_expect 14 pr_dryrun_one_action_other_permission STUB_ODD_PERMISSION=active; teardown
 g1_setup; pr_expect 14 pr_dryrun_no_action STUB_NO_ACTIONS=1; teardown
+g1_setup; pr_expect 14 pr_dryrun_action_without_to STUB_NO_TO=1
+printf '%s\n' "$OUT" | grep -qF 'MISMATCH action 1 sink' && ok "pr_dryrun_action_without_to: names action 1" || bad "pr_dryrun_action_without_to: no MISMATCH line for action 1"
+teardown
+g1_setup; pr_expect 14 pr_dryrun_action_without_authorization STUB_NO_AUTH=1
+printf '%s\n' "$OUT" | grep -qF 'MISMATCH action 1 actor' && ok "pr_dryrun_action_without_authorization: names action 1" || bad "pr_dryrun_action_without_authorization: no MISMATCH line for action 1"
+teardown
 
 # G8: the lookup helpers in the preview are identical to bin/safe-broadcast's
 #     (one question, two askers: compare the definitions mechanically).
