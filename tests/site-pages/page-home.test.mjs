@@ -65,7 +65,6 @@ function makeParts(order) {
     renderSourceValues: async (...args) => { calls.push({ name: "renderSourceValues", args }); },
     openSourceDrawer: record("openSourceDrawer"),
     startDrawOnView: record("startDrawOnView"),
-    startParallax: record("startParallax"),
     startHeroGlow: record("startHeroGlow"),
     startSlot: record("startSlot"),
   };
@@ -104,7 +103,9 @@ test("全ての絵の部品を、その要素とその model で 1 回ずつ呼�
 test("動きの部品は取得より先に付ける・状態の 1 行を付ける", async () => {
   const { order, named, doc } = await mount();
   const firstFetch = order.findIndex((step) => step.startsWith("fetch:"));
-  for (const part of ["startDrawOnView", "startParallax", "startHeroGlow"]) {
+  // 視差は全てのページの入口（site-parallax.js）が 1 回だけ付ける。ホームは付けない
+  assert.equal(named("startParallax").length, 0);
+  for (const part of ["startDrawOnView", "startHeroGlow"]) {
     assert.equal(named(part).length, 1, part);
     assert.equal(named(part)[0].args[0], doc, part);
     assert.ok(order.indexOf(part) >= 0 && order.indexOf(part) < firstFetch, part);

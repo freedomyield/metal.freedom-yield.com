@@ -209,7 +209,7 @@ SITE_JS_FEED_READERS = {
                       "anchor-history.jsonl", "known-outages.json"),
     "draw-on-view.js": (),
     "parallax.js": (),
-    "hero-glow.js": (),
+    "hero-glow.js": (), "site-parallax.js": (),
     "hero-slot.js": (),
     "chart-tip.js": (),
     "page-delegate.js": (),

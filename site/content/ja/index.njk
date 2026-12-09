@@ -9,12 +9,12 @@ pageStyles: ["live-status.css", "source-drawer.css", "page-home.css", "home-art-
    節の骨は site/_includes/home/、絵は site/_includes/figures/、部品の付け先は page-home.js の HOME_SELECTORS。 #}
 <div class="home">
 {% include "home/hero.njk" %}
-{% set bandPhoto = photos.byName["together-at-home"] %}{% set bandEager = true %}{% set bandParallax = true %}{% include "photo-band.njk" %}
+{% set bandPhoto = photos.byName["together-at-home"] %}{% set bandEager = true %}{% include "photo-band.njk" %}
 {% include "home/days.njk" %}
 {% include "home/cycles.njk" %}
 {% include "home/outage.njk" %}
 {% include "home/network.njk" %}
-{% set bandPhoto = photos.byName["good-news-outdoors"] %}{% set bandEager = false %}{% set bandParallax = false %}{% include "photo-band.njk" %}
+{% set bandPhoto = photos.byName["good-news-outdoors"] %}{% set bandEager = false %}{% include "photo-band.njk" %}
 {% include "home/anchor.njk" %}
 {% include "home/chain.njk" %}
 {% include "home/source.njk" %}

@@ -1,5 +1,7 @@
-{# 写真の帯（設計書 6.4a）。字も説明も載せない。渡す変数: bandPhoto（photos.js の行 1 つ）・bandEager（冒頭の 1 枚だけ真）・bandParallax（ホームの大きい 1 枚だけ真）・bandColumn（列の幅の形なら真）。alt は lang で表から読む。 #}
+{# 写真の帯（設計書 6.4a）。字も説明も載せない。渡す変数: bandPhoto（photos.js の行 1 つ）・bandEager（冒頭の 1 枚だけ真）・bandColumn（列の幅の形なら真）。alt は lang で表から読む。 #}
 {%- set bandLargest = bandPhoto.variants | last -%}
 <div class="photo-band{% if bandColumn %} photo-band--column{% endif %}">
-  <img class="photo-band__img" src="{{ paths.photosUrl }}{{ bandLargest.file }}" srcset="{% for variant in bandPhoto.variants %}{{ paths.photosUrl }}{{ variant.file }} {{ variant.widthPx }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="{{ '(min-width: 48rem) 46rem, 100vw' if bandColumn else '100vw' }}" width="{{ bandPhoto.widthPx }}" height="{{ bandPhoto.heightPx }}" alt="{{ bandPhoto.altJa if lang == 'ja' else bandPhoto.altEn }}" decoding="async" {% if bandEager %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}{% if bandParallax %} data-parallax="0.12"{% endif %}>
+  <img class="photo-band__img" src="{{ paths.photosUrl }}{{ bandLargest.file }}" srcset="{% for variant in bandPhoto.variants %}{{ paths.photosUrl }}{{ variant.file }} {{ variant.widthPx }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="{{ '(min-width: 48rem) 46rem, 100vw' if bandColumn else '100vw' }}" width="{{ bandPhoto.widthPx }}" height="{{ bandPhoto.heightPx }}" alt="{{ bandPhoto.altJa if lang == 'ja' else bandPhoto.altEn }}" decoding="async" {% if bandEager %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} data-parallax="0.12">
 </div>
+{# 写真のあるページだけが視差の入口を読む。帯が 2 つでも、同じ src の module は 1 回しか動かない #}
+<script type="module" src="/assets/js/site-parallax.js"></script>

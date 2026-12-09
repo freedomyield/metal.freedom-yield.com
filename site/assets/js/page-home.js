@@ -8,7 +8,6 @@ import { fetchFeed, readPointer } from "./feed-client.js";
 import { buildHomeModel } from "./home-model.js";
 import { detectLang, t } from "./i18n.js";
 import { mountLiveStatus } from "./live-status.js";
-import { startParallax } from "./parallax.js";
 import { startHeroGlow } from "./hero-glow.js";
 import { startSlot } from "./hero-slot.js";
 import * as anchorChainPart from "./art-anchor-chain.js";
@@ -54,7 +53,7 @@ const CHAIN_LAYOUT = Object.freeze({ narrow: "column", wide: "row" });
 const MILLISECONDS_PER_SECOND = 1000;
 
 const DEFAULT_PARTS = Object.freeze({
-  mountLiveStatus, renderSourceValues, openSourceDrawer, startDrawOnView, startParallax, startHeroGlow, startSlot,
+  mountLiveStatus, renderSourceValues, openSourceDrawer, startDrawOnView, startHeroGlow, startSlot,
 });
 
 function readNowUnix() {
@@ -149,7 +148,6 @@ export async function mountHomePage(doc, {
   isNarrow = matchesMedia(NARROW_QUERY),
 } = {}) {
   parts.startDrawOnView(doc);
-  parts.startParallax(doc);
   parts.startHeroGlow(doc);
   parts.mountLiveStatus(doc.querySelector(HOME_SELECTORS.liveStatus), lang);
   bindSources(doc, { lang, parts });
