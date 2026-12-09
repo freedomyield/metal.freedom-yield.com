@@ -227,16 +227,20 @@ check_ungated_section() {
 }
 
 # Judge every script of one phase; print one line each. Sets PHASE_PASS_COUNT,
-# PHASE_TOTAL and PHASE_FAIL_LIST (globals) for the caller's summary.
+# PHASE_GATED_PASS_COUNT, PHASE_UNGATED_PASS_COUNT, PHASE_TOTAL and
+# PHASE_FAIL_LIST (globals) for the caller's summary.
 evaluate_phase() {
 	local phase="$1" file="$2" script
 	PHASE_PASS_COUNT=0
+	PHASE_GATED_PASS_COUNT=0
+	PHASE_UNGATED_PASS_COUNT=0
 	PHASE_TOTAL=$(( ${#GATED_SCRIPTS[@]} + ${#UNGATED_SCRIPTS[@]} ))
 	PHASE_FAIL_LIST=()
 	for script in "${GATED_SCRIPTS[@]}"; do
 		if check_gated_section "${phase}" "${script}" "${file}"; then
 			echo "  ✓ ${script} (gated): expected marker state for ${phase}"
 			PHASE_PASS_COUNT=$((PHASE_PASS_COUNT + 1))
+			PHASE_GATED_PASS_COUNT=$((PHASE_GATED_PASS_COUNT + 1))
 		else
 			echo "  ✗ ${script} (gated): unexpected marker state for ${phase}"
 			PHASE_FAIL_LIST+=("${script}")
@@ -246,11 +250,17 @@ evaluate_phase() {
 		if check_ungated_section "${phase}" "${script}" "${file}"; then
 			echo "  ✓ ${script} (ungated): never-gated line present, no deferred marker"
 			PHASE_PASS_COUNT=$((PHASE_PASS_COUNT + 1))
+			PHASE_UNGATED_PASS_COUNT=$((PHASE_UNGATED_PASS_COUNT + 1))
 		else
 			echo "  ✗ ${script} (ungated): never-gated line missing or deferred marker present"
 			PHASE_FAIL_LIST+=("${script}")
 		fi
 	done
+}
+
+# One line of per-group pass counts, measured by the last evaluate_phase.
+echo_group_counts() {
+	echo "  gated ${PHASE_GATED_PASS_COUNT}/${#GATED_SCRIPTS[@]}, ungated ${PHASE_UNGATED_PASS_COUNT}/${#UNGATED_SCRIPTS[@]}"
 }
 
 # --- Phase A: before endTime ---
@@ -273,6 +283,7 @@ echo "Phase A summary:"
 echo "  total deferred markers: ${PHASE_A_DEFERRED}"
 evaluate_phase "PhaseA" "${PHASE_A_OUT}"
 echo "  Phase A: ${PHASE_PASS_COUNT}/${PHASE_TOTAL} scripts as expected"
+echo_group_counts
 if [ "${PHASE_A_DEFERRED}" -eq 0 ] && [ "${PHASE_PASS_COUNT}" -eq "${PHASE_TOTAL}" ]; then
 	echo "  ✓ PASS Phase A — all ${PHASE_TOTAL} scripts proceeded (no deferred markers)"
 	PHASE_A_PASS=1
@@ -316,7 +327,8 @@ echo ""
 echo "Phase B summary (= expected marker state per script):"
 evaluate_phase "PhaseB" "${PHASE_B_OUT}"
 echo ""
-echo "Phase B: ${PHASE_PASS_COUNT}/${PHASE_TOTAL} scripts as expected (gated ${#GATED_SCRIPTS[@]} stopped, ungated ${#UNGATED_SCRIPTS[@]} kept running)"
+echo "Phase B: ${PHASE_PASS_COUNT}/${PHASE_TOTAL} scripts as expected"
+echo_group_counts
 if [ "${PHASE_PASS_COUNT}" -eq "${PHASE_TOTAL}" ]; then
 	echo "  ✓ PASS Phase B — gated scripts auto-stopped after endTime, ungated scripts never gated"
 	PHASE_B_PASS=1
