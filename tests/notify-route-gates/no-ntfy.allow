@@ -4,6 +4,7 @@
 # Every pair below is either the detection/removal of the old names (they are named so they can be found and removed)
 # or a test that proves the old names are gone. A new place that sends to the old service is not allowed here.
 scripts/publish-guard.sh	ntfy-topic literal (redacted)
+tests/publish-guard/fixtures/publish-guard-baseline-989b438.sh	ntfy-topic literal (redacted)
 tests/publish-guard/test-publish-guard.sh	ntfy topic in URL -> block
 scripts/install-notify-route.sh	remove the FYD_NOTIFY= and NTFY_TOPIC_FILE= lines
 scripts/install-notify-route.sh	ROUTE_OLD_ENV_NAMES='FYD_NOTIFY NTFY_TOPIC_FILE'
