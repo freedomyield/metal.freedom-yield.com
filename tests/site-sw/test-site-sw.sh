@@ -76,6 +76,9 @@ fresh; mv "$RUN/assets/js/main.cccccccc.js" "$RUN/assets/js/main.js"; rm "$RUN/a
 # 引数なしは exit 2
 node "$SCRIPT" >/dev/null 2>&1; [ $? -eq 2 ] && pass "no argument exits 2" || fail "no argument exits 2"
 
+# 組み上がった public/sw.js: ページはネットが先・ネットが無い時は保存・ハッシュ付きの物は保存が先
+node --test "$HERE/sw-navigate.test.mjs" >/dev/null 2>&1 && pass "pages are network-first, assets cache-first (public/sw.js)" || fail "pages are network-first, assets cache-first (public/sw.js)"
+
 rm -f "$HERE/.tmp-out.txt" "$HERE/.tmp-first.js"
 echo "PASS=$PASSES FAIL=$FAILS"
 [ "$FAILS" -eq 0 ]
