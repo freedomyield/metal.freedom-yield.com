@@ -1,5 +1,10 @@
 {# 1 の節: 最初の画面。札 → 見出し → 数字 → ボタンの順に入場（CSS だけ。設計書 6.9）。数字は JS が JSON から入れる。 #}
-<section class="home-section home-section--quiet home-hero" aria-labelledby="home-hero-title">
+<section class="home-section home-section--quiet home-hero" aria-labelledby="home-hero-title" data-hero-glow>
+  <div class="home-hero__glow" aria-hidden="true">
+    <span class="home-hero__orb-track home-hero__orb-track--purple"><span class="home-hero__orb home-hero__orb--purple"></span></span>
+    <span class="home-hero__orb-track home-hero__orb-track--yamabuki"><span class="home-hero__orb home-hero__orb--yamabuki"></span></span>
+    <span class="home-hero__orb-track home-hero__orb-track--green"><span class="home-hero__orb home-hero__orb--green"></span></span>
+  </div>
   <div class="home-wrap">
     <p class="home-hero__kicker" data-enter>{{ "home.hero.kicker" | t }}</p>
     <h1 class="home-hero__title" id="home-hero-title" data-enter data-enter-step="1">{{ "home.hero.title" | t }}</h1>

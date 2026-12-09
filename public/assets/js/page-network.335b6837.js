@@ -5,7 +5,7 @@ import { readPalette } from "./css-palette.7131300f.js";
 import { fetchFeed } from "./feed-client.1c8d719e.js";
 import { detectLang, t } from "./i18n.f4e04123.js";
 import { renderNetworkCharts } from "./network-charts.a6e030dd.js";
-import { mountPeerMap } from "./peer-map.6d126ff7.js";
+import { mountPeerMap } from "./peer-map.cb894548.js";
 
 const MAP_ELEMENT_ID = "peer-map";
 const MAP_STATUS_SELECTOR = "[data-peer-map-status]";

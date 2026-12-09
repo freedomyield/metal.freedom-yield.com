@@ -2,7 +2,7 @@
 // the geo document, the dictionary function `t` and the marker colours are
 // handed in by the page entrance; this part does not fetch or load anything.
 
-import { TILE_URL_TEMPLATE } from "./constants.6d7ff6b4.js";
+import { TILE_URL_TEMPLATE } from "./constants.e1514f08.js";
 
 const MAP_OPTIONS = Object.freeze({
   center: [22, 12], zoom: 2, minZoom: 2, maxZoom: 6, worldCopyJump: true,

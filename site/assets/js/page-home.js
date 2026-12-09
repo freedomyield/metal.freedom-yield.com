@@ -9,6 +9,7 @@ import { buildHomeModel } from "./home-model.js";
 import { detectLang, t } from "./i18n.js";
 import { mountLiveStatus } from "./live-status.js";
 import { startParallax } from "./parallax.js";
+import { startHeroGlow } from "./hero-glow.js";
 import * as anchorChainPart from "./art-anchor-chain.js";
 import * as anchorTreePart from "./art-anchor-tree.js";
 import * as outageNetPart from "./art-outage-net.js";
@@ -51,7 +52,7 @@ const CHAIN_LAYOUT = Object.freeze({ narrow: "column", wide: "row" });
 const MILLISECONDS_PER_SECOND = 1000;
 
 const DEFAULT_PARTS = Object.freeze({
-  mountLiveStatus, renderSourceValues, openSourceDrawer, startDrawOnView, startParallax,
+  mountLiveStatus, renderSourceValues, openSourceDrawer, startDrawOnView, startParallax, startHeroGlow,
 });
 
 function readNowUnix() {
@@ -141,6 +142,7 @@ export async function mountHomePage(doc, {
 } = {}) {
   parts.startDrawOnView(doc);
   parts.startParallax(doc);
+  parts.startHeroGlow(doc);
   parts.mountLiveStatus(doc.querySelector(HOME_SELECTORS.liveStatus), lang);
   bindSources(doc, { lang, parts });
   const feeds = await loadFeeds(fetchFeedImpl);

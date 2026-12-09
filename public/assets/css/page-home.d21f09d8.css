@@ -126,27 +126,100 @@
   --color-line: var(--color-hero-line);
 }
 
-/* 背景の光: 紫は左上、山吹は右の中ほど、緑は左の中ほどより下。山吹と緑は中央の文字から離す。ぼかして重ねる（飾り。動かさない） */
-.home-hero::before,
+/* 背景の光（3 つの玉）。玉は自分のアニメーションで、ゆっくり位置と形を変え続ける（何もしない時）。
+   その外側の track が、マウスの位置（--hero-mx・--hero-my。-1〜1。hero-glow.js が書く）だけ寄って伸び縮みする。
+   紫はマウスに付いていき、山吹は逆へ逃げ、緑は斜めにずれる。山吹と緑は中央の文字から離して置く */
+.home-hero__glow {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.home-hero__orb-track {
+  position: absolute;
+  width: 62%;
+  aspect-ratio: 1;
+  margin: -31% 0 0 -31%;
+}
+
+.home-hero__orb-track--purple {
+  inset-inline-start: 20%;
+  inset-block-start: 22%;
+  transform: translate3d(calc(var(--hero-mx, 0) * 7rem), calc(var(--hero-my, 0) * 5rem), 0) scale(calc(1 + var(--hero-mx, 0) * 0.12), calc(1 - var(--hero-my, 0) * 0.1));
+}
+
+.home-hero__orb-track--yamabuki {
+  inset-inline-start: 92%;
+  inset-block-start: 46%;
+  width: 48%;
+  margin: -24% 0 0 -24%;
+  transform: translate3d(calc(var(--hero-mx, 0) * -6rem), calc(var(--hero-my, 0) * -4rem), 0) scale(calc(1 - var(--hero-my, 0) * 0.12), calc(1 + var(--hero-mx, 0) * 0.1));
+}
+
+.home-hero__orb-track--green {
+  inset-inline-start: 8%;
+  inset-block-start: 64%;
+  width: 52%;
+  margin: -26% 0 0 -26%;
+  transform: translate3d(calc(var(--hero-mx, 0) * 4rem), calc(var(--hero-my, 0) * -5rem), 0) scale(calc(1 + var(--hero-my, 0) * 0.1), calc(1 - var(--hero-mx, 0) * 0.08));
+}
+
+.home-hero__orb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  animation: var(--orb-drift) var(--orb-duration) var(--ease-orb) infinite alternate;
+}
+
+.home-hero__orb--purple {
+  --orb-drift: home-orb-drift-a;
+  --orb-duration: 23s;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-hero-glow-purple) 75%, transparent), color-mix(in srgb, var(--color-hero-glow-purple) 42%, transparent) 55%, transparent);
+}
+
+.home-hero__orb--yamabuki {
+  --orb-drift: home-orb-drift-b;
+  --orb-duration: 29s;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-hero-glow-yamabuki) 70%, transparent), color-mix(in srgb, var(--color-hero-glow-yamabuki) 38%, transparent) 55%, transparent);
+}
+
+.home-hero__orb--green {
+  --orb-drift: home-orb-drift-c;
+  --orb-duration: 35s;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-hero-glow-green) 70%, transparent), color-mix(in srgb, var(--color-hero-glow-green) 38%, transparent) 55%, transparent);
+}
+
+@keyframes home-orb-drift-a {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1, 1); }
+  50% { transform: translate(8%, 5%) rotate(25deg) scale(1.18, 0.86); }
+  100% { transform: translate(-5%, 10%) rotate(-15deg) scale(0.9, 1.14); }
+}
+
+@keyframes home-orb-drift-b {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1, 1); }
+  50% { transform: translate(-10%, -8%) rotate(-30deg) scale(0.85, 1.2); }
+  100% { transform: translate(-4%, 12%) rotate(20deg) scale(1.15, 0.9); }
+}
+
+@keyframes home-orb-drift-c {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1, 1); }
+  50% { transform: translate(12%, -6%) rotate(35deg) scale(1.2, 0.88); }
+  100% { transform: translate(6%, 8%) rotate(-25deg) scale(0.88, 1.16); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__orb { animation: none; }
+}
+
+/* フィルムの粒: 光の上に薄く重ねる（動かさない） */
 .home-hero::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -2;
   pointer-events: none;
-}
-
-.home-hero::before {
-  inset: -10%;
-  background:
-    radial-gradient(42% 52% at 20% 18%, color-mix(in srgb, var(--color-hero-glow-purple) 85%, transparent), transparent 72%),
-    radial-gradient(30% 44% at 90% 46%, color-mix(in srgb, var(--color-hero-glow-yamabuki) 82%, transparent), transparent 72%),
-    radial-gradient(36% 40% at 10% 60%, color-mix(in srgb, var(--color-hero-glow-green) 88%, transparent), transparent 72%);
-  filter: blur(56px);
-}
-
-/* フィルムの粒: 光の上に薄く重ねる */
-.home-hero::after {
   z-index: -1;
   background-image: var(--hero-grain);
   opacity: 0.55;

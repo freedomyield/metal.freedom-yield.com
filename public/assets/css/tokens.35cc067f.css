@@ -47,6 +47,7 @@
 
   /* motion and focus (6.9) */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-orb: cubic-bezier(0.45, 0, 0.55, 1); /* 最初の画面の光の玉の、ゆっくりした行き来 */
   --enter-duration: 700ms;
   --enter-step: 100ms;
   --focus-ring-width: 2px;

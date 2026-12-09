@@ -2,21 +2,22 @@
 // 取得は fetchFeed、形は home-model.js、描くのは絵の部品（day-strip.js ほか）。取れない・形が合わない節は描かず「取れない」を出す。
 // 数は全てここで入れる（型には「—」だけを書く。JS が無い時は「—」のまま）。
 
-import { NARROW_VIEWPORT_MAX_PX } from "./constants.6d7ff6b4.js";
-import { startDrawOnView } from "./draw-on-view.654a7143.js";
+import { NARROW_VIEWPORT_MAX_PX } from "./constants.e1514f08.js";
+import { startDrawOnView } from "./draw-on-view.69acaa64.js";
 import { fetchFeed, readPointer } from "./feed-client.1c8d719e.js";
-import { buildHomeModel } from "./home-model.8963840e.js";
+import { buildHomeModel } from "./home-model.9c7dfd44.js";
 import { detectLang, t } from "./i18n.f4e04123.js";
-import { mountLiveStatus } from "./live-status.872c791e.js";
-import { startParallax } from "./parallax.a9951fbc.js";
+import { mountLiveStatus } from "./live-status.4f6d48d7.js";
+import { startParallax } from "./parallax.a7d9c911.js";
+import { startHeroGlow } from "./hero-glow.fc18ad09.js";
 import * as anchorChainPart from "./art-anchor-chain.5369e436.js";
 import * as anchorTreePart from "./art-anchor-tree.e0bd6392.js";
 import * as outageNetPart from "./art-outage-net.345f40bc.js";
 import * as stakeLayersPart from "./art-stake-layers.bd35dabd.js";
 import * as validatorFieldPart from "./art-validator-field.64ca8828.js";
 import * as cycleBarsPart from "./cycle-bars.571e0d4f.js";
-import * as dayStripPart from "./day-strip.642d9198.js";
-import { openSourceDrawer, renderSourceValues } from "./source-drawer.038c3bef.js";
+import * as dayStripPart from "./day-strip.cc7cbd9d.js";
+import { openSourceDrawer, renderSourceValues } from "./source-drawer.3cb3984a.js";
 
 // 型（site/content/{en,ja}/index.njk と site/_includes/home・figures）と組の印。型の試験もこの表を読む。
 export const HOME_SELECTORS = Object.freeze({
@@ -51,7 +52,7 @@ const CHAIN_LAYOUT = Object.freeze({ narrow: "column", wide: "row" });
 const MILLISECONDS_PER_SECOND = 1000;
 
 const DEFAULT_PARTS = Object.freeze({
-  mountLiveStatus, renderSourceValues, openSourceDrawer, startDrawOnView, startParallax,
+  mountLiveStatus, renderSourceValues, openSourceDrawer, startDrawOnView, startParallax, startHeroGlow,
 });
 
 function readNowUnix() {
@@ -141,6 +142,7 @@ export async function mountHomePage(doc, {
 } = {}) {
   parts.startDrawOnView(doc);
   parts.startParallax(doc);
+  parts.startHeroGlow(doc);
   parts.mountLiveStatus(doc.querySelector(HOME_SELECTORS.liveStatus), lang);
   bindSources(doc, { lang, parts });
   const feeds = await loadFeeds(fetchFeedImpl);

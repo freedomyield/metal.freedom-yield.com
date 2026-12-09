@@ -65,6 +65,7 @@ function makeParts(order) {
     openSourceDrawer: record("openSourceDrawer"),
     startDrawOnView: record("startDrawOnView"),
     startParallax: record("startParallax"),
+    startHeroGlow: record("startHeroGlow"),
   };
   const names = Object.values(ART_BINDINGS).flatMap((binding) => [binding.render, binding.table].filter(Boolean));
   const artParts = Object.fromEntries(names.map((name) => [name, record(name)]));
@@ -101,7 +102,7 @@ test("全ての絵の部品を、その要素とその model で 1 回ずつ呼�
 test("動きの部品は取得より先に付ける・状態の 1 行を付ける", async () => {
   const { order, named, doc } = await mount();
   const firstFetch = order.findIndex((step) => step.startsWith("fetch:"));
-  for (const part of ["startDrawOnView", "startParallax"]) {
+  for (const part of ["startDrawOnView", "startParallax", "startHeroGlow"]) {
     assert.equal(named(part).length, 1, part);
     assert.equal(named(part)[0].args[0], doc, part);
     assert.ok(order.indexOf(part) >= 0 && order.indexOf(part) < firstFetch, part);
