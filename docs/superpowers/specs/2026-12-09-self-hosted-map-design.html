@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>見える化: [metal.freedom-yield.com] ネットワークのページの地図を、自分で持つ地図に替える</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16171d; color: #e6e6eb; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
+  main { max-width: 1400px; margin: 0 auto; padding: 40px 32px 80px; }
+  .project { display: inline-block; background: #e8d36a; color: #16171d; font-size: 14px; padding: 2px 12px; border-radius: 999px; margin-bottom: 12px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .meta { color: #9a9aa6; font-size: 14px; margin-bottom: 24px; }
+  .why { background: #1f2a24; border: 1px solid #2f4a3a; border-radius: 12px; padding: 8px 24px 16px; margin-bottom: 24px; }
+  .why h2 { border: none; margin-top: 16px; font-size: 18px; }
+  .scope { background: #23242d; border-left: 4px solid #e8d36a; padding: 12px 16px; margin-bottom: 40px; }
+  h2 { font-size: 22px; border-bottom: 1px solid #33343f; padding-bottom: 8px; margin-top: 48px; }
+  p { margin: 12px 0; }
+  code { background: #2a2b36; padding: 1px 6px; border-radius: 4px; }
+  .figure { background: #1c1d25; border: 1px solid #33343f; border-radius: 12px; padding: 24px; overflow-x: auto; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pair h3 { font-size: 16px; margin: 0 0 8px; color: #9a9aa6; }
+</style>
+</head>
+<body>
+<main>
+  <div class="project">プロジェクト: <strong>metal.freedom-yield.com</strong></div>
+  <h1>ネットワークのページの地図を、自分で持つ地図に替える</h1>
+  <div class="meta">設計書: <code>docs/superpowers/specs/2026-12-09-self-hosted-map-design.md</code> ／ 2026-12-09</div>
+  <div class="why">
+    <h2>何に使うか</h2>
+    <p>サイトのネットワークのページの世界地図を作り替えます。訪れた人が、この validator と他の validator がどこにあるかを、つかんで動かしたりホイールで拡大したりして見るための地図です。</p>
+    <h2>なんのための工程か</h2>
+    <p>今の地図は OpenStreetMap（OSM）の地図の画像のサーバから絵を取っています。12/9 にそのサーバから止められ、「Access blocked」の絵が出ました。地図のデータを自分のサイトに置けば、外のサーバに頼らなくなり、止められる心配が仕組みから無くなります。</p>
+    <h2>今、何をしようとしているか</h2>
+    <p>プレビュー（手元の試し）を見ていただき、案 A・ホイールで拡大縮小・5 段まで・リポジトリに入れる、が決まりました。この設計書は、それを本番のサイトのどの部品にどう入れるか、どの順で配るかを決めます。サイトの守りの設定（CSP）を Web のサーバに当てる時は、その直前に改めて 1 行で承認を伺います。</p>
+  </div>
+  <div class="scope"><strong>この図が見せている範囲:</strong> ネットワークのページの地図の部品・service worker（保存の係）・Web のサーバの守りの設定だけ。他のページとグラフは変えません。</div>
+
+  <h2>1. 地図が描かれるまで（今と変えた後）</h2>
+  <p>左が今、右が変えた後です。今は地図の絵を外の OSM のサーバから取っていて、そこで止められました。変えた後は、地図のデータ（<code>world-z5.pmtiles</code>・15MB）も文字の形も自分のサイトから読み、外へは 1 回も行きません。地図のデータが読めない時は、今と同じく「地図を取れない」の文を出し、ページの他の所はそのまま動きます。</p>
+  <div class="pair">
+    <div class="figure"><h3>今</h3><pre class="mermaid">
+sequenceDiagram
+  actor V as 訪れた人
+  participant P as page-network.js（入口）
+  participant M as peer-map.js（Leaflet）
+  participant O as OSM の地図のサーバ（外）
+  V->>P: ネットワークのページを開く
+  P->>M: 地図を付ける
+  M->>O: 地図の絵をください
+  O-->>M: Access blocked の絵
+  M-->>V: 止められた地図
+</pre></div>
+    <div class="figure"><h3>変えた後</h3><pre class="mermaid">
+sequenceDiagram
+  actor V as 訪れた人
+  participant P as page-network.js（入口）
+  participant L as loadMapLibraries（MapLibre を読む）
+  participant M as peer-map.js（MapLibre）
+  participant S as 自分のサイト
+  V->>P: ネットワークのページを開く
+  P->>L: 地図の部品を読む
+  L-->>P: MapLibre と読み方
+  P->>M: mountPeerMap（点と色を渡す）
+  M->>S: 見ている所の分だけ（Range）
+  S-->>M: 206（一部だけ）
+  M-->>V: 動かせる地図（ホイールで拡大縮小）
+</pre></div>
+  </div>
+
+  <h2>2. 保存の係（service worker）が何をどう扱うか</h2>
+  <p>サイトには、一度見たページや部品を保存して速く出す係（service worker）がいます。今はページまで保存の側から先に出すため、直した後も古いページが出続けました。変えた後は、ページはネットを先に取り、地図のデータの一部読みは係が触らずにブラウザへ任せます。名前にハッシュの付いた部品（CSS・JS）は今のまま保存を先に使います。</p>
+  <div class="figure"><pre class="mermaid">
+flowchart LR
+  R[ブラウザの要求] --> Q1{Range の付いた要求？<br>地図のデータの一部読み}
+  Q1 -- はい --> B[係は触らない<br>ブラウザがサイトから直に読む]
+  Q1 -- いいえ --> Q2{ページを開く要求？}
+  Q2 -- はい --> N[ネットを先に取る<br>取れない時だけ保存した版]
+  Q2 -- いいえ --> C[今のまま<br>ハッシュ付きの部品は保存を先に]
+</pre></div>
+
+  <h2>3. 配る順番</h2>
+  <p>守りの設定（CSP）を先に Web のサーバへ当て、その後にサイトを push します。逆にすると、配った直後の新しい地図が守りの設定に止められます。CSP に <code>blob:</code> を足しても今の地図は困らないので、先に当てて安全です。どちらの一手も、実行の直前に経営者の 1 行の承認を取ります。</p>
+  <div class="figure"><pre class="mermaid">
+flowchart TD
+  A[手元で作る・試験・壊して落とす] --> B[手元で本番と同じ CSP を掛けて地図を確かめる]
+  B --> C{経営者の承認 1<br>CSP を Web のサーバに当てる}
+  C --> D[web-host-caddy-apply.sh で当てて確かめる]
+  D --> E{経営者の承認 2<br>push}
+  E --> F[CI 緑を見る]
+  F --> G[本番で地図・外の通信 0・206 を確かめる]
+</pre></div>
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+</body>
+</html>
