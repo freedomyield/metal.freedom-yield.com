@@ -113,8 +113,9 @@
 		# - worker-src 'self': PWA service worker (/sw.js) を許可
 		# - connect-src: Metal Blockchain API(P-Chain info / explorer 経由の validator 情報取得用) + Google Analytics 計測
 		# - script-src/img-src: Google Analytics 4 (gtag.js) を許可
+		# - img-src の blob: は MapLibre の記号の画像
 		# - 将来 connect-src を広げる場合は本ファイルに追記し、Caddy reload
-		Content-Security-Policy "default-src 'none'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://api.metalblockchain.org https://explorer.metalblockchain.org https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		Content-Security-Policy "default-src 'none'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com; font-src 'self'; connect-src 'self' https://api.metalblockchain.org https://explorer.metalblockchain.org https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server
 	}
 
