@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>見える化: [metal.freedom-yield.com] push の門: 門の部品の書き換えを経営者の承認で通す道と、前からの穴 2 つの閉じ方</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16171d; color: #e6e6eb; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
+  main { max-width: 1400px; margin: 0 auto; padding: 40px 32px 80px; }
+  .project { display: inline-block; background: #e8d36a; color: #16171d; font-size: 14px; padding: 2px 12px; border-radius: 999px; margin-bottom: 12px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .meta { color: #9a9aa6; font-size: 14px; margin-bottom: 24px; }
+  .why { background: #1f2a24; border: 1px solid #2f4a3a; border-radius: 12px; padding: 8px 24px 16px; margin-bottom: 24px; }
+  .why h2 { border: none; margin-top: 16px; font-size: 18px; }
+  .scope { background: #23242d; border-left: 4px solid #e8d36a; padding: 12px 16px; margin-bottom: 40px; }
+  h2 { font-size: 22px; border-bottom: 1px solid #33343f; padding-bottom: 8px; margin-top: 48px; }
+  p { margin: 12px 0; }
+  code { background: #2a2b36; padding: 1px 6px; border-radius: 4px; }
+  .figure { background: #1c1d25; border: 1px solid #33343f; border-radius: 12px; padding: 24px; overflow-x: auto; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pair h3 { font-size: 16px; margin: 0 0 8px; color: #9a9aa6; }
+</style>
+</head>
+<body>
+<main>
+  <div class="project">プロジェクト: <strong>metal.freedom-yield.com</strong></div>
+  <h1>push の門: 門の部品の書き換えを経営者の承認で通す道と、前からの穴 2 つの閉じ方</h1>
+  <div class="meta">設計書: <code>docs/superpowers/specs/2026-12-03-push-gate-approval-design.md</code> ／ 2026-12-03</div>
+  <div class="why">
+    <h2>何に使うか</h2>
+    <p>公開の repo へ送る前に必ず通る検査（push の門。送るコミットを 1 つずつ、秘密の値・サーバの番地・個人の情報が無いか調べる見張り）を直します。使うのは、このプロジェクトで働く全ての AI の担当と、承認する経営者です。経営者は、門そのものを書き換える時だけ、自分の端末で 1 回承認します。</p>
+    <h2>なんのための工程か</h2>
+    <p>今の門は、門の部品を書き換えたコミットを「経営者の判断が要る」と言って必ず止めますが、経営者が承認しても通す道がありません。そのため、確認を通った門の直しが 2 つ、送れずに止まっています。また調べると、門には前からの穴が 2 つありました。画像や署名のファイルを含むコミットは中身の検査が丸ごと抜けていたこと、hook（検査を自動で走らせる仕掛け）を外す設定の命令を止めていなかったことです。</p>
+    <h2>今、何をしようとしているか</h2>
+    <p>設計の段で、作るのは 12/7 の転換の後です。この設計書で、承認の形（推奨: 経営者の端末で確かめの文字を打つ形）と、承認の道を入れる最初の 1 回の送り方を決めていただきます。決まったら、承認の道（束 0）→ 止まっている直しと穴の直し（束 1）の順に作ります。</p>
+  </div>
+  <div class="scope"><strong>この図が見せている範囲:</strong> 送る前の検査（<code>scripts/pre-push-scan.sh</code>）の門の部品の照らし・新しい承認の道具・<code>scripts/publish-guard.sh</code> の 2 つの穴・止まっている branch の合流の順だけ（gitleaks の規則や、サーバへの反映は変えないので描かない）。</div>
+
+  <h2>1. 承認から送るまでの順番</h2>
+  <p>経営者が承認の道具（<code>approve-gate-change.sh</code>）を自分の端末で打つと、道具は送り先の今の版を聞き、門の部品の差分の全文を見せ、確かめの文字（先端の hash の頭 8 文字）が合った時だけ、手元の git の設定に「どのファイルを、どの中身から、どの中身へ」を記します。その後のふつうの送り出しで、送り先の今の版の検査（<code>pre-push-scan.sh</code>）が記録と照らし、合えば通し、続けて秘密の値の検査（gitleaks）と番地・個人の情報の検査（<code>publish-guard</code>）も今どおり走らせます。端末が開けない時（AI・自動の起動）・文字が違う時は何も記さず、記録が合わない時は送り出しを止めます。</p>
+  <div class="figure">
+<pre class="mermaid">
+sequenceDiagram
+  actor U as 経営者（自分の端末）
+  participant T as approve-gate-change.sh（承認の道具）
+  participant R as 送り先（origin の main）
+  participant C as 手元の git の設定
+  participant S as pre-push-scan.sh（送り先の今の版を写したもの）
+  U->>T: 先端の hash を渡して打つ
+  T->>R: 今の先端を聞く（ls-remote）
+  T->>T: 門の部品の一覧を、今の版の検査から読む
+  T-->>U: 変わる門の部品と差分の全文
+  U->>T: 先端の hash の頭 8 文字を打つ
+  T->>C: パス・前の中身・後の中身を 1 行ずつ記す
+  U->>S: ふつうの送り出し（git push）
+  S->>C: 承認の記録を読む
+  Note over S: 門の部品が違うコミットは、記録とちょうど合う時だけ通す
+  S->>S: 続けて gitleaks と publish-guard で検査
+  S-->>U: 通す／止める
+</pre>
+  </div>
+
+  <h2>2. 門の部品が違うコミットの判定</h2>
+  <p>送るコミットごと・門の部品ごとの判定です。「全ての条件が揃った時だけ通す」作りで、1 つでも欠けたら止める側に倒れます。承認で通ったコミットも、検査を飛ばしません。記録の形が壊れている時は、送り出しの全体を止めます。</p>
+  <div class="figure">
+<pre class="mermaid">
+flowchart TD
+  A["コミットの門の部品の中身"] --> B{"送り先の今の版と同じ?"}
+  B -- "同じ" --> G["gitleaks と publish-guard で検査"]
+  B -- "違う" --> C{"前も後も中身がある?<br>（足す・消すは不可）"}
+  C -- "いいえ" --> X["止める"]
+  C -- "はい" --> D{"承認の記録に<br>パス・前・後がちょうど在る?"}
+  D -- "いいえ（無い・古い・1 byte 違う）" --> X
+  D -- "はい" --> G
+  G -- "当たり無し" --> OK["通す"]
+  G -- "当たる・走れない" --> X
+</pre>
+  </div>
+
+  <h2>3. 前からの穴 2 つ（今と、変えた後）</h2>
+  <p>左が今、右が変えた後です。穴 1: 画像や署名のファイルを含むコミットは、0 の文字（NUL）が混ざるため、検査の最初の絞り込み（grep）が「バイナリ」と見て 0 行を返し、同じコミットの文字のファイルまで素通りしていました。変えた後は、NUL を空白に替えて文字として読みます（バイナリのファイル名の行だけは 3b の分かれ）。穴 2: hook を外す設定（<code>core.hooksPath</code>・git の設定の環境変数）の命令を止めていませんでした。変えた後は、その語が命令の文に 1 つでもあれば止めます。判定の部品が壊れている時も、後ろ盾の検査で止める側に倒れます。語の一覧（<code>hookspath</code>・<code>git_config</code>・<code>--config-env</code>・<code>include.path</code>・<code>includeif</code>・<code>metal.prepush</code>）の正本は、<code>publish-guard.sh</code> の頭の定数 <code>GATE_STATE_WORDS</code> の 1 か所で、perl へは環境変数で渡し、bash の後ろ盾も同じ定数を読みます（一覧を 2 か所に書かない）。</p>
+  <div class="pair">
+    <div class="figure"><h3>今</h3>
+<pre class="mermaid">
+flowchart TD
+  A["コミットの差分<br>（画像・署名を含む）"] --> B["grep で足した行を取る"]
+  B --> C["NUL があるので<br>バイナリと見て 0 行"]
+  C --> D["検査する行が無い → 通す"]
+  E["hook を外す設定の命令"] --> F["git commit/push と<br>飛ばす旗が無い → 通す"]
+</pre>
+    </div>
+    <div class="figure"><h3>変えた後</h3>
+<pre class="mermaid">
+flowchart TD
+  A["コミットの差分<br>（画像・署名を含む）"] --> B["NUL を空白に替える"]
+  B --> C["文字として読んで<br>足した行を全て取る"]
+  C --> D["番地・個人の情報の検査"]
+  E["hook を外す設定の命令"] --> F{"門の状態を変える語が<br>1 つでもある?"}
+  F -- "ある" --> G["止める"]
+  F -- "無い" --> H["今どおりの判定"]
+</pre>
+    </div>
+  </div>
+
+  <h2>3b. 改め（2026-12-08・2 段）: バイナリのファイルの行と文字のファイルの行の分かれ</h2>
+  <p>変えた後の「文字として読む」に、2 段の改めを足します。1 段目（経営者の決め A）: 過去のバイナリを含む 54 コミットを流し直したところ、フォントのファイルを足した 2 コミットが、バイナリの偶然の byte 列のせいで「公開の IPv6 の番地」と誤検知されました。そこで、差分をファイルごとの節に分け、バイナリの節の行には語の hash の検査（禁止の語を、語そのものを持たずに hash で照らす検査）とローカルの禁止の一覧だけをかけ、文字のファイルの行には全ての検査をかけます。</p>
+  <p>2 段目（総監督の裁定。元の「節の中の足した行に 0 の文字（NUL）があればバイナリ」を置き換え）: NUL で決めると、<code>.sh</code> や <code>.md</code> のような文字のファイルに NUL を 1 つ混ぜるだけで、番地・電話・メール・topic の検査を逃れられました。そこで、<strong>バイナリかどうかは、節のファイル名の拡張子が許可リスト（<code>BINARY_PATH_EXTENSIONS</code>: ico・jpg・png・sig・ttf・webp・woff2。<code>publish-guard.sh</code> の頭の定数 1 か所）にちょうど在るかだけ</strong>で決め、中身の NUL では決めません。ファイル名は頭の行の b 側を読み、<code>+++</code> の行と食い違う・引用されている・空白や <code>\</code> を含む・頭の形が想定外・結合差分の頭・頭が無い時は、文字として全部検査します。拡張子は最後の点の後ろを小文字にして照らします（<code>foo.png.sh</code> は sh＝文字、<code>FOO.PNG</code> は png＝バイナリ）。許可リストを増やすのも、門のファイルの書き換えなので経営者の承認の道を通ります。分けが最後まで走らなかった時は拒みます。</p>
+  <div class="figure">
+<pre class="mermaid">
+flowchart TD
+  A["コミットの差分"] --> B["NUL を空白に替えながら<br>diff --git の頭の行で節に分ける"]
+  B --> W{"分けが最後まで走った?"}
+  W -- "走らなかった" --> X["拒む"]
+  W -- "走った" --> C{"頭の行が読めて、b 側のファイル名の<br>拡張子が許可リストにちょうど在る?<br>（+++ の行と食い違えば文字）"}
+  C -- "在る: バイナリの節<br>（NUL の有無は問わない）" --> D["語の hash の検査<br>と禁止の一覧だけ"]
+  C -- "在らない・拡張子が無い・読めない・<br>頭が無い・頭の前の行: 文字の節<br>（NUL があっても）" --> E["全ての検査<br>番地・電話・メール・topic・語の hash・禁止の一覧"]
+  D --> F{"当たり?"}
+  E --> F
+  F -- "ある" --> X
+  F -- "無い" --> G["通す"]
+</pre>
+  </div>
+
+  <p>残る形（設計書の §10）: 許可リストの拡張子（例 <code>.png</code>）の名で文字を置くと、形の検査は掛かりません（語の hash と禁止の一覧は掛かる）。文字のファイルに NUL を混ぜて逃れる穴は、この改めで閉じました（設計書の §10 に「閉じた（改め 2）」と記録）。</p>
+
+  <h2>4. 止まっている branch の合流の順</h2>
+  <p>最初に承認の道そのもの（束 0）を入れます。今の門は承認を知らないので、この 1 回だけは経営者の判断で送り方を決めます（推奨: 証拠を揃えた上で、経営者が自分の端末で 1 回だけ送る）。その後、止まっている 2 つの直しを 1 つにまとめ、穴 2 つの直しを足した束 1 を、承認の道の最初の本物の使いとして送ります。止めた前の直し（<code>4615387</code>）は合流しません。</p>
+  <p>束 1 の後の別の枝（<code>impl/g-fp2</code>・2026-12-08）: 区切りの許しの誤検知 2 型だけを足します。(i) 語として <code>2&gt;&amp;1</code> ちょうど、(ii) git の区切りで 2 つ目の語が log・status・show・diff・rev-parse にちょうど一致し、引用を除いた文に commit・push が無い時、短い旗を旗と見ません。5 つの条件・P1・門の状態の語は狭めません。</p>
+  <div class="figure">
+<pre class="mermaid">
+flowchart LR
+  M["main 2ff0501"] --> B0["束 0: 承認の道<br>（検査の照らし・承認の道具・試験）"]
+  B0 -- "最初の 1 回の送り方は経営者の判断" --> M1["main（承認の道あり）"]
+  H["heredoc の直し 81d8133"] --> B1["束 1: 2 つの直しを合わせ<br>穴 2 つの直しを足す"]
+  S["区切りの直し 89c965d<br>（設計書 01868f3 を含む）"] --> B1
+  M1 --> B1
+  B1 -- "経営者が承認 → ふつうの送り出し" --> M2["main"]
+  F["止めた前の直し 4615387"] -. "合流しない・後で片付け" .-> Z["片付け"]
+</pre>
+  </div>
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+</body>
+</html>

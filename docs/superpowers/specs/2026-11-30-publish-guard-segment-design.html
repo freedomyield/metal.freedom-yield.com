@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>見える化: [metal.freedom-yield.com] publish-guard の区切りの見分けを許す側の一覧で決める</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16171d; color: #e6e6eb; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
+  main { max-width: 1400px; margin: 0 auto; padding: 40px 32px 80px; }
+  .project { display: inline-block; background: #e8d36a; color: #16171d; font-size: 14px; padding: 2px 12px; border-radius: 999px; margin-bottom: 12px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .meta { color: #9a9aa6; font-size: 14px; margin-bottom: 24px; }
+  .why { background: #1f2a24; border: 1px solid #2f4a3a; border-radius: 12px; padding: 8px 24px 16px; margin-bottom: 24px; }
+  .why h2 { border: none; margin-top: 16px; font-size: 18px; }
+  .scope { background: #23242d; border-left: 4px solid #e8d36a; padding: 12px 16px; margin-bottom: 40px; }
+  h2 { font-size: 22px; border-bottom: 1px solid #33343f; padding-bottom: 8px; margin-top: 48px; }
+  p { margin: 12px 0; }
+  code { background: #2a2b36; padding: 1px 6px; border-radius: 4px; }
+  .figure { background: #1c1d25; border: 1px solid #33343f; border-radius: 12px; padding: 24px; overflow-x: auto; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pair h3 { font-size: 16px; margin: 0 0 8px; color: #9a9aa6; }
+</style>
+</head>
+<body>
+<main>
+  <div class="project">プロジェクト: <strong>metal.freedom-yield.com</strong></div>
+  <h1>publish-guard の区切りの見分けを許す側の一覧で決める</h1>
+  <div class="meta">設計書: <code>docs/superpowers/specs/2026-11-30-publish-guard-segment-design.md</code> ／ 2026-11-30</div>
+  <div class="why">
+    <h2>何に使うか</h2>
+    <p>Claude が命令を打つ前に必ず通る関所（<code>scripts/publish-guard.sh</code>。hook と呼ぶ、道具を使う前に自動で走る見張り）を直します。この関所は「コミットの前の検査を飛ばす旗」を付けたコミット・送り出しを止める役です。使うのは、このプロジェクトで働く全ての AI の担当です。</p>
+    <h2>なんのための工程か</h2>
+    <p>今の関所は、1 行の命令の中に「コミット」と「n の旗」が別々の命令にあっても止めてしまいます（例: コミットの後に、検索の道具 grep の行番号の旗）。担当は毎回命令を分けて打ち直しています。一方で、直そうとした前の束は、別名や別の名前のコミットを素通りさせる穴を開けてしまい、2 回続けて確認役に落とされました。今回は穴を開けずに誤検知だけを減らす作りを決めます。</p>
+    <h2>今、何をしようとしているか</h2>
+    <p>設計の段です。前の束は止めて合流しません。この設計書で「区切りを見なくてよいのは、許す側の一覧に当たる時だけ」という作り（案 A）と、直さずに命令を分けて打つ運用（案 B）のどちらで進めるかを決めていただきます。決まったら、作る担当への指示書に進みます。</p>
+  </div>
+  <div class="scope"><strong>この図が見せている範囲:</strong> publish-guard の中の、Bash の命令を「拒む／通す」と決める判定の部分だけ（ファイルの書き込みの検査や git の hook の型は変えないので描かない）。</div>
+
+  <h2>判定の流れ（前の束と、案 A）</h2>
+  <p>左が止めた前の束、右が案 A です。前の束は「コミットの文字が無い区切りは見ない」という、怪しい形を除く作りでした。別名（<code>git x</code> を commit にする設定）や、PATH（命令を探す場所）の書き換えでは、走る物が文字に現れないので素通りしました。案 A は「全ての区切りの先頭が、許す一覧の語の時だけ区切って見る」とし、1 つでも一覧の外があれば今の main と同じく行の全体で見ます。判定の部品が壊れている時は、今どおり後ろ盾の検査（grep）で拒む側に倒れます。</p>
+  <div class="pair">
+    <div class="figure"><h3>止めた前の束（否定の形）</h3>
+<pre class="mermaid">
+flowchart TD
+  S[命令の 1 行] --> P1{"--no-verify の文字が在る?"}
+  P1 -- 在る --> G
+  P1 -- 無い --> C{条件 1〜4 が揃う?}
+  C -- 揃わない --> W[行の全体で n の旗を見る]
+  C -- 揃う --> SEG[区切りごとに]
+  SEG --> X{区切りに commit/push の文字?}
+  X -- 無い --> SKIP[見ない: 別名・PATH の書き換えも素通り]
+  X -- 在る --> SS[その区切りで n の旗を見る]
+  W --> G{1 行に git commit/push?}
+  SS --> G
+  G -- 在り かつ 旗あり --> B[拒む]
+  G -- それ以外 --> A[通す]
+</pre></div>
+    <div class="figure"><h3>案 A（許す側の一覧）</h3>
+<pre class="mermaid">
+flowchart TD
+  S[命令の 1 行] --> P1{"--no-verify の文字が在る?"}
+  P1 -- 在る --> G
+  P1 -- 無い --> C{条件 1〜4 が揃う?}
+  C -- 揃わない --> W[行の全体で n の旗を見る = 今の main]
+  C -- 揃う --> C5{全ての区切りの先頭が一覧の語?}
+  C5 -- 1 つでも外 --> W
+  C5 -- 全部 --> SEG[区切りごとに]
+  SEG --> R{先頭が読むだけの命令 かつ git/commit/push の文字なし?}
+  R -- はい --> SKIP[見ない]
+  R -- いいえ --> SS[その区切りで n の旗を見る]
+  W --> G{1 行に git commit/push?}
+  SS --> G
+  G -- 在り かつ 旗あり --> B[拒む]
+  G -- それ以外 --> A[通す]
+</pre></div>
+  </div>
+  <p>一覧の語: git の区切り用は <code>git</code> だけ（この区切りは必ず見る）。読むだけの命令は <code>grep egrep fgrep head tail cat wc nl echo</code>（他の命令を走らせられないものだけ。<code>sed</code>・<code>awk</code>・<code>printf</code>・<code>sort</code> は他の命令を走らせたり変数を書き換えたりできるので入れない）。</p>
+
+  <h2>どの命令がどうなるか（案 A）</h2>
+  <p>報告された誤検知の形は通り、前の束が素通りさせた形は全て拒む側に戻ることを示します。<code>-n</code> は旗の文字です。</p>
+  <div class="figure">
+<pre class="mermaid">
+flowchart LR
+  subgraph 通す
+    Q1a["git commit -m 文; git diff X | grep -nE 型 file"]
+    Q1c["git commit -F f; tail -n 5 log"]
+  end
+  subgraph 拒む_今の_main_と同じ
+    A1["git commit -m a; GIT commit -n（大文字）"]
+    B1["git commit -m a; git x -n（別名の commit）"]
+    P["... ln -s git grep; PATH=.; grep x -n（PATH の書き換え）"]
+    PG["... git config core.pager 別名; git log -n 1"]
+    L1b["git commit ...; git log -n 3（git の区切りの旗）"]
+  end
+</pre>
+  </div>
+  <p>最後の <code>git log -n 3</code> は、前の束では通す予定でしたが、案 A では拒みます。git の読む命令も、設定しだいで他の命令（ページを送る道具 pager など）を走らせられるためです。その時は命令を分けて打てば通ります。同じく、検索の型に commit などの語を含む grep（例 <code>grep -nE 'commit|push'</code>）も念のため拒む側に残します。</p>
+  <p>守る範囲: 「今の main が拒む命令は全部拒む」は、1 回に打つ命令の文字と、その行の中で作る状態についての約束です。前の命令で作った別名の設定などは範囲の外です（その状態があれば、今の main も別名の 1 行だけで通してしまうため。これも守りたい時は案 B です）。</p>
+
+  <h2>決めていただくこと</h2>
+  <p>案 A（推奨。許す側の一覧で誤検知だけを減らす）か、案 B（守りの部品を触らず、命令を分けて打つ運用にする）か。</p>
+
+  <h2>追記（2026-12-09）: heredoc の本文はデータ・bash -n は構文の確かめ</h2>
+  <p>設計書の §12。引用つきの heredoc（命令に文章を流し込む書き方）の本文は、先頭が <code>cat</code>・<code>tee</code>・<code>git</code> の区切りの時だけ判定の前に外します。<code>bash -n &lt;道&gt;</code> だけの区切りは何も走らせないので見ません。読み取れない形は今どおり生の命令の全体で見ます。</p>
+  <div class="figure">
+<pre class="mermaid">
+flowchart TD
+  S[命令の全体] --> H{引用の外の heredoc が全て読めた?<br/>引用つきの区切り語・先頭が cat/tee/git・終わりの行あり}
+  H -- 1 つでも読めない --> RAW[生の命令のまま]
+  H -- 全部読めた --> T[本文と区切り語の行を外した文字]
+  T --> C{条件 1〜5 が揃う?<br/>bash -n 道 の区切りは一覧に当たる扱い}
+  RAW --> C
+  C -- 揃わない --> W[生の命令の全体で 長い旗と n の旗を見る]
+  C -- 揃う --> SEG[区切りごとに: 読むだけ・読む git・bash -n は見ない<br/>他の区切りで 長い旗と n の旗を見る]
+  W --> G{生の命令に git commit/push?}
+  SEG --> G
+  G -- 在り かつ 旗あり --> B[拒む]
+  G -- それ以外 --> A[通す]
+</pre>
+  </div>
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+</body>
+</html>
