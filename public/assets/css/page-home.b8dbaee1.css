@@ -115,6 +115,42 @@
   align-content: center;
   padding-block: var(--home-space-5);
   text-align: center;
+  isolation: isolate;
+  /* 最初の画面だけ、白い文字を紫の地に置く。中の部品は同じ名前の色を読むので、ここで置き換える */
+  background: var(--color-hero-ground);
+  color: var(--color-hero-text);
+  --color-text-primary: var(--color-hero-text);
+  --color-text-secondary: var(--color-hero-text-soft);
+  --color-accent-text: var(--color-hero-text);
+  --color-bar: var(--color-hero-line);
+  --color-line: var(--color-hero-line);
+}
+
+/* 背景の光: 紫は左上、山吹は右の中ほど、緑は左の中ほどより下。山吹と緑は中央の文字から離す。ぼかして重ねる（飾り。動かさない） */
+.home-hero::before,
+.home-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+
+.home-hero::before {
+  inset: -10%;
+  background:
+    radial-gradient(42% 52% at 20% 18%, color-mix(in srgb, var(--color-hero-glow-purple) 85%, transparent), transparent 72%),
+    radial-gradient(30% 44% at 90% 46%, color-mix(in srgb, var(--color-hero-glow-yamabuki) 82%, transparent), transparent 72%),
+    radial-gradient(36% 40% at 10% 60%, color-mix(in srgb, var(--color-hero-glow-green) 88%, transparent), transparent 72%);
+  filter: blur(56px);
+}
+
+/* フィルムの粒: 光の上に薄く重ねる */
+.home-hero::after {
+  z-index: -1;
+  background-image: var(--hero-grain);
+  opacity: 0.55;
+  mix-blend-mode: overlay;
 }
 
 .home-hero__kicker {
@@ -185,6 +221,8 @@
   font-size: var(--text-label);
   line-height: var(--line-lead);
 }
+
+.home-hero .home-figure-caption { background: color-mix(in srgb, var(--color-hero-ground) 70%, transparent); }
 
 .home-hero__status {
   display: flex;

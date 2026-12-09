@@ -12,6 +12,15 @@
   --color-accent-text: #1747C7;
   /* ロゴのマークの色だけ（アクセントの青とは別。ボタン・リンクには使わない） */
   --color-brand-mark: #6B2FB3;
+  /* ホームの最初の画面の背景の光（紫・山吹・緑）と粒。飾りだけで、文字・ボタンには使わない */
+  --color-hero-ground: #4A2390;
+  --color-hero-text: #FFFFFF;
+  --color-hero-text-soft: #E9E2F7;
+  --color-hero-line: rgb(255 255 255 / 0.32);
+  --color-hero-glow-purple: #9B5CF0;
+  --color-hero-glow-yamabuki: #F8B500;
+  --color-hero-glow-green: #3FAE5E;
+  --hero-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 
   /* type (6.3): device fonts only, no font file is loaded */
   --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Meiryo", system-ui, sans-serif;
