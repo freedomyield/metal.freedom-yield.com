@@ -52,7 +52,7 @@
   padding: 3rem var(--gutter) 5rem;
 }
 
-@media (min-width: 960px) {
+@media (width >= 60rem) {
   .policy__layout { grid-template-columns: 14rem minmax(0, 1fr); }
   .policy__toc {
     position: sticky;
@@ -188,7 +188,7 @@
   padding-block: 0.25rem 0.9rem;
   border-block-end: 1px solid var(--color-line);
 }
-@media (min-width: 720px) {
+@media (width >= 60rem) {
   .policy__body dl {
     display: grid;
     grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);

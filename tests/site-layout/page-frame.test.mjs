@@ -57,3 +57,21 @@ test("base.css keeps three heading steps", () => {
   assert.match(base, /\nh2 \{ font-size: var\(--text-lead\); \}/);
   assert.match(base, /\nh3, h4, h5, h6 \{ font-size: var\(--text-body\); \}/);
 });
+
+// 画面の幅の切り替えは 3 つだけ（2026-12-09 経営者「画面幅もな。きちんとルール作りや」）:
+//   40rem = スマホ（縦 1 列）・60rem = 2 列の並び・64rem = 上のメニューを全部並べる（site-nav だけ）。
+//   書き方は範囲の形（width < X / width >= X）だけ。境の幅がどちらにも当たらないようにするため。
+const ALLOWED_WIDTH_QUERIES = new Set(["(width < 40rem)", "(width < 60rem)", "(width >= 60rem)"]);
+const NAV_WIDTH_QUERIES = new Set(["(width < 64rem)"]);
+test("every width breakpoint is one of the three steps", async () => {
+  const { readdirSync } = await import("node:fs");
+  for (const file of readdirSync(cssDir).filter((f) => f.endsWith(".css"))) {
+    const css = read(file).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const m of css.matchAll(/@(?:media|container)\s+([^{]*)\{/g)) {
+      const query = m[1].trim();
+      if (!/width/.test(query)) continue;
+      const allowed = file === "site-nav.css" ? NAV_WIDTH_QUERIES : ALLOWED_WIDTH_QUERIES;
+      assert.ok(allowed.has(query), `${file}: ${query}`);
+    }
+  }
+});

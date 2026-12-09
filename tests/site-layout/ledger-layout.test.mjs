@@ -153,6 +153,6 @@ test('P3: 証拠のファイルへのリンクは下線で文字と見分ける�
 });
 
 test('P3: 狭い幅は表を札の縦並びにする（data-label を見出しに）。印刷は行を割らない', () => {
-  assert.match(css, /@media \(max-width: 760px\)[\s\S]*attr\(data-label\)/);
+  assert.match(css, /@media \(width < 60rem\)[\s\S]*attr\(data-label\)/);
   assert.match(css, /@media print[\s\S]*\.ledger__entry[\s\S]*break-inside:\s*avoid/);
 });

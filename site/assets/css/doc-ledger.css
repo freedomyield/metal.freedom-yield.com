@@ -65,7 +65,7 @@
   color: var(--color-text-secondary);
 }
 
-@media (min-width: 960px) {
+@media (width >= 60rem) {
   .ledger__entry { grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); }
   .ledger__entry-head { grid-column: 1; grid-row: 1 / span 3; align-self: start; flex-direction: column; align-items: flex-start; }
   .ledger__entry > :not(.ledger__entry-head) { grid-column: 2; }
@@ -89,7 +89,7 @@
 .ledger__table th { padding: 0.6rem 1rem 0.6rem 0; text-align: start; color: var(--color-text-secondary); border-block-end: 1px solid var(--color-text-secondary); }
 .ledger__table td { padding: 0.75rem 1rem 0.75rem 0; vertical-align: top; border-block-end: 1px solid var(--color-line); overflow-wrap: anywhere; }
 
-@media (max-width: 760px) {
+@media (width < 60rem) {
   .ledger__table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
   .ledger__table, .ledger__table tbody, .ledger__table tr, .ledger__table td { display: block; }
   .ledger__table tr { padding-block: 0.75rem; border-block-end: 1px solid var(--color-line); }

@@ -8,7 +8,7 @@
   const NAV_TOGGLE_SELECTOR = ".site-nav__toggle";
   const NAV_JS_ATTRIBUTE = "data-nav-js";
   const NAV_OPEN_ATTRIBUTE = "data-open";
-  const NAV_WIDE_QUERY = "(min-width: 64rem)"; // site-nav.css の @media と同じ値
+  const NAV_WIDE_QUERY = "(width >= 64rem)"; // site-nav.css の @media と同じ値
 
   function setNavOpen(nav, toggle, isOpen) {
     toggle.setAttribute("aria-expanded", String(isOpen));

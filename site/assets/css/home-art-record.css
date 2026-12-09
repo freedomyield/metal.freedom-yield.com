@@ -46,7 +46,7 @@
 .art-validator-field__halo { fill: none; stroke: var(--color-text-primary); stroke-width: 1.5; transform-box: fill-box; transform-origin: 50% 50%; }
 
 /* ---- 狭い幅: 図は幅 100% に縮むので、字は図の中の大きさを上げて読める大きさに保つ ---- */
-@media (max-width: 40rem) {
+@media (width < 40rem) {
   .art-day-ticks__cycle { font-size: 36px; }
   .art-cycle-bars__axis,
   .art-cycle-bars__cycle { font-size: 22px; }

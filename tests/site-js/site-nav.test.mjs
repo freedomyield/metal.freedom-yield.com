@@ -54,7 +54,7 @@ function makeFixture() {
   return { nav, toggle, link, outside, doc, documentElement, wideQuery, win, asked, run };
 }
 
-const WIDE_QUERY = "(min-width: 64rem)";
+const WIDE_QUERY = "(width >= 64rem)";
 const isOpen = ({ nav, toggle }) => toggle.getAttribute("aria-expanded") === "true" && nav.hasAttribute(NAV_OPEN_ATTRIBUTE);
 const isClosed = ({ nav, toggle }) => toggle.getAttribute("aria-expanded") === "false" && !nav.hasAttribute(NAV_OPEN_ATTRIBUTE);
 
@@ -156,7 +156,9 @@ test("CSS の @media の幅は、JS が問い合わせる幅と同じ値の 1 �
   const css = readFileSync(CSS_PATH, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const widthQueries = [...css.matchAll(/@media([^{]*\bwidth[^{]*)\{/g)].map((m) => m[1].trim());
   assert.ok(widthQueries.length > 0);
-  for (const query of widthQueries) assert.equal(query, `not all and ${f.asked[0]}`, query);
+  // JS は広い側（width >= X）、CSS は狭い側（width < X）。同じ X の補集合であること
+  assert.match(f.asked[0], /^\(width >= [0-9.]+rem\)$/);
+  for (const query of widthQueries) assert.equal(query, f.asked[0].replace(">=", "<"), query);
 });
 
 test("5.1a: 印刷では帯を出さず、動きを減らす設定では透明度だけの動き", () => {

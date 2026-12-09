@@ -146,7 +146,7 @@
 	margin: 0;
 }
 
-@media (max-width: 40rem) {
+@media (width < 40rem) {
 	.doc-changelog__day,
 	.doc-changelog__quiet {
 		padding-left: 1rem;

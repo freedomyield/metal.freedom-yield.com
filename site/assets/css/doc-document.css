@@ -52,7 +52,7 @@
   padding: 3rem var(--gutter) 5rem;
 }
 
-@media (min-width: 960px) {
+@media (width >= 60rem) {
   .document__layout { grid-template-columns: 14rem minmax(0, 1fr); }
   .document__toc {
     position: sticky;
@@ -112,7 +112,7 @@
 .document__facts dt,
 .document__facts dd { margin: 0; padding: 0.7rem 0; border-block-end: 1px solid var(--color-line); }
 .document__facts dt { padding-inline-end: 1rem; color: var(--color-text-secondary); }
-@media (max-width: 640px) {
+@media (width < 40rem) {
   .document__facts { grid-template-columns: minmax(0, 1fr); }
   .document__facts dt { padding-block-end: 0; border-block-end: 0; }
 }

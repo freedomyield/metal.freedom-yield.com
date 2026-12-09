@@ -2,7 +2,7 @@
    広い画面（1024px 以上）: 上に固定の 1 本の帯。ブランドは左・5 項目は中・JA / EN は右。
    64rem（1024px）より狭い: ブランドと「メニュー」の 2 つだけ。押すと帯の下に縦に開く。
    JS が動く前（html に data-nav-js が無い）: 畳む規則を使わず、項目を帯の下に並べて全て見せる（安全な側）。
-   畳む幅は site-nav.js の NAV_WIDE_QUERY と同じ値（(min-width: 64rem) の外 = not all and …）。
+   畳む幅は site-nav.js の NAV_WIDE_QUERY と同じ値（(width < 64rem)）。
    帯の高さ・地・ぼかし・開く時間は tokens.css の --nav-height・--color-nav-bg・--color-nav-bg-solid・--nav-blur・--nav-open-duration。 */
 
 .skip-link { position: absolute; left: -999px; }
@@ -114,7 +114,7 @@
 .site-nav[data-open] .site-nav__toggle-icon::after { inset-block-end: calc(50% - 0.75px); transform: rotate(-45deg); }
 
 /* ---- 64rem より狭い（タブレット・スマホ） ---- */
-@media not all and (min-width: 64rem) {
+@media (width < 64rem) {
   .site-nav__bar { flex-wrap: wrap; justify-content: space-between; }
 
   .site-nav__menu {
@@ -167,7 +167,7 @@
 }
 
 /* 開く動き: 既定は透明度だけ（動きを減らす設定の人）。動いてよい人にだけ、上から 8px も足す */
-@media not all and (min-width: 64rem) {
+@media (width < 64rem) {
   [data-nav-js] .site-nav[data-open] .site-nav__menu {
     animation: site-nav-fade var(--nav-open-duration) var(--ease-standard);
   }

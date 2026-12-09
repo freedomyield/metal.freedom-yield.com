@@ -118,7 +118,7 @@
 /* 根拠のリンク: 焦点の枠は base.css の :focus-visible。長い道は狭い幅で折り返す */
 .scorecard__detail a { overflow-wrap: anywhere; }
 
-@media (max-width: 760px) {
+@media (width < 60rem) {
   .scorecard__thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
   .scorecard__table, .scorecard__table tbody, .scorecard__row, .scorecard__row > * { display: block; inline-size: auto; }
   .scorecard__row { padding-block: 1rem; border-block-end: 1px solid var(--color-line); }

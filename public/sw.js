@@ -4,7 +4,7 @@
 // network-only (never cached, never answered from cache).
 "use strict";
 
-const CACHE_VERSION = "2e1b5da2c538";
+const CACHE_VERSION = "e492609129f3";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -12,24 +12,24 @@ const SHELL_ASSETS = [
 	"/",
 	"/about-metal/",
 	"/assets/apple-touch-icon.png",
-	"/assets/css/base.ef25f631.css",
-	"/assets/css/day-strip.c758cb69.css",
-	"/assets/css/doc-changelog.12d27a02.css",
-	"/assets/css/doc-document.ba927a41.css",
+	"/assets/css/base.3901b64f.css",
+	"/assets/css/day-strip.f9d60ece.css",
+	"/assets/css/doc-changelog.6123b546.css",
+	"/assets/css/doc-document.b0cbc5c3.css",
 	"/assets/css/doc-hub.d5680440.css",
-	"/assets/css/doc-ledger.07ee5a17.css",
-	"/assets/css/doc-policy.20ee5b54.css",
-	"/assets/css/doc-scorecard.03662e08.css",
+	"/assets/css/doc-ledger.3f53ef9f.css",
+	"/assets/css/doc-policy.ed240840.css",
+	"/assets/css/doc-scorecard.989e57f8.css",
 	"/assets/css/home-art-anchor.46c18d55.css",
-	"/assets/css/home-art-record.ee1510e1.css",
-	"/assets/css/journal.9e7025cc.css",
+	"/assets/css/home-art-record.cf43eec0.css",
+	"/assets/css/journal.c9132564.css",
 	"/assets/css/live-status.dc63c4e5.css",
 	"/assets/css/page-delegate.a33b8787.css",
-	"/assets/css/page-home.0e80eabe.css",
-	"/assets/css/page-journal.7fea97e0.css",
-	"/assets/css/page-network.6484a744.css",
+	"/assets/css/page-home.5b29fc28.css",
+	"/assets/css/page-journal.e3f504ff.css",
+	"/assets/css/page-network.22f790a3.css",
 	"/assets/css/reward-calculator.0237d712.css",
-	"/assets/css/site-nav.8e259b83.css",
+	"/assets/css/site-nav.af987114.css",
 	"/assets/css/source-drawer.db945b07.css",
 	"/assets/css/theme-instrument.8f7a0674.css",
 	"/assets/css/theme-paper.6d404400.css",
@@ -75,7 +75,7 @@ const SHELL_ASSETS = [
 	"/assets/js/record-strip-model.b48c94c1.js",
 	"/assets/js/reward-calculator-view.711865d6.js",
 	"/assets/js/reward-calculator.be19b2c5.js",
-	"/assets/js/site-nav.13086240.js",
+	"/assets/js/site-nav.2a08c332.js",
 	"/assets/js/source-drawer-model.ecb58e92.js",
 	"/assets/js/source-drawer.2c685dd3.js",
 	"/assets/js/svg-element.afcbb9b8.js",

@@ -36,7 +36,7 @@
 .day-strip-legend__mark--wide { inline-size: 1.5rem; }
 
 /* 狭い幅: 図は幅 100% に縮むので、図の中の字を大きくして読める大きさに保つ */
-@media (max-width: 40rem) {
+@media (width < 40rem) {
   .day-strip__cycle,
   .day-strip__note { font-size: 18px; }
 }

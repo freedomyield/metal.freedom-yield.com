@@ -92,7 +92,7 @@
 .cycle-detail__tx { font-family: var(--font-mono); font-size: var(--text-label); }
 .cycle-detail__incident { display: inline-flex; align-items: center; min-block-size: 44px; margin-block-start: 0.5rem; }
 
-@media (max-width: 30rem) {
+@media (width < 40rem) {
 	.cycle-detail__list { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
 	.cycle-detail__value { margin-block-end: 0.5rem; }
 }
@@ -105,7 +105,7 @@
 	margin-block-start: clamp(3rem, 8vw, 6rem);
 }
 
-@media (min-width: 62rem) {
+@media (width >= 60rem) {
 	.journal-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -123,6 +123,6 @@
 	font-size: var(--text-label);
 }
 
-@media (max-width: 30rem) {
+@media (width < 40rem) {
 	.cycle-chain__explorer { grid-row: auto; }
 }

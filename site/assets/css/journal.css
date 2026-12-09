@@ -120,7 +120,7 @@
 
 .cycle-chain__uptime:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
 
-@media (max-width: 30rem) {
+@media (width < 40rem) {
 	.cycle-chain__item,
 	.journal-log__entry { grid-template-columns: 1fr; }
 	.cycle-chain__label,

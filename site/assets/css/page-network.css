@@ -189,6 +189,6 @@
   color: var(--color-text-secondary);
 }
 
-@media (max-width: 40rem) {
+@media (width < 40rem) {
   .network-notes__item { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
