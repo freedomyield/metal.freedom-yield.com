@@ -11,10 +11,10 @@ function fakeDoc() {
 }
 
 function fakeL() {
-	const log = { markers: [], views: [], tooltips: [], maps: 0 };
+	const log = { markers: [], views: [], tooltips: [], tiles: [], maps: 0 };
 	const L = {
 		map() { log.maps++; return { setView(...a) { log.views.push(a); } }; },
-		tileLayer() { return { addTo() {} }; },
+		tileLayer(url, opts) { log.tiles.push({ url, opts }); return { addTo() {} }; },
 		circleMarker(latlng, opts) {
 			const m = { latlng, opts, addTo() { return m; }, bindTooltip(c) { log.tooltips.push(c); }, getLatLng() { return latlng; } };
 			log.markers.push(m);
@@ -31,6 +31,14 @@ function setup(geoDoc) {
 	mountPeerMap(container, geoDoc, { L, lang: "en", statusElement, t: fakeT, styles: STYLES });
 	return { log, statusElement };
 }
+
+test("(B) tiles send the origin as Referer and show the OSM credit (OSM tile usage policy; the site itself is no-referrer)", () => {
+	const { log } = setup({ resolved: 0, generatedAt: "2026-12-01T00:00:00Z", peers: [] });
+	assert.equal(log.tiles.length, 1);
+	assert.equal(log.tiles[0].opts.referrerPolicy, "strict-origin-when-cross-origin");
+	assert.match(log.tiles[0].opts.attribution, /OpenStreetMap/);
+	assert.match(log.tiles[0].opts.attribution, /https:\/\/www\.openstreetmap\.org\/copyright/);
+});
 
 test("(A) one marker per point; points without numeric lat/lng are skipped", () => {
 	const { log } = setup({ resolved: 3, generatedAt: "2026-12-01T00:00:00Z", peers: [

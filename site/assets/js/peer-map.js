@@ -2,13 +2,13 @@
 // the geo document, the dictionary function `t` and the marker colours are
 // handed in by the page entrance; this part does not fetch or load anything.
 
-import { TILE_URL_TEMPLATE } from "./constants.js";
+import { TILE_URL_TEMPLATE, TILE_ATTRIBUTION, TILE_REFERRER_POLICY } from "./constants.js";
 
 const MAP_OPTIONS = Object.freeze({
   center: [22, 12], zoom: 2, minZoom: 2, maxZoom: 6, worldCopyJump: true,
   zoomControl: true, scrollWheelZoom: false, dragging: true, attributionControl: true,
 });
-const TILE_OPTIONS = Object.freeze({ maxZoom: 8, className: "peer-map-tile" });
+const TILE_OPTIONS = Object.freeze({ maxZoom: 8, className: "peer-map-tile", attribution: TILE_ATTRIBUTION, referrerPolicy: TILE_REFERRER_POLICY });
 const SELF_MARKER = Object.freeze({ radius: 9, weight: 2, fillOpacity: 0.95, interactive: true });
 const PEER_MARKER = Object.freeze({ radius: 3, weight: 1, fillOpacity: 0.55, interactive: false });
 const SELF_FOCUS_ZOOM = 3;

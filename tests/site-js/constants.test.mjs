@@ -38,7 +38,7 @@ test("既にある定数を変えていない", () => {
 test("(A) 計算機の範囲と地図の URL の形", () => {
   assert.equal(constants.AMOUNT_MIN_METAL, 25);
   assert.equal(constants.AMOUNT_MAX_METAL, 3000000);
-  assert.equal(constants.TILE_URL_TEMPLATE, "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png");
+  assert.equal(constants.TILE_URL_TEMPLATE, "https://tile.openstreetmap.org/{z}/{x}/{y}.png");
 });
 
 test("(B) 25 と 3000000 の文字は site/assets/js/ で constants.js にだけ在る", async () => {

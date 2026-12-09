@@ -2,24 +2,24 @@
 // 取得は fetchFeed、形は home-model.js、描くのは絵の部品（day-strip.js ほか）。取れない・形が合わない節は描かず「取れない」を出す。
 // 数は全てここで入れる（型には「—」だけを書く。JS が無い時は「—」のまま）。
 
-import { NARROW_VIEWPORT_MAX_PX } from "./constants.41dd2d5e.js";
-import { startDrawOnView } from "./draw-on-view.70f50303.js";
+import { NARROW_VIEWPORT_MAX_PX } from "./constants.eedc066d.js";
+import { startDrawOnView } from "./draw-on-view.543e3ce8.js";
 import { fetchFeed, readPointer } from "./feed-client.1c8d719e.js";
-import { buildHomeModel } from "./home-model.6c2ba231.js";
+import { buildHomeModel } from "./home-model.c694473c.js";
 import { detectLang, t } from "./i18n.4119de15.js";
-import { mountLiveStatus } from "./live-status.bd3041d5.js";
-import { startParallax } from "./parallax.d5eea746.js";
-import { startHeroGlow } from "./hero-glow.9d3d4941.js";
-import { startSlot } from "./hero-slot.a41550d3.js";
+import { mountLiveStatus } from "./live-status.fa554f78.js";
+import { startParallax } from "./parallax.83ddc428.js";
+import { startHeroGlow } from "./hero-glow.32a6c1c4.js";
+import { startSlot } from "./hero-slot.d7d1e21f.js";
 import * as anchorChainPart from "./art-anchor-chain.5369e436.js";
 import * as anchorTreePart from "./art-anchor-tree.e0bd6392.js";
 import * as outageNetPart from "./art-outage-net.345f40bc.js";
 import * as stakeLayersPart from "./art-stake-layers.bd35dabd.js";
 import * as validatorFieldPart from "./art-validator-field.64ca8828.js";
 import * as cycleBarsPart from "./cycle-bars.666337b4.js";
-import * as dayStripPart from "./day-strip.0009ebc6.js";
+import * as dayStripPart from "./day-strip.81979a53.js";
 import * as chartTipPart from "./chart-tip.0cb14533.js";
-import { openSourceDrawer, renderSourceValues } from "./source-drawer.a96e244d.js";
+import { openSourceDrawer, renderSourceValues } from "./source-drawer.2c685dd3.js";
 
 // 型（site/content/{en,ja}/index.njk と site/_includes/home・figures）と組の印。型の試験もこの表を読む。
 export const HOME_SELECTORS = Object.freeze({

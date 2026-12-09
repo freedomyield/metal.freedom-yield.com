@@ -1,8 +1,8 @@
 // 運用の記録のページの描く部品（設計書 5.2・6.5）。cycle の鎖と日誌を DOM に描く。
 // 取得はしない（読んだ JSON を引数で受ける）。計算は journal-model.js だけを使う。
-import { REWARD_UPTIME_PCT } from "./constants.41dd2d5e.js";
+import { REWARD_UPTIME_PCT } from "./constants.eedc066d.js";
 import { formatMetal } from "./format.4485b4bb.js";
-import { FIRST_ANCHORED_CYCLE } from "./record-strip-model.18a2b9b4.js";
+import { FIRST_ANCHORED_CYCLE } from "./record-strip-model.b48c94c1.js";
 import {
 	describeNotes, formatDateRange, formatDuration, formatUptime, sortCyclesNewestFirst,
 } from "./journal-model.c6e012c4.js";

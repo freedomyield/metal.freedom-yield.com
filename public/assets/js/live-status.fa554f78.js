@@ -2,10 +2,10 @@
 // 取れない時は最後の値を残し、状態だけ unconfirmed にする（古い値を新しく見せない）。
 
 import { fetchFeed } from "./feed-client.1c8d719e.js";
-import { deriveLiveState, deriveCycleNumber, deriveDaysLeft } from "./derived-values.026f1582.js";
+import { deriveLiveState, deriveCycleNumber, deriveDaysLeft } from "./derived-values.37098a18.js";
 import { formatAgo } from "./format.4485b4bb.js";
 import { t } from "./i18n.4119de15.js";
-import { LIVE_REFRESH_SECONDS } from "./constants.41dd2d5e.js";
+import { LIVE_REFRESH_SECONDS } from "./constants.eedc066d.js";
 
 // 描く先の属性の名（DOM の作りは型の lane が決める。ここは名だけ）
 export const LIVE_STATUS_FIELD_ATTRIBUTE = "data-live-status-field";

@@ -38,4 +38,7 @@ export const TX_HEAD_CHARS = 12; // 6.9
 // 委任の報酬の計算機の入力の範囲（METAL）と、地図の外の URL（設計書 7.2）
 export const AMOUNT_MIN_METAL = 25; // 7.2
 export const AMOUNT_MAX_METAL = 3000000; // 7.2
-export const TILE_URL_TEMPLATE = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"; // 7.2
+export const TILE_URL_TEMPLATE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"; // 7.2
+// OSM のタイルの利用の決まり: 出典の表示と、参照元（Referer）を送ること。サイト全体は no-referrer なので、タイルだけ origin を送る
+export const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+export const TILE_REFERRER_POLICY = "strict-origin-when-cross-origin";
