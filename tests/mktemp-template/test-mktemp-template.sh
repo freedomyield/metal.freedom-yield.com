@@ -31,23 +31,6 @@ SCAN_DIRS=(scripts bin)
 # EXCLUDED: files that still hold a template-less call and are fixed by another lane.
 # One row per file: "<path relative to the repo root>|<reason>".
 EXCLUDED=(
-	"scripts/check-account-name-scope.sh|other lane (supervisor D, branch file list of 2026-12-08)"
-	"scripts/append-anchor-history.sh|cycle-transition script (supervisor D)"
-	"scripts/gen-anchor-receipt.sh|cycle-transition script (supervisor D)"
-	"scripts/gen-anchor-source.sh|cycle-transition script (supervisor D)"
-	"scripts/uptime-history.sh|cycle-transition script (supervisor D)"
-	"scripts/operator-local/commit-anchor-source.sh|cycle-transition script (supervisor D)"
-	"scripts/lib/identity-pq.sh|identity tool (supervisor M)"
-	"scripts/operator-local/gen-identity.sh|identity tool (supervisor M)"
-	"scripts/install-metal-identity-pins-cron.sh|identity tool (supervisor M, name holds 'identity')"
-	"bin/safe-broadcast|mktemp -t call; broadcast guard (supervisor D)"
-	"scripts/install-rehearsal-preflight.sh|mktemp -t call; rehearsal script (supervisor D)"
-	"scripts/operator-local/test-commit-anchor-source.sh|mktemp -t call; cycle-transition script (supervisor D)"
-	"scripts/preview-cycle-anchor-broadcast.sh|mktemp -t call; cycle-transition script (supervisor D)"
-	"scripts/resume-after-cycle-start.sh|mktemp -t call; cycle-transition script (supervisor D)"
-	"scripts/run-anchor-pipeline.sh|mktemp -t call; cycle-transition script (supervisor D)"
-	"scripts/run-testnet-rehearsal.sh|mktemp -t call; rehearsal script (supervisor D)"
-	"scripts/sign-anchor-event.sh|mktemp -t call; cycle-transition script (supervisor D)"
 	"scripts/lib/publish-scan.sh|mktemp -t call; publish-guard (supervisor G)"
 	"scripts/install-tier1-hook.sh|mktemp -t call; push gate hook installer (supervisor G)"
 )
