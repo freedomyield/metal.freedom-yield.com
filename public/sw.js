@@ -4,7 +4,7 @@
 // network-only (never cached, never answered from cache).
 "use strict";
 
-const CACHE_VERSION = "64a2528672f3";
+const CACHE_VERSION = "4d5e790ada1e";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -21,11 +21,11 @@ const SHELL_ASSETS = [
 	"/assets/css/doc-policy.ac1395f1.css",
 	"/assets/css/doc-scorecard.07929db8.css",
 	"/assets/css/home-art-anchor.46c18d55.css",
-	"/assets/css/home-art-record.a2058461.css",
+	"/assets/css/home-art-record.ee1510e1.css",
 	"/assets/css/journal.9e7025cc.css",
 	"/assets/css/live-status.dc63c4e5.css",
 	"/assets/css/page-delegate.9a00f1bf.css",
-	"/assets/css/page-home.63f8a9d5.css",
+	"/assets/css/page-home.4f47e10d.css",
 	"/assets/css/page-journal.858a24ab.css",
 	"/assets/css/page-network.57e3e271.css",
 	"/assets/css/reward-calculator.0237d712.css",

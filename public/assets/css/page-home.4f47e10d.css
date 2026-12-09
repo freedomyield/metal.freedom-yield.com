@@ -147,7 +147,7 @@
 .home-hero__orb-track--purple {
   inset-inline-start: 20%;
   inset-block-start: 22%;
-  transform: translate3d(calc(var(--hero-mx, 0) * 7rem), calc(var(--hero-my, 0) * 5rem), 0) scale(calc(1 + var(--hero-mx, 0) * 0.12), calc(1 - var(--hero-my, 0) * 0.1));
+  transform: translate3d(calc(var(--hero-mx) * 7rem), calc(var(--hero-my) * 5rem), 0) scale(calc(1 + var(--hero-mx) * 0.12), calc(1 - var(--hero-my) * 0.1));
 }
 
 .home-hero__orb-track--yamabuki {
@@ -155,7 +155,7 @@
   inset-block-start: 46%;
   width: 48%;
   margin: -24% 0 0 -24%;
-  transform: translate3d(calc(var(--hero-mx, 0) * -6rem), calc(var(--hero-my, 0) * -4rem), 0) scale(calc(1 - var(--hero-my, 0) * 0.12), calc(1 + var(--hero-mx, 0) * 0.1));
+  transform: translate3d(calc(var(--hero-mx) * -6rem), calc(var(--hero-my) * -4rem), 0) scale(calc(1 - var(--hero-my) * 0.12), calc(1 + var(--hero-mx) * 0.1));
 }
 
 .home-hero__orb-track--green {
@@ -163,7 +163,7 @@
   inset-block-start: 64%;
   width: 52%;
   margin: -26% 0 0 -26%;
-  transform: translate3d(calc(var(--hero-mx, 0) * 4rem), calc(var(--hero-my, 0) * -5rem), 0) scale(calc(1 + var(--hero-my, 0) * 0.1), calc(1 - var(--hero-mx, 0) * 0.08));
+  transform: translate3d(calc(var(--hero-mx) * 4rem), calc(var(--hero-my) * -5rem), 0) scale(calc(1 + var(--hero-my) * 0.1), calc(1 - var(--hero-mx) * 0.08));
 }
 
 .home-hero__orb {
@@ -295,6 +295,8 @@
 
 /* 数字のスロット: 1 文字ずつの窓。窓の幅は止まる文字の幅（.slot__sizer）で、帯はその上を縦に送る */
 .home-hero {
+  --hero-mx: 0; /* マウスの位置（-1〜1）。hero-glow.js が同じ要素に書き換える */
+  --hero-my: 0;
   --slot-duration: 1400ms;
   --slot-delay: 150ms;
   --slot-step: 110ms;
@@ -317,6 +319,8 @@
 }
 .slot__sizer { visibility: hidden; }
 .slot__strip {
+  --slot-stop: 0; /* 止まる行と回り始めの順。hero-slot.js が帯ごとに書き換える */
+  --slot-order: 0;
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 50%;

@@ -107,6 +107,8 @@
 .art-cycle-bars__col:focus-visible .chart-hit,
 .art-day-ticks__band:focus-visible .chart-hit { stroke: var(--color-text-primary); stroke-width: 2; }
 .chart-tip {
+  --tip-x: 0px; /* 置く位置。chart-tip.js が書き換える */
+  --tip-y: 0px;
   position: absolute;
   inset-inline-start: var(--tip-x);
   inset-block-start: var(--tip-y);
