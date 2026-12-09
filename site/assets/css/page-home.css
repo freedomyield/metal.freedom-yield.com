@@ -284,12 +284,14 @@
   cursor: pointer;
 }
 
-/* 最初の画面の数字: 「%」は小さく、数字の上寄りに少し離して置く */
+/* 最初の画面の数字: 「%」は小さく、少し離して、数字と同じベースラインに置く。
+   点線の下線は数字のすぐ下に寄せ、下の説明の文字と重ねない */
+.home-figure__value { text-underline-offset: 0.06em; }
 .home-figure__value .source-value__unit {
   padding-inline-start: 0.3em;
   font-size: 0.46em;
-  vertical-align: 0.62em;
 }
+.home-hero .home-figure-caption { margin-block-start: var(--home-space-3); }
 
 .home-figure-caption {
   max-width: 30em;
