@@ -327,7 +327,8 @@ build_resume_scenario_config() {
 echo "[T11] resume Phase 1 polling timeout (= anchor-source.json dag unchanged) → exit 3"
 STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 ID_DIR="$(tg_make_tmpdir iddir)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
-SCEN="$(mktemp "${TMPDIR:-/tmp}/scen.XXXXXX").json"
+SCEN_DIR="$(tg_make_tmpdir scen)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+SCEN="${SCEN_DIR}/scenario.json"
 # state-old has approved_dag = 00...00; we serve anchor-source.json with the
 # SAME dag_root_computed → the freshness poll never sees a change → timeout.
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
@@ -343,13 +344,14 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
 RC=$?
 stop_mock
 assert_exit "T11 resume polling timeout → exit 3" 3 ${RC}
-tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; rm -f "${SCEN}"
+tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; tg_remove_tmpdir "$SCEN_DIR"
 
 # ==== T13: resume Phase 1 signature verify (= test key) → Phase 1 PASS ====
 echo "[T13] resume Phase 1 signature verify with test ed25519 key → PASS"
 STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 ID_DIR="$(tg_make_tmpdir iddir)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
-SCEN="$(mktemp "${TMPDIR:-/tmp}/scen.XXXXXX").json"
+SCEN_DIR="$(tg_make_tmpdir scen)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+SCEN="${SCEN_DIR}/scenario.json"
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 build_resume_scenario_config "${SCEN}" "1700000000" \
 	"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" \
@@ -363,7 +365,7 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:${PORT}" \
 RC=$?
 stop_mock
 assert_exit "T13 resume Phase 1 signature PASS → dry-run exit 0" 0 ${RC}
-tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; rm -f "${SCEN}"
+tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; tg_remove_tmpdir "$SCEN_DIR"
 
 # ==== T14: resume --apply end-to-end → Phase 1-2 PASS, state written, exit 0
 # FY_LIVE=1 is REQUIRED for --apply since the C3 rollout (2026-08-06): the
@@ -373,7 +375,8 @@ tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; rm -f "${SCEN}"
 echo "[T14] resume --apply end-to-end (= v2 Phase 1 verify → Phase 2 state write) → exit 0"
 STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 ID_DIR="$(tg_make_tmpdir iddir)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
-SCEN="$(mktemp "${TMPDIR:-/tmp}/scen.XXXXXX").json"
+SCEN_DIR="$(tg_make_tmpdir scen)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+SCEN="${SCEN_DIR}/scenario.json"
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 build_resume_scenario_config "${SCEN}" "1700000000" \
 	"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" \
@@ -399,7 +402,7 @@ else
 	FAIL_LINES+=("T14 side-effects verification")
 	printf '  ✗ FAIL: T14 side-effects not as expected\n'
 fi
-tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; rm -f "${SCEN}"
+tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$ID_DIR"; tg_remove_tmpdir "$SCEN_DIR"
 
 # ==== T14b: resume --apply WITHOUT FY_LIVE=1 → refused (exit 6), nothing
 # read, polled or written. The negative half of T14's contract. No mock RPC
@@ -410,7 +413,8 @@ echo "[T14b] resume --apply without FY_LIVE=1 → refuse (exit 6), no state writ
 STATE_DIR="$(tg_make_tmpdir cgstate)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 cp "${FIXTURE_DIR}/state-old.json" "${STATE_DIR}/cycle-gate-state.json"
 BEFORE_SUM="$(shasum -a 256 "${STATE_DIR}/cycle-gate-state.json" | awk '{print $1}')"
-T14B_ERR="$(mktemp "${TMPDIR:-/tmp}/t14b.XXXXXX")"
+T14B_DIR="$(tg_make_tmpdir t14b)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+T14B_ERR="${T14B_DIR}/stderr.log"
 FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" \
 	PUBLIC_BASE="http://127.0.0.1:1" \
 	NODE_ID="NodeID-TEST123" \
@@ -438,7 +442,7 @@ FY_STATE_DIR="${STATE_DIR}" METALGO_RPC="http://127.0.0.1:1" \
 	run_resume --dry-run
 RC=$?
 assert_exit "T14b resume --dry-run needs no FY_LIVE (reaches Phase 1 → exit 2)" 2 ${RC}
-tg_remove_tmpdir "$STATE_DIR"; rm -f "${T14B_ERR}"
+tg_remove_tmpdir "$STATE_DIR"; tg_remove_tmpdir "$T14B_DIR"
 
 # ==========================================================================
 # T19-T23 cover the cycle-artifact-write side-effect type (unconditionally
@@ -477,7 +481,6 @@ tg_remove_tmpdir "$STATE_DIR"
 # scripts that consult it must proceed past the gate even with a mismatched state
 # — none may print the "deferred by cycle-gate" skip marker.
 echo "[T22] all 5 cycle-artifact-write scripts proceed past ungated gate (not deferred)"
-T22_LOG="$(mktemp "${TMPDIR:-/tmp}/t22.XXXXXX")"
 T22_PASS=0
 T22_FAIL=0
 for script_name in gen-cycle-history.sh gen-evidence.sh gen-renewal-ics.sh node-info.sh uptime-history.sh; do
