@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # tests/cycle-gate/scenario-test-endtime.sh
 #
-# Real-time scenario test: verify all 8 cycle-related cron scripts auto-stop
-# at the specified endTime.
+# Real-time scenario test: verify that, at the specified endTime, the two
+# gated cron scripts (check-anomalies.sh, daily-status.sh) auto-stop while the
+# five cycle-artifact-write scripts (gen-cycle-history.sh, uptime-history.sh,
+# gen-evidence.sh, gen-renewal-ics.sh, node-info.sh) are never gated.
+#
+# cycle-artifact-write is "green (never gated)" by design (scripts/cycle-gate.sh;
+# tests/cycle-gate/run-tests.sh T22), so only the cycle-aware-notify scripts stop.
 #
 # This test matches the operator's mental model of "set endTime → wait → see
 # crons stop". It exercises the full pipeline:
@@ -10,12 +15,12 @@
 #   1. set up cycle-gate-state.json approved for current cycle signature
 #   2. start a time-aware mock RPC that serves "validator present" before
 #      endTime and "validator absent" at/after endTime
-#   3. Phase A — run all 8 cycle scripts NOW (= before endTime) and verify
-#      none of them prints a "deferred by cycle-gate" log (= gate green)
+#   3. Phase A — run the 7 scripts NOW (= before endTime): no script prints a
+#      deferred marker, and each ungated script prints the "never gated" line
 #   4. wait until endTime + 30 sec cushion
-#   5. Phase B — run all 8 cycle scripts (= after endTime) and verify all of
-#      them print a "deferred by cycle-gate" / "suppressed" log (= gate
-#      deferred, scripts skip)
+#   5. Phase B — run the 7 scripts (= after endTime): each gated script prints
+#      a deferred marker; each ungated script still prints the "never gated"
+#      line and no deferred marker
 #
 # Usage:
 #   bash scenario-test-endtime.sh <ENDTIME_UNIX>
@@ -39,6 +44,25 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TEST_DIR="$(cd "$(dirname "$0")" && pwd)"
 FIXTURE_DIR="${TEST_DIR}/fixtures"
 
+# Markers that mean "this script was stopped by the cycle gate" (one definition).
+DEFERRED_MARKER_RE='deferred by cycle-gate|cycle-related alerts suppressed|skip digest push|fail-closed|deferred \(validator absent\)'
+# What scripts/cycle-gate.sh prints for cycle-artifact-write (fixed string; grep -F).
+UNGATED_GREEN_MARKER='[cycle-gate] cycle-artifact-write → green (never gated)'
+
+# gated = cycle-aware-notify: stops after endTime.
+GATED_SCRIPTS=(
+	check-anomalies.sh
+	daily-status.sh
+)
+# ungated = cycle-artifact-write: never gated, runs before and after endTime.
+UNGATED_SCRIPTS=(
+	gen-cycle-history.sh
+	uptime-history.sh
+	gen-evidence.sh
+	gen-renewal-ics.sh
+	node-info.sh
+)
+
 # macOS flock shim PATH (= same pattern as run-tests.sh)
 if ! command -v flock >/dev/null 2>&1; then
 	export PATH="${TEST_DIR}/bin:${PATH}"
@@ -49,9 +73,19 @@ PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("",0)); print(s.get
 python3 "${TEST_DIR}/mock-rpc-timed.py" "${PORT}" "${ENDTIME_UNIX}" >/dev/null 2>&1 &
 MOCK_PID=$!
 
+# Empty until made, so cleanup under `set -u` never reads an unset name and
+# never calls tg_remove_tmpdir on a dir that was not made.
+TMP_STATE_DIR=""
+TMP_REPO_BASE=""
+TMP_OUT_DIR=""
+
 cleanup() {
 	[ -n "${MOCK_PID:-}" ] && kill "${MOCK_PID}" 2>/dev/null
-	tg_remove_tmpdir "$TMP_STATE_DIR"; tg_remove_tmpdir "$TMP_REPO_BASE"
+	local d
+	for d in "${TMP_STATE_DIR}" "${TMP_REPO_BASE}" "${TMP_OUT_DIR}"; do
+		[ -n "$d" ] && tg_remove_tmpdir "$d"
+	done
+	return 0
 }
 trap cleanup EXIT
 
@@ -67,6 +101,9 @@ done
 # --- set up state file + tmp repo base ---
 TMP_STATE_DIR="$(tg_make_tmpdir scen_state)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
 TMP_REPO_BASE="$(tg_make_tmpdir scen_repo)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+TMP_OUT_DIR="$(tg_make_tmpdir scen_out)" || { echo "FATAL: cannot create a temp dir — refusing to run" >&2; exit 1; }
+PHASE_A_OUT="${TMP_OUT_DIR}/phase_a.log"
+PHASE_B_OUT="${TMP_OUT_DIR}/phase_b.log"
 mkdir -p "${TMP_REPO_BASE}/public/api" "${TMP_REPO_BASE}/scripts" "${TMP_REPO_BASE}/state"
 
 # approved cycle signature matches chain when validator is present
@@ -81,9 +118,7 @@ EOF
 
 # symlink cycle-gate + the 7 cycle scripts into tmp scripts dir so REPO_BASE
 # isolation works correctly.
-for s in cycle-gate.sh gen-cycle-history.sh \
-		 uptime-history.sh gen-evidence.sh gen-renewal-ics.sh \
-		 node-info.sh check-anomalies.sh daily-status.sh; do
+for s in cycle-gate.sh "${UNGATED_SCRIPTS[@]}" "${GATED_SCRIPTS[@]}"; do
 	ln -s "${REPO_ROOT}/scripts/${s}" "${TMP_REPO_BASE}/scripts/${s}"
 done
 # check-anomalies.sh / daily-status.sh source scripts/lib/side-effects.sh
@@ -135,17 +170,6 @@ ENV_BASE=(
 	ANOMALY_STATE_DIR="${TMP_REPO_BASE}/state"
 )
 
-# Scripts to test (all take no args).
-SIMPLE_SCRIPTS=(
-	gen-cycle-history.sh
-	uptime-history.sh
-	gen-evidence.sh
-	gen-renewal-ics.sh
-	node-info.sh
-	check-anomalies.sh
-	daily-status.sh
-)
-
 # --- run one script and return its stderr; treat any exit code as informational ---
 # Args after script name are passed to the script itself.
 run_one() {
@@ -155,15 +179,77 @@ run_one() {
 		bash "${TMP_REPO_BASE}/scripts/${script}" "$@" 2>&1 || true
 }
 
-# --- run all 8 scripts; return aggregated stderr ---
+# --- run all 7 scripts (all take no args); print one "--- <label>: <script> ---" section each ---
 # Provide minimal env shims so each script reaches its gate check before
 # erroring on missing operational config (= the gate marker is what we
 # assert on; per-script downstream errors after the gate are out of scope).
 run_all() {
 	local label="$1"
-	for s in "${SIMPLE_SCRIPTS[@]}"; do
+	local s
+	for s in "${GATED_SCRIPTS[@]}" "${UNGATED_SCRIPTS[@]}"; do
 		echo "--- $label: $s ---"
 		run_one "$s" | sed 's/^/    /'
+	done
+}
+
+# --- the part of <file> between "--- <phase>: <script> ---" and the next "--- " line ---
+# Section lines are indented by run_all, so script output can never forge a header.
+extract_script_section() {
+	local phase="$1" script="$2" file="$3"
+	awk -v target="--- ${phase}: ${script} ---" '
+		$0 == target { in_section = 1; next }
+		in_section && /^--- / { exit }
+		in_section { print }
+	' "${file}"
+}
+
+# Judgement parts. Fail closed: a missing or blank section is a FAIL (rc 1);
+# only an explicit match of the expectation is a PASS (rc 0).
+# gated: Phase A must hold no deferred marker; Phase B must hold one.
+check_gated_section() {
+	local phase="$1" script="$2" file="$3" section
+	section="$(extract_script_section "${phase}" "${script}" "${file}")"
+	printf '%s\n' "${section}" | grep -q '[^[:space:]]' || return 1
+	if printf '%s\n' "${section}" | grep -qE "${DEFERRED_MARKER_RE}"; then
+		[ "${phase}" = "PhaseB" ]
+	else
+		[ "${phase}" = "PhaseA" ]
+	fi
+}
+
+# ungated: both phases must hold the "never gated" line and no deferred marker.
+check_ungated_section() {
+	local phase="$1" script="$2" file="$3" section
+	section="$(extract_script_section "${phase}" "${script}" "${file}")"
+	printf '%s\n' "${section}" | grep -q '[^[:space:]]' || return 1
+	printf '%s\n' "${section}" | grep -qF "${UNGATED_GREEN_MARKER}" || return 1
+	! printf '%s\n' "${section}" | grep -qE "${DEFERRED_MARKER_RE}"
+}
+
+# Judge every script of one phase; print one line each. Sets PHASE_PASS_COUNT,
+# PHASE_TOTAL and PHASE_FAIL_LIST (globals) for the caller's summary.
+evaluate_phase() {
+	local phase="$1" file="$2" script
+	PHASE_PASS_COUNT=0
+	PHASE_TOTAL=$(( ${#GATED_SCRIPTS[@]} + ${#UNGATED_SCRIPTS[@]} ))
+	PHASE_FAIL_LIST=()
+	for script in "${GATED_SCRIPTS[@]}"; do
+		if check_gated_section "${phase}" "${script}" "${file}"; then
+			echo "  ✓ ${script} (gated): expected marker state for ${phase}"
+			PHASE_PASS_COUNT=$((PHASE_PASS_COUNT + 1))
+		else
+			echo "  ✗ ${script} (gated): unexpected marker state for ${phase}"
+			PHASE_FAIL_LIST+=("${script}")
+		fi
+	done
+	for script in "${UNGATED_SCRIPTS[@]}"; do
+		if check_ungated_section "${phase}" "${script}" "${file}"; then
+			echo "  ✓ ${script} (ungated): never-gated line present, no deferred marker"
+			PHASE_PASS_COUNT=$((PHASE_PASS_COUNT + 1))
+		else
+			echo "  ✗ ${script} (ungated): never-gated line missing or deferred marker present"
+			PHASE_FAIL_LIST+=("${script}")
+		fi
 	done
 }
 
@@ -174,23 +260,25 @@ NOW_JST=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S JST')
 echo "================================================================"
 echo "scenario test: endTime = ${ENDTIME_JST} (= unix ${ENDTIME_UNIX})"
 echo "starting Phase A at ${NOW_JST}"
-echo "  expecting: all 8 cycle scripts proceed normally (gate green)"
+echo "  expecting: ${#GATED_SCRIPTS[@]} gated + ${#UNGATED_SCRIPTS[@]} ungated scripts proceed normally"
+echo "             (no deferred marker; ungated ones print the never-gated line)"
 echo "================================================================"
 
-PHASE_A_OUT="$(mktemp "${TMPDIR:-/tmp}/phase_a.XXXXXX")"
 run_all "PhaseA" > "${PHASE_A_OUT}" 2>&1
 
-# Count "deferred" log markers in Phase A — expect ZERO
-PHASE_A_DEFERRED=$(grep -cE "deferred by cycle-gate|cycle-related alerts suppressed|skip digest push" "${PHASE_A_OUT}" || true)
+# Count deferred markers in the whole of Phase A — expect ZERO
+PHASE_A_DEFERRED=$(grep -cE "${DEFERRED_MARKER_RE}" "${PHASE_A_OUT}" || true)
 echo ""
 echo "Phase A summary:"
-echo "  total 'deferred / suppressed / skip' markers: ${PHASE_A_DEFERRED}"
-if [ "${PHASE_A_DEFERRED}" -eq 0 ]; then
-	echo "  ✓ PASS Phase A — all 8 scripts proceeded (no deferred markers)"
+echo "  total deferred markers: ${PHASE_A_DEFERRED}"
+evaluate_phase "PhaseA" "${PHASE_A_OUT}"
+echo "  Phase A: ${PHASE_PASS_COUNT}/${PHASE_TOTAL} scripts as expected"
+if [ "${PHASE_A_DEFERRED}" -eq 0 ] && [ "${PHASE_PASS_COUNT}" -eq "${PHASE_TOTAL}" ]; then
+	echo "  ✓ PASS Phase A — all ${PHASE_TOTAL} scripts proceeded (no deferred markers)"
 	PHASE_A_PASS=1
 else
-	echo "  ✗ FAIL Phase A — some scripts deferred unexpectedly"
-	grep -E "deferred by cycle-gate|cycle-related alerts suppressed|skip digest push" "${PHASE_A_OUT}" | head -10
+	echo "  ✗ FAIL Phase A — missing: ${PHASE_FAIL_LIST[*]:-<none>}"
+	grep -E "${DEFERRED_MARKER_RE}" "${PHASE_A_OUT}" | head -10
 	PHASE_A_PASS=0
 fi
 
@@ -218,46 +306,22 @@ NOW_JST=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S JST')
 echo ""
 echo "================================================================"
 echo "starting Phase B at ${NOW_JST}"
-echo "  expecting: all 8 cycle scripts skip (gate deferred, validator absent)"
+echo "  expecting: ${#GATED_SCRIPTS[@]} gated scripts skip (gate deferred, validator absent);"
+echo "             ${#UNGATED_SCRIPTS[@]} ungated scripts still run (never gated)"
 echo "================================================================"
 
-PHASE_B_OUT="$(mktemp "${TMPDIR:-/tmp}/phase_b.XXXXXX")"
 run_all "PhaseB" > "${PHASE_B_OUT}" 2>&1
 
-# Count per-script "deferred" markers in Phase B — expect at least 1 per script
 echo ""
-echo "Phase B summary (= 'deferred / suppressed / skip' marker per script):"
-PHASE_B_PASS_COUNT=0
-PHASE_B_FAIL_LIST=()
-# Each script's expected "skip" marker on a deferred gate.
-declare -a PHASE_B_SCRIPTS=(
-	"${SIMPLE_SCRIPTS[@]}"
-)
-for script in "${PHASE_B_SCRIPTS[@]}"; do
-	# Extract the per-script section (= between "--- PhaseB: <script> ---" and
-	# the next "--- " marker), then grep for any known skip marker.
-	SECTION=$(awk -v target="--- PhaseB: ${script} ---" '
-		$0 == target { in_section = 1; next }
-		in_section && /^--- / { exit }
-		in_section { print }
-	' "${PHASE_B_OUT}")
-	if printf '%s\n' "${SECTION}" | grep -qE "deferred by cycle-gate|cycle-related alerts suppressed|skip digest push|fail-closed|deferred \(validator absent\)"; then
-		echo "  ✓ ${script}: deferred marker present"
-		PHASE_B_PASS_COUNT=$((PHASE_B_PASS_COUNT + 1))
-	else
-		echo "  ✗ ${script}: no deferred marker found"
-		PHASE_B_FAIL_LIST+=("${script}")
-	fi
-done
-
-PHASE_B_TOTAL=${#PHASE_B_SCRIPTS[@]}
+echo "Phase B summary (= expected marker state per script):"
+evaluate_phase "PhaseB" "${PHASE_B_OUT}"
 echo ""
-echo "Phase B: ${PHASE_B_PASS_COUNT}/${PHASE_B_TOTAL} scripts skipped on gate deferred"
-if [ "${PHASE_B_PASS_COUNT}" -eq "${PHASE_B_TOTAL}" ]; then
-	echo "  ✓ PASS Phase B — all ${PHASE_B_TOTAL} scripts auto-stopped after endTime"
+echo "Phase B: ${PHASE_PASS_COUNT}/${PHASE_TOTAL} scripts as expected (gated ${#GATED_SCRIPTS[@]} stopped, ungated ${#UNGATED_SCRIPTS[@]} kept running)"
+if [ "${PHASE_PASS_COUNT}" -eq "${PHASE_TOTAL}" ]; then
+	echo "  ✓ PASS Phase B — gated scripts auto-stopped after endTime, ungated scripts never gated"
 	PHASE_B_PASS=1
 else
-	echo "  ✗ FAIL Phase B — missing: ${PHASE_B_FAIL_LIST[*]:-<none>}"
+	echo "  ✗ FAIL Phase B — missing: ${PHASE_FAIL_LIST[*]:-<none>}"
 	echo ""
 	echo "Phase B full stderr (= for debugging):"
 	cat "${PHASE_B_OUT}"
@@ -269,8 +333,8 @@ echo ""
 echo "================================================================"
 if [ "${PHASE_A_PASS}" -eq 1 ] && [ "${PHASE_B_PASS}" -eq 1 ]; then
 	echo "SCENARIO TEST RESULT: ✓ PASS"
-	echo "  - Phase A (before endTime ${ENDTIME_JST}): all 8 scripts proceeded"
-	echo "  - Phase B (after  endTime ${ENDTIME_JST}): all 8 scripts auto-stopped"
+	echo "  - Phase A (before endTime ${ENDTIME_JST}): all ${PHASE_TOTAL} scripts proceeded"
+	echo "  - Phase B (after  endTime ${ENDTIME_JST}): ${#GATED_SCRIPTS[@]} gated auto-stopped, ${#UNGATED_SCRIPTS[@]} ungated never gated"
 	echo "================================================================"
 	exit 0
 else
