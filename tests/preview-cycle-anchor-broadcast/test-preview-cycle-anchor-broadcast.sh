@@ -141,7 +141,7 @@ done
 printf '%s\n' "$url" >> "${CURL_URL_LOG:?}"
 case "$url" in
 	*/api/anchor-history.jsonl\?cb=*) kind=HIST ;;
-	*/api/archive/anchor-receipt-*) kind=RCPT ;;
+	*/anchor-receipt-*) kind=RCPT ;;
 	*) kind=PUB ;;
 esac
 fail_var="${kind}_FAIL"; code_var="${kind}_CODE"; body_var="${kind}_BODY_FILE"
@@ -782,7 +782,11 @@ g1_setup; L="$(sed -n 2p "$BASE/hist.jsonl")"; printf '%s %s\n' "$L" "$L" > "$BA
 g1_setup; write_history 'del(.signing_actor)'; pr_expect 13 pr_actor_absent; teardown
 g1_setup; write_history '.signing_actor = null'; pr_expect 13 pr_actor_null; teardown
 g1_setup; write_history '.signing_actor = "Fakeanchor12"'; pr_expect 13 pr_actor_uppercase; teardown
-g1_setup; write_history '.signing_actor = "fakeanchor12\n"'; pr_expect 13 pr_actor_trailing_newline; teardown
+# a trailing newline passes jq's ^..$ but not \A..\z. The receipt carries the
+# form the line takes after @tsv (a literal backslash-n), so without the \z
+# rule the record reads fine and the run ends 14, not 13.
+g1_setup; write_history '.signing_actor = "fakeanchor12\n"'; write_receipt '.signing_actor = "fakeanchor12\\n"'
+pr_expect 13 pr_actor_trailing_newline; teardown
 g1_setup; write_history '.signing_permission = null'; pr_expect 13 pr_permission_null; teardown
 g1_setup; write_history '.tx_id = "not-a-tx"'; pr_expect 13 pr_tx_id_malformed; teardown
 g1_setup; write_history 'del(.archived_receipt_path)'; pr_expect 13 pr_receipt_path_absent; teardown
