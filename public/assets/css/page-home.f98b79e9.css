@@ -285,8 +285,8 @@
 }
 
 /* 最初の画面の数字: 「%」は小さく、少し離して、数字と同じベースラインに置く。
-   点線の下線は数字のすぐ下に寄せ、下の説明の文字と重ねない */
-.home-figure__value { text-underline-offset: 0.06em; }
+   最初の画面の数字には点線の下線を引かない（数字の「.」と見分けにくいため） */
+.home-figure__value { text-decoration: none; }
 .home-figure__value .source-value__unit {
   padding-inline-start: 0.3em;
   font-size: 0.46em;
@@ -298,11 +298,9 @@
   --slot-duration: 1400ms;
   --slot-delay: 150ms;
   --slot-step: 110ms;
-  --slot-dots-duration: 500ms;
   --ring-sweep-duration: 2000ms;
   --ring-sweep-delay: 100ms;
 }
-.home-figure__value.is-rolling { text-decoration-color: transparent; }
 .slot__label {
   position: absolute;
   width: 1px;
@@ -570,10 +568,6 @@ a.home-button {
   from { transform: translate(-50%, 0); }
 }
 
-@keyframes home-slot-dots {
-  from { text-decoration-color: transparent; }
-}
-
 @keyframes home-enter-rise {
   from { opacity: 0; translate: 0 14px; filter: blur(4px); }
   to { opacity: 1; translate: 0 0; filter: blur(0); }
@@ -592,7 +586,6 @@ a.home-button {
 
   /* 数字のスロット（hero-slot.js が組む）。帯は止まる行の位置が素の形で、アニメーションは回り始めだけを足す */
   .slot__strip { animation: home-slot-roll var(--slot-duration) var(--ease-slot) calc(var(--slot-delay) + var(--slot-order) * var(--slot-step)) both; }
-  .home-figure__value.is-settled { animation: home-slot-dots var(--slot-dots-duration) var(--ease-standard) both; }
 
   .art-wire__line { transition: stroke-dashoffset 900ms var(--ease-standard) 200ms; stroke-dasharray: 1; }
   .home-source-demo.is-waiting .art-wire__line { stroke-dashoffset: 1; }
