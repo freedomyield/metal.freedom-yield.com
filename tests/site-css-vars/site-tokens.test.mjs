@@ -62,8 +62,8 @@ const EXACT_TOKENS = {
 const CLAMPED_TOKENS = {
   "--text-lead": [19, 24],
   "--text-section-title": [32, 56],
-  "--text-hero-title": [36, 72],
-  "--figure-hero": [88, 216],
+  "--text-hero-title": [36, 56],
+  "--figure-hero": [88, 192],
   "--figure-side": [40, 64],
 };
 const SHARED_VALUE_TOKENS = ["--measure", "--gutter"];
