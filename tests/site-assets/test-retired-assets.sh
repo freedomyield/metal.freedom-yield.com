@@ -61,7 +61,7 @@ RETIRED_PATHS=(
 REFERENCE_SCOPES=("site" "scripts" "eleventy.config.mjs" "caddy")
 # 消さない物のファイル（設計書 5.3・7.7 の一覧の外）
 KEPT_FILES=(
-  "public/assets/og.svg"
+  "public/assets/og.png"
   "public/manifest.json"
   "public/sw.js"
   "public/assets/apple-touch-icon.png"

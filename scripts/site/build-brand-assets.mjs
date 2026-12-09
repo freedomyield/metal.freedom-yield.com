@@ -1,9 +1,9 @@
 // build-brand-assets.mjs <出力の dir（ふつうは public）>
 // ロゴのマークの正本（paths.brandMarkSvg・paths.brandMarkSmallSvg）から、公開の物を作り直す:
 //   logo.svg（favicon の SVG・manifest の SVG のアイコン）・favicon.ico（16・32・48）・apple-touch-icon.png（180）・
-//   icon-192.png・icon-512.png（manifest の icons。白の地に紫のマーク）・og.svg（1200×630）。
+//   icon-192.png・icon-512.png（manifest の icons。白の地に紫のマーク）・og.png（1200×630。Slack・X などは SVG の OGP 画像を出さないので PNG）。
 // 色は site/assets/css/tokens.css の値を読む。出力の URL は site.js と manifest.json の値を読む（URL はここで決めない）。
-// PNG と ico は magick で作る。日付の塊を入れないので、2 回流しても同じバイトになる。
+// PNG と ico は magick で作る（og.png の文字は rsvg-convert で描いてから magick で日付の塊を外す）。日付の塊を入れないので、2 回流しても同じバイトになる。
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -16,6 +16,7 @@ const TOKENS_CSS = 'site/assets/css/tokens.css';
 const MANIFEST_FILE = 'manifest.json';
 const BRAND_NAME = 'Metal Freedom Yield';
 const MAGICK_BIN = 'magick';
+const RSVG_BIN = 'rsvg-convert';        // 文字を含む SVG（og）は librsvg で描く。magick の内蔵の SVG は font-family の並びを読めない
 const SVG_DENSITY_DPI = 96;            // magick の SVG は 96dpi で 1 単位 = 1px
 const FAVICON_SIZES_PX = [16, 32, 48]; // 16 は 16 の格子の形、32・48 は 64 の格子の形
 const APPLE_TOUCH_ICON_PX = 180;
@@ -65,6 +66,14 @@ function rasterizeSvg(svgText, outFile, workDir) {
   execFileSync(MAGICK_BIN, ['-background', 'none', '-density', String(SVG_DENSITY_DPI), svgFile, ...PNG_DETERMINISTIC_ARGS, `PNG32:${outFile}`]);
 }
 
+function rasterizeTextSvg(svgText, outFile, workDir) {
+  const svgFile = join(workDir, 'text.svg');
+  const rawPng = join(workDir, 'text-raw.png');
+  writeFileSync(svgFile, svgText);
+  execFileSync(RSVG_BIN, ['-o', rawPng, svgFile]);
+  execFileSync(MAGICK_BIN, [rawPng, ...PNG_DETERMINISTIC_ARGS, `PNG24:${outFile}`]);
+}
+
 function writeFavicon(marks, colors, outFile, workDir) {
   const pngFiles = FAVICON_SIZES_PX.map((sizePx) => {
     const mark = sizePx === 16 ? marks.small : marks.main;
@@ -83,7 +92,7 @@ function writeAppIcon(mark, colors, sizePx, outFile, workDir) {
 function ogSvg(mark, colors) {
   const font = '-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
   const mono = 'ui-monospace,SFMono-Regular,Menlo,monospace';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="${BRAND_NAME}: Metal Blockchain Validator">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${site.openGraph.imageWidthPx}" height="${site.openGraph.imageHeightPx}" viewBox="0 0 1200 630" role="img" aria-label="${BRAND_NAME}: Metal Blockchain Validator">
 	<rect width="1200" height="630" fill="${colors.page}"/>
 	<g transform="translate(80 104) scale(1.5)">${markPaths(mark, colors.mark)}</g>
 	<text x="200" y="152" font-family="${font}" font-size="38" font-weight="600" fill="${colors.textPrimary}">${BRAND_NAME}</text>
@@ -113,7 +122,7 @@ function main(outDir) {
     writeFavicon(marks, colors, join(outDir, site.head.faviconPath), workDir);
     writeAppIcon(marks.main, colors, APPLE_TOUCH_ICON_PX, join(outDir, site.head.appleTouchIconPath), workDir);
     for (const sizePx of [192, 512]) writeAppIcon(marks.main, colors, sizePx, join(outDir, manifestIconUrl(outDir, sizePx)), workDir);
-    writeFileSync(ogFile, ogSvg(marks.main, colors));
+    rasterizeTextSvg(ogSvg(marks.main, colors), ogFile, workDir);
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }

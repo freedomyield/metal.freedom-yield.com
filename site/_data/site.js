@@ -21,7 +21,7 @@ export default {
   },
   openGraph: {
     type: "website",
-    imageUrl: "https://metal.freedom-yield.com/assets/og.svg",
+    imageUrl: "https://metal.freedom-yield.com/assets/og.png",
     imageWidthPx: 1200,
     imageHeightPx: 630,
     localeByLang: { en: "en_US", ja: "ja_JP" },
