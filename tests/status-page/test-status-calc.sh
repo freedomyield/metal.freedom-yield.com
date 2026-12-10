@@ -247,7 +247,7 @@ if (!process.env.STATUS_CALC_MUTANT) {
 	vm.runInContext(swSrc, ctx);
 	function answered(pathname, cache) {
 		let used = false;
-		handlers.fetch({ request: { method: "GET", url: "https://example.invalid" + pathname, cache: cache || "default" },
+		handlers.fetch({ request: { method: "GET", url: "https://example.invalid" + pathname, cache: cache || "default", headers: new Headers() },
 			respondWith() { used = true; } });
 		return used;
 	}
