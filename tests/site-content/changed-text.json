@@ -367,7 +367,7 @@
   {
     "page": "selection-evidence",
     "old": "Abstracted in reference architecture; concrete values are not on a public surface",
-    "new": "Abstracted in reference architecture; its diagram shows only the service ports"
+    "new": "Abstracted in reference architecture; its diagram does not list ports"
   },
   {
     "page": "selection-evidence",
@@ -442,7 +442,7 @@
   {
     "page": "ja/selection-evidence",
     "old": "リファレンスアーキテクチャでは抽象化、 具体値は公開 surface に載せません",
-    "new": "リファレンスアーキテクチャでは抽象化、 図に載せているのはサービスの port だけです"
+    "new": "リファレンスアーキテクチャでは抽象化、 図には port を載せていません"
   },
   {
     "page": "ja/selection-evidence",
