@@ -99,7 +99,7 @@ make node-down      # stop (data volume kept)
 - **Pre-commit hook** (`.githooks/pre-commit`) blocks PEM private keys, AWS/GitHub tokens, `.env`, `.pem`/`.p12`/`staker.key` etc. before they hit a commit
 - **CSP**: `default-src 'none'`-based, only specific resource types allowlisted
 - **Local dev binds**: metalgo ports bound to `127.0.0.1` only — LAN-isolated. Production VPS uses a different compose with public bind
-- **Containers**: `read_only` root FS, `cap_drop: [ALL]`, `no-new-privileges`
+- **Containers**: the site's Caddy container runs with a `read_only` root FS, `cap_drop: [ALL]` and `no-new-privileges` (the metalgo containers do not set these)
 - **Secrets**: staking keys live in a Docker named volume, never on host filesystem; `.gitignore` covers PEM/p12/staker.*/signer.*/`.env`
 - **Key rotation**: see [docs/KEY_ROTATION.md](docs/KEY_ROTATION.md)
 

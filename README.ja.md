@@ -85,7 +85,7 @@ make node-down      # 停止 (data volume は維持)
 - **Pre-commit hook** (`.githooks/pre-commit`) で PEM 秘密鍵 / AWS・GitHub token / `.env` / `.pem` / `.p12` / `staker.key` 等をコミット前にブロック
 - **CSP**: `default-src 'none'` ベース、必要な resource type のみ allowlist
 - **ローカル dev bind**: metalgo の port は `127.0.0.1` のみに bind — LAN から隔離。本番 VPS は別 compose で public bind
-- **コンテナ**: `read_only` root FS、`cap_drop: [ALL]`、`no-new-privileges`
+- **コンテナ**: サイト（Caddy）のコンテナは `read_only` root FS、`cap_drop: [ALL]`、`no-new-privileges` で動く（metalgo のコンテナには付けていない）
 - **Secret**: staking key は Docker named volume の中だけに置き、host filesystem に出さない。`.gitignore` で PEM/p12/`staker.*`/`signer.*`/`.env` を包括
 - **Key rotation**: [docs/KEY_ROTATION.md](docs/KEY_ROTATION.md) を参照
 
