@@ -260,7 +260,7 @@ if fyd_is_live; then
 fi
 
 # ─────────────── publish + index: ledger-gated (2026-08-06 fix) ──────
-# ecd348c made this script publish each day's snapshot next to generating
+# An earlier change made this script publish each day's snapshot next to generating
 # it, but the push was WARN-and-continue while the index below globbed
 # every *.json.gz found in SNAPSHOT_DIR (the local archive, which always
 # succeeds — no network) unconditionally. One push failure therefore left

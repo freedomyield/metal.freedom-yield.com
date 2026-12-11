@@ -128,7 +128,7 @@ browser readers. Findings:
 | `incidents.json` | `public/assets/incidents.js` | `inc.durationMinutes` | *(no such field)* | HIGH | "Duration" row permanently dead; feed carries date-only strings, so no duration is derivable — row removed |
 | `incidents.json` | `public/assets/incidents.js` | `inc.impact` | *(no such field)* | HIGH | "Impact" row permanently dead — row removed |
 | `anchor-history.jsonl` | `scripts/gen-anchor-source.sh` | `.dag_root`, `.dag_root_computed` | `dag_root_hash` | LOW | dead alternatives left behind by the 2026-08-04 fix; unreachable, removed |
-| `validator.json` | `public/assets/main.js` | `v.stake.amount` | `stake.self` | LOW | dead fallback. `stake.amount` was real once (`dc80dab`, always `null`); `1c81178` moved the feed to `stake.self` and kept this branch as deliberate back-compat. No writer has emitted it since, so it had been unreachable for the whole life of the current schema; removed |
+| `validator.json` | `public/assets/main.js` | `v.stake.amount` | `stake.self` | LOW | dead fallback. `stake.amount` was real once (always `null`); a later change moved the feed to `stake.self` and kept this branch as deliberate back-compat. No writer has emitted it since, so it had been unreachable for the whole life of the current schema; removed |
 
 ### Value-domain findings (a different class, same silence)
 

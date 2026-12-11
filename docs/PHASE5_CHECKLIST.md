@@ -30,7 +30,7 @@ curl -sS https://metal.freedom-yield.com/api/evidence.json | jq -r .generated_at
 # Expect a timestamp from today (within the last few hours).
 
 # A3. Live evidence.json carries the live_artifacts.identity_manifest
-# entry with formal_schema_url (= post-6b20b56 shape where the manifest
+# entry with formal_schema_url (= the shape where the manifest
 # moved out of in_preparation_artifacts when Phase α went live).
 curl -sS https://metal.freedom-yield.com/api/evidence.json \
   | jq -r '.live_artifacts.identity_manifest.formal_schema_url'

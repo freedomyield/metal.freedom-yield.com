@@ -481,7 +481,7 @@ test -x scripts/anomaly-state-init.sh && echo "init: executable" || echo "init: 
 
 **Expected**:
 
-- `git log -1` shows a SHA at or after `6aa789b` (= C4 K-3 candidate-state).
+- `git log -1` shows the SHA of a commit at or after the C4 K-3 candidate-state.
 - Each `grep -c` returns `1` (= one section each for K-4, K-3.5, K-3).
 - `init: executable`.
 

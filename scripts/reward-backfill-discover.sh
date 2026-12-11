@@ -139,7 +139,7 @@ esac
 # tests/field-contracts' transitive-binding pass does not misattribute
 # the RPC response to validator.json's vocabulary — the exact shape and
 # rationale of scripts/reward-tracker.sh's CV_REQ_BODY construction
-# (commit 60b4e7f); see that file's comment block for the full story.
+# (an earlier commit, before the public history); see that file's comment block for the full story.
 rpc_get_current_validators() {
 	local body
 	body=$(jq -nc --arg id "$NODE_ID" \

@@ -58,7 +58,7 @@
 # On 2026-07-31 the rehearsal was found to be structurally incapable of
 # succeeding — it compared the chain's anchor key against a hardcoded pin
 # list that the 2026-07-10 key rotation had invalidated — and that was found
-# at the day-of walkthrough, not before it (commit a3c803f). The cost of
+# at the day-of walkthrough, not before it. The cost of
 # that class of failure is not the fix; it is that the operator was already
 # standing there. Every check below is a thing that, if wrong, makes the
 # rehearsal fail AFTER the operator has been called.
@@ -1572,7 +1572,7 @@ if [ "$AGENT_STATE" != "LOADED" ]; then
 	echo "            ssh-add ${IDENTITY_KEY}"
 	# The Dashlane entry NAME is deliberately not printed and not stored in
 	# this repo (2026-08-18). It was removed from docs/REHEARSAL_2026-09-01.md
-	# on 2026-08-17 (6e172a2) but survived here — the worse of the two
+	# on 2026-08-17 but survived here — the worse of the two
 	# surfaces, because this line was echoed to the terminal on EVERY run and
 	# a pasted transcript carries it out of the machine. The AI attaches the
 	# entry name to the operator ping instead.

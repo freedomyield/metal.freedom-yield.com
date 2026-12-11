@@ -451,7 +451,7 @@ broadcast (mainnet) の per-invocation 認可は code block ではなく chat �
   `<deploy_user>`**。SSH は `root` で入るので、host 側の code block は実際には
   `sudo -u <deploy_user> bash -c 'cd <deploy_path> && <block の中身>'`
   の形になる (この repo の host 実行の慣行 — `docs/CRON_CONVENTIONS.md:19-20`、
-  `docs/HOST_CHECKOUT_AUTO_ADVANCE.md:316`)。**素の `bash` (= root) で走らせない**
+  `docs/HOST_CHECKOUT_AUTO_ADVANCE.md` §4.2 の recovery の block)。**素の `bash` (= root) で走らせない**
   — 生成物の所有者が `<deploy_user>` から変わり、以降の cron 書き込みが落ちる。
   下の Emergency fallback 節が絶対パス + `sudo -u <deploy_user> env …` の形で書いて
   いるのは同じことを指しており、2 つの流儀があるわけではない。
@@ -610,7 +610,7 @@ the values to pass on a given day are in the day-of value sheet above):
    > 書かれているのは意図的。`tests/cycle-transition/` の drift gate が、この
    > runbook のトップレベル step マーカー集合を `scripts/cycle-transition.sh`
    > の unit 表と完全一致させている
-   > (`tests/cycle-transition/test-cycle-transition.sh:286-300`)。これは毎 cycle
+   > (`tests/cycle-transition/test-cycle-transition.sh` の「B. Drift gate」)。これは毎 cycle
    > 走る実行単位ではなく該当時のみの挿入なので、orchestrator の unit を
    > 増やさずに canon 側だけに置く。
 
@@ -830,11 +830,11 @@ the values to pass on a given day are in the day-of value sheet above):
    `jq -r '.artifact_manifest.incidents_json.sha256' public/api/identity.json` と
    `shasum -a 256 public/api/incidents.json` で当日採る。suppression の scope は
    この `(pinned_sha256, observed_sha256)` の pair に閉じている:
-   `scripts/check-identity-pins.sh:719` が `class == "tracked"` **かつ**両方の
+   `scripts/check-identity-pins.sh` の class 判定が `class == "tracked"` **かつ**両方の
    sha が一致するときだけ suppress するので、どちらか一方でも動けば即座に赤へ
    戻る (= mute button ではない)。
 
-   **実測 (2026-08-18、`6e172a2` の scratch clone で実走)**: 同一の
+   **実測 (2026-08-18、当時のコミットの scratch clone で実走)**: 同一の
    `incidents.json` を置いた 2 arm で —
    entry **あり** → `BASELINED incidents_json.sha256 tracked …` / **exit 0**、
    entry **なし** → `MISMATCH … NEW break of the signed manifest` / **exit 3**。
@@ -1621,7 +1621,7 @@ the values to pass on a given day are in the day-of value sheet above):
    The other two publish targets step 8 also produces — the R18
    per-anchor archive copies (`archive/anchor-source-<dag_root>.json`,
    `archive/anchor-receipt-<tx_id>.json`) — are **not** a manual action
-   here. As of 2026-08-06 (`77fd09d`), `append-anchor-history.sh` pushes
+   here. As of 2026-08-06, `append-anchor-history.sh` pushes
    both of them itself, automatically, immediately after its append
    succeeds (its "R18 publication" block). That push is best-effort — a
    failure is reported loudly (stderr + a `notify.sh high` alert) but

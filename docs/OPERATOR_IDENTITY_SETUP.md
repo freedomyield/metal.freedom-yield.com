@@ -434,8 +434,8 @@ file pinned by `artifact_manifest` no longer hashes to its pinned value, and
 the daily `--mode=live` cron pushes one high-priority alert for the same
 condition on the served site. That state means an ordinary commit changed a
 file whose bytes a signed manifest had already committed to — which is how
-`7dfc3c4` (2026-08-05, a schema widening) invalidated the manifest signed by
-`90bcdd9` the day before, unnoticed for two days.
+a schema widening (2026-08-05) invalidated the manifest signed
+the day before, unnoticed for two days.
 
 **CI cannot repair this.** `identity.json` is signed with the operator's
 passphrase-protected ed25519 key on the operator's Mac, and per Constitution

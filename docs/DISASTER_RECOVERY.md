@@ -123,7 +123,7 @@ bash vps-bootstrap.sh
 # → packages / ufw / SSH hardening / <deploy_user> user / repo clone / cron 全自動
 #   この時点では .env が無いので step_metalgo は
 #   「NOTE: <deploy_path>/.env not present — metalgo not started and its data dir not resolved.」
-#   を出して metalgo を起動しない(想定どおり。scripts/vps-bootstrap.sh:372)。鍵は Step 6 の手順で置く
+#   を出して metalgo を起動しない(想定どおり。scripts/vps-bootstrap.sh の step_metalgo)。鍵は Step 6 の手順で置く
 
 # 4. staker keys を encrypted backup から復旧(Mac 側で。冒頭の関門を通過していること)
 #    (最新の ~/.config/metal.freedom-yield.com/backup/staker-backup-<yyyymmdd>.tar.gz.enc。Dropbox の metal-validator-backup/ にも同じもの)
@@ -197,7 +197,7 @@ docker rm -f nodeid-check
 
 # 7. metalgo を起動 (validator host に Caddy は立てない。2026-10-07 撤去)
 #    vps-bootstrap.sh の再実行でも起動はできる (step_metalgo は resolve_metalgo_data_dir
-#    (scripts/vps-bootstrap.sh:325) で Step 6 と同じ /data の mount 元を引き、鍵があれば
+#    (scripts/vps-bootstrap.sh) で Step 6 と同じ /data の mount 元を引き、鍵があれば
 #    :394 の metalgo_compose up -d で起動する)。本書では手順を目で追えるよう直接起動する
 docker compose -f docker-compose.metalgo.yml -f docker-compose.metalgo.prod.yml up -d
 # 起動直後の NodeID 確認 (Step 6 の確認後に鍵が変わっていないことの再確認)
@@ -289,7 +289,7 @@ chmod 700 <deploy_home>/.ssh && chmod 600 <deploy_home>/.ssh/authorized_keys
 ### Step 4: 本リポを clone + .env 作成 (10 分)
 
 ```sh
-# VPS 上で(root)。置き場は vps-bootstrap.sh の DEPLOY_DIR 既定(scripts/vps-bootstrap.sh:19)
+# VPS 上で(root)。置き場は vps-bootstrap.sh の DEPLOY_DIR 既定(scripts/vps-bootstrap.sh の冒頭)
 #   = /home/<deploy_user>/metal.freedom-yield.com(以下 <deploy_path>)。clone は <deploy_user> user で
 sudo -u <deploy_user> git clone https://github.com/<owner>/metal.freedom-yield.com.git <deploy_path>
 cd <deploy_path>
@@ -393,7 +393,7 @@ main ブランチに空コミット push してデプロイ動作を確認。
 
 ```sh
 # node-info の cron は vps-bootstrap.sh の step_node_info_cron が /etc/cron.d/metal-node-info に
-# 置く(<deploy_user> user で 5 分毎、scripts/vps-bootstrap.sh:137-156)。bootstrap を使わずに
+# 置く(<deploy_user> user で 5 分毎、scripts/vps-bootstrap.sh の step_node_info_cron)。bootstrap を使わずに
 # 組んだ場合は bootstrap を実行するか、同じ内容で置く。root の crontab には入れない
 cat /etc/cron.d/metal-node-info
 
@@ -476,9 +476,9 @@ u  = 現 cycle の uptime (%)
 1. **provider Console または API で旧 VM を Power off** する (OS 内の shutdown を待たず、control plane からの電源断でよい)。
 2. **status が Off になったことを Console / API で確認**する。Off を確認するまで新 VM で metalgo を起動しない (短縮手順 Step 4 の鍵投入より前に済ませる)。
 3. **旧 VM を次に電源投入する前に、metalgo の自動起動を潰す。** 放置すると電源投入だけで同 NodeID の metalgo が勝手に戻る。根拠:
-   - `scripts/vps-bootstrap.sh:44` が `systemctl enable --now docker` で docker を boot 時起動にしている
-   - `docker-compose.metalgo.prod.yml:54` (base は `docker-compose.metalgo.yml:23`) が metalgo に `restart: unless-stopped` を付けている。電源断は「stop」扱いにならないので、docker 起動と同時に metalgo も戻る
-   - 起動は `scripts/vps-bootstrap.sh:394` の `metalgo_compose up -d` (中身は `:303` の `docker compose -f docker-compose.metalgo.yml -f docker-compose.metalgo.prod.yml`)
+   - `scripts/vps-bootstrap.sh` の docker の準備の段が `systemctl enable --now docker` で docker を boot 時起動にしている
+   - `docker-compose.metalgo.prod.yml` (base は `docker-compose.metalgo.yml`) が metalgo に `restart: unless-stopped` を付けている。電源断は「stop」扱いにならないので、docker 起動と同時に metalgo も戻る
+   - 起動は `scripts/vps-bootstrap.sh` の `step_metalgo` の `metalgo_compose up -d` (中身は `metalgo_compose` 関数の `docker compose -f docker-compose.metalgo.yml -f docker-compose.metalgo.prod.yml`。adopt の指定時は `docker-compose.metalgo.adopt.yml` も足す)
 
    潰し方は次のどちらか:
 
