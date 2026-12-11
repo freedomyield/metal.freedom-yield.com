@@ -234,7 +234,7 @@ sections:
       <h3>fee-market-history.jsonl</h3>
       <span class="document__tag">GET · JSONL · full</span>
     </header>
-    <p>Append-only mirror of the full fee-market history. Same schema as <code>fee-market.json</code> entries. Use for fee compression / dispersion analysis over long windows — especially relevant after <a href="https://build.avax.network/docs/acps/176-dynamic-evm-gas-limit-and-price-discovery-updates" rel="noopener noreferrer" target="_blank">ACP-176 (Fortuna, 2026-05)</a> introduced validator-configurable gas-target preferences.</p>
+    <p>Append-only mirror of the full fee-market history. Same schema as <code>fee-market.json</code> entries. Use for fee compression / dispersion analysis over long windows — especially relevant where <a href="https://build.avax.network/docs/acps/176-dynamic-evm-gas-limit-and-price-discovery-updates" rel="noopener noreferrer" target="_blank">ACP-176</a> (implemented behind Avalanche's Fortuna upgrade flag) lets validators set gas-target preferences; this page does not state when it became active on Metal.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/fee-market-history.jsonl"><code>/api/fee-market-history.jsonl</code></a></dd>
       <dt>Updated</dt><dd>Daily at 13:00 JST (04:00 UTC), appended only</dd>
@@ -319,7 +319,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
     <p>The authoritative source for validator set, stake, uptime, and delegation data. Our <code>validator.json</code> is refreshed every 5 minutes: stake comes from our local <code>metalgo</code>, uptime from here (cached for up to 30 minutes).</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="https://api.metalblockchain.org/ext/bc/P" rel="noopener noreferrer" target="_blank"><code>https://api.metalblockchain.org/ext/bc/P</code></a></dd>
-      <dt>Maintained by</dt><dd>Metallicus / Metal Foundation</dd>
+      <dt>Maintained by</dt><dd>Not stated by the endpoint. <a href="https://www.metalblockchain.org/" rel="noopener noreferrer" target="_blank">metalblockchain.org</a> describes Metallicus as the core developer of Metal Blockchain (read 2026-12-11)</dd>
       <dt>Method we use</dt><dd><code>platform.getCurrentValidators</code> filtered by our NodeID (as in the example below; the example was not re-run on 2026-12-11)</dd>
     </dl>
     <details class="document__example">
