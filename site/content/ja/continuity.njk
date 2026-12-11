@@ -32,7 +32,7 @@ sections:
 
 <article>
 <h3>ハードウェア / ホスティング provider 障害</h3>
-<p>validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake と累積報酬は影響を受けません — ホストが復帰すれば validator は再接続します。永続的な障害(provider 側のデータ消失)は staker key バックアップから復旧可能(下記運用者セクション参照)。</p>
+<p>validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake は影響を受けません — ホストが復帰すれば validator は再接続します。その期間の報酬は、uptime が network の報酬の閾値(今は 80%)以上なら得られます。永続的な障害(provider 側のデータ消失)は staker key バックアップから復旧可能(下記運用者セクション参照)。</p>
 </article>
 
 <article>
