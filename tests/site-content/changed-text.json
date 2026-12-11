@@ -383,5 +383,35 @@
     "page": "ja/about-metal",
     "old": "Layer-0、permissionless、stake ベース。Foundation 議席は最大 5 名の選出制",
     "new": "Layer-0(Metallicus の呼び名)、permissionless、stake ベース"
+  },
+  {
+    "page": "inquiry",
+    "old": "The first response either substantively answers the question or sets a clear bilateral next step. A single line saying \"received, will get back to you\" is not the target. If the question is straightforward, the response is the answer; if the question needs context the operator does not have today, the response is the next two steps.",
+    "new": "The target for the first response is to either substantively answer the question or set a clear bilateral next step. A single line saying \"received, will get back to you\" is not the target. If the question is straightforward, the response is the answer; if the question needs context the operator does not have today, the response is the next two steps."
+  },
+  {
+    "page": "inquiry",
+    "old": "Escalation is single-tier by design: there is no on-call rota, no paging tier, no secondary contact. Validator-host integrity is monitored by automated alerts independent of info@; an incoming inquiry will not be the first signal the operator receives about a real outage.",
+    "new": "The operator's policy is single-tier escalation: there is no on-call rota, no paging tier, no secondary contact. Likewise, the policy is to watch validator-host integrity with automated alerts that do not depend on info@; the automated alerts, not an incoming inquiry, are the operator's primary first signal about a real outage."
+  },
+  {
+    "page": "inquiry",
+    "old": "Received messages are retained in the operator's mail store for as long as the bilateral conversation is active and for a reasonable archival window afterwards (= the operator's normal mail retention; not a published retention policy because no contractual SLA applies). Deletion requests by the sender are honored within reason on first ask; the operator does not retain messages for derivative business uses.",
+    "new": "The operator's policy is to retain received messages in the operator's mail store for as long as the bilateral conversation is active and for a reasonable archival window afterwards (= the operator's normal mail retention; not a published retention policy because no contractual SLA applies). Deletion requests by the sender are honored within reason on first ask; the operator does not retain messages for derivative business uses."
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "初回応答は質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれか。 「受領しました、 後で返します」 1 行で済ませることを target としません。 簡単な質問には答えそのものが返り、 運用者が今日時点で context を持たない質問には次の 2 ステップが返ります。",
+    "new": "初回応答の target は、質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれかです。 「受領しました、 後で返します」 1 行で済ませることを target としません。 簡単な質問には答えそのものが返り、 運用者が今日時点で context を持たない質問には次の 2 ステップが返ります。"
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は info@ と独立した自動 alert で監視されており、 incoming inquiry が本物の outage の第一報になることはない。",
+    "new": "運用者の方針は single-tier の escalation です。 on-call rota も pager tier も secondary contact も設けません。 同様に、validator-host integrity は info@ と独立した自動 alert で監視する方針で、 本物の outage の第一報は、 incoming inquiry ではなく自動 alert を主としている。"
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "受信メッセージは bilateral 対話が active な期間 + 合理的なアーカイブ期間 (= 運用者の通常 mail retention、 contractual SLA 不適用なので公表 retention policy としていない) 運用者の mail store に保管されます。 送信者からの削除要求は初回要請時に reasonable に honor します。 運用者は派生的なビジネス用途のためにメッセージを保持しません。",
+    "new": "受信メッセージは bilateral 対話が active な期間 + 合理的なアーカイブ期間 (= 運用者の通常 mail retention、 contractual SLA 不適用なので公表 retention policy としていない) 運用者の mail store に保管する方針です。 送信者からの削除要求は初回要請時に reasonable に honor します。 運用者は派生的なビジネス用途のためにメッセージを保持しません。"
   }
 ]
