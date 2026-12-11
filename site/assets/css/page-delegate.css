@@ -11,6 +11,8 @@
 .delegate-hero { padding-block-end: 0; }
 .delegate-hero,
 .notfound { padding-block-start: var(--page-head-top); }
+.delegate-hero h1,
+.notfound h1 { margin-block-end: var(--page-title-gap); }
 
 .delegate-hero__lead,
 .notfound__lead {

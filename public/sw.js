@@ -6,7 +6,7 @@
 // Range header is not touched at all.
 "use strict";
 
-const CACHE_VERSION = "379bac69426e";
+const CACHE_VERSION = "19f38c75d655";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -17,25 +17,25 @@ const SHELL_ASSETS = [
 	"/assets/css/base.3901b64f.css",
 	"/assets/css/day-strip.f9d60ece.css",
 	"/assets/css/doc-changelog.6123b546.css",
-	"/assets/css/doc-document.7b3fe99c.css",
-	"/assets/css/doc-hub.f49734b8.css",
+	"/assets/css/doc-document.ff284c92.css",
+	"/assets/css/doc-hub.88243309.css",
 	"/assets/css/doc-ledger.25ddd038.css",
-	"/assets/css/doc-policy.a57b9920.css",
+	"/assets/css/doc-policy.9da81e72.css",
 	"/assets/css/doc-scorecard.8885f205.css",
 	"/assets/css/home-art-anchor.46c18d55.css",
 	"/assets/css/home-art-record.cf43eec0.css",
 	"/assets/css/journal.c9132564.css",
 	"/assets/css/live-status.dc63c4e5.css",
-	"/assets/css/page-delegate.fbdfaf1f.css",
+	"/assets/css/page-delegate.f56afc04.css",
 	"/assets/css/page-home.5b29fc28.css",
-	"/assets/css/page-journal.cf3c537a.css",
-	"/assets/css/page-network.22805c8e.css",
+	"/assets/css/page-journal.4a5d73f6.css",
+	"/assets/css/page-network.8bcc145a.css",
 	"/assets/css/reward-calculator.0237d712.css",
 	"/assets/css/site-nav.af987114.css",
 	"/assets/css/source-drawer.db945b07.css",
 	"/assets/css/theme-instrument.8f7a0674.css",
 	"/assets/css/theme-paper.6d404400.css",
-	"/assets/css/tokens.913dbc20.css",
+	"/assets/css/tokens.c4deacde.css",
 	"/assets/icon-192.png",
 	"/assets/icon-512.png",
 	"/assets/js/art-anchor-chain.5369e436.js",

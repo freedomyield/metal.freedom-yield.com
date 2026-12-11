@@ -10,6 +10,7 @@
 }
 
 .network__head h1 {
+  margin-block-end: var(--page-title-gap);
   font-size: var(--text-section-title);
   letter-spacing: 0.01em;
 }

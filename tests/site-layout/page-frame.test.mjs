@@ -60,6 +60,23 @@ test("every inner page sets the space above its title from --page-head-top", () 
   }
 });
 
+// 5) 中のページの h1 の下の余白は var(--page-title-gap) の 1 つだけ（2026-12-11 経営者「タイトルに対しての余白は統一して」）
+const TITLE_GAP = {
+  "doc-document.css": ".document__title",
+  "doc-hub.css": ".hub__title",
+  "doc-policy.css": ".policy__title",
+  "page-network.css": ".network__head h1",
+  "page-journal.css": ".journal-page__title",
+  "page-delegate.css": ".delegate-hero h1",
+};
+test("every inner page sets the space under its title from --page-title-gap", () => {
+  assert.match(read("tokens.css"), /--page-title-gap:/);
+  for (const [file, selector] of Object.entries(TITLE_GAP)) {
+    const own = blocks(read(file)).filter((b) => b.selector.split(",").map((s) => s.trim()).includes(selector));
+    assert.ok(own.some((b) => /margin(-block-end)?:[^;]*var\(--page-title-gap\)/.test(b.body)), `${file} ${selector} does not use --page-title-gap`);
+  }
+});
+
 test("no heading on an inner page is set lighter than the heading weight", () => {
   for (const file of PAGE_FILES) {
     for (const b of blocks(read(file))) {
