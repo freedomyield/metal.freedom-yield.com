@@ -256,8 +256,8 @@ implementation work — this doc records the exact commands so the operator
 can run them without further design decisions.
 
 > **Status (2026-07-10): both actions below are complete.** The mechanism
-> merged to `main` (`702676c`), the host FF-pulled from 32 commits behind
-> to zero (`546a0eb..09cc6bd`), and §4.1's cron installer ran successfully
+> merged to `main`, the host FF-pulled from 32 commits behind
+> to zero, and §4.1's cron installer ran successfully
 > — `/etc/cron.d/metal-host-advance` has run daily at 04:45 UTC since. The
 > runbooks in §4.1–§4.3 stay below as reference (reinstall, audit, or a
 > future host rebuild); §4.3 is kept as the historical record of the
@@ -271,17 +271,17 @@ ssh -i ~/.ssh/<your_validator_host_key> "root@${VALIDATOR_HOST:?set VALIDATOR_HO
 ```
 
 This writes `/etc/cron.d/metal-host-advance` from
-`scripts/install-metal-host-advance-cron.sh:68-80`'s `EXPECTED` heredoc —
+`scripts/install-metal-host-advance-cron.sh`'s `EXPECTED` heredoc —
 **11 lines, not just the env header**: a 7-line explanatory comment
-(`:69-75`, `# Daily self-heal: ...` through `... design.md.`) followed by
-the 4-line env header + schedule (`:76-79`: `SHELL=/bin/bash`,
+(`# Daily self-heal: ...` through `... design.md.`) followed by
+the 4-line env header + schedule (`SHELL=/bin/bash`,
 `PATH=/usr/local/bin:/usr/bin:/bin`, `FY_LIVE=1`, and the schedule line
 itself, `45 4 * * * <deploy_user> bash .../scripts/advance-host-checkout.sh 2>&1
 | logger -t host-advance`). All 11 lines land in the installed file
-verbatim: `read -r -d '' EXPECTED <<CRON` (`:68`) captures the whole
-heredoc body as one string, `printf '%s\n' "$EXPECTED" > "$TMP"` (`:88`)
+verbatim: `read -r -d '' EXPECTED <<CRON` captures the whole
+heredoc body as one string, `printf '%s\n' "$EXPECTED" > "$TMP"`
 writes it unmodified to a temp file, and `install ... "$TMP"
-"$CRON_TARGET"` (`:110`/`:114`) copies that file byte-for-byte to
+"$CRON_TARGET"` (in the installer's two `install -m 0644` branches) copies that file byte-for-byte to
 `/etc/cron.d/metal-host-advance` — cron itself treats the leading `#`
 lines as ordinary comments, so they are not stripped anywhere in this
 path. **Verified empirically, not just by reading the source**: ran this
@@ -340,10 +340,9 @@ this one-time run.
 
 The scripts and this doc lived on a feature branch (`fix/host-checkout-auto-advance`)
 until the operator reviewed and merged it. `main` picked up
-`scripts/advance-host-checkout.sh` and this doc via merge commit `702676c`
+`scripts/advance-host-checkout.sh` and this doc via a merge commit
 on 2026-07-10; that same day's follow-on deploy (plus a manual §4.2
-recovery pull) brought the host from 32 commits behind to zero, landing at
-`09cc6bd`, and §4.1's installer then found the script already on the host
+recovery pull) brought the host from 32 commits behind to zero, and §4.1's installer then found the script already on the host
 and wrote the cron. This section is kept as the historical record of that
 ordering (merge → recovery pull → install cron) for anyone auditing when
 the mechanism went live; it is not a pending task.

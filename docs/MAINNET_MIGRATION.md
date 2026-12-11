@@ -72,7 +72,7 @@ services:
     ports:
       - "127.0.0.1:9650:9650"   # API は localhost のみ
       - "9651:9651"             # P2P を public に公開(public IP からアクセス可能に)
-    # ... 残りは既存と同じ(read_only / cap_drop ALL / no-new-privileges)
+    # ... 残りは docker-compose.metalgo.yml と同じ(metalgo の compose には read_only / cap_drop / no-new-privileges の設定は無い。これらは旧 Caddy の site container 側の設定)
     mem_limit: 16g     # mainnet では公式最小に従う
     cpus: 8.0
 ```

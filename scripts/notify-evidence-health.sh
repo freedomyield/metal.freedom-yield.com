@@ -20,8 +20,8 @@
 #   A1. The most recent gen-evidence.log block ends with `rc=0`.
 #   A2. /api/evidence.json's generated_at is within the last 24 hours.
 #   A3. /api/evidence.json carries the live_artifacts.identity_manifest
-#       entry with formal_schema_url + operator_guide_url (= post-6b20b56
-#       shape where identity_manifest is live, not in_preparation).
+#       entry with formal_schema_url + operator_guide_url (= the shape
+#       where identity_manifest is live, not in_preparation).
 #
 # Output (push mode): one ntfy push with a 3-line PASS/FAIL summary.
 #   Priority `default` when all three pass, `high` when any fails — Android

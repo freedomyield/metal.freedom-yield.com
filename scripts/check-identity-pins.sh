@@ -15,7 +15,7 @@
 # operator. The signature therefore asserts "these bytes are what we publish".
 #
 # On 2026-08-06 a measurement of the live site found 4 of the 8 pins already
-# wrong, two days after the manifest was signed (90bcdd9, 2026-08-04):
+# wrong, two days after the manifest was signed (2026-08-04):
 #
 #   evidence_json.sha256               ✗   push-owned stream
 #   validator_json.sha256              ✗   push-owned stream
@@ -35,7 +35,7 @@
 #
 # The fourth is the one nobody could see. public/api/cycle-history.schema.v1.json
 # is an ordinary git-tracked file that deploy delivers. A routine schema edit
-# (7dfc3c4, 2026-08-05, "widen self-stake schema") changed its bytes and
+# (2026-08-05, "widen self-stake schema") changed its bytes and
 # thereby silently invalidated a pin inside a manifest signed the day before.
 # No CI job and no cron noticed. That is the failure mode the MISMATCH check
 # below closes: a normal commit must not be able to quietly break a signed

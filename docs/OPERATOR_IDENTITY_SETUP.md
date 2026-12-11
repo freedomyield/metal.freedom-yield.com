@@ -25,7 +25,7 @@ Placeholders: `<anchor-account>` stands for the value in the local config file `
 > operator of a cycle transition, and the operator drives signing from
 > the Mac. The on-chain shape is an HC-single **4-action pack** in one
 > `eosio.token::transfer` transaction on the XPR Network (an
-> Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet):
+> Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal — that move has not happened yet):
 > three per-branch memos (`fya<S>c<N>-id:<hex>`,
 > `-ob:<hex>`, `-ar:<hex>`) plus a summary memo
 > `fya<S>c<N>:<dag_root_computed_hex>` — e.g. the cycle-3 summary
@@ -181,7 +181,7 @@ against the real key. Common causes:
 
 - Missing `jq`, `shasum`, `xxd` — install via Homebrew.
 - Network egress blocked to `metal.freedom-yield.com` — fix DNS / VPN.
-- `ssh-keygen` older than 8.0 — Apple Silicon Macs ship 9.x by default;
+- `ssh-keygen` older than 8.1 (the release that added `-Y sign`/`-Y verify`; see https://www.openssh.com/txt/release-8.1) — Apple Silicon Macs ship 9.x by default;
   bash 3.2 on `/bin/bash` is fine.
 
 ## Step 3 — Run `gen-identity.sh` with the real key
@@ -211,7 +211,7 @@ Expected tail (your `fingerprint` and `artifact_root` will differ):
 ```
 
 Under the v2 pipeline the value inscribed on the XPR Network (an
-Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet) is
+Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal — that move has not happened yet) is
 `anchor-source.json.dag_root_computed` (the 3-branch DAG root), signed
 on the operator's local Mac via
 `scripts/sign-anchor-event.sh` — NOT via the deleted
@@ -434,8 +434,8 @@ file pinned by `artifact_manifest` no longer hashes to its pinned value, and
 the daily `--mode=live` cron pushes one high-priority alert for the same
 condition on the served site. That state means an ordinary commit changed a
 file whose bytes a signed manifest had already committed to — which is how
-`7dfc3c4` (2026-08-05, a schema widening) invalidated the manifest signed by
-`90bcdd9` the day before, unnoticed for two days.
+a schema widening (2026-08-05) invalidated the manifest signed
+the day before, unnoticed for two days.
 
 **CI cannot repair this.** `identity.json` is signed with the operator's
 passphrase-protected ed25519 key on the operator's Mac, and per Constitution
@@ -553,7 +553,7 @@ no `OBSOLETE` line appears at all and the checker exits 6 and pushes on four
 
 > This section is operationally distinct from the Phase 5 operator
 > identity ed25519 setup above: different chain (the XPR Network, an
-> Antelope-family chain that Metallicus calls Metal's A-Chain),
+> Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal — that move has not happened yet),
 > different key family (EOSIO K1 secp256k1 +
 > WebAuth P-256), different tooling (`proton-cli` / webauth.com). The
 > `<anchor-account>` XPR account is the on-chain anchor for the Merkle DAG

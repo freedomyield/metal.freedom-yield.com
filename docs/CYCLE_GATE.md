@@ -135,7 +135,7 @@ scripts/cycle-gate.sh --side-effect=<type>
 | --- | --- | --- |
 | `cycle-artifact-write` | Write to a cycle-recording artifact. **Always green** — recording a *closed* cycle is backward-looking and can never be premature. Gating it caused the 2026-07-04 transition deadlock (design-stocktake trouble #2); ungated since. Kept as a declared type for the distinct log marker. | `gen-cycle-history.sh`, `uptime-history.sh` (Job B), `node-info.sh`, `gen-evidence.sh`, `gen-renewal-ics.sh` |
 | `cycle-aware-notify` | Validator-presence-based notification (ntfy). Signature-gated: deferred while the on-chain cycle differs from the approved one, so transition-window noise is suppressed until the operator acknowledges the new cycle. | `check-anomalies.sh`, `daily-status.sh` |
-| `broadcast` | A-chain inscription (IRREV). Signature-gated. **No current consumer** — the v1 consumer (`post-anchor-event.sh`) was retired; the v2 pipeline does not consult the gate (its safety layer is `bin/safe-broadcast`). The type is retained defensively: any future automation declaring `--side-effect=broadcast` inherits fail-closed gating. | (none) |
+| `broadcast` | XPR Network anchor inscription (IRREV). Signature-gated. **No current consumer** — the v1 consumer (`post-anchor-event.sh`) was retired; the v2 pipeline does not consult the gate (its safety layer is `bin/safe-broadcast`). The type is retained defensively: any future automation declaring `--side-effect=broadcast` inherits fail-closed gating. | (none) |
 | `observe` | Read-only observation. Always green; lets call-sites declare intent uniformly. | (declared only) |
 
 Exit codes:
@@ -451,7 +451,7 @@ broadcast (mainnet) の per-invocation 認可は code block ではなく chat �
   `<deploy_user>`**。SSH は `root` で入るので、host 側の code block は実際には
   `sudo -u <deploy_user> bash -c 'cd <deploy_path> && <block の中身>'`
   の形になる (この repo の host 実行の慣行 — `docs/CRON_CONVENTIONS.md:19-20`、
-  `docs/HOST_CHECKOUT_AUTO_ADVANCE.md:316`)。**素の `bash` (= root) で走らせない**
+  `docs/HOST_CHECKOUT_AUTO_ADVANCE.md` §4.2 の recovery の block)。**素の `bash` (= root) で走らせない**
   — 生成物の所有者が `<deploy_user>` から変わり、以降の cron 書き込みが落ちる。
   下の Emergency fallback 節が絶対パス + `sudo -u <deploy_user> env …` の形で書いて
   いるのは同じことを指しており、2 つの流儀があるわけではない。
@@ -610,7 +610,7 @@ the values to pass on a given day are in the day-of value sheet above):
    > 書かれているのは意図的。`tests/cycle-transition/` の drift gate が、この
    > runbook のトップレベル step マーカー集合を `scripts/cycle-transition.sh`
    > の unit 表と完全一致させている
-   > (`tests/cycle-transition/test-cycle-transition.sh:286-300`)。これは毎 cycle
+   > (`tests/cycle-transition/test-cycle-transition.sh` の「B. Drift gate」)。これは毎 cycle
    > 走る実行単位ではなく該当時のみの挿入なので、orchestrator の unit を
    > 増やさずに canon 側だけに置く。
 
@@ -830,11 +830,11 @@ the values to pass on a given day are in the day-of value sheet above):
    `jq -r '.artifact_manifest.incidents_json.sha256' public/api/identity.json` と
    `shasum -a 256 public/api/incidents.json` で当日採る。suppression の scope は
    この `(pinned_sha256, observed_sha256)` の pair に閉じている:
-   `scripts/check-identity-pins.sh:719` が `class == "tracked"` **かつ**両方の
+   `scripts/check-identity-pins.sh` の class 判定が `class == "tracked"` **かつ**両方の
    sha が一致するときだけ suppress するので、どちらか一方でも動けば即座に赤へ
    戻る (= mute button ではない)。
 
-   **実測 (2026-08-18、`6e172a2` の scratch clone で実走)**: 同一の
+   **実測 (2026-08-18、当時のコミットの scratch clone で実走)**: 同一の
    `incidents.json` を置いた 2 arm で —
    entry **あり** → `BASELINED incidents_json.sha256 tracked …` / **exit 0**、
    entry **なし** → `MISMATCH … NEW break of the signed manifest` / **exit 3**。
@@ -1621,7 +1621,7 @@ the values to pass on a given day are in the day-of value sheet above):
    The other two publish targets step 8 also produces — the R18
    per-anchor archive copies (`archive/anchor-source-<dag_root>.json`,
    `archive/anchor-receipt-<tx_id>.json`) — are **not** a manual action
-   here. As of 2026-08-06 (`77fd09d`), `append-anchor-history.sh` pushes
+   here. As of 2026-08-06, `append-anchor-history.sh` pushes
    both of them itself, automatically, immediately after its append
    succeeds (its "R18 publication" block). That push is best-effort — a
    failure is reported loudly (stderr + a `notify.sh high` alert) but
@@ -1649,8 +1649,8 @@ the values to pass on a given day are in the day-of value sheet above):
 
 10. **Mac — archive the new anchor's legacy-chain record.** Added
    2026-09-30. Anchors are `eosio.token` transfer memos — history, not chain
-   state — and after the A-Chain moves to PulseVM the old chain's history
-   may stop being served (`docs/A_CHAIN_PULSEVM_CUTOVER.md`). While it is
+   state — and if the XPR Network moves to PulseVM (planned by Metallicus; not
+   happened as of 2026-12-11) the old chain's history may stop being served (`docs/A_CHAIN_PULSEVM_CUTOVER.md`). While it is
    still served, store today's anchor's raw history and block responses in
    the published, git-tracked archive `public/api/legacy-a-chain/`:
    ```sh
@@ -1933,7 +1933,7 @@ Not covered here (covered elsewhere):
 
 - identity.json signature verification against a real key — covered by the
   operator-Mac `gen-identity.sh` self-verify at signing time.
-- A-chain broadcast — covered by the anchor pipeline's own testnet-first
+- XPR Network anchor broadcast — covered by the anchor pipeline's own testnet-first
   rehearsals and `gen-anchor-receipt.sh` 7-gate verification.
 
 ## Constitution alignment

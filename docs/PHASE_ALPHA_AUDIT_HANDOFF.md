@@ -118,7 +118,7 @@ The auditor MAY register these as open items to re-check after activation.
 
 ### Spec
 
-- `docs/MERKLE_DAG_SPEC.md` (180 lines, commit `1ee1f99` + `76ebef2`) — byte-level construction rules. Authoritative for everything below.
+- `docs/MERKLE_DAG_SPEC.md` — byte-level construction rules. Authoritative for everything below.
 
 ### Schemas
 
@@ -189,7 +189,7 @@ These are the areas C2 considers most likely to surface a finding:
 
 Author: C2 (= `phase-alpha-schema` branch session)
 Branch: `phase-alpha-schema` of `github.com/freedomyield/metal.freedom-yield.com`
-Commits relevant to this handoff: `1ee1f99`, `76ebef2`, `f833453`, `bf6057e`, and the test-vector commit immediately following this document. `git log phase-alpha-schema --oneline -- docs/MERKLE_DAG_SPEC.md docs/IDENTITY_VERIFICATION.md docs/IDENTITY_SCHEMA_CHANGELOG.md docs/PHASE_ALPHA_AUDIT_HANDOFF.md public/api/ tests/identity-verification-vectors/` enumerates the full set.
+The commits relevant to this handoff predate this repository's public history (which starts 2026-10-29). `git log --oneline -- docs/MERKLE_DAG_SPEC.md docs/IDENTITY_VERIFICATION.md docs/IDENTITY_SCHEMA_CHANGELOG.md docs/PHASE_ALPHA_AUDIT_HANDOFF.md public/api/ tests/identity-verification-vectors/` enumerates the public set.
 
 Out-of-tree references that the auditor MAY consult for cross-validation:
 
