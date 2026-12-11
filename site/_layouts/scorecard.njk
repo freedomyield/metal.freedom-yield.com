@@ -12,7 +12,7 @@ layout: theme-paper.njk
 {% from "page-head.njk" import pageHead, paperMeta with context %}
 <article class="scorecard">
 {% call pageHead(title, summary, true) %}{{ paperMeta(null, pageEntry.publishedOn, updated) }}{% endcall %}
-  <div class="scorecard__layout">
+  <div class="scorecard__layout page-frame">
     <div class="scorecard__summary" role="group" aria-label="{{ 'scorecard.summaryLabel' | t }}">
       <p class="scorecard__tally"><strong class="scorecard__tally-met">{{ stateRows.met | length }}</strong> / {{ rows | length }} <span class="scorecard__tally-label">{{ "scorecard.stateMet" | t }}</span></p>
       <div class="scorecard__bar" aria-hidden="true">

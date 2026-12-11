@@ -1,9 +1,7 @@
 /* 採点表の型（設計書 6.8）。頭は doc-policy.css の .policy__head を使う。ここは満たした数の要約の棒と項目の表。
    棒の区画は項目 1 つ。状態は言葉と記号と線の形で分ける（色だけにしない）。トークンの変数だけを使う。 */
 .scorecard__layout {
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: 3rem var(--gutter) 5rem;
+  padding-block: 3rem 5rem;
 }
 
 .scorecard__intro { color: var(--color-text-secondary); max-inline-size: var(--measure); }

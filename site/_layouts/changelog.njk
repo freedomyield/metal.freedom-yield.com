@@ -8,7 +8,7 @@ layout: theme-paper.njk
 {% from "page-toc.njk" import pageToc with context %}
 <article class="changelog">
 {% call pageHead(title, summary, true) %}{{ paperMeta(version, pageEntry.publishedOn, updated) }}{% endcall %}
-  <div class="page-layout">
+  <div class="page-layout page-frame">
 {{ pageToc(sections, true) }}    <div class="page-body policy__body">
       <ul class="changelog__legend" aria-label="{{ 'changelog.legendLabel' | t }}">
 {% for status in ['investigating', 'remediating', 'resolved'] %}        <li><span class="doc-changelog__status doc-changelog__status--{{ status }}">{{ ('incidents.status.' + status) | t }}</span></li>

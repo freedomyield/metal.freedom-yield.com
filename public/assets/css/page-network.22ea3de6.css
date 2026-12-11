@@ -3,9 +3,7 @@
 .network {
   display: grid;
   gap: calc(var(--gutter) * 1.25);
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: var(--page-body-top) var(--gutter) var(--gutter);
+  padding-block: var(--page-body-top) var(--gutter);
 }
 
 .network__facts {

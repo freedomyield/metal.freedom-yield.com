@@ -36,6 +36,13 @@ h1 { font-size: var(--text-section-title); }
 h2 { margin-block-end: var(--section-title-gap); font-size: var(--text-lead); }
 h3, h4, h5, h6 { font-size: var(--text-body); }
 
+/* 中のページの枠（幅と左右の余白）。全ての中のページの外枠はこの class を付けるだけ。上下の余白だけが各ページの CSS（トークンの名で書く） */
+.page-frame {
+  max-inline-size: var(--page-wrap);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
 p, li, dd, blockquote { max-inline-size: var(--measure); }
 /* 長い語（道・ID）は、狭い画面で枠からはみ出す時だけ折る */
 p, li, dd, dt, blockquote { overflow-wrap: break-word; }

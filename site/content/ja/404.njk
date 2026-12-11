@@ -5,7 +5,7 @@ title: ページが見つかりません
 ---
 {% from "page-head.njk" import pageHead with context %}
 {{ pageHead("404 — " + ("page.404.title" | t), "notfound.lead" | t) }}
-<section class="notfound">
+<section class="notfound page-frame">
   <ul class="notfound__list">
     <li><a href="{{ 'selection-evidence' | pageUrl }}">{{ "page.selection-evidence.title" | t }}</a> {{ "notfound.evidence" | t }}</li>
     <li><a href="{{ 'data' | pageUrl }}">{{ "page.data.title" | t }}</a> {{ "notfound.data" | t }}</li>

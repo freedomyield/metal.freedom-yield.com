@@ -1,9 +1,7 @@
 /* 中のページの頭の部品（site/_includes/page-head.njk）。全ての中のページの題の高さ・題の下の余白・左の端・リード文・頭書きは、ここだけで決める。
    ページの CSS で頭を上書きしない（2026-12-11 経営者「基本的なコンポーネントのルールがないのでは？」）。紙の型の灰の地は theme-paper.css の .paper-head。 */
 .page-head__inner {
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: var(--page-head-top) var(--gutter) var(--page-head-bottom);
+  padding-block: var(--page-head-top) var(--page-head-bottom);
 }
 
 .page-head__title {

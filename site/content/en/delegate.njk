@@ -7,7 +7,7 @@ pageStyles: ["reward-calculator.css", "source-drawer.css", "page-delegate.css"]
 {% from "page-head.njk" import pageHead with context %}
 {{ pageHead("page.delegate.title" | t, "delegate.lead" | t) }}
 
-<section class="delegate-terms" aria-labelledby="delegate-terms-heading">
+<section class="delegate-terms page-frame" aria-labelledby="delegate-terms-heading">
   <h2 id="delegate-terms-heading">{{ "delegate.terms.heading" | t }}</h2>
   <dl class="delegate-terms__list">
     <div class="delegate-terms__item"><dt>{{ "delegate.terms.nodeId" | t }}</dt><dd><button type="button" class="source-value delegate-terms__node" data-source-file="validator.json" data-source-pointer="/nodeId" data-format="text">—</button></dd></div>
@@ -17,7 +17,7 @@ pageStyles: ["reward-calculator.css", "source-drawer.css", "page-delegate.css"]
   <p class="delegate-terms__note">{{ "delegate.terms.note" | t }}</p>
 </section>
 
-<section class="delegate-section" aria-labelledby="delegate-steps-heading">
+<section class="page-frame delegate-section" aria-labelledby="delegate-steps-heading">
   <h2 id="delegate-steps-heading">{{ "delegate.steps.heading" | t }}</h2>
   <ol class="delegate-steps">
     <li>{{ "delegate.step1" | t }}</li>
@@ -33,7 +33,7 @@ pageStyles: ["reward-calculator.css", "source-drawer.css", "page-delegate.css"]
   </ul>
 </section>
 
-<section class="delegate-section" aria-labelledby="delegate-calc-heading">
+<section class="page-frame delegate-section" aria-labelledby="delegate-calc-heading">
   <h2 id="delegate-calc-heading">{{ "delegate.calc.heading" | t }}</h2>
   <p>{{ "delegate.calc.lead" | t }}</p>
   <div class="reward-calc" data-reward-calc>
@@ -58,7 +58,7 @@ pageStyles: ["reward-calculator.css", "source-drawer.css", "page-delegate.css"]
   </div>
 </section>
 
-<section class="delegate-section delegate-faq" aria-labelledby="delegate-faq-heading">
+<section class="page-frame delegate-section delegate-faq" aria-labelledby="delegate-faq-heading">
   <h2 id="delegate-faq-heading">{{ "delegate.faq.heading" | t }}</h2>
   <details class="delegate-faq__item"><summary>{{ "delegate.faq.q1" | t }}</summary><p>{{ "delegate.faq.a1" | t }}</p></details>
   <details class="delegate-faq__item"><summary>{{ "delegate.faq.q2" | t }}</summary><p>{{ "delegate.faq.a2" | t }}</p></details>
