@@ -230,76 +230,6 @@
     "new": "While the XPR Network is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not)."
   },
   {
-    "page": "reference-architecture",
-    "old": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host (APAC region) │ │ Web host (Japan region) │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘",
-    "new": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host │ │ Web host │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘"
-  },
-  {
-    "page": "reference-architecture",
-    "old": "The split is the single most consequential architectural decision in this setup, and it predates any feature work. Three reasons:",
-    "new": "The split is one of the main architectural decisions in this setup. Three reasons:"
-  },
-  {
-    "page": "reference-architecture",
-    "old": "If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. They cannot pivot.",
-    "new": "If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. The design limits the push key to those writes."
-  },
-  {
-    "page": "reference-architecture",
-    "old": "This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, ports, paths, and credentials are intentionally absent from this surface; an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model.",
-    "new": "This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, paths, and credentials are intentionally absent from this surface (the diagram shows only the service ports); an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model."
-  },
-  {
-    "page": "reference-architecture",
-    "old": "Production operation relies on the external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material.",
-    "new": "Production operation relies on the main external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material."
-  },
-  {
-    "page": "reference-architecture",
-    "old": "Block + transaction lookup for cross-verification (anchor receipts, AddValidator transactions)",
-    "new": "Block + transaction lookup for cross-verification of AddValidator transactions (anchor receipts are cross-checked on an XPR Network explorer instead)"
-  },
-  {
-    "page": "reference-architecture",
-    "old": "Anchor-receipt cross-check links break for visitors; raw on-chain data remains queryable via any other explorer instance or direct RPC",
-    "new": "Cross-check links for AddValidator transactions break for visitors; raw on-chain data remains queryable via any other explorer instance or direct RPC"
-  },
-  {
-    "page": "ja/reference-architecture",
-    "old": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host (APAC region) │ │ Web host (Japan region) │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘",
-    "new": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host │ │ Web host │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘"
-  },
-  {
-    "page": "ja/reference-architecture",
-    "old": "この分離は本構成における最も重大なアーキテクチャ判断であり、機能追加よりも先に存在します。理由は 3 つ:",
-    "new": "この分離は本構成における主要なアーキテクチャ判断の 1 つです。理由は 3 つ:"
-  },
-  {
-    "page": "ja/reference-architecture",
-    "old": "Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。横移動は不可能です。",
-    "new": "Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。この設計は、 push key で行える操作をそれらの書き込みに限ります。"
-  },
-  {
-    "page": "ja/reference-architecture",
-    "old": "本ページはコピー&ペースト可能なデプロイガイド、 完全な config ダンプ、 他運用者に同じプロバイダや同じ仕様を採用するよう推奨する文書、 すべての runbook の網羅記述、 のいずれでもありません。 構造上のリファレンス — 原則・トポロジ・ホスト間 invariant — を示すものです。 具体的なプロバイダ・IP・ホスト名・ポート・パス・認証情報は本サーフェスには意図的に載せていません。 類似パターンを採用する運用者は、 fresh な脅威モデルに基づき独自に判断してください。",
-    "new": "本ページはコピー&ペースト可能なデプロイガイド、 完全な config ダンプ、 他運用者に同じプロバイダや同じ仕様を採用するよう推奨する文書、 すべての runbook の網羅記述、 のいずれでもありません。 構造上のリファレンス — 原則・トポロジ・ホスト間 invariant — を示すものです。 具体的なプロバイダ・IP・ホスト名・パス・認証情報は本サーフェスには意図的に載せていません (図に載せているのはサービスのポートだけです)。 類似パターンを採用する運用者は、 fresh な脅威モデルに基づき独自に判断してください。"
-  },
-  {
-    "page": "ja/reference-architecture",
-    "old": "本番運用は以下の外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。",
-    "new": "本番運用は以下の主な外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。"
-  },
-  {
-    "page": "ja/reference-architecture",
-    "old": "cross-verification のための block + transaction 参照 (anchor receipt、 AddValidator transaction)",
-    "new": "AddValidator transaction の cross-verification のための block + transaction 参照 (anchor receipt の cross-check は代わりに XPR Network の explorer で行います)"
-  },
-  {
-    "page": "ja/reference-architecture",
-    "old": "訪問者にとって anchor-receipt の cross-check リンクが切れる。 on-chain raw データ自体は他 explorer や直接 RPC 経由で参照可能",
-    "new": "訪問者にとって AddValidator transaction の cross-check リンクが切れる。 on-chain raw データ自体は他 explorer や直接 RPC 経由で参照可能"
-  },
-  {
     "page": "selection-evidence",
     "old": "The live state file, the evidence manifest, the full catalog of public endpoints, and formal JSON Schemas for each runtime contract.",
     "new": "The live state file, the evidence manifest, the catalog of public endpoints, and formal JSON Schemas for each runtime contract."
@@ -498,5 +428,285 @@
     "page": "ja/selection-evidence",
     "old": "全カタログ",
     "new": "カタログ"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "The operation runs on two segregated commercial VPS instances. They have different roles, different reachability profiles, and different failure consequences.",
+    "new": "The design uses two segregated commercial VPS instances. They have different roles, different reachability profiles, and different failure consequences."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host (APAC region) │ │ Web host (Japan region) │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘",
+    "new": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host │ │ Web host │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Web server (HTTPS, CSP) │ │ monitoring │ │ Static public site │ │ push to web host │ │ /api/*.json from validator │ │ │ │ │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "The split is the single most consequential architectural decision in this setup, and it predates any feature work. Three reasons:",
+    "new": "The split is one of the main architectural decisions in this setup. Three reasons:"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Attack surface separation. The validator host exposes only peer-to-peer traffic to the public internet. SSH is closed to most of the world; web traffic is not served at all. The web host exposes 80/443 and is the obvious target — but a compromise there does not yield any validator key material.",
+    "new": "Attack surface separation. By design, the validator host exposes only peer-to-peer traffic to the public internet; SSH access is restricted and web traffic is not served from it. The web host exposes 80/443 and is the obvious target — but by design, a compromise there does not yield any validator key material."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "metalgo binding to peer-to-peer port; staking keys held locally and never read by any other process.",
+    "new": "metalgo binding to peer-to-peer port; staking keys held on the validator host only."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Cron-driven health checks at small intervals: peer count, validator status, disk pressure, log anomalies.",
+    "new": "The operator's policy is scheduled health checks on peer count, validator status, disk pressure, and log anomalies."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Cron-driven data generation: validator state, peer geography, uptime history, fee-market summary, cycle ledger. Output is small JSON / JSONL, written atomically.",
+    "new": "Scheduled data generation for the public feeds under /api/: validator state, peer geography, uptime history, fee-market summary, cycle ledger. Output is small JSON / JSONL."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Outbound-only push to the web host using a dedicated SSH key bound to a single command (forced-command wrapper). The wrapper validates filename against an allowlist before atomic mv.",
+    "new": "The design pushes outbound-only to the web host, using a dedicated SSH key bound to a single command (forced-command wrapper) that checks the filename against an allowlist."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Local persistence streams (append-only JSONL) for uptime, gini, peer changes, fee market, node health. These are the source of truth that the web host mirrors.",
+    "new": "The design keeps local persistence streams (append-only JSONL) for uptime, gini, peer changes, fee market, node health. These are the design's source of truth, which the web host mirrors."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "No web framework, no application server, no database — the surface is intentionally tiny.",
+    "new": "The web host serves static files; the surface is intentionally tiny."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Public JSON endpoints under /api/* are written by the validator host's push wrapper. The web host has no validator key material and cannot generate validator data itself.",
+    "new": "Runtime JSON under /api/* is pushed from the validator host; the fixed schemas and examples are delivered by CI. By design, the web host holds no validator key material and does not generate validator data itself."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "All data flows from the validator host to the web host. The web host has no read access to the validator host. The push channel uses:",
+    "new": "By design, the project's data flows one way, from the validator host to the web host, and the web host is given no read access to the validator host. The push channel is designed to use:"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. They cannot pivot.",
+    "new": "If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. The design limits the push key to those writes."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Three distinct key categories, each held in a different place for a different reason:",
+    "new": "Three distinct key categories, each designed to be held in a different place for a different reason:"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Held only on the validator host. Encrypted backups maintained off-host per the rotation runbook. Used only by metalgo for consensus.",
+    "new": "Held only on the validator host. Encrypted backups are handled per the rotation runbook. Used only by metalgo for consensus."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Dedicated ed25519, held only on the operator's local workstation. Used to sign the off-chain identity manifest via ssh-keygen -Y. Never on validator or web host. Schema and verification procedure are documented at /api/identity.example.json + docs/IDENTITY_VERIFICATION.md.",
+    "new": "Dedicated ed25519. Used to sign the off-chain identity manifest via ssh-keygen -Y. Schema and verification procedure are documented at /api/identity.example.json + docs/IDENTITY_VERIFICATION.md."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Validator host → web host, ed25519, scoped to the forced-command wrapper. Cannot escape the wrapper's allowlist.",
+    "new": "Validator host → web host, ed25519, scoped to the forced-command wrapper; designed so that it cannot escape the wrapper's allowlist."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "The validator's signing keys are never reused for off-chain signing or external authentication. This is a hard rule: every operational signing concern uses a key dedicated to that concern.",
+    "new": "The operator's policy is a hard rule: the validator's signing keys are not reused for off-chain signing or external authentication, and every operational signing concern uses a key dedicated to that concern."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Cron-based scheduled checks at small intervals; failures are pushed to the operator via mobile push notification.",
+    "new": "The operator's policy is scheduled checks, with failures pushed to the operator as a mobile push notification."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Append-only persistence streams (JSONL) record uptime samples, gini history, peer changes, fee-market history, node-health samples. These are the long-horizon audit trail.",
+    "new": "The design records uptime samples, gini history, peer changes, fee-market history, and node-health samples in append-only persistence streams (JSONL). These are the long-horizon audit trail."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Daily digest notifications summarise wallet balances, peer count, and cycle health. The 14-day retention window keeps notification noise bounded.",
+    "new": "The design includes a daily digest notification that summarises wallet balances, peer count, and cycle health."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Production operation relies on the external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material.",
+    "new": "Production operation relies on the main external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Static files + the push wrapper; no operator secret material; no validator key material",
+    "new": "Static files + the push wrapper; by design, no operator secret material and no validator key material is placed there"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Block + transaction lookup for cross-verification (anchor receipts, AddValidator transactions)",
+    "new": "Block + transaction lookup for cross-verification of AddValidator transactions (anchor receipts are cross-checked on an XPR Network explorer instead)"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Anchor-receipt cross-check links break for visitors; raw on-chain data remains queryable via any other explorer instance or direct RPC",
+    "new": "Cross-check links for AddValidator transactions break for visitors; raw on-chain data remains queryable via any other explorer instance or direct RPC"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Operator-side only; no delegator or visitor data; alert bodies contain operational summaries",
+    "new": "Operator-side only; by design, no delegator or visitor data is sent, and alert bodies are limited to operational summaries"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Operator-side secret storage (backup passphrases, calendar tokens, dashboard credentials)",
+    "new": "Operator-side secret storage"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "No third party has custody of operator key material, delegator funds, or validator-signing material. Each entry above has at least one documented substitution path, and the topology is designed so that the loss of any single non-validator-host dependency degrades the public verification surface rather than the validator itself.",
+    "new": "By design, no third party has custody of validator-signing material, the operator identity key, or delegator funds; the only secrets a third party holds are the operator-side ones listed above (the web-host deploy key held by CI, and the operator's password manager). Each entry above has at least one documented substitution path, and the design intent is that the loss of a dependency other than the validator host degrades the public verification surface rather than the validator itself."
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "本運用は 2 つの分離された商用 VPS インスタンス上で稼働しています。それぞれ役割・到達性プロファイル・障害時の影響範囲が異なります。",
+    "new": "本運用の設計は、分離された 2 つの商用 VPS インスタンスを使います。それぞれ役割・到達性プロファイル・障害時の影響範囲が異なります。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host (APAC region) │ │ Web host (Japan region) │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘",
+    "new": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host │ │ Web host │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Web server (HTTPS, CSP) │ │ monitoring │ │ Static public site │ │ push to web host │ │ /api/*.json from validator │ │ │ │ │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "この分離は本構成における最も重大なアーキテクチャ判断であり、機能追加よりも先に存在します。理由は 3 つ:",
+    "new": "この分離は本構成における主要なアーキテクチャ判断の 1 つです。理由は 3 つ:"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "攻撃面の分離 — Validator host が公開インターネットに出すのは P2P トラフィックのみ。SSH は世界の大部分に対して閉じており、 web トラフィックは全く配信しません。Web host は 80/443 を出す明らかなターゲットですが、 そこが侵害されても validator の鍵材料には到達しません。",
+    "new": "攻撃面の分離 — 設計上、Validator host が公開インターネットに出すのは P2P トラフィックのみで、SSH は接続元を限り、 web トラフィックはここからは配信しません。Web host は 80/443 を出す明らかなターゲットですが、 設計上、そこが侵害されても validator の鍵材料には到達しません。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "metalgo が P2P ポートに bind。Staking key はローカルに保管され、他プロセスから読まれることはない。",
+    "new": "metalgo が P2P ポートに bind。Staking key は validator host にのみ保管。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Cron 駆動のヘルスチェックを短い間隔で実施: peer 数・validator 状態・disk pressure・log 異常。",
+    "new": "運用者の方針として、スケジュールされたヘルスチェックを実施: peer 数・validator 状態・disk pressure・log 異常。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Cron 駆動のデータ生成: validator state・peer 地理情報・uptime 履歴・fee-market サマリ・cycle ledger。出力は小さい JSON / JSONL で atomic に書き込み。",
+    "new": "/api/ の公開フィード用のスケジュールされたデータ生成: validator state・peer 地理情報・uptime 履歴・fee-market サマリ・cycle ledger。出力は小さい JSON / JSONL。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "専用 SSH key と forced-command wrapper で web host への outbound-only push。Wrapper はファイル名を allowlist で検証してから atomic mv。",
+    "new": "設計は、専用 SSH key と forced-command wrapper による web host への outbound-only push で、wrapper はファイル名を allowlist で検証します。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "ローカルの append-only 永続化ストリーム(JSONL): uptime・gini・peer 変化・fee market・node health。これらが長期 audit trail のソース。",
+    "new": "設計として、ローカルの append-only 永続化ストリーム(JSONL)を保持: uptime・gini・peer 変化・fee market・node health。これらが設計上の長期 audit trail のソース。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Web フレームワークなし、アプリケーションサーバなし、DB なし — 面積は意図的に最小化。",
+    "new": "Web host は静的ファイルを配信 — 面積は意図的に最小化。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "/api/* の公開 JSON エンドポイントは validator host の push wrapper によって書き込まれます。Web host は validator key 材料を持たず、 validator data を自前で生成することはできません。",
+    "new": "/api/* の runtime JSON は validator host から push され、固定の schema と example は CI が配信します。設計上、Web host は validator key 材料を持たず、 validator data を自前で生成しません。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "全てのデータは validator host から web host に流れます。Web host から validator host への read access はありません。Push チャネルは以下を使用:",
+    "new": "設計上、本プロジェクトのデータは validator host から web host への片方向に流れ、Web host には validator host への read access を与えません。Push チャネルは以下を使用する設計:"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。横移動は不可能です。",
+    "new": "Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。この設計は、 push key で行える操作をそれらの書き込みに限ります。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "3 種類の鍵カテゴリ、 それぞれ別の場所で別の理由で保管:",
+    "new": "3 種類の鍵カテゴリ、 それぞれ別の場所で保管する設計で、理由も別:"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Validator host にのみ保管。Rotation runbook に従いホスト外に暗号化バックアップ。コンセンサス用にのみ metalgo が使用。",
+    "new": "Validator host にのみ保管。暗号化バックアップは rotation runbook に従って扱う。コンセンサス用にのみ metalgo が使用。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "専用 ed25519、 operator の local ワークステーションにのみ保管。ssh-keygen -Y で off-chain identity manifest を署名するために使用。Validator host・web host のいずれにも置きません。スキーマと検証手順は /api/identity.example.json + docs/IDENTITY_VERIFICATION.md に記載。",
+    "new": "専用 ed25519。ssh-keygen -Y で off-chain identity manifest を署名するために使用。スキーマと検証手順は /api/identity.example.json + docs/IDENTITY_VERIFICATION.md に記載。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Validator host → web host、 ed25519、 forced-command wrapper にスコープ。Wrapper の allowlist から逸脱不可。",
+    "new": "Validator host → web host、 ed25519、 forced-command wrapper にスコープ。Wrapper の allowlist から逸脱できない設計。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Validator の signing key を off-chain 署名や外部認証に再利用することはありません。これは絶対遵守 — 運用上の署名対象ごとに、 その用途専用の鍵を用意します。",
+    "new": "運用者の方針（絶対遵守）として、Validator の signing key は off-chain 署名や外部認証に再利用せず、運用上の署名対象ごとに、 その用途専用の鍵を用意します。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Cron ベースのスケジュールチェックを短い間隔で実施。失敗は operator にモバイル push 通知。",
+    "new": "運用者の方針として、スケジュールされたチェックを実施し、失敗は operator にモバイル push 通知。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Append-only 永続化ストリーム(JSONL): uptime サンプル・gini 履歴・peer 変化・fee market 履歴・node-health サンプル を記録。これらが長期 audit trail。",
+    "new": "設計として、append-only 永続化ストリーム(JSONL)に uptime サンプル・gini 履歴・peer 変化・fee market 履歴・node-health サンプル を記録。これらが長期 audit trail。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Daily digest 通知が wallet 残高・peer 数・cycle ヘルスをサマリ送信。14 日 retention で通知ノイズを抑制。",
+    "new": "設計として、daily digest 通知で wallet 残高・peer 数・cycle ヘルスをサマリ送信。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "本番運用は以下の外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。",
+    "new": "本番運用は以下の主な外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "静的ファイル + push wrapper のみ。 operator の secret 材料・validator 鍵材料は一切なし",
+    "new": "静的ファイル + push wrapper のみ。 設計上、operator の secret 材料・validator 鍵材料は置かない"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "cross-verification のための block + transaction 参照 (anchor receipt、 AddValidator transaction)",
+    "new": "AddValidator transaction の cross-verification のための block + transaction 参照 (anchor receipt の cross-check は代わりに XPR Network の explorer で行います)"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "訪問者にとって anchor-receipt の cross-check リンクが切れる。 on-chain raw データ自体は他 explorer や直接 RPC 経由で参照可能",
+    "new": "訪問者にとって AddValidator transaction の cross-check リンクが切れる。 on-chain raw データ自体は他 explorer や直接 RPC 経由で参照可能"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "operator-side のみ。 delegator・訪問者のデータなし。 アラート本文には運用サマリのみ",
+    "new": "operator-side のみ。 設計上、delegator・訪問者のデータは送らず、アラート本文は運用サマリに限る"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "operator-side の secret 保管 (backup passphrase、 カレンダー token、 dashboard 認証情報)",
+    "new": "operator-side の secret 保管"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "operator の鍵材料・delegator 資金・validator-signing 材料を custody する third-party は一つもありません。 上記各行には少なくとも 1 つの substitution 経路が記録されており、 トポロジは「validator host 以外の単一依存を失っても、 劣化するのは公開検証 surface であり validator 自体ではない」 という設計です。",
+    "new": "設計上、validator-signing 材料・operator の identity 鍵・delegator 資金を custody する third-party はありません。 third-party が持つ secret は、上に挙げた operator-side のもの (CI が持つ web host の deploy 鍵と operator のパスワードマネージャ) だけです。 上記各行には少なくとも 1 つの substitution 経路が記録されており、 設計の意図は、「validator host 以外の依存を失っても、 劣化するのは公開検証 surface であり validator 自体ではない」 ことです。"
   }
 ]
