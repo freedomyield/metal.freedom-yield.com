@@ -130,9 +130,8 @@ test('P2: 細い字（font-weight 400 未満）が 0', () => {
 });
 
 test('P2: 見出しの太さは --weight-heading、頭の数の札の数字は --figure-side・--weight-figure・--tracking-figure', () => {
-  for (const selector of ['.ledger__section-title', '.ledger__entry h3']) {
-    assert.match(ruleBody(css, selector), /font-weight:\s*var\(--weight-heading\)/, selector);
-  }
+  // 節の題（h2）の太さ・大きさ・下の余白は base.css の h2 だけが決める（page-frame.test.mjs）。ここは帳簿の行の小見出しだけ
+  assert.match(ruleBody(css, '.ledger__entry h3'), /font-weight:\s*var\(--weight-heading\)/, '.ledger__entry h3');
   const num = ruleBody(css, '.ledger__stat-num');
   assert.match(num, /font-size:\s*var\(--figure-side\)/);
   assert.match(num, /font-weight:\s*var\(--weight-figure\)/);
