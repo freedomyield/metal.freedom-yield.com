@@ -17,8 +17,8 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
 <ul>
 <li><strong>No slashing on Metal Blockchain.</strong> Delegated stake is never burned or seized. Worst case is foregone rewards for one cycle.</li>
-<li><strong>Delegations unlock automatically at the end time set for each delegation (the same as the validator's period end, or earlier).</strong> Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule. The validator's existence is not required for that.</li>
-<li><strong>Self-stake recovery is on us, not delegators.</strong> Operator key loss affects the operator's own stake only.</li>
+<li><strong>Delegations unlock automatically at the end time set for each delegation (the same as the validator's period end, or earlier).</strong> Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule — a protocol rule of metalgo's platformvm (<code>RewardValidatorTx</code>, v1.14.2). The validator's existence is not required for that.</li>
+<li><strong>Self-stake recovery is on us, not delegators.</strong> Under the same protocol rules, operator key loss affects the operator's own stake only.</li>
 <li><strong>Status is independently verifiable.</strong> If this site is down, query <a href="{{ 'data' | pageUrl }}"><code>api.metalblockchain.org</code></a> directly — same data, no middleman.</li>
 </ul>
 </section>
@@ -27,7 +27,7 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
 <article>
 <h3>metalgo process crash or VM reboot</h3>
-<p>Handled. <code>metalgo</code> runs in a Docker container with <code>restart: unless-stopped</code>; the validator is set to come back up automatically after a reboot. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number.</p>
+<p>Handled. <code>metalgo</code> runs in a Docker container with <code>restart: unless-stopped</code>; the validator is set to come back up automatically after a reboot. Uptime% on the P-Chain is each node's own measurement of how long it has seen the validator connected (<code>snow/uptime</code> in metalgo), so a one-shot restart lowers the public number only by the time the validator was disconnected.</p>
 </article>
 
 <article>
@@ -64,12 +64,12 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
 <article>
 <h3>Metal Blockchain hard fork or upgrade</h3>
-<p>We follow Metallicus' canonical guidance — the validator runs the version the Foundation publishes for the active mainnet. Forks are signalled in advance with a coordinated upgrade window; the validator is upgraded inside that window or, if downtime is unavoidable, after it. Uptime% impact would be documented in the <a href="{{ 'incidents' | pageUrl }}">incident log</a> and reflected in the next <a href="{{ 'journal' | pageUrl }}">cycle journal</a> entry.</p>
+<p>We follow Metallicus' canonical guidance — the validator runs the metalgo release published in the MetalBlockchain/metalgo repository on GitHub for the active mainnet. When a fork is announced with an upgrade window, the validator is upgraded inside that window or, if downtime is unavoidable, after it. Uptime% impact would be documented in the <a href="{{ 'incidents' | pageUrl }}">incident log</a> and reflected in the next <a href="{{ 'journal' | pageUrl }}">cycle journal</a> entry.</p>
 </article>
 
 <article>
 <h3>P-Chain halt or consensus issue</h3>
-<p>Outside operator control. We monitor for it, but the response is the same as every other validator's: wait for canonical guidance from Metallicus / the Metal Foundation, apply the prescribed remediation. No special operator-side action is possible during the halt itself.</p>
+<p>Outside operator control. We monitor for it, but the response is the same as every other validator's: wait for canonical guidance from Metallicus, apply the prescribed remediation. No special operator-side action is possible during the halt itself.</p>
 </article>
 
 <article>
@@ -94,8 +94,8 @@ sections:
 <section class="page-section" aria-labelledby="{{ sections[5].id }}">
 <h2 class="policy__section-title" id="{{ sections[5].id }}">{{ sections[5].heading }}</h2>
 <p>
-Avalanche-derived chains (Metal included) were designed so that <strong>delegator funds are safe even when the validator
-operator behaves badly or vanishes entirely</strong>. The P-Chain returns delegated stake on schedule; there is no slashing
+Under the protocol rules of Avalanche-derived chains (Metal included), <strong>delegator funds are safe even when the validator
+operator behaves badly or vanishes entirely</strong>. The P-Chain returns delegated stake on schedule (<code>RewardValidatorTx</code>); metalgo's platformvm (v1.14.2) has no slashing transaction type, so there is no slashing
 that could harm a delegator's principal. The worst credible outcome of "Freedom Yield disappears tomorrow" is a single cycle's
 rewards foregone, which on the operating cadence we run is approximately one calendar month.
 </p>

@@ -17,8 +17,8 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
 <ul>
 <li><strong>Metal Blockchain には slashing がありません。</strong>委任 stake が焼失したり没収されたりすることはありません。最悪でも 1 cycle 分の報酬が得られないだけです。</li>
-<li><strong>委任は、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に自動的に解除されます。</strong>仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します。validator 本体の存在は必要条件ではありません。</li>
-<li><strong>self-stake 回収は運用者側の責任。</strong>運用者の鍵紛失が委任者の資金に影響することはありません。</li>
+<li><strong>委任は、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に自動的に解除されます。</strong>仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します(metalgo の platformvm の protocol 規則。<code>RewardValidatorTx</code>、v1.14.2)。validator 本体の存在は必要条件ではありません。</li>
+<li><strong>self-stake 回収は運用者側の責任。</strong>上記の protocol 規則のもとでは、運用者の鍵紛失が委任者の資金に影響することはありません。</li>
 <li><strong>状態は誰でも独立検証可能。</strong>このサイトが落ちていても、<a href="{{ 'data' | pageUrl }}"><code>api.metalblockchain.org</code></a> に直接問い合わせれば同じデータが取れます。中間者なし。</li>
 </ul>
 </section>
@@ -27,7 +27,7 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
 <article>
 <h3>metalgo プロセスのクラッシュ / VM 再起動</h3>
-<p>対応済。<code>metalgo</code> は Docker の container で <code>restart: unless-stopped</code> を付けて動かしており、ホスト再起動後に validator が自動で再稼働する設定です。P-Chain 上の uptime% が落ちるのは、十分な数の peer が一定時間以上の downtime を観測 + 合意投票が動いた場合のみなので、一発の再起動は public 数値上はほぼ見えません。</p>
+<p>対応済。<code>metalgo</code> は Docker の container で <code>restart: unless-stopped</code> を付けて動かしており、ホスト再起動後に validator が自動で再稼働する設定です。P-Chain 上の uptime% は、各 node が validator の接続時間を自分で観測した値(metalgo の <code>snow/uptime</code>)なので、一発の再起動で public 数値が下がるのは切断されていた時間の分だけです。</p>
 </article>
 
 <article>
@@ -64,12 +64,12 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
 <article>
 <h3>Metal Blockchain の hard fork / アップグレード</h3>
-<p>Metallicus の canonical 指示に従います — validator は Foundation が mainnet 用に publish したバージョンを動かします。fork は事前に upgrade window つきで signal されるので、その window 内、もしくはやむを得ず downtime が発生する場合は window 後にアップグレードします。uptime% への影響は <a href="{{ 'incidents' | pageUrl }}">incident log</a> に記録、次の <a href="{{ 'journal' | pageUrl }}">cycle journal</a> entry にも反映されます。</p>
+<p>Metallicus の canonical 指示に従います — validator は MetalBlockchain/metalgo repository で mainnet 用に publish された metalgo の release を動かします。fork が upgrade window つきで告知された場合は、その window 内、もしくはやむを得ず downtime が発生する場合は window 後にアップグレードします。uptime% への影響は <a href="{{ 'incidents' | pageUrl }}">incident log</a> に記録、次の <a href="{{ 'journal' | pageUrl }}">cycle journal</a> entry にも反映されます。</p>
 </article>
 
 <article>
 <h3>P-Chain の halt / 合意異常</h3>
-<p>運用者の制御外。監視はしていますが、対応は他の validator と同じ — Metallicus / Metal Foundation の canonical 指示を待ち、指示通りに remediation を適用します。halt 中に運用者側で取れる特別なアクションはありません。</p>
+<p>運用者の制御外。監視はしていますが、対応は他の validator と同じ — Metallicus の canonical 指示を待ち、指示通りに remediation を適用します。halt 中に運用者側で取れる特別なアクションはありません。</p>
 </article>
 
 <article>
@@ -94,8 +94,7 @@ sections:
 <section class="page-section" aria-labelledby="{{ sections[5].id }}">
 <h2 class="policy__section-title" id="{{ sections[5].id }}">{{ sections[5].heading }}</h2>
 <p>
-Avalanche 派生チェーン(Metal を含む)は、<strong>運用者が悪意ある行動をしても、姿を消しても、委任者の資金は安全</strong>に
-設計されています。P-Chain は委任 stake を予定通り返却し、委任者の元本に害を及ぼす slashing は存在しません。
+Avalanche 派生チェーン(Metal を含む)の protocol 規則のもとでは、<strong>運用者が悪意ある行動をしても、姿を消しても、委任者の資金は安全</strong>です。P-Chain は委任 stake を予定通り返却し(<code>RewardValidatorTx</code>)、metalgo の platformvm(v1.14.2)には slash する tx 種別がなく、委任者の元本に害を及ぼす slashing は存在しません。
 「Freedom Yield が明日消える」シナリオの最悪結果でも、1 cycle 分の報酬を取り損ねるだけ — 今の運用ペースでは
 約 1 ヶ月分です。
 </p>
