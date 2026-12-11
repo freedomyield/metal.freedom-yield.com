@@ -16,8 +16,8 @@ sections:
   - { id: what-this-page-is-not, heading: "本ページが「ではない」もの" }
   - { id: third-party-dependencies, heading: "third-party 依存" }
 ---
-<section class="page-section" aria-labelledby="two-host-topology">
-		<h2 class="policy__section-title" id="two-host-topology">2 ホストトポロジ</h2>
+{% from "page-section.njk" import pageSection with context %}
+{% call pageSection("two-host-topology", "2 ホストトポロジ") %}
 		<p>本運用の設計は、分離された 2 つの商用 VPS インスタンスを使います。それぞれ役割・到達性プロファイル・障害時の影響範囲が異なります。</p>
 		<details open>
 			<summary>トポロジ図</summary>
@@ -34,20 +34,18 @@ sections:
                  └─────────────────────────────────────────┘</code></pre>
 		</details>
 		<p>2 つのホストはサイジングが異なります。Validator host は単一ネットワークの <code>metalgo</code> ワークロード用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="why-two-hosts">
-		<h2 class="policy__section-title" id="why-two-hosts">なぜ 2 ホストに分けたのか</h2>
+	{% call pageSection("why-two-hosts", "なぜ 2 ホストに分けたのか") %}
 		<p>この分離は本構成における主要なアーキテクチャ判断の 1 つです。理由は 3 つ:</p>
 		<ol>
 			<li><strong>Validator uptime が KPI</strong> — web 側障害(DDoS、CDN 問題、web サーバクラッシュ)が <code>metalgo</code> のコンセンサスシグナルに影響してはいけません。公開サイトを同一マシン上でホストすると両者が結合します。分離すれば結合は切れます。</li>
 			<li><strong>攻撃面の分離</strong> — 設計上、Validator host が公開インターネットに出すのは P2P トラフィックのみで、SSH は接続元を限り、 web トラフィックはここからは配信しません。Web host は 80/443 を出す明らかなターゲットですが、 設計上、そこが侵害されても validator の鍵材料には到達しません。</li>
 			<li><strong>容量の隔離</strong> — 公開サイト側のトラフィックスパイクが <code>metalgo</code> から CPU を奪うことはありません。Subnet 拡張が公開サイトの容量を奪うこともありません。</li>
 		</ol>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="validator-host-role">
-		<h2 class="policy__section-title" id="validator-host-role">Validator host の役割</h2>
+	{% call pageSection("validator-host-role", "Validator host の役割") %}
 		<ul>
 			<li><code>metalgo</code> が P2P ポートに bind。Staking key は validator host にのみ保管。</li>
 			<li>運用者の方針として、スケジュールされたヘルスチェックを実施: peer 数・validator 状態・disk pressure・log 異常。</li>
@@ -63,20 +61,18 @@ sections:
 			<li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/VALIDATOR_RENEWAL.md" rel="noopener noreferrer" target="_blank"><code>docs/VALIDATOR_RENEWAL.md</code></a></li>
 			<li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a></li>
 		</ul>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="web-host-role">
-		<h2 class="policy__section-title" id="web-host-role">Web host の役割</h2>
+	{% call pageSection("web-host-role", "Web host の役割") %}
 		<ul>
 			<li>Web server が静的サイトを配信。自動 HTTPS・HSTS・厳格な <code>Content-Security-Policy</code>(<code>default-src 'none'</code> をベースに各 directive ごとに narrow allowlist)。</li>
 			<li>Web host は静的ファイルを配信 — 面積は意図的に最小化。</li>
 			<li><code>/api/*</code> の runtime JSON は validator host から push され、固定の schema と example は CI が配信します。設計上、Web host は validator key 材料を持たず、 validator data を自前で生成しません。</li>
 			<li>GitHub Actions が SSH + rsync で site shell の変更を反映。Deploy の rsync は <code>--delete</code> を使うため、 runtime 生成の API feed が消されないよう個別ファイルの exclude list を維持しています。</li>
 		</ul>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="one-way-data-flow">
-		<h2 class="policy__section-title" id="one-way-data-flow">片方向のデータフロー</h2>
+	{% call pageSection("one-way-data-flow", "片方向のデータフロー") %}
 		<p>設計上、本プロジェクトのデータは validator host から web host への片方向に流れ、Web host には validator host への read access を与えません。Push チャネルは以下を使用する設計:</p>
 		<ul>
 			<li>専用 ed25519 SSH key、 wrapper を起動する以外の権限なし。</li>
@@ -85,10 +81,9 @@ sections:
 			<li>Strict host key checking — <code>StrictHostKeyChecking=no</code> は使用しない。</li>
 		</ul>
 		<p>Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。この設計は、 push key で行える操作をそれらの書き込みに限ります。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="key-separation">
-		<h2 class="policy__section-title" id="key-separation">鍵の分離</h2>
+	{% call pageSection("key-separation", "鍵の分離") %}
 		<p>3 種類の鍵カテゴリ、 それぞれ別の場所で保管する設計で、理由も別:</p>
 		<dl>
 			<dt>Validator staking + BLS 鍵</dt><dd>Validator host にのみ保管。暗号化バックアップは rotation runbook に従って扱う。コンセンサス用にのみ <code>metalgo</code> が使用。</dd>
@@ -96,25 +91,22 @@ sections:
 			<dt>Push 鍵</dt><dd>Validator host → web host、 ed25519、 forced-command wrapper にスコープ。Wrapper の allowlist から逸脱できない設計。</dd>
 		</dl>
 		<p>運用者の方針（絶対遵守）として、Validator の signing key は off-chain 署名や外部認証に再利用せず、運用上の署名対象ごとに、 その用途専用の鍵を用意します。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="monitoring-alerting-persistence">
-		<h2 class="policy__section-title" id="monitoring-alerting-persistence">監視・アラート・永続化</h2>
+	{% call pageSection("monitoring-alerting-persistence", "監視・アラート・永続化") %}
 		<ul>
 			<li>運用者の方針として、スケジュールされたチェックを実施し、失敗は operator にモバイル push 通知。</li>
 			<li>設計として、append-only 永続化ストリーム(JSONL)に uptime サンプル・gini 履歴・peer 変化・fee market 履歴・node-health サンプル を記録。これらが長期 audit trail。</li>
 			<li>設計として、daily digest 通知で wallet 残高・peer 数・cycle ヘルスをサマリ送信。</li>
 			<li>外部 API 呼び出し(RPC・explorer)は数分〜数十分の TTL キャッシュを使用 — Cron 頻度 ≠ API 呼び出し頻度。</li>
 		</ul>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="what-this-page-is-not">
-		<h2 class="policy__section-title" id="what-this-page-is-not">本ページが「ではない」もの</h2>
+	{% call pageSection("what-this-page-is-not", "本ページが「ではない」もの") %}
 		<p>本ページはコピー&ペースト可能なデプロイガイド、 完全な config ダンプ、 他運用者に同じプロバイダや同じ仕様を採用するよう推奨する文書、 すべての runbook の網羅記述、 のいずれでもありません。 構造上のリファレンス — 原則・トポロジ・ホスト間 invariant — を示すものです。 具体的なプロバイダ・IP・ホスト名・ポート・パス・認証情報は本サーフェスには意図的に載せていません。 類似パターンを採用する運用者は、 fresh な脅威モデルに基づき独自に判断してください。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="third-party-dependencies">
-		<h2 class="policy__section-title" id="third-party-dependencies">third-party 依存</h2>
+	{% call pageSection("third-party-dependencies", "third-party 依存") %}
 		<p>本番運用は以下の主な外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も validator の staking 鍵と identity 鍵の custody を持たない設計です。</p>
 		<table>
 			<thead>
@@ -133,4 +125,4 @@ sections:
 			</tbody>
 		</table>
 		<p>設計上、validator-signing 材料・operator の identity 鍵・delegator 資金を custody する third-party はありません。 third-party が持つ secret は、上に挙げた operator-side のもの (CI が持つ web host の deploy 鍵と operator のパスワードマネージャ) だけです。 上記各行には少なくとも 1 つの substitution 経路が記録されており、 設計の意図は、「validator host 以外の依存を失っても、 劣化するのは公開検証 surface であり validator 自体ではない」 ことです。</p>
-	</section>
+	{% endcall %}

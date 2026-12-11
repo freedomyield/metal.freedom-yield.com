@@ -10,8 +10,8 @@ sections:
   - { id: companion-document, heading: "対の文書" }
 ---
 {% from "policy-clause.njk" import policyClause with context %}
-<section class="page-section" aria-labelledby="known-risks">
-		<h2 class="policy__section-title" id="known-risks">既知のリスク</h2>
+{% from "page-section.njk" import pageSection with context %}
+{% call pageSection("known-risks", "既知のリスク") %}
 
 		{% call policyClause("1. Self-stake が小規模") %}
 			<p>Self-stake は小規模である。委任受入容量は protocol の規則(metalgo の platformvm の <code>MaxValidatorWeightFactor</code>、v1.14.2)により self-stake の 5 倍に上限が設定されている。受入容量は
@@ -66,10 +66,9 @@ sections:
 			自動的に返却される (continuity ページ参照)。 つまり validator 自体は operator 不在による元本損失リスクを孕まないが、
 			operator の継続的応答に依存する評価者は本制約を考慮されたい。</p>
 		{% endcall %}
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="companion-document">
-		<h2 class="policy__section-title" id="companion-document">対の文書</h2>
+	{% call pageSection("companion-document", "対の文書") %}
 		<p>運用者が <em>自らに課す</em> commitment は <a href="/ja/commitments/">commitment ページ</a> にある。両ページは
 		セットで読まれることを想定している。</p>
-	</section>
+	{% endcall %}

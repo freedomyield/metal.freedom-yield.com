@@ -10,8 +10,8 @@ sections:
   - { id: companion-document, heading: "Companion document" }
 ---
 {% from "policy-clause.njk" import policyClause with context %}
-<section class="page-section" aria-labelledby="known-risks">
-		<h2 class="policy__section-title" id="known-risks">Known risks</h2>
+{% from "page-section.njk" import pageSection with context %}
+{% call pageSection("known-risks", "Known risks") %}
 
 		{% call policyClause("1. Small self-stake") %}
 			<p>Self-stake is small. Delegation capacity is limited to 5× self-stake by the protocol rules (<code>MaxValidatorWeightFactor</code> in metalgo's platformvm, v1.14.2). Capacity grows only as
@@ -70,10 +70,9 @@ sections:
 			itself does not pose loss-of-principal risk from operator absence, but evaluators relying on
             continuous operator response should plan accordingly.</p>
 		{% endcall %}
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="companion-document">
-		<h2 class="policy__section-title" id="companion-document">Companion document</h2>
+	{% call pageSection("companion-document", "Companion document") %}
 		<p>The matching commitments — what the operator <em>does</em> hold itself to — are on the
 		<a href="/commitments/">commitments page</a>. The two pages are meant to be read together.</p>
-	</section>
+	{% endcall %}
