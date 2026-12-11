@@ -228,5 +228,15 @@
     "page": "verify",
     "old": "While the legacy chain is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not).",
     "new": "While the XPR Network is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not)."
+  },
+  {
+    "page": "about-metal",
+    "old": "Both chains are operated by Metallicus and are cross-chain connected.",
+    "new": "The two chains were created by Metallicus and are separate networks, each run by its own validators or block producers. Metallicus calls the XPR Network Metal's A-Chain and plans to move it onto PulseVM on Metal; that has not happened yet, and Metal mainnet has no A-Chain today."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "両チェーンは Metallicus が運営し、相互接続もされています。",
+    "new": "2 つのチェーンは Metallicus が作った別々のネットワークで、それぞれ自前の validator・Block Producer が動かしています。Metallicus は XPR Network を Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っておらず、Metal 本番に A-Chain は今ありません。"
   }
 ]
