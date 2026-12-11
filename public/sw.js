@@ -6,7 +6,7 @@
 // Range header is not touched at all.
 "use strict";
 
-const CACHE_VERSION = "b437a9734e2b";
+const CACHE_VERSION = "cd4c66d85aed";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -58,23 +58,23 @@ const SHELL_ASSETS = [
 	"/assets/js/format.4485b4bb.js",
 	"/assets/js/hero-glow.c3665266.js",
 	"/assets/js/hero-slot.1c0b1e6e.js",
-	"/assets/js/home-model.26c3d62e.js",
-	"/assets/js/i18n.21de950a.js",
-	"/assets/js/i18n/en.7434161c.js",
-	"/assets/js/i18n/ja.32ddbcbf.js",
+	"/assets/js/home-model.044d1348.js",
+	"/assets/js/i18n.ce8cc65f.js",
+	"/assets/js/i18n/en.f2ad20e8.js",
+	"/assets/js/i18n/ja.2b33ad22.js",
 	"/assets/js/incidents-model.7e8309e8.js",
 	"/assets/js/incidents-view.effb5880.js",
 	"/assets/js/journal-model.c6e012c4.js",
 	"/assets/js/journal-view.3c13e762.js",
-	"/assets/js/live-status.be076c53.js",
+	"/assets/js/live-status.557d409e.js",
 	"/assets/js/network-charts.a6e030dd.js",
 	"/assets/js/network-stats.d2b13430.js",
 	"/assets/js/number-marks.cf1a6d0d.js",
-	"/assets/js/page-delegate.e75c29e1.js",
-	"/assets/js/page-home.617664bb.js",
-	"/assets/js/page-incidents.ab5fbed5.js",
-	"/assets/js/page-journal.94492222.js",
-	"/assets/js/page-network.9ce7e50a.js",
+	"/assets/js/page-delegate.60090292.js",
+	"/assets/js/page-home.6cf01373.js",
+	"/assets/js/page-incidents.0d2b6682.js",
+	"/assets/js/page-journal.3720e553.js",
+	"/assets/js/page-network.3bafc65f.js",
 	"/assets/js/parallax.81adba31.js",
 	"/assets/js/peer-map.d50a46de.js",
 	"/assets/js/prism-model.d2366494.js",
@@ -84,7 +84,7 @@ const SHELL_ASSETS = [
 	"/assets/js/site-nav.2a08c332.js",
 	"/assets/js/site-parallax.bfeb172f.js",
 	"/assets/js/source-drawer-model.ecb58e92.js",
-	"/assets/js/source-drawer.ed6b6a4b.js",
+	"/assets/js/source-drawer.40a3c5b0.js",
 	"/assets/js/svg-element.afcbb9b8.js",
 	"/assets/js/uptime-band.f28ad994.js",
 	"/assets/logo.svg",
