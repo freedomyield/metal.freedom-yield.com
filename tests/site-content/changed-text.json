@@ -268,5 +268,15 @@
     "page": "ja/about-metal",
     "old": "12 cycle 完走 + 12 か月の監査トレース蓄積。この時点で再判断: cycle 期間を延ばすか? 委任獲得を本格化するか? 判断は今 roadmap に書いた線ではなく、1 年間蓄積した事実ベースで行います。",
     "new": "12 cycle 完走 + 12 か月の監査トレース蓄積。この時点で再判断: cycle 期間を延ばすか? 委任の受け入れ方を見直すか? 判断は今 roadmap に書いた線ではなく、1 年間蓄積した事実ベースで行います。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Continue contributing within the Metal Blockchain ecosystem as it evolves. Validator operation has no fixed finish line; the only durable commitment is to operational quality and to staying useful as the network changes around it.",
+    "new": "Continue contributing within the Metal Blockchain ecosystem as it evolves. Validator operation has no fixed finish line; the durable commitments are operational quality, advance notice if operation is ever to stop (see the decommission policy), and staying useful as the network changes around it."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Metal Blockchain ecosystem の進化に合わせて継続的に貢献。validator 運営に終わりはなく、約束できるのは operational quality の継続だけ。",
+    "new": "Metal Blockchain ecosystem の進化に合わせて継続的に貢献。validator 運営に終わりはなく、約束するのは operational quality の継続と、運営を止める場合の事前予告(廃止予告ポリシー参照)です。"
   }
 ]
