@@ -10,6 +10,7 @@
   font-weight: var(--weight-heading);
   line-height: var(--line-heading);
   letter-spacing: var(--tracking-heading);
+  overflow-wrap: anywhere;
 }
 
 .page-head__lead {
