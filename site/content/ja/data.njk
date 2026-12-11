@@ -27,7 +27,7 @@ sections:
       <h3>validator.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
-    <p>NodeID・self-stake・uptime%・P/X/C-Chain bootstrap 状態。トップページの status カードはここから読んでいます。</p>
+    <p>NodeID・self-stake・uptime%・P/X/C-Chain bootstrap 状態。トップページの稼働の表示は、このファイルと他の feed(<code>uptime-cycles.json</code>・<code>uptime-recent.json</code>・<code>peers.json</code> など)から読んでいます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/validator.json"><code>/api/validator.json</code></a></dd>
       <dt>更新</dt><dd>5 分ごと(<code>scripts/node-info.sh</code> がローカル <code>metalgo</code> + canonical P-Chain RPC から書き出し)</dd>
@@ -92,7 +92,7 @@ sections:
     <p>各 validation 期間を 1 行として記録: 期間境界の on-chain タイムスタンプ、最終 uptime%、explorer URL(validator のページ。tx ではありません。独立 audit 用)。長期積み上がる record です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd>
-      <dt>更新</dt><dd>cycle クローズ時(現フェーズでは約月 1 回)</dd>
+      <dt>更新</dt><dd>cycle がクローズした時に行が増えます(現フェーズでは約月 1 回)。クローズの間にもファイルは書き直されます(Last-Modified ヘッダを参照)</dd>
       <dt>監査</dt><dd>各行に <a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">explorer.metalblockchain.org</a> 上の validator のページの URL を含みます(tx の URL ではありません)</dd>
     </dl>
     <details class="document__example">
@@ -123,12 +123,12 @@ sections:
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>cycle-history.jsonl</h3>
-      <span class="document__tag">GET · JSONL · append-only</span>
+      <span class="document__tag">GET · JSONL</span>
     </header>
     <p>Cycle 単位の audit packet。1 行 = 1 JSON オブジェクト、 時系列順、 <code>uptime-cycles.json</code> と <code>incidents.json</code> を join して各クローズ済 cycle に該当インシデント ID をペアリング。クローズ済 cycle のみ掲載 — 進行中の cycle は close するまで載りません。自動 due-diligence ツールが line-by-line で消費する前提の設計。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/cycle-history.jsonl"><code>/api/cycle-history.jsonl</code></a></dd>
-      <dt>更新</dt><dd>各 cycle close 時(~月次) — <code>uptime-cycles.json</code> + <code>incidents.json</code> から <code>scripts/gen-cycle-history.sh</code> が決定的に再生成</dd>
+      <dt>更新</dt><dd>cycle がクローズした時に行が増えます(~月次)。クローズの間にもファイルは書き直されます(Last-Modified ヘッダを参照) — <code>uptime-cycles.json</code> + <code>incidents.json</code> から <code>scripts/gen-cycle-history.sh</code> が再生成</dd>
       <dt>例示</dt><dd><a href="/api/cycle-history.example.jsonl"><code>/api/cycle-history.example.jsonl</code></a></dd>
       <dt>Formal schema</dt><dd><a href="/api/cycle-history.schema.v1.json"><code>/api/cycle-history.schema.v1.json</code></a> — draft 2020-12、 v1 内 additive-only</dd>
       <dt>生成スクリプト</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/scripts/gen-cycle-history.sh" rel="noopener noreferrer" target="_blank"><code>scripts/gen-cycle-history.sh</code></a></dd>

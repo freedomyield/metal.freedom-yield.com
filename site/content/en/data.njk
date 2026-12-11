@@ -27,7 +27,7 @@ sections:
       <h3>validator.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
-    <p>Live validator identity, stake, uptime%, and P/X/C-Chain bootstrap status. The single source of truth that the home page status card reads from.</p>
+    <p>Live validator identity, stake, uptime%, and P/X/C-Chain bootstrap status. The home page reads its validator status from this file together with other feeds (<code>uptime-cycles.json</code>, <code>uptime-recent.json</code>, <code>peers.json</code> and others).</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/validator.json"><code>/api/validator.json</code></a></dd>
       <dt>Updated</dt><dd>Every 5 minutes — written by <code>scripts/node-info.sh</code> from local <code>metalgo</code> and the canonical P-Chain RPC</dd>
@@ -92,7 +92,7 @@ sections:
     <p>Each closed validation period appears as one row: on-chain start/end timestamps, final uptime%, and an explorer URL (the validator's page, not a tx) for independent audit. The long-horizon record that grows ~12 entries per year while the monthly-cycle plan runs.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd>
-      <dt>Updated</dt><dd>On cycle close (~once per month during the current phase)</dd>
+      <dt>Updated</dt><dd>A new row appears when a cycle closes (~once per month during the current phase); the file is also rewritten between closes (see its Last-Modified header)</dd>
       <dt>Audit</dt><dd>Each row links to the validator's page on <a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">explorer.metalblockchain.org</a> (not a tx URL)</dd>
     </dl>
     <details class="document__example">
@@ -123,12 +123,12 @@ sections:
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>cycle-history.jsonl</h3>
-      <span class="document__tag">GET · JSONL · append-only</span>
+      <span class="document__tag">GET · JSONL</span>
     </header>
     <p>Cycle-by-cycle audit packet. One JSON object per line, chronological, joining <code>uptime-cycles.json</code> with <code>incidents.json</code> so each closed cycle is paired with the incident IDs that fell inside it. Only closed cycles appear — the currently open cycle isn't listed until it closes. Designed for line-by-line consumption by automated due-diligence tooling.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/cycle-history.jsonl"><code>/api/cycle-history.jsonl</code></a></dd>
-      <dt>Updated</dt><dd>At each cycle close (~once per month) — regenerated deterministically from <code>uptime-cycles.json</code> + <code>incidents.json</code> by <code>scripts/gen-cycle-history.sh</code></dd>
+      <dt>Updated</dt><dd>A new line appears when a cycle closes (~once per month); the file is also rewritten between closes (see its Last-Modified header) from <code>uptime-cycles.json</code> + <code>incidents.json</code> by <code>scripts/gen-cycle-history.sh</code></dd>
       <dt>Example</dt><dd><a href="/api/cycle-history.example.jsonl"><code>/api/cycle-history.example.jsonl</code></a></dd>
       <dt>Formal schema</dt><dd><a href="/api/cycle-history.schema.v1.json"><code>/api/cycle-history.schema.v1.json</code></a> — draft 2020-12, additive-only within v1</dd>
       <dt>Generator</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/scripts/gen-cycle-history.sh" rel="noopener noreferrer" target="_blank"><code>scripts/gen-cycle-history.sh</code></a></dd>

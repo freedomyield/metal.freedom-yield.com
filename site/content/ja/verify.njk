@@ -73,7 +73,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>Cycle audit packet</h3>
       <span class="document__tag">live (append-only)</span>
     </header>
-    <p>append-only JSONL feed。 1 行 = 1 クローズ済 cycle、 uptime + incidents + stake 数値を join。 各 leaf 行の sha256 は Merkle DAG の observations_branch に折り込まれます。</p>
+    <p>JSONL feed。 1 行 = 1 クローズ済 cycle、 uptime + incidents + stake 数値を join。 Merkle DAG の source (<code>/api/anchor-source.json</code>) に hash が載るファイルには入っていません(2026-12-11 時点)。</p>
     <dl class="document__facts">
       <dt>feed</dt><dd><a href="/api/cycle-history.jsonl"><code>/api/cycle-history.jsonl</code></a></dd>
       <dt>スキーマ</dt><dd><a href="/api/cycle-history.schema.v1.json"><code>/api/cycle-history.schema.v1.json</code></a></dd>
@@ -122,7 +122,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <li><code>history_body</code> と <code>block_body</code> の文字列を保存されたとおりに hash し、 記録とマニフェストの両方の <code>history_sha256</code> / <code>block_sha256</code> と一致することを確認する。</li>
       <li><code>history_body</code> を parse: <code>eosio.token::transfer</code> がちょうど 4 action、 すべての <code>trx_id</code> が <code>tx_id</code> と一致、 すべての <code>block_num</code> が台帳行と一致。 <code>block_body</code> を parse: その <code>id</code> が記録の <code>block_id</code> と一致。</li>
       <li>4 つの memo は <code>&lt;prefix&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code> / <code>&lt;prefix&gt;:&lt;dag_root&gt;</code>。 DAG root は 3 つの branch root を hex のまま連結 (id、 ob、 ar) した SHA-256 と一致し、 かつ <code>/api/anchor-history.jsonl</code> の該当行の <code>dag_root_hash</code> と一致すること。 署名した account と permission は、 その行の <code>signing_actor</code> / <code>signing_permission</code> と一致すること。</li>
-      <li>XPR Network が配信されている間は、 同じ <code>tx_id</code> を XPR Network の任意の Hyperion endpoint から取り直して比較することもできる (<code>query_time_ms</code> などの揮発 field は変わるが、 action は変わらない)。</li>
+      <li>XPR Network が配信されている間は、 同じ <code>tx_id</code> を XPR Network の Hyperion endpoint から取り直して比較することもできる (<code>query_time_ms</code> などの揮発 field は変わるが、 action は変わらない。運営は 2026-12-11 に公開の Hyperion endpoint 1 つで確かめました)。</li>
     </ol>
     <dl class="document__facts">
       <dt>スクリプトでの検証</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/scripts/verify-legacy-anchor-archive.sh" rel="noopener noreferrer" target="_blank"><code>scripts/verify-legacy-anchor-archive.sh</code></a> が全 mainnet anchor について手順 1–4 を実行する: <code>--archive-dir=</code> にダウンロードしたアーカイブ、 <code>--history=</code> に <code>/api/anchor-history.jsonl</code> のコピー。 ネットワークには接続しない。</dd>

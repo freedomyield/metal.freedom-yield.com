@@ -73,7 +73,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>Cycle audit packet</h3>
       <span class="document__tag">live (append-only)</span>
     </header>
-    <p>Append-only JSONL feed. One line per closed validation cycle, joining uptime + incidents + stake numbers for that cycle. Each leaf line's sha256 is folded into the observations_branch of the Merkle DAG.</p>
+    <p>JSONL feed. One line per closed validation cycle, joining uptime + incidents + stake numbers for that cycle. It is not one of the files whose hashes are listed in the Merkle DAG source (<code>/api/anchor-source.json</code>, as of 2026-12-11).</p>
     <dl class="document__facts">
       <dt>Feed</dt><dd><a href="/api/cycle-history.jsonl"><code>/api/cycle-history.jsonl</code></a></dd>
       <dt>Schema</dt><dd><a href="/api/cycle-history.schema.v1.json"><code>/api/cycle-history.schema.v1.json</code></a></dd>
@@ -122,7 +122,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <li>Hash the <code>history_body</code> and <code>block_body</code> strings exactly as stored; the digests must equal <code>history_sha256</code> and <code>block_sha256</code> in both the record and the manifest.</li>
       <li>Parse <code>history_body</code>: exactly four <code>eosio.token::transfer</code> actions, every <code>trx_id</code> equal to the <code>tx_id</code>, every <code>block_num</code> equal to the ledger line's; parse <code>block_body</code>: its <code>id</code> equals the recorded <code>block_id</code>.</li>
       <li>The four memos are <code>&lt;prefix&gt;-id:</code>, <code>-ob:</code>, <code>-ar:</code> and <code>&lt;prefix&gt;:&lt;dag_root&gt;</code>; the DAG root must equal SHA-256 of the three branch roots concatenated as hex (id, ob, ar), and must equal <code>dag_root_hash</code> of the matching line in <code>/api/anchor-history.jsonl</code>. The authorizing account and permission must equal that line's <code>signing_actor</code> and <code>signing_permission</code>.</li>
-      <li>While the XPR Network is still served, the same <code>tx_id</code> can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as <code>query_time_ms</code> differ; the actions do not).</li>
+      <li>While the XPR Network is still served, the same <code>tx_id</code> can also be re-fetched live from an XPR Network Hyperion endpoint and compared (volatile fields such as <code>query_time_ms</code> differ; the actions do not; the operator checked this against one public Hyperion endpoint on 2026-12-11).</li>
     </ol>
     <dl class="document__facts">
       <dt>Scripted check</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/scripts/verify-legacy-anchor-archive.sh" rel="noopener noreferrer" target="_blank"><code>scripts/verify-legacy-anchor-archive.sh</code></a> runs steps 1–4 for every mainnet anchor: <code>--archive-dir=</code> the downloaded archive, <code>--history=</code> a downloaded copy of <code>/api/anchor-history.jsonl</code>. No network access.</dd>
