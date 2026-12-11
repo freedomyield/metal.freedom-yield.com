@@ -49,7 +49,7 @@ sections:
 <dt>Incident-driven downtime</dt><dd>A SEV-1 or SEV-2 incident is a downtime event handled under <a href="{{ 'incidents' | pageUrl }}">incidents</a>. The validator is restored on the same NodeID; this is not a decommission.</dd>
 <dt>Planned key rotation</dt><dd>A scheduled rotation that produces a new NodeID is treated as a continuity event documented in advance, not as a decommission. The runbook is at <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" target="_blank" rel="noopener noreferrer"><code>docs/KEY_ROTATION.md</code></a>.</dd>
 <dt>Host migration</dt><dd>Replacing the underlying validator host while keeping the same NodeID is not a decommission.</dd>
-<dt>Fee or self-stake change</dt><dd>A fee policy change is a commitment-level event with its own notice protocol (commitment #1, fee stability). It does not trigger this page's 90-day notice unless the operator also decides to exit.</dd>
+<dt>Fee or self-stake change</dt><dd>A fee policy change is a commitment-level event with its own notice protocol. It does not trigger this page's 90-day notice unless the operator also decides to exit.</dd>
 </dl>
 <p>The single condition that triggers a decommission notice is: <em>the operator has decided to stop running this validator on this NodeID, with no successor cycle planned</em>.</p>
 </section>

@@ -49,7 +49,7 @@ sections:
 <dt>インシデント由来のダウンタイム</dt><dd>SEV-1 / SEV-2 incident は <a href="{{ 'incidents' | pageUrl }}">incidents</a> 下で扱う downtime event。 同じ NodeID で復旧、 廃止ではない。</dd>
 <dt>計画的 key rotation</dt><dd>新 NodeID を伴う scheduled rotation は事前文書化された continuity event。 廃止扱いではない。 手順は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" target="_blank" rel="noopener noreferrer"><code>docs/KEY_ROTATION.md</code></a>。</dd>
 <dt>Host 移行</dt><dd>同じ NodeID を維持しつつ validator host を入れ替えるのは廃止ではない。</dd>
-<dt>Fee / self-stake 変更</dt><dd>fee policy 変更は commitment 階の event で、 別の notice protocol を持つ(commitment #1, fee stability)。 運用者が同時に廃止も決定しない限り、 本ページの 90 日予告は trigger しない。</dd>
+<dt>Fee / self-stake 変更</dt><dd>fee policy 変更は commitment 階の event で、 別の notice protocol を持つ。 運用者が同時に廃止も決定しない限り、 本ページの 90 日予告は trigger しない。</dd>
 </dl>
 <p>廃止予告を trigger する唯一の条件は: <em>運用者が本 NodeID 上で本 validator の運営を停止する決定をし、 後継 cycle の計画がない場合</em>。</p>
 </section>
