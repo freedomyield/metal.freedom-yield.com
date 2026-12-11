@@ -43,7 +43,7 @@
 
 .source-drawer__title {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--text-lead);
 }
 
 .source-drawer__close {
@@ -85,7 +85,7 @@
 
 .source-drawer__heading {
   margin: 1rem 0 0.25rem;
-  font-size: 0.9375rem;
+  font-size: var(--text-label);
 }
 
 .source-drawer__inputs {
