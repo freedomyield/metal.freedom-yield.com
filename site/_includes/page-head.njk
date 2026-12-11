@@ -5,7 +5,7 @@
    paper が真の時だけ薄い灰の地（theme-paper.css の .paper-head。紙の型の印）を付ける。 #}
 {% macro pageHead(title, lead, paper) %}
 <header class="page-head{% if paper %} paper-head{% endif %}">
-  <div class="page-head__inner">
+  <div class="page-head__inner page-frame">
     <h1 class="page-head__title">{{ title }}</h1>
 {% if lead %}    <p class="page-head__lead">{{ lead }}</p>
 {% endif %}{% if caller %}{{ caller() }}{% endif %}

@@ -4,9 +4,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2rem 4rem;
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: var(--page-body-top) var(--gutter) 5rem;
+  padding-block: var(--page-body-top) 5rem;
 }
 
 @media (width >= 60rem) {

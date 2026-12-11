@@ -8,7 +8,7 @@ layout: theme-paper.njk
 {% from "page-toc.njk" import pageToc with context %}
 <article class="document">
 {% call pageHead(title, summary, true) %}{{ paperMeta(null, null, updated) }}{% endcall %}
-  <div class="page-layout">
+  <div class="page-layout page-frame">
 {{ pageToc(sections, false) }}    <div class="page-body document__body">
 {{ content | safe }}
     </div>

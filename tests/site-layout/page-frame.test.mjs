@@ -9,13 +9,23 @@ import { fileURLToPath } from "node:url";
 
 const cssDir = fileURLToPath(new URL("../../site/assets/css/", import.meta.url));
 const read = (name) => readFileSync(cssDir + name, "utf8");
-const FRAME_SELECTORS = {
-  "page-head.css": [".page-head__inner"],
-  "page-toc.css": [".page-layout"],
-  "doc-hub.css": [".hub__body"],
-  "page-network.css": [".network"],
-  "page-journal.css": [".journal-page__body"],
-  "page-delegate.css": [".delegate-terms"],
+// 中のページの外枠の class（幅と左右の余白は base.css の .page-frame の 1 か所。テンプレートはこの class を付けるだけ）
+const FRAME_TEMPLATES = {
+  "_includes/page-head.njk": ["page-head__inner"],
+  "_layouts/hub.njk": ["hub__body", "hub__machine-inner"],
+  "_layouts/scorecard.njk": ["scorecard__layout"],
+  "_layouts/policy.njk": ["page-layout"],
+  "_layouts/document.njk": ["page-layout"],
+  "_layouts/changelog.njk": ["page-layout"],
+  "_layouts/ledger.njk": ["page-layout"],
+  "content/en/network.njk": ["network"],
+  "content/ja/network.njk": ["network"],
+  "content/en/journal.njk": ["journal-page__body"],
+  "content/ja/journal.njk": ["journal-page__body"],
+  "content/en/delegate.njk": ["delegate-terms", "delegate-section"],
+  "content/ja/delegate.njk": ["delegate-terms", "delegate-section"],
+  "content/en/404.njk": ["notfound"],
+  "content/ja/404.njk": ["notfound"],
 };
 const PAGE_FILES = ["doc-document.css", "doc-hub.css", "doc-policy.css", "doc-scorecard.css", "doc-ledger.css", "page-network.css", "page-journal.css", "page-delegate.css"];
 
@@ -31,13 +41,29 @@ test("tokens.css defines one page width", () => {
   assert.match(read("tokens.css"), /--page-wrap:\s*72rem;/);
 });
 
-test("every inner page frame takes its width from --page-wrap", () => {
-  for (const [file, selectors] of Object.entries(FRAME_SELECTORS)) {
-    const all = blocks(read(file));
-    for (const selector of selectors) {
-      const own = all.filter((b) => b.selector.split(",").map((s) => s.trim()).includes(selector) && /max-inline-size/.test(b.body));
-      assert.ok(own.length > 0, `${file} ${selector} has no max-inline-size`);
-      for (const b of own) assert.match(b.body, /max-inline-size:\s*var\(--page-wrap\)/, `${file} ${selector}`);
+test("one shared .page-frame rule sets the frame width and the side gutter", () => {
+  const own = blocks(read("base.css")).filter((b) => b.selector === ".page-frame");
+  assert.equal(own.length, 1, "base.css に .page-frame は 1 つ");
+  assert.match(own[0].body, /max-inline-size:\s*var\(--page-wrap\)/);
+  assert.match(own[0].body, /margin-inline:\s*auto/);
+  assert.match(own[0].body, /padding-inline:\s*var\(--gutter\)/);
+});
+
+test("no other stylesheet copies the frame width or the side gutter", async () => {
+  const { readdirSync } = await import("node:fs");
+  for (const file of readdirSync(cssDir).filter((f) => f.endsWith(".css") && f !== "base.css" && f !== "tokens.css")) {
+    assert.doesNotMatch(read(file), /max-inline-size:\s*var\(--page-wrap\)/, `${file} copies the frame width`);
+  }
+});
+
+test("every inner page frame element carries the page-frame class", () => {
+  const siteDir = fileURLToPath(new URL("../../site/", import.meta.url));
+  for (const [file, names] of Object.entries(FRAME_TEMPLATES)) {
+    const html = readFileSync(siteDir + file, "utf8");
+    for (const name of names) {
+      const tags = [...html.matchAll(/<(?:div|section)\s+class="([^"]*)"/g)].map((m) => m[1].split(/\s+/)).filter((c) => c.includes(name));
+      assert.ok(tags.length > 0, `${file} has no .${name}`);
+      for (const c of tags) assert.ok(c.includes("page-frame"), `${file} .${name} lacks page-frame`);
     }
   }
 });
@@ -48,7 +74,7 @@ test("every inner page frame takes its width from --page-wrap", () => {
 test("the shared page head sets the space above and under every title", () => {
   const head = blocks(read("page-head.css"));
   const inner = head.filter((b) => b.selector === ".page-head__inner");
-  assert.ok(inner.some((b) => /padding:\s*var\(--page-head-top\)/.test(b.body)), "page-head__inner の上の余白");
+  assert.ok(inner.some((b) => /padding-block:\s*var\(--page-head-top\)/.test(b.body)), "page-head__inner の上の余白");
   const title = head.filter((b) => b.selector === ".page-head__title");
   assert.ok(title.some((b) => /margin:\s*0 0 var\(--page-title-gap\)/.test(b.body)), "page-head__title の下の余白");
 });
@@ -82,7 +108,7 @@ const BODY_TOP = {
 test("every inner page starts its body --page-body-top under the head", () => {
   for (const [file, selector] of Object.entries(BODY_TOP)) {
     const own = blocks(read(file)).filter((b) => b.selector.split(",").map((x) => x.trim()).includes(selector));
-    assert.ok(own.some((b) => /padding(-block-start)?:\s*var\(--page-body-top\)/.test(b.body)), `${file} ${selector}`);
+    assert.ok(own.some((b) => /padding(-block(-start)?)?:\s*var\(--page-body-top\)/.test(b.body)), `${file} ${selector}`);
   }
 });
 

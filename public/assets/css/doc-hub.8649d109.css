@@ -2,9 +2,7 @@
    ここはハブだけの違い: 2 列のまとまり・1 ページ 1 項目の行・機械で読む方への帯。
    まとまりの見出しの下に黒い 2px の線、各ページは 題（リンク）・型の札・要約・更新日。 */
 .hub__body {
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: var(--page-body-top) var(--gutter) clamp(2.5rem, 5vw, 4rem);
+  padding-block: var(--page-body-top) clamp(2.5rem, 5vw, 4rem);
 }
 
 /* 広い画面で 2 列。狭い画面（30rem に満たない幅）では 1 列に畳まれる */
@@ -90,9 +88,7 @@
 }
 
 .hub__machine-inner {
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: clamp(1.5rem, 3vw, 2rem) var(--gutter);
+  padding-block: clamp(1.5rem, 3vw, 2rem);
 }
 
 .hub__machine-title {
