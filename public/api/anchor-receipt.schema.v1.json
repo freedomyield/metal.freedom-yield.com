@@ -63,7 +63,7 @@
 				"network": {
 					"type": "string",
 					"enum": ["xpr-mainnet", "xpr-testnet"],
-					"description": "xpr-mainnet for production receipts; xpr-testnet appears only in dry-run example data."
+					"description": "xpr-mainnet for production receipts of v1 (used until the v1 retirement on 2026-07-01); xpr-testnet appears only in dry-run example data. From v2 on, production receipts carry mainnet-a, an internal identifier (the anchoring transaction is on the XPR Network)."
 				},
 				"method": {
 					"type": "string",

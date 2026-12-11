@@ -90,7 +90,7 @@
 		"network": {
 			"type": "string",
 			"enum": ["xpr-mainnet", "xpr-testnet"],
-			"description": "xpr-mainnet for production history entries; xpr-testnet appears only in example/test data."
+			"description": "xpr-mainnet for production history entries of v1 (used until the v1 retirement on 2026-07-01); xpr-testnet appears only in example/test data. From v2 on, production lines carry mainnet-a, an internal identifier (the anchoring transaction is on the XPR Network)."
 		},
 		"chain": {
 			"type": "string",
