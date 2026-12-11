@@ -373,5 +373,15 @@
     "page": "ja/about-metal",
     "old": "Snowman は速度競争ではない。ピアから到達でき正しく投票していれば、公式最小(8 vCPU / 16 GiB)を超えるハードでも報酬は増えない。性能で殴っても収益は伸びないのがこのチェーンの特性。",
     "new": "Metal の公式ドキュメントによると、validator は検証期間の 80% を超えてオンラインで応答していれば(stake 加重の多数の validator が測定)、staking 報酬を受け取ります。ハードウェアについては、公式の最小(8 vCPU / 16 GiB)を超える性能は報酬の条件になっておらず、速いハードで報酬が増えることは想定されていません。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Layer-0, permissionless, stake-based; Foundation council has up to 5 elected members",
+    "new": "Layer-0 (Metallicus's term), permissionless, stake-based"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Layer-0、permissionless、stake ベース。Foundation 議席は最大 5 名の選出制",
+    "new": "Layer-0(Metallicus の呼び名)、permissionless、stake ベース"
   }
 ]
