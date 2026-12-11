@@ -107,10 +107,10 @@ sections:
       <h3>incidents.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
-    <p>運用上のインシデントログ。各 entry: id / type / detectionDate・resolutionDate (ISO 8601 の日付) / severity (Critical・Minor) / status / title / summary / postmortemUrl (post-mortem が無い時は null)。空配列 = 隠してるのではなく、本当にインシデント無しという意味です。</p>
+    <p>運用上のインシデントログ。各 entry: id / type / detectionDate・resolutionDate (ISO 8601 の日付) / severity (Critical・Minor) / status / title / summary / postmortemUrl (post-mortem が無い時は null)。空配列は、運営が記録すべき運用上の異常を把握していないという意味です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/incidents.json"><code>/api/incidents.json</code></a></dd>
-      <dt>更新</dt><dd>手動。インシデント発生から 24 時間以内に追記</dd>
+      <dt>更新</dt><dd>手動。運営の目標はインシデント発生から 24 時間以内の追記です(entry は日付だけを持つので、実際の遅れは記録されません)</dd>
       <dt>スキーマ</dt><dd><code>/api/incidents.schema.v1.json</code> に定義(ファイル内 <code>_comment</code> がこれを指しています)</dd>
     </dl>
     <details class="document__example">
@@ -169,8 +169,8 @@ sections:
   <h2 id="part-4">Network observability (時系列)</h2>
   <p class="document__lead">
     Metal Blockchain validator set の集中度・手数料分布・出入りを、append-only で日次サンプリング(欠けた日が少しあります)。
-    本ノードの local <code>metalgo</code> から <code>platform.getCurrentValidators</code> を叩いて生成しているので、
-    出典はチェーン本体が使うものと同じ authoritative RPC です。シリーズは 2026-05 起点、以後無期限に蓄積。
+    運営のノードが <code>platform.getCurrentValidators</code> を呼んで生成しています(2026-12-11 に読んだ時、validator 数は explorer の validator 一覧と一致しました)。
+    シリーズは 2026-05 起点、以後無期限に蓄積。
     preview ファイルは描画用に最新 24〜30 件、history ファイルは全件を保持します。
   </p>
 
@@ -180,7 +180,7 @@ sections:
       <h3>peers-gini.json</h3>
       <span class="document__tag">GET · JSON · preview</span>
     </header>
-    <p>validator-set 集中度の直近 24 日次サンプル。各エントリ: <code>ts</code>、<code>gini</code> (stake の Gini 係数、0 = 完全平等、1 = 単一独占)、<code>top10_share</code> (上位 10 validator の stake 占有率)、<code>metallicus_share</code> (Metallicus 系として識別された validator の占有率)、<code>validator_count</code> (その日の active validator 数)。</p>
+    <p>validator-set 集中度の直近 24 日次サンプル。各エントリ: <code>ts</code>、<code>gini</code> (stake の Gini 係数、0 = 完全平等、1 = 単一独占)、<code>top10_share</code> (上位 10 validator の stake 占有率)、<code>metallicus_share</code> (運営が Metallicus 系と分類した validator の占有率。分類は運営独自で、一覧はここでは公開していません)、<code>validator_count</code> (その日の active validator 数)。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-gini.json"><code>/api/peers-gini.json</code></a></dd>
       <dt>更新</dt><dd>毎日 13:00 JST (04:00 UTC)</dd>
@@ -248,11 +248,11 @@ sections:
       <h3>peers-changes.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
-    <p>active validator set の最新 diff: 前回 snapshot 以降に参加した NodeID、離脱した NodeID、(本ノードの directory に既知の場合のみ)参加 validator の運用者名 + 自己 stake。validator turnover を 2 つの full snapshot を自分で diff せずに watch できます。</p>
+    <p>active validator set の最新 diff: 前回 snapshot 以降に参加した NodeID、離脱した NodeID、(本ノードの directory に既知の場合のみ)参加 validator の運用者名 + 自己 stake(2026-12-11 の時点では両方の一覧が空で、これらの項目は観測できていません)。validator turnover を 2 つの full snapshot を自分で diff せずに watch できます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-changes.json"><code>/api/peers-changes.json</code></a></dd>
       <dt>更新</dt><dd>毎日 13:00 JST (04:00 UTC)。append ではなく置換。</dd>
-      <dt>Schema</dt><dd><code>{ generated_at, had_previous_snapshot, new_count, departed_count, new: [{node_id, name?, self_stake_metal}], departed: [{node_id}] }</code></dd>
+      <dt>Schema</dt><dd><code>{ generated_at, had_previous_snapshot, new_count, departed_count, new: [{node_id, name?, self_stake_metal}], departed: [{node_id}] }</code> (<code>new</code>・<code>departed</code> の中の形は設計どおりで、両方の配列が空だった 2026-12-11 には観測していません)</dd>
     </dl>
     <details class="document__example">
       <summary>リクエスト例</summary>
@@ -320,7 +320,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="https://api.metalblockchain.org/ext/bc/P" rel="noopener noreferrer" target="_blank"><code>https://api.metalblockchain.org/ext/bc/P</code></a></dd>
       <dt>運営</dt><dd>Metallicus / Metal Foundation</dd>
-      <dt>使用メソッド</dt><dd><code>platform.getCurrentValidators</code> を NodeID でフィルタ</dd>
+      <dt>使用メソッド</dt><dd><code>platform.getCurrentValidators</code> を NodeID でフィルタ(下の例のとおり。例は 2026-12-11 には流し直していません)</dd>
     </dl>
     <details class="document__example">
       <summary>リクエスト例</summary>
@@ -369,7 +369,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
       <h3>identity.json</h3>
       <span class="document__tag">GET · JSON · 署名付</span>
     </header>
-    <p>運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。signing key は validator の BLS / staking key と独立。検証は <code>ssh-keygen -Y verify</code> を namespace <code>freedom-yield/validator-identity</code> で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。</p>
+    <p>運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。運営は、専用の ed25519 identity key で署名し、validator の BLS / staking key とは独立させている、としています(外から確かめられるのは公開鍵の指紋が NodeID と異なる点までで、独立そのものは確かめられません)。検証は <code>ssh-keygen -Y verify</code> を namespace <code>freedom-yield/validator-identity</code> で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/identity.json"><code>/api/identity.json</code></a>(+ <a href="/api/identity.json.sig"><code>/api/identity.json.sig</code></a>、 <a href="/api/identity.json.mldsa87.sig"><code>/api/identity.json.mldsa87.sig</code></a>)</dd>
       <dt>公開鍵</dt><dd><a href="/.well-known/operator-identity.pub"><code>/.well-known/operator-identity.pub</code></a> — ed25519、application/vnd.exstream-package で配信されます(.pub の拡張子に対するサーバの型)。中身はテキストの公開鍵です</dd>
@@ -400,12 +400,12 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>identity-history.jsonl</h3>
-      <span class="document__tag">GET · JSONL · append-only</span>
+      <span class="document__tag">GET · JSONL · append-only (policy)</span>
     </header>
     <p>運用者 identity key のローテーション履歴を記録する append-only ログ — 鍵生成 1 回につき 1 行。 下記 Merkle DAG snapshot の <code>identity_branch</code> に折り込まれます。 現在は 1 件のみ(<code>key_seq=1</code>); 次回ローテーション目安は live identity manifest に記載の年次日付です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/identity-history.jsonl"><code>/api/identity-history.jsonl</code></a></dd>
-      <dt>更新</dt><dd>運用者 identity key のローテーション時のみ追記 — 固定スケジュールなし</dd>
+      <dt>更新</dt><dd>運営の方針として、identity key のローテーション時のみ追記 — 固定スケジュールなし(2026-12-11 時点で 1 行)</dd>
       <dt>例示</dt><dd><a href="/api/identity-history.example.jsonl"><code>/api/identity-history.example.jsonl</code></a></dd>
       <dt>Formal schema</dt><dd><a href="/api/identity-history.schema.v1.json"><code>/api/identity-history.schema.v1.json</code></a></dd>
     </dl>
@@ -457,12 +457,12 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>anchor-history.jsonl</h3>
-      <span class="document__tag">GET · JSONL · append-only</span>
+      <span class="document__tag">GET · JSONL · append-only (policy)</span>
     </header>
     <p><code>verification_status: live</code> に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の <code>dag_root_hash</code> を独立に再計算できます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-history.jsonl"><code>/api/anchor-history.jsonl</code></a></dd>
-      <dt>更新</dt><dd>各 cycle transition 時に追記 — <code>scripts/append-anchor-history.sh</code> が生成; 既存行は書き換えません</dd>
+      <dt>更新</dt><dd>各 cycle transition 時に追記 — <code>scripts/append-anchor-history.sh</code> が生成; 運営の方針として、既存行は書き換えません</dd>
       <dt>例示</dt><dd><a href="/api/anchor-history.jsonl"><code>live example</code></a>(v1 形式の <code>anchor-history.example.jsonl</code> は v2 契約策定前の retired ファイルにつき参照非推奨)</dd>
       <dt>Formal schema</dt><dd><a href="/api/anchor-history.schema.v2.json"><code>/api/anchor-history.schema.v2.json</code></a></dd>
     </dl>
@@ -477,7 +477,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
   <h2 id="part-8">自由に使ってください、ただし行儀よく</h2>
   <p>
     すべてのエンドポイントは認証なしです。/api/* では GET と HEAD に Access-Control-Allow-Origin: * を返します。
-    rate limit はクライアントの IP ごとにかけています(/api/* は 1 分 90 回まで。超えると HTTP 429)。
+    rate limit はクライアントの IP ごとにかける設定です(/api/* は 1 分 90 回まで、超えると HTTP 429 を返す設定。外からは試していません)。
     クライアント側で適切な TTL(15 分以上推奨)を設定して、忙しい日に origin を叩きすぎないようご配慮ください。
     このデータを使って何か作ったら、ぜひ <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> まで一声お願いします。
   </p>
