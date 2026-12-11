@@ -16,7 +16,7 @@ delegator-facing version of that same point.
 All traffic to `metal.freedom-yield.com` resolves to a edge CDN IP
 (proxy / "orange cloud" enabled). Free tier already provides:
 
-- **L3 / L4 DDoS auto-mitigation** — always on, no config
+- **L3 / L4 DDoS auto-mitigation** — the edge CDN provider documents it as automatic on all plans, with no configuration needed
 - **IP reputation filter** — known-bad scanners are challenged or dropped
 - **Automatic edge caching** for static assets — reduces origin load
 - **HTTPS termination + HTTP/3** at the edge
@@ -59,7 +59,7 @@ Custom Caddy build with `mholt/caddy-ratelimit` plugin (see
 | `global` | every request | 300 / min per IP | catches anything edge CDN lets through |
 | `api_json` | `/api/*` | 90 / min per IP | scraping defense for the JSON endpoints |
 
-Requests over quota return `429 Too Many Requests`. The plugin is
+Requests over quota return `429 Too Many Requests` (the plugin's documented behavior, `mholt/caddy-ratelimit`; the Verification checklist below tests it). The plugin is
 in-memory (single Caddy instance, no need for distributed coordination)
 and trusts `X-Forwarded-For` because `trusted_proxies static
 private_ranges` is set globally.

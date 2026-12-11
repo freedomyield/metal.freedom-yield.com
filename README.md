@@ -1,6 +1,6 @@
 # metal.freedom-yield.com
 
-Public website and operational scripts for the **Freedom Yield** Metal Blockchain (Layer-0 by Metallicus, Avalanche fork) validator.
+Public website and operational scripts for the **Freedom Yield** Metal Blockchain (which Metallicus describes as a Layer-0; an Avalanche fork per the public `MetalBlockchain/metalgo` repository) validator.
 
 🇯🇵 日本語版: [README.ja.md](README.ja.md)
 

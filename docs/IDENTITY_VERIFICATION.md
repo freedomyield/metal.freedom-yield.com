@@ -32,7 +32,7 @@ A single signature does not by itself prove control of the validator. NodeID bin
 - `/.well-known/operator-identity.pub` — current operator identity public key (its SHA-256 is committed inside the DAG's identity branch)
 - `/.well-known/operator-identity-mldsa87.pub` — current operator identity ML-DSA-87 public key (PEM)
 - `/api/anchor-source.json` — the DAG source: the three branch objects (identity / observations / artifacts) and the combined `dag_root_computed`
-- `/api/anchor-receipt.json` — receipt of the inscription anchoring `dag_root_computed` on the XPR Network (an Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet)
+- `/api/anchor-receipt.json` — receipt of the inscription anchoring `dag_root_computed` on the XPR Network (an Antelope-family chain that Metallicus calls Metal's A-Chain (public posts by its CEO, 2023-05-26 and 2026-04-11) and plans to move onto PulseVM on Metal; that move has not happened yet)
 - `/api/anchor-history.jsonl` — append-only log of the anchors broadcast under the `fya` scheme, from cycle 3 (cycle → tx_id → dag)
 - `/api/evidence.json` — machine-readable selection-evidence manifest, documented at `docs/EVIDENCE_MANIFEST.md`
 - `/api/validator.json` — live validator state
@@ -179,7 +179,7 @@ Look up the transaction on a public XPRNetwork explorer and assert:
 | `to` | NOT equal to `from`; the dedicated sink (config `anchor-sink`) |
 | block height / timestamp | matches the receipt fields |
 
-The `from != to` invariant is forced by the XPRNetwork `eosio.token` contract (`eosio.token.cpp` L99 `check(from != to, "cannot transfer to self")`) and is observable on every receipt. The signer permission binds the actions to `<xpr-account>@anchor`; if signed by `@active` or `@owner` instead, the receipt is not honoring the narrow-permission discipline the operator declared, and the evaluator SHOULD flag it.
+The `from != to` invariant is forced by the XPRNetwork `eosio.token` contract (it runs `check(from != to, "cannot transfer to self")`) and is observable on every receipt. The signer permission binds the actions to `<xpr-account>@anchor`; if signed by `@active` or `@owner` instead, the receipt is not honoring the narrow-permission discipline the operator declared, and the evaluator SHOULD flag it.
 
 Publishing the three branch roots on-chain alongside the DAG root lets an evaluator confirm each branch independently and recompute the DAG root (step 5) from chain data alone.
 
@@ -259,7 +259,7 @@ If the operator identity key is rotated, the new `identity.json` reflects the ne
 
 The recommended rotation cadence is 12 months, aligned to a validation-cycle boundary. `ssh-keygen -Y verify` does **not** check `key_iat` / `key_exp`; consumers MAY enforce them as policy.
 
-The ML-DSA-87 key rotates the same way as the ed25519 key: a new `identity.json` names the new PQ public key fingerprint and the new `/.well-known/operator-identity-mldsa87.pub`. The key uses ML-DSA-87, the highest ML-DSA level and the level NSA CNSA 2.0 specifies for all classification levels (design spec §3.1). It changes only if NIST / CNSA guidance changes or a weakness in ML-DSA-87 is published, and such a change is a normal key rotation, not a schema bump. The 2026-10-15 manifest was signed with an ML-DSA-65 key; that key was replaced by the ML-DSA-87 key on 2026-10-16 and its public key and signature are no longer published (see `docs/IDENTITY_SCHEMA_CHANGELOG.md`).
+The ML-DSA-87 key rotates the same way as the ed25519 key: a new `identity.json` names the new PQ public key fingerprint and the new `/.well-known/operator-identity-mldsa87.pub`. The key uses ML-DSA-87, the highest ML-DSA level and the level NSA CNSA 2.0 specifies for all classification levels (NSA, "CNSA 2.0 FAQ", <https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/1/CSI_CNSA_2.0_FAQ_.PDF>). It changes only if NIST / CNSA guidance changes or a weakness in ML-DSA-87 is published, and such a change is a normal key rotation, not a schema bump. The 2026-10-15 manifest was signed with an ML-DSA-65 key; that key was replaced by the ML-DSA-87 key on 2026-10-16 and its public key and signature are no longer published (see `docs/IDENTITY_SCHEMA_CHANGELOG.md`).
 
 The validator's on-chain signing keys (staker / BLS) are unaffected by operator identity key rotation; they have no relationship to this manifest. The `<xpr-account>@anchor` key is independent and rotates on its own schedule.
 

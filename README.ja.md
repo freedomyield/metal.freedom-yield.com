@@ -1,6 +1,6 @@
 # metal.freedom-yield.com
 
-**Freedom Yield** の Metal Blockchain (Layer-0 by Metallicus, Avalanche fork) validator の公開サイトと運用スクリプト。
+**Freedom Yield** の Metal Blockchain (Metallicus は Layer-0 と呼ぶ。公開リポジトリ `MetalBlockchain/metalgo` は Avalanche の fork) validator の公開サイトと運用スクリプト。
 
 🇬🇧 English: [README.md](README.md)
 
