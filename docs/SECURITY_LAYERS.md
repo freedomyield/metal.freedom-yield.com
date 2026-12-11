@@ -2,8 +2,8 @@
 
 How the public web side is protected, the gaps that exist, and the
 runbook for tightening things when an attack starts. The validator
-host is intentionally separate from the web host so that whatever
-happens to one cannot take the other down — see
+host is intentionally separate from the web host, so that one
+being down does not stop the other's processes — see
 [`../public/continuity/`](../public/continuity/index.html) for the
 delegator-facing version of that same point.
 
@@ -52,7 +52,7 @@ are stronger than either alone.
 ### 2. Caddy (Docker container behind nginx)
 
 Custom Caddy build with `mholt/caddy-ratelimit` plugin (see
-`caddy/Dockerfile`). Three zones defined in `caddy/Caddyfile`:
+`caddy/Dockerfile`). Two zones defined in `caddy/Caddyfile`:
 
 | Zone | Match | Quota | Purpose |
 |---|---|---|---|
