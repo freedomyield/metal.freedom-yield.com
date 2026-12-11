@@ -149,7 +149,7 @@
 
 .network-rows [data-own="true"] {
   color: var(--color-text-primary);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   border-block-end: 2px solid var(--glow);
 }
 
