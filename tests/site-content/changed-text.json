@@ -1798,5 +1798,190 @@
     "page": "ja/incidents",
     "old": "詳細手順: docs/INCIDENT_RESPONSE.md",
     "new": "詳細手順: docs/INCIDENT_RESPONSE.md。上の時間は運営の目標で、実測の結果ではありません(entry は日付だけを持ちます)。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Both chains are operated by Metallicus and are cross-chain connected.",
+    "new": "The two chains were created by Metallicus and are separate networks, each run by its own validators or block producers. Metallicus calls the XPR Network Metal's A-Chain and plans to move it onto PulseVM on Metal; that has not happened yet, and Metal mainnet has no A-Chain today."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "両チェーンは Metallicus が運営し、相互接続もされています。",
+    "new": "2 つのチェーンは Metallicus が作った別々のネットワークで、それぞれ自前の validator・Block Producer が動かしています。Metallicus は XPR Network を Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っておらず、Metal 本番に A-Chain は今ありません。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Avalanche family chains have no slashing. The worst case for downtime is \"no rewards for the staking period.\" Both self-stake and delegated stake are returned at end time, regardless of uptime. The delegator risk is opportunity cost, not loss of principal.",
+    "new": "Avalanche family chains have no slashing. The worst case for downtime is \"no rewards for the staking period.\" Both self-stake and delegated stake are returned at end time, regardless of uptime. Your METAL is returned at end time; the market price of METAL can still move, which is a separate risk (see the Delegate page FAQ)."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Avalanche family にはスラッシング(stake 没収)がない。ダウンタイム時の最悪は「報酬ゼロ」。自己 stake も委任 stake も end time に必ず返却(uptime 関係なく)。delegator のリスクは「機会費用」のみ。",
+    "new": "Avalanche family にはスラッシング(stake 没収)がない。ダウンタイム時の最悪は「報酬ゼロ」。自己 stake も委任 stake も end time に必ず返却(uptime 関係なく)。METAL の枚数は end time に戻りますが、METAL の市場価格の変動は別のリスクです(委任のページの FAQ のとおり)。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed (~3,000 METAL per cycle). Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record.",
+    "new": "Twelve roughly monthly cycles. Each cycle: file the tx, run for the cycle length published in the cycle journal, renew. Self-stake grows incrementally as external capital is deployed. Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are accepted (see the Delegate page); the focus is operational discipline and record-keeping. Whether or not more delegations arrive, the year produces what matters most: twelve cycle completions and a public track record."
+  },
+  {
+    "page": "about-metal",
+    "old": "Twelve cycle completions, twelve months of audit trace. At this point we reassess: extend cycle duration? Begin to actively accept delegations? The judgment is made from a year of evidence, not from a line drawn today.",
+    "new": "Twelve cycle completions, twelve months of audit trace. At this point we reassess: extend cycle duration? Review how delegations are accepted? The judgment is made from a year of evidence, not from a line drawn today."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "12 か月 × 月次 cycle で運用。各 cycle で tx 投入 → ~30 日間稼働 → 再登録。外部資金の段階的 deploy で self-stake を ~3,000 METAL ずつ積み増し、cycle ごとに監査トレース(uptime ledger / incidents / cadence)を公開。委任獲得は積極追求せず、来れば lucky。1 年後に確実に残るもの: 12 cycle 完走実績と公開された監査トレース。",
+    "new": "12 か月 × 月次を目安にした cycle で運用。各 cycle で tx 投入 → 運用日誌に載る cycle の長さだけ稼働 → 再登録。外部資金の deploy に合わせて self-stake を段階的に積み増し、cycle ごとに監査トレース(uptime ledger / incidents / cadence)を公開。委任は受け付けています(委任のページ参照)。重点は運用規律と記録。1 年後に確実に残るもの: 12 cycle 完走実績と公開された監査トレース。"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "12 cycle 完走 + 12 か月の監査トレース蓄積。この時点で再判断: cycle 期間を延ばすか? 委任獲得を本格化するか? 判断は今 roadmap に書いた線ではなく、1 年間蓄積した事実ベースで行います。",
+    "new": "12 cycle 完走 + 12 か月の監査トレース蓄積。この時点で再判断: cycle 期間を延ばすか? 委任の受け入れ方を見直すか? 判断は今 roadmap に書いた線ではなく、1 年間蓄積した事実ベースで行います。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Continue contributing within the Metal Blockchain ecosystem as it evolves. Validator operation has no fixed finish line; the only durable commitment is to operational quality and to staying useful as the network changes around it.",
+    "new": "Continue contributing within the Metal Blockchain ecosystem as it evolves. Validator operation has no fixed finish line; the durable commitments are operational quality, advance notice if operation is ever to stop (see the decommission policy), and staying useful as the network changes around it."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Metal Blockchain ecosystem の進化に合わせて継続的に貢献。validator 運営に終わりはなく、約束できるのは operational quality の継続だけ。",
+    "new": "Metal Blockchain ecosystem の進化に合わせて継続的に貢献。validator 運営に終わりはなく、約束するのは operational quality の継続と、運営を止める場合の事前予告(廃止予告ポリシー参照)です。"
+  },
+  {
+    "page": "inquiry",
+    "old": "Send email to info@metal.freedom-yield.com. No web form. No third-party tracking. No required name or organisation. A throwaway address is fine; a question with no return identifier is fine if you do not need a reply.",
+    "new": "Send email to info@metal.freedom-yield.com. No web form. No third-party tracking in this email channel (the pages of this site load Google Analytics with IP anonymisation). No required name or organisation. A throwaway address is fine; a question with no return identifier is fine if you do not need a reply."
+  },
+  {
+    "page": "inquiry",
+    "old": "The inquiry channel is plain email. No web form, no third-party tracking, no required name or organisation, no automated logging beyond what the receiving mail server records as standard delivery metadata. The operator does not import inquiry contents into a CRM, marketing automation, or analytics system. PGP is available on request for messages that need transit confidentiality.",
+    "new": "The inquiry channel is plain email. In the channel itself: no web form, no third-party tracking, no required name or organisation, no automated logging beyond what the receiving mail server records as standard delivery metadata. The operator does not import inquiry contents into a CRM, marketing automation, or analytics system. PGP is available on request for messages that need transit confidentiality."
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "email を info@metal.freedom-yield.com 宛に送信。 Web form なし、 third-party tracking なし、 氏名・所属の必須項目なし。 throwaway address でも OK、 返信不要なら返信用 identifier 無しの質問でも OK。",
+    "new": "email を info@metal.freedom-yield.com 宛に送信。 Web form なし、 この email 経路に third-party tracking なし(本サイトの各 page は IP を匿名化した Google Analytics を読み込みます)、 氏名・所属の必須項目なし。 throwaway address でも OK、 返信不要なら返信用 identifier 無しの質問でも OK。"
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "本問い合わせ経路は plain email です。 web form なし、 third-party tracking なし、 名前 / 所属の入力欄なし、 受信メールサーバの標準配送メタデータ以外の自動 logging はありません。 運用者は問い合わせ内容を CRM / marketing automation / analytics system に取り込みません。 通信中の機密性が必要な場合は PGP を request 可能です。",
+    "new": "本問い合わせ経路は plain email です。 経路そのものには web form なし、 third-party tracking なし、 名前 / 所属の入力欄なし、 受信メールサーバの標準配送メタデータ以外の自動 logging はありません。 運用者は問い合わせ内容を CRM / marketing automation / analytics system に取り込みません。 通信中の機密性が必要な場合は PGP を request 可能です。"
+  },
+  {
+    "page": "inquiry",
+    "old": "Escalation is single-tier by design: there is no on-call rota, no paging tier, no secondary contact. Validator-host integrity is monitored by automated alerts independent of info@; an incoming inquiry will not be the first signal the operator receives about a real outage.",
+    "new": "Escalation is single-tier by design: there is no on-call rota, no paging tier, no secondary contact. Validator-host integrity is monitored by automated alerts independent of info@; the automated alerts, not an incoming inquiry, are the operator's primary first signal about a real outage."
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は info@ と独立した自動 alert で監視されており、 incoming inquiry が本物の outage の第一報になることはない。",
+    "new": "escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は info@ と独立した自動 alert で監視されており、 本物の outage の第一報は、 incoming inquiry ではなく自動 alert を主としている。"
+  },
+  {
+    "page": "sitemap",
+    "old": "Entry points reachable from the global nav of every page.",
+    "new": "Entry points reachable from the global nav or the footer of every page."
+  },
+  {
+    "page": "sitemap",
+    "old": "Open data catalogEvery public JSON / JSONL endpoint with format and refresh cadence.",
+    "new": "Open data catalogThe main public JSON / JSONL endpoints with format and refresh cadence."
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "すべての page の global nav から到達可能なエントリポイント。",
+    "new": "すべての page の global nav かフッターから到達可能なエントリポイント。"
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "公開データカタログ全公開 JSON / JSONL endpoint と format / 更新頻度。",
+    "new": "公開データカタログ主な公開 JSON / JSONL endpoint と format / 更新頻度。"
+  },
+  {
+    "page": "sitemap",
+    "old": "ContinuityCross-listed from institutional — explains what happens to your stake in every failure mode.",
+    "new": "ContinuityCross-listed from institutional — explains what happens to your stake in four failure cases: validator, operator, network and web."
+  },
+  {
+    "page": "sitemap",
+    "old": "The entire surface above is mirrored 1:1 in Japanese under /ja/. Every commit updates both languages in lockstep.",
+    "new": "The entire surface above is mirrored 1:1 in Japanese under /ja/. The site text is updated in both languages in the same commit."
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "事業継続性機関向けからの cross-list — 各障害シナリオで stake がどう守られるか。",
+    "new": "事業継続性機関向けからの cross-list — validator / 運用者 / network / web の 4 つの障害の場合に stake がどうなるか。"
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "アイデンティティ検証運用者 identity manifest 検証手順(9 ステップ)。",
+    "new": "アイデンティティ検証運用者 identity manifest 検証手順(7 ステップ)。"
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "上記の全 surface は /ja/ 配下の日本語版と / 配下の英語版で 1:1 mirror されています。 すべての commit で両言語を同時更新。",
+    "new": "上記の全 surface は /ja/ 配下の日本語版と / 配下の英語版で 1:1 mirror されています。 サイトの文は両言語を同じ commit で更新します。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Layer-1, consortium of Block Producers, approval by multisig of existing BPs",
+    "new": "Layer-1 (Metallicus's term), a consortium of Block Producers; joining is said to require approval by a multisig of existing BPs"
+  },
+  {
+    "page": "about-metal",
+    "old": "Snowman consensus is not a speed race. As long as the node is reachable by enough peers and votes correctly, rewards are the same regardless of hardware muscle above the official minimum (8 vCPU / 16 GiB). Faster hardware does not earn more.",
+    "new": "According to the Metal docs, a validator receives a staking reward if it is online and responsive for more than 80% of its validation period, as measured by a majority of validators weighted by stake. The docs give no hardware condition for the reward beyond the official hardware minimum (8 vCPU / 16 GiB), so faster hardware is not expected to earn more."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Layer-1、Block Producer の consortium 制、既存 BP の multisig 承認が必要",
+    "new": "Layer-1(Metallicus の呼び名)、Block Producer の consortium 制。加入には既存 BP の multisig 承認が必要とされる"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Snowman は速度競争ではない。ピアから到達でき正しく投票していれば、公式最小(8 vCPU / 16 GiB)を超えるハードでも報酬は増えない。性能で殴っても収益は伸びないのがこのチェーンの特性。",
+    "new": "Metal の公式ドキュメントによると、validator は検証期間の 80% を超えてオンラインで応答していれば(stake 加重の多数の validator が測定)、staking 報酬を受け取ります。ハードウェアについては、公式の最小(8 vCPU / 16 GiB)を超える性能は報酬の条件になっておらず、速いハードで報酬が増えることは想定されていません。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Layer-0, permissionless, stake-based; Foundation council has up to 5 elected members",
+    "new": "Layer-0 (Metallicus's term), permissionless, stake-based"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Layer-0、permissionless、stake ベース。Foundation 議席は最大 5 名の選出制",
+    "new": "Layer-0(Metallicus の呼び名)、permissionless、stake ベース"
+  },
+  {
+    "page": "inquiry",
+    "old": "The first response either substantively answers the question or sets a clear bilateral next step. A single line saying \"received, will get back to you\" is not the target. If the question is straightforward, the response is the answer; if the question needs context the operator does not have today, the response is the next two steps.",
+    "new": "The target for the first response is to either substantively answer the question or set a clear bilateral next step. A single line saying \"received, will get back to you\" is not the target. If the question is straightforward, the response is the answer; if the question needs context the operator does not have today, the response is the next two steps."
+  },
+  {
+    "page": "inquiry",
+    "old": "Escalation is single-tier by design: there is no on-call rota, no paging tier, no secondary contact. Validator-host integrity is monitored by automated alerts independent of info@; an incoming inquiry will not be the first signal the operator receives about a real outage.",
+    "new": "The operator's policy is single-tier escalation: there is no on-call rota, no paging tier, no secondary contact. Likewise, the policy is to watch validator-host integrity with automated alerts that do not depend on info@; the automated alerts, not an incoming inquiry, are the operator's primary first signal about a real outage."
+  },
+  {
+    "page": "inquiry",
+    "old": "Received messages are retained in the operator's mail store for as long as the bilateral conversation is active and for a reasonable archival window afterwards (= the operator's normal mail retention; not a published retention policy because no contractual SLA applies). Deletion requests by the sender are honored within reason on first ask; the operator does not retain messages for derivative business uses.",
+    "new": "The operator's policy is to retain received messages in the operator's mail store for as long as the bilateral conversation is active and for a reasonable archival window afterwards (= the operator's normal mail retention; not a published retention policy because no contractual SLA applies). Deletion requests by the sender are honored within reason on first ask; the operator does not retain messages for derivative business uses."
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "初回応答は質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれか。 「受領しました、 後で返します」 1 行で済ませることを target としません。 簡単な質問には答えそのものが返り、 運用者が今日時点で context を持たない質問には次の 2 ステップが返ります。",
+    "new": "初回応答の target は、質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれかです。 「受領しました、 後で返します」 1 行で済ませることを target としません。 簡単な質問には答えそのものが返り、 運用者が今日時点で context を持たない質問には次の 2 ステップが返ります。"
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は info@ と独立した自動 alert で監視されており、 incoming inquiry が本物の outage の第一報になることはない。",
+    "new": "運用者の方針は single-tier の escalation です。 on-call rota も pager tier も secondary contact も設けません。 同様に、validator-host integrity は info@ と独立した自動 alert で監視する方針で、 本物の outage の第一報は、 incoming inquiry ではなく自動 alert を主としている。"
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "受信メッセージは bilateral 対話が active な期間 + 合理的なアーカイブ期間 (= 運用者の通常 mail retention、 contractual SLA 不適用なので公表 retention policy としていない) 運用者の mail store に保管されます。 送信者からの削除要求は初回要請時に reasonable に honor します。 運用者は派生的なビジネス用途のためにメッセージを保持しません。",
+    "new": "受信メッセージは bilateral 対話が active な期間 + 合理的なアーカイブ期間 (= 運用者の通常 mail retention、 contractual SLA 不適用なので公表 retention policy としていない) 運用者の mail store に保管する方針です。 送信者からの削除要求は初回要請時に reasonable に honor します。 運用者は派生的なビジネス用途のためにメッセージを保持しません。"
   }
 ]
