@@ -3,7 +3,7 @@ slug: selection-evidence
 title: "選定エビデンス"
 updated: "2026-11-19"
 summary: "本ページは、Freedom Yield を validator 候補として評価される関係者向けのエビデンス索引です。"
-description: "Freedom Yield を Metal Blockchain validator 候補として評価する関係者向けのエビデンス索引。各主張は検証可能な成果物にリンクしています。"
+description: "Freedom Yield を Metal Blockchain validator 候補として評価する関係者向けのエビデンス索引。多くの主張は検証可能な成果物にリンクしています。"
 pageStyles: ["doc-policy.css", "doc-ledger.css"]
 sections:
   - { id: evidence-index, heading: "エビデンス索引" }
@@ -14,7 +14,7 @@ sections:
   - { id: materials-classification, heading: "資料分類索引" }
   - { id: control-matrix, heading: "コントロール + エビデンス対応表" }
 ---
-<p class="ledger__intro">各行は主張を裏付ける検証可能な成果物へのリンクで構成されています。関連する一次資料を一箇所に集約することで、内部評価のコストを下げることが目的です。文脈の説明・比較・主張は意図的に加えていません — エビデンスのみを並べます。</p>
+<p class="ledger__intro">各行は、 在る場合は、 主張を裏付ける検証可能な成果物へのリンクで構成されています。関連する一次資料を一箇所に集約することで、内部評価のコストを下げることが目的です。本ページは索引で、 文脈の説明・比較・主張は最小限にとどめます (identity の項目には説明の文を含みます)。</p>
 
 	<div class="ledger__summary" role="group" aria-label="Evidence stats">
 		<div class="ledger__stat ledger__stat--total">
@@ -132,14 +132,14 @@ sections:
 				<h3>機械可読データ</h3>
 				<span class="ledger__tag">JSON</span>
 			</header>
-			<p>ライブ状態ファイル、エビデンスマニフェスト、公開エンドポイントの全カタログ、各 runtime 契約の正式 JSON Schema。</p>
+			<p>ライブ状態ファイル、エビデンスマニフェスト、公開エンドポイントのカタログ、各 runtime 契約の正式 JSON Schema。</p>
 			<dl class="ledger__meta">
 				<dt>ライブ validator 状態</dt><dd><a href="/api/validator.json"><code>/api/validator.json</code></a></dd>
 				<dt>エビデンスマニフェスト</dt><dd><a href="/api/evidence.json"><code>/api/evidence.json</code></a></dd>
 				<dt>manifest フォーマットガイド</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/EVIDENCE_MANIFEST.md" rel="noopener noreferrer" target="_blank"><code>docs/EVIDENCE_MANIFEST.md</code></a></dd>
 				<dt>正式契約(live)</dt><dd><a href="/api/evidence.schema.v1.json"><code>/api/evidence.schema.v1.json</code></a> · <a href="/api/validator.schema.v1.json"><code>/api/validator.schema.v1.json</code></a> · <a href="/api/identity.schema.v1.json"><code>/api/identity.schema.v1.json</code></a> · <a href="/api/cycle-history.schema.v1.json"><code>/api/cycle-history.schema.v1.json</code></a></dd>
 				<dt>スキーマ versioning</dt><dd>v1 契約は version 内で安定。 breaking change は新 URL <code>*.schema.v2.json</code> で公開し、 v1 URL は v2 公開後最低 18 ヶ月間 reachable を維持。</dd>
-				<dt>全カタログ</dt><dd><a href="{{ 'data' | pageUrl }}">/ja/data/</a></dd>
+				<dt>カタログ</dt><dd><a href="{{ 'data' | pageUrl }}">/ja/data/</a></dd>
 			</dl>
 		</article>
 
@@ -198,7 +198,7 @@ sections:
 				<dt>状態</dt><dd><span class="ledger__badge ledger__badge--live">Live</span> — runtime JSONL は 2026-06-22 以降配信中、 cycle close ごとに行数が 1 増加、 現在の総数は live feed が真</dd>
 				<dt>スキーマ</dt><dd><code>/api/cycle-history.example.jsonl</code></dd>
 				<dt>live feed</dt><dd><a href="/api/cycle-history.jsonl"><code>/api/cycle-history.jsonl</code></a></dd>
-				<dt>cross-reference</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a> の <code>.observations_branch</code>(サイクル番号 / uptime / 手数料 / self-stake / delegator events)に折り込まれ、<code>.artifacts_branch.public_api_files_hashed</code> で hash されます</dd>
+				<dt>cross-reference</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a> の <code>.observations_branch</code>(サイクル番号 / 手数料 / self-stake / delegator events)に折り込まれます。 feed のファイル自体は <code>.artifacts_branch.public_api_files_hashed</code> の hash の一覧には入っていません</dd>
 				<dt>機械可読 discovery</dt><dd><a href="/api/evidence.json"><code>/api/evidence.json</code></a> → <code>.live_artifacts.cycle_history_jsonl</code></dd>
 			</dl>
 		</article>
@@ -208,23 +208,23 @@ sections:
 				<h3>アイデンティティ署名(Phase α Merkle DAG anchor)</h3>
 				<span class="ledger__tag">live(manifest)· live(anchor)</span>
 			</header>
-			<p>署名付きアイデンティティマニフェストは、 validator の <code>staker.key</code> および BLS <code>signer.key</code> とは独立した運用者専用 identity key(ed25519)で生成されます。 検証には namespace <code>freedom-yield/validator-identity</code> の OpenSSH signature を使います。 validator の signing key はこの過程で一切使用しません。</p>
-			<p>identity モデルは 3 枝の Merkle DAG です: <code>identity_branch</code>(= 運用者 identity key の履歴)、 <code>observations_branch</code>(= cycle 毎の uptime / 手数料 / self-stake / delegator events)、 <code>artifacts_branch</code>(= 公開 artifact manifest)。 3 つの branch root は <code>dag_root_computed</code> として 1 つに結合され、 <a href="{{ 'verify' | pageUrl }}">刻印のアカウント</a>の限定権限 <code>@anchor</code> によって XPR Network(Antelope 系のチェーン。Metallicus はこれを Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っていません)に 4 つの <code>eosio.token::transfer</code> memo — 各 branch(<code>fya1c&lt;N&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code>)と統合 root(<code>fya1c&lt;N&gt;:&lt;dag_root_computed&gt;</code>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした。</p>
+			<p>署名付きアイデンティティマニフェストは、 validator の <code>staker.key</code> および BLS <code>signer.key</code> とは独立した運用者専用 identity key(ed25519)で生成されます。 検証には namespace <code>freedom-yield/validator-identity</code> の OpenSSH signature を使い、 2 つ目の署名として ML-DSA-87 (<code>identity.json.mldsa87.sig</code>) も持ちます。 validator の signing key はこの過程で一切使用しません。</p>
+			<p>identity モデルは 3 枝の Merkle DAG です: <code>identity_branch</code>(= 運用者 identity key の履歴)、 <code>observations_branch</code>(= cycle 番号 / 手数料 / self-stake / delegator events)、 <code>artifacts_branch</code>(= 公開 artifact manifest)。 3 つの branch root は <code>dag_root_computed</code> として 1 つに結合され、 <a href="{{ 'verify' | pageUrl }}">刻印のアカウント</a>の限定権限 <code>@anchor</code> によって XPR Network(Antelope 系のチェーン。Metallicus はこれを Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っていません)に 4 つの <code>eosio.token::transfer</code> memo — 各 branch(<code>fya1c&lt;N&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code>)と統合 root(<code>fya1c&lt;N&gt;:&lt;dag_root_computed&gt;</code>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした。</p>
 			<p>verifier 手順は 7 step recipe です(artifact 取得 → signature → fingerprint → 3 branch root → DAG-root 再計算 → source/receipt 一致 → on-chain 4-memo cross-check)。 独立した参照実装が 2 種あります: portable shell 関数(<code>gen-identity.sh</code> 内)と Python 参照(<code>tests/identity-verification-vectors/</code> 下)、 自動 test script で bit-for-bit 一致を pinning。 合成テストベクトル 5 件を公開しているので、 監査者は第三言語で verifier を独自実装して照合できます。</p>
-			<p><strong>snapshot + rotation cadence の方針</strong>。 <code>identity.json</code> は発行時点の運用者状態の署名済 snapshot であり、 heartbeat ではありません。 cycle transition 時の anchor receipt は同じ commitment を <em>reaffirm</em> し、 運用者が更新版 manifest を公開するまで同じ <code>dag_root_computed</code> を刻み続けます。 更新トリガは: (1) ed25519 運用者 identity key の年次 rotation(次回 2027-06-22)、 (2) bound set への新 artifact 追加、 (3) 重要 policy 変更、 の 3 点です。 複数 cycle にわたって <code>dag_root_computed</code> が変化しないのは設計通りで、 「該当期間に運用者は新たな commitment を主張していない」ことを意味します。 業界類似事例: Certificate Transparency log(= append-only、 root は新エントリで拡張)、 DNSSEC zone signing(= 定期 re-sign + 公開 cadence)、 long-lived OpenSSH 鍵 + rotation policy。 Metal エコシステム内で validator identity binding の標準 pattern は未定であり、 本面は novel です。</p>
+			<p><strong>snapshot + rotation cadence の方針</strong>。 <code>identity.json</code> は発行時点の運用者状態の署名済 snapshot であり、 heartbeat ではありません。 cycle transition 時の anchor receipt は同じ identity の commitment を <em>reaffirm</em> し、 運用者が更新版 manifest を公開するまで同じ identity manifest を指し続けます。 更新トリガは: (1) ed25519 運用者 identity key の年次 rotation(次回 2027-06-22)、 (2) bound set への新 artifact 追加、 (3) 重要 policy 変更、 の 3 点です。 <code>dag_root_computed</code> は cycle ごとに変わります (observations の枝が cycle ごとに増えるため)。 業界類似事例: Certificate Transparency log(= append-only、 root は新エントリで拡張)、 DNSSEC zone signing(= 定期 re-sign + 公開 cadence)、 long-lived OpenSSH 鍵 + rotation policy。 Metal エコシステム内で validator identity binding の標準 pattern は未定であり、 本面は novel です。</p>
 			<dl class="ledger__meta">
 				<dt>状態</dt><dd><span class="ledger__badge ledger__badge--active">Active</span> — <code>identity.json</code> + <code>identity.json.sig</code> は 2026-06-22(Phase 5 publication)以降 live。 最初の on-chain anchor は cycle 2 → cycle 3 transition(2026-07-04)で broadcast 済み(tx <a href="https://explorer.xprnetwork.org/transaction/0b70d2aa1d20bc5c4eca8ce7888a7ab6edb02316e927209f524114f1b647938f" rel="noopener noreferrer" target="_blank"><code>0b70d2aa…</code></a>、block 390918553、block time 2026-07-04T06:42:24Z)。 4-memo pack とその receipt は現在 live。</dd>
 				<dt>構造仕様</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/MERKLE_DAG_SPEC.md" rel="noopener noreferrer" target="_blank"><code>docs/MERKLE_DAG_SPEC.md</code></a></dd>
 				<dt>verifier 手順</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/IDENTITY_VERIFICATION.md" rel="noopener noreferrer" target="_blank"><code>docs/IDENTITY_VERIFICATION.md</code></a>(= 7 step recipe)</dd>
 				<dt>監査エントリ</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/PHASE_ALPHA_AUDIT_HANDOFF.md" rel="noopener noreferrer" target="_blank"><code>docs/PHASE_ALPHA_AUDIT_HANDOFF.md</code></a></dd>
 				<dt>運用者 runbook</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/OPERATOR_IDENTITY_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/OPERATOR_IDENTITY_SETUP.md</code></a></dd>
-				<dt>identity schema</dt><dd><a href="/api/identity.schema.v1.json"><code>/api/identity.schema.v1.json</code></a> + <a href="/api/identity.example.json"><code>example</code></a></dd>
+				<dt>identity schema</dt><dd><a href="/api/identity.schema.v2.json"><code>/api/identity.schema.v2.json</code></a> + <a href="/api/identity.schema.v1.json"><code>/api/identity.schema.v1.json</code></a> + <a href="/api/identity.example.json"><code>example</code></a></dd>
 				<dt>DAG snapshot schema</dt><dd><a href="/api/anchor-source.schema.v1.json"><code>/api/anchor-source.schema.v1.json</code></a> + <a href="/api/anchor-source.example.json"><code>example</code></a></dd>
 				<dt>anchor receipt schema</dt><dd><a href="/api/anchor-receipt.schema.v2.json"><code>/api/anchor-receipt.schema.v2.json</code></a> + <a href="/api/anchor-receipt.v2.example.json"><code>example</code></a>(v2 = HC-single four-action pack;v1 receipt schema は 2026-07-01 以前の consumer 向けに引き続き reachable)</dd>
 				<dt>anchor history schema</dt><dd><a href="/api/anchor-history.schema.v2.json"><code>/api/anchor-history.schema.v2.json</code></a> + <a href="/api/anchor-history.jsonl"><code>live example</code></a></dd>
 				<dt>identity-history leaf schema</dt><dd><a href="/api/identity-history.schema.v1.json"><code>/api/identity-history.schema.v1.json</code></a> + <a href="/api/identity-history.example.jsonl"><code>example</code></a></dd>
 				<dt>test vectors</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/tree/main/tests/identity-verification-vectors" rel="noopener noreferrer" target="_blank"><code>tests/identity-verification-vectors/</code></a></dd>
-				<dt>live manifest</dt><dd><a href="/api/identity.json"><code>/api/identity.json</code></a> + <a href="/api/identity.json.sig"><code>/api/identity.json.sig</code></a></dd>
+				<dt>live manifest</dt><dd><a href="/api/identity.json"><code>/api/identity.json</code></a> + <a href="/api/identity.json.sig"><code>/api/identity.json.sig</code></a> + <a href="/api/identity.json.mldsa87.sig"><code>/api/identity.json.mldsa87.sig</code></a></dd>
 				<dt>live DAG snapshot</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a></dd>
 				<dt>live identity-history</dt><dd><a href="/api/identity-history.jsonl"><code>/api/identity-history.jsonl</code></a>(= 運用者 identity key rotation log、 現 <code>key_seq=1</code>)</dd>
 				<dt>live anchor receipt</dt><dd><a href="/api/anchor-receipt.json"><code>/api/anchor-receipt.json</code></a>(= 常に最新を保持する snapshot、 <code>schema_version 2</code>; 初回 anchor は 2026-07-04 に刻印済)</dd>
@@ -264,7 +264,7 @@ sections:
 		<p>意思決定の方法、 記録、 改定プロセス。 単一運用者であることは記録されており、 開示された control profile の前提として扱います — 隠す事項ではありません。</p>
 		<dl class="ledger__meta">
 			<dt>運用者構造</dt><dd>単一運用者。 staking + identity 材料の単独署名権限。 リスク開示 surface に明記。</dd>
-			<dt>意思決定の記録</dt><dd>公開リポジトリの単一目的 commit。 各 commit は「なぜ」を説明します。</dd>
+			<dt>意思決定の記録</dt><dd>公開リポジトリの commit のうち、 2026-10-29 の初期の公開履歴より後のものは単一目的で、 「なぜ」を説明しています。</dd>
 			<dt>改定プロセス</dt><dd>Constitution §9 — 改定は説明文付きの公開リポジトリへの commit。</dd>
 			<dt>参照 — Constitution</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" rel="noopener noreferrer" target="_blank"><code>docs/CONSTITUTION.md</code></a> §9 (Amendment Process)</dd>
 			<dt>参照 — Operating model</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/OPERATING_MODEL.md" rel="noopener noreferrer" target="_blank"><code>docs/OPERATING_MODEL.md</code></a></dd>
@@ -286,10 +286,10 @@ sections:
 		<h2 class="ledger__section-title" id="{{ sections[3].id }}-title">{{ sections[3].heading }}</h2>
 		<p>運用者側の明示目標。 これらは運用者が一方的に公開している commitment であり、 参照先で再現される一次資料 — 本ページで新規導入する数値や保証ではありません。</p>
 		<dl class="ledger__meta">
-			<dt>運用者 commitments</dt><dd><a href="{{ 'commitments' | pageUrl }}">/ja/commitments/</a> — 10 項目、 各項目は (commitment / 根拠 / それが意味しないもの) の構成。</dd>
+			<dt>運用者 commitments</dt><dd><a href="{{ 'commitments' | pageUrl }}">/ja/commitments/</a> — 10 項目、 各項目に短い説明が付きます。</dd>
 			<dt>問い合わせ応答目標</dt><dd><a href="{{ 'inquiry' | pageUrl }}">/ja/inquiry/</a> — 日本営業日 24 時間以内の初回応答目標 (commitment #10)。</dd>
 			<dt>インシデント対応</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a> — 重要度 (SEV) 階梯、 障害種別分類、 種別ごとの対応手順。</dd>
-			<dt>renewal リズム</dt><dd><a href="{{ 'journal' | pageUrl }}">/ja/journal/</a> — on-chain transaction リンク付きの cycle 履歴。</dd>
+			<dt>renewal リズム</dt><dd><a href="{{ 'journal' | pageUrl }}">/ja/journal/</a> — cycle ごとの履歴。 各 cycle の explorer 上の validator のページへのリンクは <code>/api/uptime-cycles.json</code> にあります。</dd>
 		</dl>
 		<p>運用者は契約的な uptime SLA、 委任報酬の保証、 subnet 受入 commitment は公開しません。 理由はリスク開示を参照してください。</p>
 	</section>
@@ -332,11 +332,11 @@ sections:
 				<tr><td data-label="Material">インシデント対応 runbook</td><td data-label="Classification"><span class="ledger__badge ledger__badge--public">Public</span></td><td data-label="Where / how">公開リポジトリ <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a></td></tr>
 				<tr><td data-label="Material">identity manifest + DAG schemas</td><td data-label="Classification"><span class="ledger__badge ledger__badge--public">Public</span></td><td data-label="Where / how">schema + runtime とも live: <code>/api/identity.json</code> + <code>/api/anchor-receipt.json</code>(runtime は 2026-07-04 に activate 済)</td></tr>
 				<tr><td data-label="Material">詳細な事業継続性 / DR 手順</td><td data-label="Classification"><span class="ledger__badge ledger__badge--stated">Available on request</span></td><td data-label="Where / how"><a href="{{ 'inquiry' | pageUrl }}">/ja/inquiry/</a> 経由 — 概要は <a href="{{ 'continuity' | pageUrl }}">/ja/continuity/</a></td></tr>
-				<tr><td data-label="Material">Drill 報告書 + post-mortem</td><td data-label="Classification"><span class="ledger__badge ledger__badge--in-prep">In preparation</span></td><td data-label="Where / how">フォーマットは <code>docs/INCIDENT_RESPONSE.md</code> §5 post-mortem テンプレート準拠。 初回 drill はまだ未実施</td></tr>
+				<tr><td data-label="Material">Drill 報告書</td><td data-label="Classification"><span class="ledger__badge ledger__badge--in-prep">In preparation</span></td><td data-label="Where / how">Drill 報告書: フォーマットは <code>docs/INCIDENT_RESPONSE.md</code> §5 post-mortem テンプレート準拠。 初回 drill はまだ未実施。 在る post-mortem は <code>/api/incidents.json</code> の <code>postmortemUrl</code> が指します。</td></tr>
 				<tr><td data-label="Material">正式な外部監査報告書</td><td data-label="Classification"><span class="ledger__badge ledger__badge--in-prep">In preparation</span></td><td data-label="Where / how">正式な外部監査はまだ実施していません</td></tr>
 				<tr><td data-label="Material">運用者 legal entity 名</td><td data-label="Classification"><span class="ledger__badge ledger__badge--private">Private / contractual</span></td><td data-label="Where / how">契約関係の中でのみ共有</td></tr>
 				<tr><td data-label="Material">運用者個人連絡先</td><td data-label="Classification"><span class="ledger__badge ledger__badge--private">Private / contractual</span></td><td data-label="Where / how">契約関係の中でのみ共有</td></tr>
-				<tr><td data-label="Material">具体的なプロバイダ名・IP・ホストパス・port</td><td data-label="Classification"><span class="ledger__badge ledger__badge--private">Not disclosed (security posture)</span></td><td data-label="Where / how">リファレンスアーキテクチャでは抽象化、 具体値は公開 surface に載せません</td></tr>
+				<tr><td data-label="Material">具体的なプロバイダ名・IP・ホストパス</td><td data-label="Classification"><span class="ledger__badge ledger__badge--private">Not disclosed (security posture)</span></td><td data-label="Where / how">リファレンスアーキテクチャでは抽象化、 図に載せているのはサービスの port だけです</td></tr>
 				<tr><td data-label="Material">validator + identity + push 鍵材料</td><td data-label="Classification"><span class="ledger__badge ledger__badge--private">Private — 公開 surface には一切載せません</span></td><td data-label="Where / how">リファレンスアーキテクチャの 3 鍵分離に従う</td></tr>
 				<tr><td data-label="Material">他事業の資料</td><td data-label="Classification"><span class="ledger__badge ledger__badge--na">N/A</span></td><td data-label="Where / how">本 validator 運用の scope 外</td></tr>
 			</tbody>
@@ -353,7 +353,7 @@ sections:
 			<tbody>
 				<tr><td data-label="Control area">validator 可用性</td><td data-label="Current control">日次モニタリング + cycle close 単位の uptime 公開</td><td data-label="Evidence"><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a> + <a href="{{ 'journal' | pageUrl }}">/ja/journal/</a></td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">単一運用者、 日本営業時間外は staffed coverage なし</td></tr>
 				<tr><td data-label="Control area">インシデント対応</td><td data-label="Current control">SEV ベース runbook + 公開インシデントログ</td><td data-label="Evidence"><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a> + <a href="{{ 'incidents' | pageUrl }}">/ja/incidents/</a></td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">外部 SOC は契約していません、 一次対応は運用者側</td></tr>
-				<tr><td data-label="Control area">変更管理</td><td data-label="Current control">単一目的の公開 commit + pre-commit secret scan</td><td data-label="Evidence">公開リポジトリの commit 履歴</td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">単一 committer、 multi-party review gate なし</td></tr>
+				<tr><td data-label="Control area">変更管理</td><td data-label="Current control">公開 commit (2026-10-29 の初期の公開履歴より後は単一目的) + pre-commit secret scan</td><td data-label="Evidence">公開リポジトリの commit 履歴</td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">単一 committer、 multi-party review gate なし</td></tr>
 				<tr><td data-label="Control area">鍵分離</td><td data-label="Current control">3 鍵モデル (validator signing / operator identity / push)</td><td data-label="Evidence"><a href="{{ 'reference-architecture' | pageUrl }}">/ja/reference-architecture/</a> + <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" rel="noopener noreferrer" target="_blank"><code>docs/KEY_ROTATION.md</code></a></td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">3 カテゴリの鍵は単一運用者が保持</td></tr>
 				<tr><td data-label="Control area">identity 検証</td><td data-label="Current control">ed25519 署名付き identity manifest + XPR Network への Merkle DAG anchor (Phase α)</td><td data-label="Evidence"><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/IDENTITY_VERIFICATION.md" rel="noopener noreferrer" target="_blank"><code>docs/IDENTITY_VERIFICATION.md</code></a> + <a href="/api/identity.example.json"><code>/api/identity.example.json</code></a> + <a href="/api/anchor-receipt.example.json"><code>/api/anchor-receipt.example.json</code></a></td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span> — schema・verifier recipe・test vectors は live、 runtime は 2026-07-04 に activate 済(初回 anchor 刻印済)</td><td data-label="Known limitation">Phase α は XPR Network への memo only、 smart contract inscription は Phase β</td></tr>
 				<tr><td data-label="Control area">データ完全性</td><td data-label="Current control">append-only 永続化 + allowlist 検証付き push + atomic write</td><td data-label="Evidence"><a href="{{ 'reference-architecture' | pageUrl }}">/ja/reference-architecture/</a> + <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/EVIDENCE_MANIFEST.md" rel="noopener noreferrer" target="_blank"><code>docs/EVIDENCE_MANIFEST.md</code></a></td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">third-party witness なし、 完全性主張は運用者側のみ</td></tr>

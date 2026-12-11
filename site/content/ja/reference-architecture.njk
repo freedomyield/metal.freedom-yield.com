@@ -1,9 +1,9 @@
 ---
 slug: reference-architecture
 title: リファレンスアーキテクチャ
-updated: "2026-10-29"
+updated: "2026-12-11"
 description: "小規模で透明性のある Metal Blockchain validator の技術リファレンス: 2 ホストトポロジ、片方向のデータフロー、鍵の分離、運用判断の背景にある原則。"
-summary: "小規模な validator は小さく作るべきです。本ページでは、Freedom Yield が現在稼働している トポロジ・データフロー・運用原則を記述します。目的は二つ — 評価者に技術的な一次資料を提供すること、 そして他の小規模運用者が参考にできるパターンを文書化すること。具体的なプロバイダ・IP・ホストパス は 意図的に開示しません。価値はパターンそのものにあります。"
+summary: "小規模な validator は小さく作るべきです。本ページでは、Freedom Yield が前提にしている設計のトポロジ・データフロー・運用原則を記述します。これらは運用者の設計と方針です。host 側の構成は外から見えないため、測った値ではなく設計として書いています。目的は二つ — 評価者に技術的な一次資料を提供すること、 そして他の小規模運用者が参考にできるパターンを文書化すること。具体的なプロバイダ・IP・ホストパス は 意図的に開示しません。価値はパターンそのものにあります。"
 pageStyles: ["doc-policy.css"]
 sections:
   - { id: two-host-topology, heading: "2 ホストトポロジ" }
@@ -18,32 +18,30 @@ sections:
 ---
 <section class="page-section" aria-labelledby="two-host-topology">
 		<h2 class="policy__section-title" id="two-host-topology">2 ホストトポロジ</h2>
-		<p>本運用は 2 つの分離された商用 VPS インスタンス上で稼働しています。それぞれ役割・到達性プロファイル・障害時の影響範囲が異なります。</p>
+		<p>本運用の設計は、分離された 2 つの商用 VPS インスタンスを使います。それぞれ役割・到達性プロファイル・障害時の影響範囲が異なります。</p>
 		<details open>
 			<summary>トポロジ図</summary>
 			<pre><code>┌────────────────────────────────┐        ┌───────────────────────────────┐
-│  Validator host  (APAC region) │        │  Web host  (Japan region)     │
+│  Validator host                │        │  Web host                     │
 │                                │        │                               │
-│  metalgo (Metal mainnet)       │        │  Caddy (HTTPS, CSP)           │
-│  cron-based monitoring         │        │  Static public site           │
-│  retry-with-backoff push       │        │  /api/*.json from validator   │
+│  metalgo (Metal mainnet)       │        │  Web server (HTTPS, CSP)      │
+│  monitoring                    │        │  Static public site           │
+│  push to web host              │        │  /api/*.json from validator   │
 │                                │        │                               │
-│  inbound: 9651 (peers only)    │        │  inbound: 80/443 (public)     │
-│  outbound: → web host (push)   │        │  inbound: 22 (operator only)  │
 └────────────────┬───────────────┘        └────────────────▲──────────────┘
                  │                                         │
                  │  one-way push (forced-command wrapper)  │
                  └─────────────────────────────────────────┘</code></pre>
 		</details>
-		<p>2 つのホストはサイジングが異なります。Validator host は単一ネットワークの <code>metalgo</code> ワークロード + 十分なマージン用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。</p>
+		<p>2 つのホストはサイジングが異なります。Validator host は単一ネットワークの <code>metalgo</code> ワークロード用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。</p>
 	</section>
 
 	<section class="page-section" aria-labelledby="why-two-hosts">
 		<h2 class="policy__section-title" id="why-two-hosts">なぜ 2 ホストに分けたのか</h2>
-		<p>この分離は本構成における最も重大なアーキテクチャ判断であり、機能追加よりも先に存在します。理由は 3 つ:</p>
+		<p>この分離は本構成における主要なアーキテクチャ判断の 1 つです。理由は 3 つ:</p>
 		<ol>
 			<li><strong>Validator uptime が KPI</strong> — web 側障害(DDoS、CDN 問題、web サーバクラッシュ)が <code>metalgo</code> のコンセンサスシグナルに影響してはいけません。公開サイトを同一マシン上でホストすると両者が結合します。分離すれば結合は切れます。</li>
-			<li><strong>攻撃面の分離</strong> — Validator host が公開インターネットに出すのは P2P トラフィックのみ。SSH は世界の大部分に対して閉じており、 web トラフィックは全く配信しません。Web host は 80/443 を出す明らかなターゲットですが、 そこが侵害されても validator の鍵材料には到達しません。</li>
+			<li><strong>攻撃面の分離</strong> — 設計上、Validator host が公開インターネットに出すのは P2P トラフィックのみで、SSH は接続元を限り、 web トラフィックはここからは配信しません。Web host は 80/443 を出す明らかなターゲットですが、 設計上、そこが侵害されても validator の鍵材料には到達しません。</li>
 			<li><strong>容量の隔離</strong> — 公開サイト側のトラフィックスパイクが <code>metalgo</code> から CPU を奪うことはありません。Subnet 拡張が公開サイトの容量を奪うこともありません。</li>
 		</ol>
 	</section>
@@ -51,12 +49,12 @@ sections:
 	<section class="page-section" aria-labelledby="validator-host-role">
 		<h2 class="policy__section-title" id="validator-host-role">Validator host の役割</h2>
 		<ul>
-			<li><code>metalgo</code> が P2P ポートに bind。Staking key はローカルに保管され、他プロセスから読まれることはない。</li>
-			<li>Cron 駆動のヘルスチェックを短い間隔で実施: peer 数・validator 状態・disk pressure・log 異常。</li>
-			<li>Cron 駆動のデータ生成: validator state・peer 地理情報・uptime 履歴・fee-market サマリ・cycle ledger。出力は小さい JSON / JSONL で atomic に書き込み。</li>
-			<li>専用 SSH key と forced-command wrapper で web host への outbound-only push。Wrapper はファイル名を allowlist で検証してから atomic <code>mv</code>。</li>
-			<li>Web host の SSH ポートは恒常的な brute-force ノイズに晒されており、 正当な push が偶発的に random-drop に巻き込まれることがあります。Retry-with-backoff(短い再試行 2 回 + 指数バックオフ)で観測された失敗率をカバー。</li>
-			<li>ローカルの append-only 永続化ストリーム(JSONL): uptime・gini・peer 変化・fee market・node health。これらが長期 audit trail のソース。</li>
+			<li><code>metalgo</code> が P2P ポートに bind。Staking key は validator host にのみ保管。</li>
+			<li>運用者の方針として、スケジュールされたヘルスチェックを実施: peer 数・validator 状態・disk pressure・log 異常。</li>
+			<li><code>/api/</code> の公開フィード用のスケジュールされたデータ生成: validator state・peer 地理情報・uptime 履歴・fee-market サマリ・cycle ledger。出力は小さい JSON / JSONL。</li>
+			<li>設計は、専用 SSH key と forced-command wrapper による web host への outbound-only push で、wrapper はファイル名を allowlist で検証します。</li>
+			<li>Push は retry-with-backoff を使い、偶発的に失敗した push を再試行します。</li>
+			<li>設計として、ローカルの append-only 永続化ストリーム(JSONL)を保持: uptime・gini・peer 変化・fee market・node health。これらが設計上の長期 audit trail のソース。</li>
 		</ul>
 		<p>Validator host 側の runbook は公開リポジトリにあります:</p>
 		<ul>
@@ -71,41 +69,41 @@ sections:
 		<h2 class="policy__section-title" id="web-host-role">Web host の役割</h2>
 		<ul>
 			<li>Caddy が静的サイトを配信。自動 HTTPS・HSTS・厳格な <code>Content-Security-Policy</code>(<code>default-src 'none'</code> をベースに各 directive ごとに narrow allowlist)。</li>
-			<li>Web フレームワークなし、アプリケーションサーバなし、DB なし — 面積は意図的に最小化。</li>
-			<li><code>/api/*</code> の公開 JSON エンドポイントは validator host の push wrapper によって書き込まれます。Web host は validator key 材料を持たず、 validator data を自前で生成することはできません。</li>
+			<li>Web host は静的ファイルを配信 — 面積は意図的に最小化。</li>
+			<li><code>/api/*</code> の runtime JSON は validator host から push され、固定の schema と example は CI が配信します。設計上、Web host は validator key 材料を持たず、 validator data を自前で生成しません。</li>
 			<li>GitHub Actions が SSH + rsync で site shell の変更を反映。Deploy の rsync は <code>--delete</code> を使うため、 runtime 生成の API feed が消されないよう個別ファイルの exclude list を維持しています。</li>
 		</ul>
 	</section>
 
 	<section class="page-section" aria-labelledby="one-way-data-flow">
 		<h2 class="policy__section-title" id="one-way-data-flow">片方向のデータフロー</h2>
-		<p>全てのデータは validator host から web host に流れます。Web host から validator host への read access はありません。Push チャネルは以下を使用:</p>
+		<p>設計上、本プロジェクトのデータは validator host から web host への片方向に流れ、Web host には validator host への read access を与えません。Push チャネルは以下を使用する設計:</p>
 		<ul>
 			<li>専用 ed25519 SSH key、 wrapper を起動する以外の権限なし。</li>
 			<li>Web host 側の forced-command wrapper がファイル名を allowlist で検証(固有ファイル名 + hex-token <code>.ics</code> パターン)。</li>
 			<li>受信時に JSON を検証、 atomic <code>mv</code> で公開 web root に配置。</li>
 			<li>Strict host key checking — <code>StrictHostKeyChecking=no</code> は使用しない。</li>
 		</ul>
-		<p>Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。横移動は不可能です。</p>
+		<p>Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。この設計は、 push key で行える操作をそれらの書き込みに限ります。</p>
 	</section>
 
 	<section class="page-section" aria-labelledby="key-separation">
 		<h2 class="policy__section-title" id="key-separation">鍵の分離</h2>
-		<p>3 種類の鍵カテゴリ、 それぞれ別の場所で別の理由で保管:</p>
+		<p>3 種類の鍵カテゴリ、 それぞれ別の場所で保管する設計で、理由も別:</p>
 		<dl>
-			<dt>Validator staking + BLS 鍵</dt><dd>Validator host にのみ保管。Rotation runbook に従いホスト外に暗号化バックアップ。コンセンサス用にのみ <code>metalgo</code> が使用。</dd>
-			<dt>Operator identity 鍵</dt><dd>専用 ed25519、 operator の local ワークステーションにのみ保管。<code>ssh-keygen -Y</code> で off-chain identity manifest を署名するために使用。Validator host・web host のいずれにも置きません。スキーマと検証手順は <a href="/api/identity.example.json"><code>/api/identity.example.json</code></a> + <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/IDENTITY_VERIFICATION.md" rel="noopener noreferrer" target="_blank"><code>docs/IDENTITY_VERIFICATION.md</code></a> に記載。</dd>
-			<dt>Push 鍵</dt><dd>Validator host → web host、 ed25519、 forced-command wrapper にスコープ。Wrapper の allowlist から逸脱不可。</dd>
+			<dt>Validator staking + BLS 鍵</dt><dd>Validator host にのみ保管。暗号化バックアップは rotation runbook に従って扱う。コンセンサス用にのみ <code>metalgo</code> が使用。</dd>
+			<dt>Operator identity 鍵</dt><dd>専用 ed25519。<code>ssh-keygen -Y</code> で off-chain identity manifest を署名するために使用。スキーマと検証手順は <a href="/api/identity.example.json"><code>/api/identity.example.json</code></a> + <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/IDENTITY_VERIFICATION.md" rel="noopener noreferrer" target="_blank"><code>docs/IDENTITY_VERIFICATION.md</code></a> に記載。</dd>
+			<dt>Push 鍵</dt><dd>Validator host → web host、 ed25519、 forced-command wrapper にスコープ。Wrapper の allowlist から逸脱できない設計。</dd>
 		</dl>
-		<p>Validator の signing key を off-chain 署名や外部認証に再利用することはありません。これは絶対遵守 — 運用上の署名対象ごとに、 その用途専用の鍵を用意します。</p>
+		<p>運用者の方針（絶対遵守）として、Validator の signing key は off-chain 署名や外部認証に再利用せず、運用上の署名対象ごとに、 その用途専用の鍵を用意します。</p>
 	</section>
 
 	<section class="page-section" aria-labelledby="monitoring-alerting-persistence">
 		<h2 class="policy__section-title" id="monitoring-alerting-persistence">監視・アラート・永続化</h2>
 		<ul>
-			<li>Cron ベースのスケジュールチェックを短い間隔で実施。失敗は operator にモバイル push 通知。</li>
-			<li>Append-only 永続化ストリーム(JSONL): uptime サンプル・gini 履歴・peer 変化・fee market 履歴・node-health サンプル を記録。これらが長期 audit trail。</li>
-			<li>Daily digest 通知が wallet 残高・peer 数・cycle ヘルスをサマリ送信。14 日 retention で通知ノイズを抑制。</li>
+			<li>運用者の方針として、スケジュールされたチェックを実施し、失敗は operator にモバイル push 通知。</li>
+			<li>設計として、append-only 永続化ストリーム(JSONL)に uptime サンプル・gini 履歴・peer 変化・fee market 履歴・node-health サンプル を記録。これらが長期 audit trail。</li>
+			<li>設計として、daily digest 通知で wallet 残高・peer 数・cycle ヘルスをサマリ送信。</li>
 			<li>外部 API 呼び出し(RPC・explorer)は数分〜数十分の TTL キャッシュを使用 — Cron 頻度 ≠ API 呼び出し頻度。</li>
 		</ul>
 	</section>
@@ -117,22 +115,22 @@ sections:
 
 	<section class="page-section" aria-labelledby="third-party-dependencies">
 		<h2 class="policy__section-title" id="third-party-dependencies">third-party 依存</h2>
-		<p>本番運用は以下の外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。</p>
+		<p>本番運用は以下の主な外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。</p>
 		<table>
 			<thead>
 				<tr><th>サービス</th><th>目的</th><th>データ access</th><th>障害影響</th><th>代替</th></tr>
 			</thead>
 			<tbody>
-				<tr><td data-label="サービス">Validator host プロバイダ</td><td data-label="目的">単一テナント VPS 上で <code>metalgo</code> を hosting</td><td data-label="データアクセス">標準的なインフラ access のみ。 動作プロセスとその state ディレクトリ以外の operator データはなし</td><td data-label="障害影響">backup から代替ホストに復旧するまで validator はオフライン</td><td data-label="代替経路">provider firewall + 固定 IPv4 を提供する Linux VPS であれば任意の IaaS。 <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/VALIDATOR_HOST_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/VALIDATOR_HOST_SETUP.md</code></a> 参照。</td></tr>
-				<tr><td data-label="サービス">Web host プロバイダ</td><td data-label="目的">静的サイトと push wrapper が書き込む runtime JSON endpoint を hosting</td><td data-label="データアクセス">静的ファイル + push wrapper のみ。 operator の secret 材料・validator 鍵材料は一切なし</td><td data-label="障害影響">公開検証 surface が unavailable。 validator には影響なし</td><td data-label="代替経路">静的配信と SSH ベースの <code>rsync</code> 受け取りに対応する任意の商用ホスト。 <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/DEPLOY_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/DEPLOY_SETUP.md</code></a> 参照。</td></tr>
+				<tr><td data-label="サービス">Validator host プロバイダ</td><td data-label="目的">VPS 上で <code>metalgo</code> を hosting</td><td data-label="データアクセス">標準的なインフラ access のみ。 動作プロセスとその state ディレクトリ以外の operator データはなし</td><td data-label="障害影響">backup から代替ホストに復旧するまで validator はオフライン</td><td data-label="代替経路">provider firewall + 固定 IPv4 を提供する Linux VPS であれば任意の IaaS。 <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/VALIDATOR_HOST_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/VALIDATOR_HOST_SETUP.md</code></a> 参照。</td></tr>
+				<tr><td data-label="サービス">Web host プロバイダ</td><td data-label="目的">静的サイトと push wrapper が書き込む runtime JSON endpoint を hosting</td><td data-label="データアクセス">静的ファイル + push wrapper のみ。 設計上、operator の secret 材料・validator 鍵材料は置かない</td><td data-label="障害影響">公開検証 surface が unavailable。 validator には影響なし</td><td data-label="代替経路">静的配信と SSH ベースの <code>rsync</code> 受け取りに対応する任意の商用ホスト。 <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/DEPLOY_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/DEPLOY_SETUP.md</code></a> 参照。</td></tr>
 				<tr><td data-label="サービス">CDN / edge プロキシ</td><td data-label="目的">Edge cache、 DNS hosting、 baseline DDoS 緩和、 edge での HTTPS 終端</td><td data-label="データアクセス">公開 HTTP トラフィックに対する標準的な reverse-proxy ロール</td><td data-label="障害影響">Edge cache が degraded、 origin から直接配信は継続</td><td data-label="代替経路">reverse-proxy と DNS hosting に対応する任意の CDN。 現状の設定判断とその根拠は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CF_POLICY.md" rel="noopener noreferrer" target="_blank"><code>docs/CF_POLICY.md</code></a> に記載。</td></tr>
 				<tr><td data-label="サービス">Git hosting + CI</td><td data-label="目的">公開ソースリポジトリ + サイトシェル変更の CI 駆動 deploy</td><td data-label="データアクセス">公開ソースコードのみ。 web host への deploy SSH key は CI 側で repository secret として保持</td><td data-label="障害影響">Deploy 停止。 operator workstation からの手動 <code>rsync</code> は引き続き利用可能</td><td data-label="代替経路">SSH ベースの deploy key と Actions 相当の runner をサポートする任意の git ホスト。</td></tr>
 				<tr><td data-label="サービス">Upstream Metal RPC endpoint</td><td data-label="目的">データフィード cron が使用する network state クエリ (peer list、 fee market、 validator set)</td><td data-label="データアクセス">公開 on-chain クエリのみ。 鍵材料は送信しない</td><td data-label="障害影響">Live network 観測フィードが degraded、 validator のコンセンサスパスには影響なし</td><td data-label="代替経路">到達可能な任意の Metal RPC peer。 upstream 消費先は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/EVIDENCE_MANIFEST.md" rel="noopener noreferrer" target="_blank"><code>docs/EVIDENCE_MANIFEST.md</code></a> に記載。</td></tr>
-				<tr><td data-label="サービス">Upstream Metal explorer</td><td data-label="目的">cross-verification のための block + transaction 参照 (anchor receipt、 <code>AddValidator</code> transaction)</td><td data-label="データアクセス">公開 on-chain クエリのみ</td><td data-label="障害影響">訪問者にとって anchor-receipt の cross-check リンクが切れる。 on-chain raw データ自体は他 explorer や直接 RPC 経由で参照可能</td><td data-label="代替経路">任意の Metal explorer インスタンス。</td></tr>
-				<tr><td data-label="サービス">push 通知サービス</td><td data-label="目的">監視イベントと daily digest 用の operator-side アラート</td><td data-label="データアクセス">operator-side のみ。 delegator・訪問者のデータなし。 アラート本文には運用サマリのみ</td><td data-label="障害影響">operator のインシデント検知が遅れる。 visible state とインシデントログには影響なし</td><td data-label="代替経路">topic-based publish API を持つ任意の push 通知サービス。 substitution パターンは <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/TOOLKIT.md" rel="noopener noreferrer" target="_blank"><code>TOOLKIT.md</code></a> に記載。</td></tr>
-				<tr><td data-label="サービス">operator パスワードマネージャ</td><td data-label="目的">operator-side の secret 保管 (backup passphrase、 カレンダー token、 dashboard 認証情報)</td><td data-label="データアクセス">operator-side のみ</td><td data-label="障害影響">operator-side の復旧が手動になる。 公開 surface には影響なし</td><td data-label="代替経路">offline export 可能な任意のパスワードマネージャ。</td></tr>
+				<tr><td data-label="サービス">Upstream Metal explorer</td><td data-label="目的"><code>AddValidator</code> transaction の cross-verification のための block + transaction 参照 (anchor receipt の cross-check は代わりに XPR Network の explorer で行います)</td><td data-label="データアクセス">公開 on-chain クエリのみ</td><td data-label="障害影響">訪問者にとって <code>AddValidator</code> transaction の cross-check リンクが切れる。 on-chain raw データ自体は他 explorer や直接 RPC 経由で参照可能</td><td data-label="代替経路">任意の Metal explorer インスタンス。</td></tr>
+				<tr><td data-label="サービス">push 通知サービス</td><td data-label="目的">監視イベントと daily digest 用の operator-side アラート</td><td data-label="データアクセス">operator-side のみ。 設計上、delegator・訪問者のデータは送らず、アラート本文は運用サマリに限る</td><td data-label="障害影響">operator のインシデント検知が遅れる。 visible state とインシデントログには影響なし</td><td data-label="代替経路">topic-based publish API を持つ任意の push 通知サービス。 substitution パターンは <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/TOOLKIT.md" rel="noopener noreferrer" target="_blank"><code>TOOLKIT.md</code></a> に記載。</td></tr>
+				<tr><td data-label="サービス">operator パスワードマネージャ</td><td data-label="目的">operator-side の secret 保管</td><td data-label="データアクセス">operator-side のみ</td><td data-label="障害影響">operator-side の復旧が手動になる。 公開 surface には影響なし</td><td data-label="代替経路">offline export 可能な任意のパスワードマネージャ。</td></tr>
 				<tr><td data-label="サービス">ドメインレジストラ</td><td data-label="目的">公開ドメインの DNS 委任権限</td><td data-label="データアクセス">なし (公開された registration 情報のみ)</td><td data-label="障害影響">registrar 側で復旧するまで DNS 解決失敗</td><td data-label="代替経路">任意の ICANN 認定レジストラ。</td></tr>
 			</tbody>
 		</table>
-		<p>operator の鍵材料・delegator 資金・validator-signing 材料を custody する third-party は一つもありません。 上記各行には少なくとも 1 つの substitution 経路が記録されており、 トポロジは「validator host 以外の単一依存を失っても、 劣化するのは公開検証 surface であり validator 自体ではない」 という設計です。</p>
+		<p>設計上、validator-signing 材料・operator の identity 鍵・delegator 資金を custody する third-party はありません。 third-party が持つ secret は、上に挙げた operator-side のもの (CI が持つ web host の deploy 鍵と operator のパスワードマネージャ) だけです。 上記各行には少なくとも 1 つの substitution 経路が記録されており、 設計の意図は、「validator host 以外の依存を失っても、 劣化するのは公開検証 surface であり validator 自体ではない」 ことです。</p>
 	</section>
