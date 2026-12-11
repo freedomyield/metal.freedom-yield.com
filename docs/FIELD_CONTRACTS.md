@@ -1,7 +1,8 @@
 # Field-name contracts between writers and readers
 
-Every JSON/JSONL artifact in this repo is written by one script and read by a
-different script — or by the site's browser JavaScript. Nothing in the language
+Most JSON/JSONL artifacts in this repo are written by one script and read by a
+different script — or by the site's browser JavaScript (a few, such as
+`incidents.json`, are edited by hand). Nothing in the language
 enforces that the two agree on field names: `jq` returns `null` for a key that
 was never written, JavaScript returns `undefined`, and both keep going. A wrong
 field name therefore does not fail — it produces a blank, a zero, or a default,
@@ -94,8 +95,8 @@ Stated so they are not mistaken for coverage:
   section below for why a general rule here is harder than it looks.
 - Only jq programs and JS fetch callbacks bound to a known artifact are checked.
   jq against RPC responses and unbound variables are skipped; `--coverage`
-  reports how many, including jq calls with no single-quoted program (107 in
-  this repo — `jq empty`, `jq .`, and double-quoted programs, which carry no
+  reports how many, including jq calls with no single-quoted program (the count is
+  what `--coverage` prints — `jq empty`, `jq .`, and double-quoted programs, which carry no
   analyzable reads).
 - Reads on a jq variable (`$c.start_iso`, where `. as $c` binds the input
   element) are not attributed. Only `--slurpfile`/`--argfile` variables, which
@@ -111,7 +112,11 @@ Stated so they are not mistaken for coverage:
 
 ## 2026-08-06 inventory
 
-Full sweep of every writer/reader pair in the repo: `public/api/` feeds,
+> **Note (2026-12-11).** The reader paths in the tables below are as recorded on
+> 2026-08-06. `public/assets/incidents.js` and `public/assets/main.js` no longer
+> exist; the site's browser JavaScript now lives under `site/assets/js/`.
+
+Full sweep of every writer/reader pair in the repo that the checker could bind to an artifact: `public/api/` feeds,
 `/var/lib/freedom-yield/` state files, anchor-pipeline handoff artifacts, and
 browser readers. Findings:
 
