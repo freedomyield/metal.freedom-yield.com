@@ -47,6 +47,14 @@
   --weight-number: 500;
   --unit-scale: 0.7;
   --weight-button: 600;
+  /* 大きな字を細く組む所（日付の帯・節の間の大きな語） */
+  --weight-light: 300;
+  /* 本文より少しだけ強める所（リンクの名） */
+  --weight-medium: 500;
+  /* 表・一覧・項目の中で強める語 */
+  --weight-strong: 600;
+  /* 見出しでない物を一番強く印す所（自分の行の印） */
+  --weight-bold: 700;
 
   /* 余白の段。N × 0.25rem */
   --space-1: 0.25rem;

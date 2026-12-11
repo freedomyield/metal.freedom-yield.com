@@ -21,7 +21,7 @@
 .day-strip__cursor { stroke: var(--color-text-primary); stroke-width: 1; pointer-events: none; }
 .day-strip__cycle,
 .day-strip__note { fill: var(--color-text-primary); font-family: var(--font-sans); font-size: 13px; font-variant-numeric: tabular-nums; }
-.day-strip__cycle { font-weight: 600; }
+.day-strip__cycle { font-weight: var(--weight-strong); }
 .day-strip__reveal { transform-box: fill-box; transform-origin: 0 50%; }
 
 /* 帯の上の累積の稼働の線（uptime-band.js の buildDayStripUptimeBand）。帯と同じ幅の viewBox で、幅 100% に縮む */

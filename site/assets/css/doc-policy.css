@@ -33,7 +33,7 @@
 }
 .policy__articles strong {
   display: block;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text-primary);
 }
 
@@ -57,7 +57,7 @@
 .policy__interlude p:nth-child(2) {
   margin-block: var(--space-1);
   font-size: var(--text-section-title);
-  font-weight: 300;
+  font-weight: var(--weight-light);
 }
 .policy__interlude p:nth-child(3) { color: var(--color-text-secondary); }
 
@@ -75,7 +75,7 @@
 }
 .policy__body dt {
   padding-block-start: 0.9rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--color-text-primary);
 }
 .policy__body dd {
@@ -114,7 +114,7 @@
 .policy__body thead th {
   border-block-end: 2px solid var(--color-text-primary);
   background: var(--color-bg-quiet);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 
@@ -130,7 +130,7 @@
   min-block-size: 2.75rem;
   box-sizing: border-box;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .policy__body summary:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent-text);

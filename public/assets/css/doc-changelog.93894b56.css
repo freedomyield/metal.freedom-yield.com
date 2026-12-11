@@ -89,7 +89,7 @@
 .doc-changelog__status--remediating {
 	border: 2px solid var(--color-accent-text);
 	color: var(--color-accent-text);
-	font-weight: 600;
+	font-weight: var(--weight-strong);
 }
 
 .doc-changelog__status--unknown {
@@ -110,7 +110,7 @@
 .doc-changelog__title {
 	margin: 0 0 var(--space-2);
 	font-size: var(--text-body);
-	font-weight: 600;
+	font-weight: var(--weight-strong);
 	line-height: 1.5;
 	color: var(--color-text-primary);
 }

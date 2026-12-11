@@ -40,7 +40,7 @@
 .journal-log__date {
 	margin: 0;
 	font-size: var(--text-lead);
-	font-weight: 300;
+	font-weight: var(--weight-light);
 	letter-spacing: 0.02em;
 	color: var(--color-text-primary);
 }
