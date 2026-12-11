@@ -109,7 +109,7 @@ The Freedom Yield Metal validator adopts the Pledge. Mapping of Pledge articles 
 |---|---|
 | 1. Uptime track record | `/journal/` + `/api/uptime-cycles.json` |
 | 2. Incident transparency | `/incidents/` + `/api/incidents.json` |
-| 3. Fee stability | `/commitments/` (§ Fee policy) + `/api/validator.json` |
+| 3. Fee stability | `/api/validator.json` (current fee) |
 | 4. Decommission notice | `/commitments/` (§ Decommission notice) — 90 days |
 | 5. Identity disclosure | `/jurisdiction/` + brand identity "Freedom Yield" + `info@metal.freedom-yield.com` |
 
