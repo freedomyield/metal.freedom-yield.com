@@ -361,7 +361,7 @@
 				"anchor_history": {
 					"type": "string",
 					"format": "uri",
-					"description": "URL of /api/anchor-history.jsonl — the append-only ledger of every anchor that has reached verification_status == 'live'. Validated per-line against /api/anchor-history.schema.v1.json. MAY point at a not-yet-existing artifact between identity.json regeneration and the first live anchor; consumers should treat HTTP 404 as 'in preparation' in that window. See project memory project_phase_alpha_anchor_completion_2026_07_04 for the gated transition."
+					"description": "URL of /api/anchor-history.jsonl — the append-only ledger of every anchor that has reached verification_status == 'live'. Validated per-line against /api/anchor-history.schema.v1.json. MAY point at a not-yet-existing artifact between identity.json regeneration and the first live anchor; consumers should treat HTTP 404 as 'in preparation' in that window."
 				}
 			}
 		},
