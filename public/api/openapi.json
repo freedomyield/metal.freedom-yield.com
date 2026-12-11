@@ -184,7 +184,7 @@
       "get": {
         "operationId": "get_peer_geo_json",
         "summary": "peer-geo.json",
-        "description": "Geographic distribution of peer validators in this node's peer set. Updated hourly.",
+        "description": "Geographic distribution of peer validators in this node's peer set. Updated periodically; generatedAt in the file gives the time of the last update.",
         "responses": {
           "200": {
             "description": "OK",
