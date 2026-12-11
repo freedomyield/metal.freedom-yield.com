@@ -6,7 +6,7 @@
 // Range header is not touched at all.
 "use strict";
 
-const CACHE_VERSION = "0c73992fc6aa";
+const CACHE_VERSION = "02051e5c9d03";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -34,7 +34,7 @@ const SHELL_ASSETS = [
 	"/assets/css/page-network.653d722a.css",
 	"/assets/css/page-toc.e3f5b30d.css",
 	"/assets/css/reward-calculator.0237d712.css",
-	"/assets/css/site-nav.af987114.css",
+	"/assets/css/site-nav.97ec1b10.css",
 	"/assets/css/source-drawer.db945b07.css",
 	"/assets/css/theme-instrument.8f7a0674.css",
 	"/assets/css/theme-paper.6d404400.css",

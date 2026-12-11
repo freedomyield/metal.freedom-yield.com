@@ -195,12 +195,14 @@
   line-height: var(--line-body);
 }
 .site-footer__note { max-inline-size: var(--measure); margin: 0 0 2rem; }
-.site-footer__nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2rem 1.5rem; }
-.site-footer__heading { margin: 0 0 0.5rem; color: var(--color-text-primary); font-size: var(--text-label); font-weight: var(--weight-button); line-height: var(--line-heading); }
+/* まとまりの間（3rem）は、まとまりの中のリンクの間より十分に広く。題の下の黒い 2px の線は、機関の方へのページのまとまりの題（.hub__group-title）と同じ印（2026-12-11 経営者「メインの項目と、その配下のリストが同じ」） */
+.site-footer__nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 3rem 1.5rem; }
+.site-footer__heading { margin: 0 0 0.25rem; padding-block-end: 0.5rem; border-block-end: 2px solid var(--color-text-primary); color: var(--color-text-primary); font-size: var(--text-label); font-weight: var(--weight-button); line-height: var(--line-heading); }
 .site-footer__list { margin: 0; padding: 0; list-style: none; }
 .site-footer__row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0; padding: 0; list-style: none; }
 .site-footer__link { display: inline-flex; align-items: center; min-block-size: 2.75rem; color: var(--color-text-secondary); text-decoration: none; }
-.site-footer__link[aria-current="page"] { color: var(--color-text-primary); font-weight: var(--weight-button); }
+/* 今のページ: 見出し（太い黒字）と見分けるため、太字にせず下線で示す */
+.site-footer__link[aria-current="page"] { color: var(--color-text-primary); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
 @media (hover: hover) {
   .site-footer__link:hover { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 0.25em; }
 }
