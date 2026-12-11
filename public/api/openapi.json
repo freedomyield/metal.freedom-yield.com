@@ -156,7 +156,7 @@
       "get": {
         "operationId": "get_cycle_history_jsonl",
         "summary": "cycle-history.jsonl",
-        "description": "Cycle-by-cycle audit packet, one JSON object per line, closed cycles only. Append-only. The server currently sends no Content-Type header for this file.",
+        "description": "Cycle-by-cycle audit packet, one JSON object per line, closed cycles only. The whole file is regenerated from its sources on each run. The server currently sends no Content-Type header for this file.",
         "responses": {
           "200": {
             "description": "OK",

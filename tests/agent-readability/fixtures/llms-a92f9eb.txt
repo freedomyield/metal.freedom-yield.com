@@ -11,7 +11,7 @@ All data is free to read. No payment, no registration, no API key. The files are
 - [uptime-recent.json](https://metal.freedom-yield.com/api/uptime-recent.json): Rolling 90-day window of daily uptime samples. Updated daily.
 - [uptime-cycles.json](https://metal.freedom-yield.com/api/uptime-cycles.json): One row per closed validation period, with start/end timestamps and final uptime%. Updated on cycle close.
 - [incidents.json](https://metal.freedom-yield.com/api/incidents.json): Operator-maintained incident log: an object whose incidents array lists every recorded event; an empty incidents array means none recorded.
-- [cycle-history.jsonl](https://metal.freedom-yield.com/api/cycle-history.jsonl): Cycle-by-cycle audit packet, one JSON object per line, closed cycles only. Append-only.
+- [cycle-history.jsonl](https://metal.freedom-yield.com/api/cycle-history.jsonl): Cycle-by-cycle audit packet, one JSON object per line, closed cycles only. The whole file is regenerated from its sources on each run.
 - [peer-geo.json](https://metal.freedom-yield.com/api/peer-geo.json): Geographic distribution of peer validators in this node's peer set. Updated periodically; generatedAt in the file gives the time of the last update.
 - [peers-gini.json](https://metal.freedom-yield.com/api/peers-gini.json): Last 24 daily samples of validator-set concentration (Gini, top-10 share, validator count).
 - [peers-gini-history.jsonl](https://metal.freedom-yield.com/api/peers-gini-history.jsonl): Full append-only history of the concentration samples, one JSON object per line.
