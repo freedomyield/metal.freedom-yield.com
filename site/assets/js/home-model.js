@@ -10,6 +10,7 @@ import { formatDate, formatMetal, formatPercent } from "./format.js";
 import { t } from "./i18n.js";
 import { countAnchors, firstAnchoredCycle, isAnchorRow } from "./prism-model.js";
 
+const UPTIME_SOURCE_EXTERNAL = "external-median";
 const HEX_64_PATTERN = /^[0-9a-f]{64}$/;
 const UNIX_SECONDS_STRING_PATTERN = /^\d+$/;
 const ISO_DATE_HEAD_CHARS = 10;
@@ -236,6 +237,14 @@ function readUptimePct(validator) {
   return isObject(validator) && isObject(validator.uptime) ? finiteOrNull(validator.uptime.network) : null;
 }
 
+// 稼働率の出所が外の観測か。外の観測（source が external-median で標本が 1 以上）と確かめられた時だけ false。
+// 値が無ければ null（説明の文は型のまま）。それ以外は全て true（自分の申告の側に倒す）。
+function readUptimeSelfReported(validator, uptimePct) {
+  if (uptimePct === null) return null;
+  const { source, sampleSize } = validator.uptime;
+  return !(source === UPTIME_SOURCE_EXTERNAL && Number.isInteger(sampleSize) && sampleSize >= 1);
+}
+
 function readFeePct(validator) {
   return isObject(validator) && isObject(validator.delegationFee) ? finiteOrNull(validator.delegationFee.percent) : null;
 }
@@ -246,8 +255,10 @@ export function buildHomeModel(feeds, { nowUnix, lang }) {
   const cycles = readCycles(source.uptimeCycles);
   const latestOutage = pickLatestOutage(source.knownOutages);
   const cycleBars = buildCycleBars(cycles, validator, lang, latestOutage);
+  const uptimePct = readUptimePct(validator);
   return {
-    uptimePct: readUptimePct(validator),
+    uptimePct,
+    uptimeSelfReported: readUptimeSelfReported(validator, uptimePct),
     ...buildDays(cycles, { validator }, latestOutage, { nowUnix, lang }),
     cycleBars,
     cycleCount: cycleBars === null ? null : cycleBars.cycles.length,

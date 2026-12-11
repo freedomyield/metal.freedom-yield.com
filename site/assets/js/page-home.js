@@ -30,6 +30,7 @@ export const HOME_SELECTORS = Object.freeze({
   values: "[data-home-values]",
   source: "[data-home-source]",
   json: "[data-home-json]",
+  uptimeCaption: "[data-home-uptime-caption]",
 });
 
 // 絵の model の名（home-model.js の項目）→ 描く関数の名（設計書の 2 の表）
@@ -97,6 +98,14 @@ function fillTexts(doc, model, lang) {
   }
 }
 
+// 稼働率が外の観測でなく自分の申告の時だけ、説明の文を差し替える（false・null は型の文のまま）
+function fillUptimeCaption(doc, model, lang) {
+  if (model.uptimeSelfReported !== true) return;
+  for (const element of doc.querySelectorAll(HOME_SELECTORS.uptimeCaption)) {
+    element.textContent = t("home.hero.captionSelfReported", lang);
+  }
+}
+
 function markUnavailable(doc, artName, lang) {
   for (const status of doc.querySelectorAll(HOME_SELECTORS.status)) {
     if (status.dataset.homeStatus === artName) status.textContent = t("home.unavailable", lang);
@@ -154,6 +163,7 @@ export async function mountHomePage(doc, {
   const feeds = await loadFeeds(fetchFeedImpl);
   const model = buildHomeModel(feeds, { nowUnix: nowUnixImpl(), lang });
   fillTexts(doc, model, lang);
+  fillUptimeCaption(doc, model, lang);
   fillJsonExcerpt(doc, feeds.validator);
   drawArts(doc, model, { lang, artParts, isNarrow });
 }

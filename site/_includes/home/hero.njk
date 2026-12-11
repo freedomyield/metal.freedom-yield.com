@@ -11,7 +11,7 @@
     <div class="home-figure-stage" data-enter data-enter-step="2">
       <div class="home-ring-plane" data-parallax="0.18">{% include "figures/tick-ring.njk" %}</div>
       <p class="home-figure figure" data-home-values><button type="button" class="source-value home-figure__value" data-source-file="validator.json" data-source-pointer="/uptime/network" data-format="percent">—</button></p>
-      <p class="home-figure-caption">{{ "home.hero.caption" | t }}</p>
+      <p class="home-figure-caption" data-home-uptime-caption>{{ "home.hero.caption" | t }}</p>
       <p class="home-figure-caption">{{ "home.hero.sampleCount" | t }}<span data-home-json="/uptime/sampleSize">—</span></p>
       <div class="home-hero__status">{% include "live-status.njk" %}</div>
     </div>

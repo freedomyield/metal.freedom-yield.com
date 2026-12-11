@@ -5,9 +5,9 @@
 import { NARROW_VIEWPORT_MAX_PX } from "./constants.b5581259.js";
 import { startDrawOnView } from "./draw-on-view.564bd175.js";
 import { fetchFeed, readPointer } from "./feed-client.1c8d719e.js";
-import { buildHomeModel } from "./home-model.60f26714.js";
-import { detectLang, t } from "./i18n.acff9235.js";
-import { mountLiveStatus } from "./live-status.a68206a1.js";
+import { buildHomeModel } from "./home-model.b433f90b.js";
+import { detectLang, t } from "./i18n.b46bb33f.js";
+import { mountLiveStatus } from "./live-status.6c4280c1.js";
 import { startHeroGlow } from "./hero-glow.c3665266.js";
 import { startSlot } from "./hero-slot.1c0b1e6e.js";
 import * as anchorChainPart from "./art-anchor-chain.5369e436.js";
@@ -18,7 +18,7 @@ import * as validatorFieldPart from "./art-validator-field.64ca8828.js";
 import * as cycleBarsPart from "./cycle-bars.666337b4.js";
 import * as dayStripPart from "./day-strip.7bd7c380.js";
 import * as chartTipPart from "./chart-tip.0cb14533.js";
-import { openSourceDrawer, renderSourceValues } from "./source-drawer.41af1faf.js";
+import { openSourceDrawer, renderSourceValues } from "./source-drawer.6f80938d.js";
 
 // 型（site/content/{en,ja}/index.njk と site/_includes/home・figures）と組の印。型の試験もこの表を読む。
 export const HOME_SELECTORS = Object.freeze({
@@ -30,6 +30,7 @@ export const HOME_SELECTORS = Object.freeze({
   values: "[data-home-values]",
   source: "[data-home-source]",
   json: "[data-home-json]",
+  uptimeCaption: "[data-home-uptime-caption]",
 });
 
 // 絵の model の名（home-model.js の項目）→ 描く関数の名（設計書の 2 の表）
@@ -97,6 +98,14 @@ function fillTexts(doc, model, lang) {
   }
 }
 
+// 稼働率が外の観測でなく自分の申告の時だけ、説明の文を差し替える（false・null は型の文のまま）
+function fillUptimeCaption(doc, model, lang) {
+  if (model.uptimeSelfReported !== true) return;
+  for (const element of doc.querySelectorAll(HOME_SELECTORS.uptimeCaption)) {
+    element.textContent = t("home.hero.captionSelfReported", lang);
+  }
+}
+
 function markUnavailable(doc, artName, lang) {
   for (const status of doc.querySelectorAll(HOME_SELECTORS.status)) {
     if (status.dataset.homeStatus === artName) status.textContent = t("home.unavailable", lang);
@@ -154,6 +163,7 @@ export async function mountHomePage(doc, {
   const feeds = await loadFeeds(fetchFeedImpl);
   const model = buildHomeModel(feeds, { nowUnix: nowUnixImpl(), lang });
   fillTexts(doc, model, lang);
+  fillUptimeCaption(doc, model, lang);
   fillJsonExcerpt(doc, feeds.validator);
   drawArts(doc, model, { lang, artParts, isNarrow });
 }
