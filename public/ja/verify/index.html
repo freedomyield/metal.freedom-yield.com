@@ -132,11 +132,13 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
   <h2 id="part-2">ライブ アーティファクト</h2>
   <p class="document__lead">下の 7 アーティファクトは全て live、 本ドメインから配信中。 それぞれ独立に fetch 可能で、 合わせて self-describing な監査パケットを構成します。</p>
 
+  
   <article class="document__entry">
     <header class="document__entry">
       <h3>署名済みアイデンティティマニフェスト</h3>
       <span class="document__tag">live</span>
     </header>
+
     <p>運用者アイデンティティ、 fingerprint、 bound artifact set、 Merkle DAG root hash を含みます。 ed25519 OpenSSH 鍵で署名 (公開鍵は <code>/.well-known/operator-identity.pub</code>)。</p>
     <dl class="document__facts">
       <dt>マニフェスト</dt><dd><a href="/api/identity.json"><code>/api/identity.json</code></a></dd>
@@ -146,63 +148,83 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <dt>ML-DSA-87 公開鍵</dt><dd><a href="/.well-known/operator-identity-mldsa87.pub"><code>/.well-known/operator-identity-mldsa87.pub</code></a></dd>
       <dt>スキーマ</dt><dd><a href="/api/identity.schema.v2.json"><code>/api/identity.schema.v2.json</code></a> + <a href="/api/identity.example.json">example</a></dd>
     </dl>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <h3>Merkle DAG snapshot</h3>
       <span class="document__tag">live</span>
     </header>
+
     <p>(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して <code>dag_root_computed</code> となります。3 つの branch root と <code>dag_root_computed</code> は、1 つの tx に 4 つの memo として XPR Network に刻まれます(結合した値は memo <code>fya&lt;S&gt;c&lt;N&gt;:</code>)。</p>
     <dl class="document__facts">
       <dt>snapshot</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a></dd>
       <dt>Identity-history leaf log</dt><dd><a href="/api/identity-history.jsonl"><code>/api/identity-history.jsonl</code></a></dd>
       <dt>スキーマ</dt><dd><a href="/api/anchor-source.schema.v1.json"><code>/api/anchor-source.schema.v1.json</code></a></dd>
     </dl>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <h3>Cycle audit packet</h3>
       <span class="document__tag">live</span>
     </header>
+
     <p>JSONL feed。 1 行 = 1 クローズ済 cycle、 uptime + incidents + stake 数値を join。 Merkle DAG の source (<code>/api/anchor-source.json</code>) に hash が載るファイルには入っていません(2026-12-11 時点)。</p>
     <dl class="document__facts">
       <dt>feed</dt><dd><a href="/api/cycle-history.jsonl"><code>/api/cycle-history.jsonl</code></a></dd>
       <dt>スキーマ</dt><dd><a href="/api/cycle-history.schema.v1.json"><code>/api/cycle-history.schema.v1.json</code></a></dd>
     </dl>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <h3>on-chain anchor receipt</h3>
       <span class="document__tag">live</span>
     </header>
+
     <p>各 cycle transition で、 運用者は現在の <code>dag_root_computed</code> を XPR Network(Antelope 系のチェーン。Metallicus の <a href="https://pulsevm.dev/network/endpoints" rel="noopener noreferrer" target="_blank">PulseVM のサイト</a>は、XPR→PulseVM の切り替えをリハーサルで試している途中で、PulseVM の network を A-Chain と呼んでいるとしています(2026-12-11 に確認)。まだ移っていません)に narrow 権限 <code>metalfreedom@anchor</code> で、4 つの <code>eosio.token::transfer</code> memo — 各 branch root(<code>fya1c&lt;N&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code>)と統合 DAG root(<code>fya1c&lt;N&gt;:&lt;dag_root_computed&gt;</code>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。</p>
     <dl class="document__facts">
       <dt>receipt</dt><dd><code>/api/anchor-receipt.json</code> (= 常に最新を保持; 初回 anchor は 2026-07-04 に刻印済、tx <a href="https://explorer.xprnetwork.org/transaction/0b70d2aa1d20bc5c4eca8ce7888a7ab6edb02316e927209f524114f1b647938f" rel="noopener noreferrer" target="_blank"><code>0b70d2aa…</code></a>)</dd>
       <dt>スキーマ</dt><dd><a href="/api/anchor-receipt.schema.v2.json"><code>/api/anchor-receipt.schema.v2.json</code></a></dd>
     </dl>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <h3>on-chain anchor history (append-only 台帳)</h3>
       <span class="document__tag">live</span>
     </header>
+
     <p>過去の anchor を <code>verification_status: live</code> まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の <code>dag_root_hash</code> を 3 つの branch root(identity / observations / artifacts)から再計算できます。</p>
     <dl class="document__facts">
       <dt>ledger</dt><dd><code>/api/anchor-history.jsonl</code> (= 初回 anchor(2026-07-04 刻印、 運営の on-chain 検証後)以降、運営の方針として append-only で蓄積)</dd>
       <dt>スキーマ</dt><dd><a href="/api/anchor-history.schema.v2.json"><code>/api/anchor-history.schema.v2.json</code></a></dd>
       <dt>invariant</dt><dd>tx_id ユニーク · (cycle_number, event_type) ユニーク · cycle_number 非減少 · 既存行は byte-for-byte 保持 · ファイル末尾は LF</dd>
     </dl>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <h3>XPR Network の anchor アーカイブ</h3>
       <span class="document__tag">live</span>
     </header>
+
     <p>上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metallicus の <a href="https://pulsevm.dev/network/endpoints" rel="noopener noreferrer" target="_blank">PulseVM のサイト</a>は、XPR→PulseVM の切り替えをリハーサルで試している途中で、PulseVM の network を A-Chain と呼んでいるとしています(2026-12-11 に確認)。まだ移っていません。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion <code>/v2/history/get_transaction</code> の応答本文と、 その block の <code>/v1/chain/get_block</code> 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。</p>
     <dl class="document__facts">
       <dt>マニフェスト</dt><dd><a href="/api/legacy-a-chain/manifest.json"><code>/api/legacy-a-chain/manifest.json</code></a> — anchor 1 件につき 1 entry: <code>tx_id</code>、 <code>block_num</code>、 <code>block_id</code>、 <code>chain_id</code>、 記録ファイルの SHA-256、 保存した各応答本文の SHA-256</dd>
@@ -221,22 +243,27 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <dt>スクリプトでの検証</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/scripts/verify-legacy-anchor-archive.sh" rel="noopener noreferrer" target="_blank"><code>scripts/verify-legacy-anchor-archive.sh</code></a> が全 mainnet anchor について手順 1–4 を実行する: <code>--archive-dir=</code> にダウンロードしたアーカイブ、 <code>--history=</code> に <code>/api/anchor-history.jsonl</code> のコピー。 ネットワークには接続しない。</dd>
       <dt>移行メモ</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/A_CHAIN_PULSEVM_CUTOVER.md" rel="noopener noreferrer" target="_blank"><code>docs/A_CHAIN_PULSEVM_CUTOVER.md</code></a></dd>
     </dl>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <h3>エビデンスマニフェスト</h3>
       <span class="document__tag">live</span>
     </header>
+
     <p>主な live アーティファクト(署名マニフェスト・cycle 履歴・receipt・history)+ 運用者 commitments の機械可読 index。 1 fetch + 1 parse で読めます。</p>
     <dl class="document__facts">
       <dt>マニフェスト</dt><dd><a href="/api/evidence.json"><code>/api/evidence.json</code></a></dd>
       <dt>discovery</dt><dd>path を固定せず <a href="/api/evidence.json"><code>/api/evidence.json</code></a> を直接 parse してください — 各 artifact は top-level の <code>live_artifacts</code> / <code>in_preparation_artifacts</code> object にグルーピングされますが、 どちらに属するかは運用者側 tooling が実態に追いつくにつれて変わります。 上記の直接 feed link はこの影響を受けず、常に最新です。</dd>
       <dt>スキーマ</dt><dd><a href="/api/evidence.schema.v1.json"><code>/api/evidence.schema.v1.json</code></a></dd>
     </dl>
+  
   </article>
-</section>
 
+</section>
 <div class="photo-band photo-band--column">
   <img class="photo-band__img" src="/assets/photos/checking-together-1600.57ab9cf5.webp" srcset="/assets/photos/checking-together-800.f15300fd.webp 800w, /assets/photos/checking-together-1600.57ab9cf5.webp 1600w" sizes="(min-width: 48rem) 46rem, 100vw" width="1600" height="1200" alt="カフェで、2 人の女性が 1 つのスマホを見て微笑んでいる" decoding="async" loading="lazy" data-parallax="0.12">
 </div>

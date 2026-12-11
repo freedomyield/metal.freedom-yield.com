@@ -1,0 +1,15 @@
+{# data・verify の項目（document__entry）の骨組みの部品（全ページで 1 つ。2026-12-11）。
+   article の開き・header・印の span・h3・札の span・article の閉じは、ここだけが書く。本文（p・dl・details）は呼ぶ側の caller() に残す。
+   使い方: {% from "document-entry.njk" import documentEntry with context %}
+     {% call documentEntry(見出しの語, 札の語, 印を出すか) %}本文{% endcall %}
+   印（aria-hidden の span）は data の項目だけが持つ。 #}
+{% macro documentEntry(title, tag, mark) %}
+  <article class="document__entry">
+    <header class="document__entry">
+{% if mark %}      <span class="document__entry" aria-hidden="true"></span>
+{% endif %}      <h3>{{ title }}</h3>
+      <span class="document__tag">{{ tag }}</span>
+    </header>
+{{ caller() }}
+  </article>
+{% endmacro %}

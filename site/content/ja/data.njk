@@ -15,18 +15,13 @@ sections:
   - { id: part-7, heading: "自 validator のアイデンティティメタデータ" }
   - { id: part-8, heading: "自由に使ってください、ただし行儀よく" }
 ---
-{% raw %}
+{% from "document-entry.njk" import documentEntry with context %}
 <section class="page-section">
 
   <h2 id="part-1">Validator 状態</h2>
   <p class="document__lead">ノード本体の identity・stake・uptime・bootstrap 状態をライブで返します。</p>
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>validator.json</h3>
-      <span class="document__tag">GET · JSON</span>
-    </header>
+  {% call documentEntry("validator.json", "GET · JSON", true) %}
     <p>NodeID・self-stake・uptime%・P/X/C-Chain bootstrap 状態。トップページの稼働の表示は、このファイルと他の feed(<code>uptime-cycles.json</code>・<code>uptime-recent.json</code>・<code>peers.json</code> など)から読んでいます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/validator.json"><code>/api/validator.json</code></a></dd>
@@ -38,14 +33,9 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/validator.json | jq</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>evidence.json</h3>
-      <span class="document__tag">GET · JSON</span>
-    </header>
+  {% call documentEntry("evidence.json", "GET · JSON", true) %}
     <p>機械可読な evidence manifest — ライブの validator state、プロジェクトの static な commitments、公開ページ一覧を 1 つの JSON にまとめたもの。誰でもスクリプトで、そのまま JSON として読めます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/evidence.json"><code>/api/evidence.json</code></a></dd>
@@ -57,7 +47,7 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/evidence.json | jq</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
 </section>
 
@@ -65,12 +55,7 @@ sections:
   <h2 id="part-2">Uptime &amp; 実績</h2>
   <p class="document__lead">監査トレース。直近 90 日分の日次サンプル + 期間終了済 cycle の累積履歴(年間 ~12 件で増えます)。</p>
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>uptime-recent.json</h3>
-      <span class="document__tag">GET · JSON</span>
-    </header>
+  {% call documentEntry("uptime-recent.json", "GET · JSON", true) %}
     <p>直近 90 日の日次 uptime サンプル(observed-at / uptime% / peer 数 / bootstrap / 期間境界)。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/uptime-recent.json"><code>/api/uptime-recent.json</code></a></dd>
@@ -81,14 +66,9 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/uptime-recent.json | jq '.entries[0]'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>uptime-cycles.json</h3>
-      <span class="document__tag">GET · JSON</span>
-    </header>
+  {% call documentEntry("uptime-cycles.json", "GET · JSON", true) %}
     <p>各 validation 期間を 1 行として記録: 期間境界の on-chain タイムスタンプ、最終 uptime%、explorer URL(validator のページ。tx ではありません。独立 audit 用)。長期積み上がる record です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd>
@@ -99,14 +79,9 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/uptime-cycles.json | jq '.cycles | length'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>incidents.json</h3>
-      <span class="document__tag">GET · JSON</span>
-    </header>
+  {% call documentEntry("incidents.json", "GET · JSON", true) %}
     <p>運用上のインシデントログ。各 entry: id / type / detectionDate・resolutionDate (ISO 8601 の日付) / severity (Critical・Minor) / status / title / summary / postmortemUrl (post-mortem が無い時は null)。空配列は、運営が記録すべき運用上の異常を把握していないという意味です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/incidents.json"><code>/api/incidents.json</code></a></dd>
@@ -117,14 +92,9 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/incidents.json | jq</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>cycle-history.jsonl</h3>
-      <span class="document__tag">GET · JSONL</span>
-    </header>
+  {% call documentEntry("cycle-history.jsonl", "GET · JSONL", true) %}
     <p>Cycle 単位の audit packet。1 行 = 1 JSON オブジェクト、 時系列順、 <code>uptime-cycles.json</code> と <code>incidents.json</code> を join して各クローズ済 cycle に該当インシデント ID をペアリング。クローズ済 cycle のみ掲載 — 進行中の cycle は close するまで載りません。自動 due-diligence ツールが line-by-line で消費する前提の設計。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/cycle-history.jsonl"><code>/api/cycle-history.jsonl</code></a></dd>
@@ -137,7 +107,7 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/cycle-history.jsonl | jq -c '{cycle_n, final_uptime_pct, incidents_in_cycle_count, cycle_status}'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
 </section>
 
@@ -145,12 +115,7 @@ sections:
   <h2 id="part-3">Network</h2>
   <p class="document__lead">本ノードのピアセット内の peer validator の公開・匿名化されたビュー。</p>
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>peer-geo.json</h3>
-      <span class="document__tag">GET · JSON</span>
-    </header>
+  {% call documentEntry("peer-geo.json", "GET · JSON", true) %}
     <p>本ノードのピアセットにいる peer validator の地理分布(NodeID / lat-lng / 国 / 都市 / 国コード)。NodeID は on-chain で公開済、IP は含みません。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peer-geo.json"><code>/api/peer-geo.json</code></a></dd>
@@ -161,7 +126,7 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/peer-geo.json | jq '.totalPeers'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
 </section>
 
@@ -174,12 +139,7 @@ sections:
     preview ファイルは描画用に最新 24〜30 件、history ファイルは全件を保持します。
   </p>
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>peers-gini.json</h3>
-      <span class="document__tag">GET · JSON · preview</span>
-    </header>
+  {% call documentEntry("peers-gini.json", "GET · JSON · preview", true) %}
     <p>validator-set 集中度の直近 24 日次サンプル。各エントリ: <code>ts</code>、<code>gini</code> (stake の Gini 係数、0 = 完全平等、1 = 単一独占)、<code>top10_share</code> (上位 10 validator の stake 占有率)、<code>metallicus_share</code> (運営が Metallicus 系と分類した validator の占有率。分類は運営独自で、一覧はここでは公開していません)、<code>validator_count</code> (その日の active validator 数)。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-gini.json"><code>/api/peers-gini.json</code></a></dd>
@@ -190,14 +150,9 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/peers-gini.json | jq '.entries[-1]'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>peers-gini-history.jsonl</h3>
-      <span class="document__tag">GET · JSONL · 全件</span>
-    </header>
+  {% call documentEntry("peers-gini-history.jsonl", "GET · JSONL · 全件", true) %}
     <p>Gini / top-10 share / Metallicus share / validator count の全件 append-only ミラー。1 行 1 JSON オブジェクト。preview の 24 件を超える長期分析や独自描画に。schema は <code>peers-gini.json</code> エントリと同じ。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-gini-history.jsonl"><code>/api/peers-gini-history.jsonl</code></a></dd>
@@ -208,14 +163,9 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/peers-gini-history.jsonl | tail -7 | jq -s '[.[] | .validator_count] | {min: min, max: max, last: .[-1]}'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>fee-market.json</h3>
-      <span class="document__tag">GET · JSON · preview</span>
-    </header>
+  {% call documentEntry("fee-market.json", "GET · JSON · preview", true) %}
     <p>active validator set の delegation fee 分布の直近 30 日次サンプル。各エントリ: <code>ts</code>、<code>n</code> (validator 数)、<code>mean</code>、パーセンタイル <code>p10/p25/p50/p75/p90</code>、<code>max</code>、<code>self_fee_pct</code> (本ノードの fee)、<code>self_percentile</code> (本ノードの分布上の位置、0〜1)。「自 fee が market のどこに位置するか」を全 validator を個別スクレイプせずに即答できます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/fee-market.json"><code>/api/fee-market.json</code></a></dd>
@@ -226,28 +176,18 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/fee-market.json | jq '.entries[-1] | {p10, p50, p90, self_fee_pct, self_percentile}'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>fee-market-history.jsonl</h3>
-      <span class="document__tag">GET · JSONL · 全件</span>
-    </header>
+  {% call documentEntry("fee-market-history.jsonl", "GET · JSONL · 全件", true) %}
     <p>fee-market history の全件 append-only ミラー。schema は <code>fee-market.json</code> エントリと同じ。fee の compression / dispersion を長期窓で分析するのに使います。特に <a href="https://build.avax.network/docs/acps/176-dynamic-evm-gas-limit-and-price-discovery-updates" rel="noopener noreferrer" target="_blank">ACP-176</a>(Avalanche の Fortuna upgrade フラグの後ろで実装)が有効な chain では validator が gas-target を config できるので、validator collective behavior と fee 動向の関係分析が意味を持ちます。Metal でいつ有効になったかは、このページでは述べていません。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/fee-market-history.jsonl"><code>/api/fee-market-history.jsonl</code></a></dd>
       <dt>更新</dt><dd>毎日 13:00 JST (04:00 UTC) に追記のみ</dd>
       <dt>Retention</dt><dd>無期限。成長は ~180 bytes/日 ≈ 65 KB/年。</dd>
     </dl>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>peers-changes.json</h3>
-      <span class="document__tag">GET · JSON</span>
-    </header>
+  {% call documentEntry("peers-changes.json", "GET · JSON", true) %}
     <p>active validator set の最新 diff: 前回 snapshot 以降に参加した NodeID、離脱した NodeID、(本ノードの directory に既知の場合のみ)参加 validator の運用者名 + 自己 stake(2026-12-11 の時点では両方の一覧が空で、これらの項目は観測できていません)。validator turnover を 2 つの full snapshot を自分で diff せずに watch できます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-changes.json"><code>/api/peers-changes.json</code></a></dd>
@@ -258,14 +198,9 @@ sections:
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/peers-changes.json | jq '{new_count, departed_count}'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>peers-history-index.json</h3>
-      <span class="document__tag">GET · JSON · index</span>
-    </header>
+  {% call documentEntry("peers-history-index.json", "GET · JSON · index", true) %}
     <p>日次の validator 全 set snapshot の index(各日 gzip で ~28 KB)。エントリ: <code>date</code> / <code>filename</code> / <code>size_bytes</code>。snapshot 本体は <code>/api/peers-history/&lt;filename&gt;</code> に置かれ、その日の全 active validator(NodeID / stake / fee / uptime / delegators の数)を含みます。特定日の per-validator 状態が必要な時(集計値ではなく)に使います。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-history-index.json"><code>/api/peers-history-index.json</code></a></dd>
@@ -278,7 +213,7 @@ sections:
       <pre class="document__code"><code>YDAY=$(date -u -v-1d +%Y-%m-%d)  # Linux: date -u -d 'yesterday' +%F
 curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz" | gunzip | jq '.validators | length'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
 </section>
 
@@ -286,12 +221,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
   <h2 id="part-5">Schedule</h2>
   <p class="document__lead">今後の renewal イベントを iCalendar feed で subscribe できます。</p>
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>schedule.ics</h3>
-      <span class="document__tag">GET · iCalendar</span>
-    </header>
+  {% call documentEntry("schedule.ics", "GET · iCalendar", true) %}
     <p>今後の validator-renewal イベントを公開 iCalendar feed 形式で配信。Google Calendar / Apple Calendar / 任意の iCal クライアントに subscribe すれば、次の cycle renewal 時にアラートを受け取れます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/calendar/schedule.ics"><code>/calendar/schedule.ics</code></a></dd>
@@ -302,7 +232,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
       <summary>中身確認</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/calendar/schedule.ics | head -40</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
 </section>
 
@@ -310,12 +240,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
   <h2 id="part-6">上流 canonical sources</h2>
   <p class="document__lead">上の validator の状態・stake・uptime・ネットワークの数字はこちらに由来します(署名済みの identity ファイル・XPR Network の刻印・インシデントログは別の出所です)。万一それらの数字が conflict した場合はこちらが正です。</p>
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>Metal Blockchain P-Chain RPC</h3>
-      <span class="document__tag">POST · JSON-RPC</span>
-    </header>
+  {% call documentEntry("Metal Blockchain P-Chain RPC", "POST · JSON-RPC", true) %}
     <p>validator set / stake / uptime / delegation の authoritative source。本サイトの <code>validator.json</code> は 5 分ごとに更新され、stake はローカルの <code>metalgo</code>、uptime はここの値(最長 30 分のキャッシュ)を使っています。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="https://api.metalblockchain.org/ext/bc/P" rel="noopener noreferrer" target="_blank"><code>https://api.metalblockchain.org/ext/bc/P</code></a></dd>
@@ -329,20 +254,15 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
   https://api.metalblockchain.org/ext/bc/P \
   | jq '.result.validators[] | select(.nodeID=="NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v")'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>Metal Blockchain Explorer</h3>
-      <span class="document__tag">Web · HTML</span>
-    </header>
+  {% call documentEntry("Metal Blockchain Explorer", "Web · HTML", true) %}
     <p>ブロック・tx・validator のブラウザ。<code>uptime-cycles.json</code> が張っている validator のページの確認にどうぞ。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank"><code>https://explorer.metalblockchain.org/</code></a></dd>
       <dt>本ノードの NodeID</dt><dd><code>NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v</code></dd>
     </dl>
-  </article>
+  {% endcall %}
 
 </section>
 
@@ -350,25 +270,15 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
   <h2 id="part-7">自 validator のアイデンティティメタデータ</h2>
   <p class="document__lead">本 validator 自身の公開アイデンティティ情報。</p>
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>validator-directory.json</h3>
-      <span class="document__tag">GET · JSON</span>
-    </header>
+  {% call documentEntry("validator-directory.json", "GET · JSON", true) %}
     <p>本 validator 自身の <code>NodeID → { name, url, type }</code> エントリーのみを含む小さな JSON。チェーン側は website / 表示名を出さないため、公開サイトから NodeID を人間可読な identity に紐付けるためのファイル。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/validator-directory.json"><code>/api/validator-directory.json</code></a></dd>
       <dt>更新</dt><dd>稀 — 自 validator のメタデータが変わった時のみ</dd>
       </dl>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>identity.json</h3>
-      <span class="document__tag">GET · JSON · 署名付</span>
-    </header>
+  {% call documentEntry("identity.json", "GET · JSON · 署名付", true) %}
     <p>運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。運営は、専用の ed25519 identity key で署名し、validator の BLS / staking key とは独立させている、としています(外から確かめられるのは公開鍵の指紋が NodeID と異なる点までで、独立そのものは確かめられません)。検証は <code>ssh-keygen -Y verify</code> を namespace <code>freedom-yield/validator-identity</code> で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/identity.json"><code>/api/identity.json</code></a>(+ <a href="/api/identity.json.sig"><code>/api/identity.json.sig</code></a>、 <a href="/api/identity.json.mldsa87.sig"><code>/api/identity.json.mldsa87.sig</code></a>)</dd>
@@ -394,14 +304,9 @@ curl -sSfO https://metal.freedom-yield.com/api/identity.json.mldsa87.sig
 curl -sSfO https://metal.freedom-yield.com/.well-known/operator-identity-mldsa87.pub
 openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in identity.json -sigfile identity.json.mldsa87.sig -pkeyopt context-string:freedom-yield/validator-identity</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>identity-history.jsonl</h3>
-      <span class="document__tag">GET · JSONL · append-only (policy)</span>
-    </header>
+  {% call documentEntry("identity-history.jsonl", "GET · JSONL · append-only (policy)", true) %}
     <p>運用者 identity key のローテーション履歴を記録する append-only ログ — 鍵生成 1 回につき 1 行。 下記 Merkle DAG snapshot の <code>identity_branch</code> に折り込まれます。 現在は 1 件のみ(<code>key_seq=1</code>); 次回ローテーション目安は live identity manifest に記載の年次日付です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/identity-history.jsonl"><code>/api/identity-history.jsonl</code></a></dd>
@@ -413,14 +318,9 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/identity-history.jsonl | jq -s 'length'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>anchor-source.json</h3>
-      <span class="document__tag">GET · JSON · 署名付 pre-image</span>
-    </header>
+  {% call documentEntry("anchor-source.json", "GET · JSON · 署名付 pre-image", true) %}
     <p>identity / observations / artifacts の 3 branch から成る Merkle DAG snapshot。 結合された <code>dag_root_computed</code> が、 各 cycle transition で XPR Network に刻まれる値そのものです。 on-chain anchor の元になった署名済み pre-image と byte 単位で同一なので、 第三者が branch root を独立に再計算できます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a></dd>
@@ -432,14 +332,9 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/anchor-source.json | jq '.dag_root_computed'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>anchor-receipt.json</h3>
-      <span class="document__tag">GET · JSON · 常に最新</span>
-    </header>
+  {% call documentEntry("anchor-receipt.json", "GET · JSON · 常に最新", true) %}
     <p>直近の on-chain anchor を指す常に最新の監査用 index。 4 つの <code>eosio.token::transfer</code> memo(各 branch root + 統合 DAG root)と、 それらが broadcast された transaction を記録します。 cycle transition ごとに rotate — 全履歴は下記 <code>anchor-history.jsonl</code> を参照してください。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-receipt.json"><code>/api/anchor-receipt.json</code></a></dd>
@@ -451,14 +346,9 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/anchor-receipt.json | jq '.anchor.tx_id'</code></pre>
     </details>
-  </article>
+  {% endcall %}
 
-  <article class="document__entry">
-    <header class="document__entry">
-      <span class="document__entry" aria-hidden="true"></span>
-      <h3>anchor-history.jsonl</h3>
-      <span class="document__tag">GET · JSONL · append-only (policy)</span>
-    </header>
+  {% call documentEntry("anchor-history.jsonl", "GET · JSONL · append-only (policy)", true) %}
     <p><code>verification_status: live</code> に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の <code>dag_root_hash</code> を独立に再計算できます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-history.jsonl"><code>/api/anchor-history.jsonl</code></a></dd>
@@ -470,7 +360,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <summary>リクエスト例</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/anchor-history.jsonl | tail -1 | jq</code></pre>
     </details>
-  </article>
+  {% endcall %}
 </section>
 
 <section class="page-section">
@@ -486,4 +376,3 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     万一エンドポイントが長時間 stale なデータを返した場合は、上記の canonical sources が真実です。
   </p>
 </section>
-{% endraw %}

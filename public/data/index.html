@@ -114,12 +114,14 @@
   <h2 id="part-1">Validator state</h2>
   <p class="document__lead">Live identity, stake, uptime, and bootstrap status of the node itself.</p>
 
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>validator.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
+
     <p>Live validator identity, stake, uptime%, and P/X/C-Chain bootstrap status. The home page reads its validator status from this file together with other feeds (<code>uptime-cycles.json</code>, <code>uptime-recent.json</code>, <code>peers.json</code> and others).</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/validator.json"><code>/api/validator.json</code></a></dd>
@@ -131,14 +133,18 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/validator.json | jq</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>evidence.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
+
     <p>Machine-readable evidence manifest — combines live validator state with static project commitments and the list of public pages. Anyone can read it as plain JSON with a script.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/evidence.json"><code>/api/evidence.json</code></a></dd>
@@ -150,7 +156,9 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/evidence.json | jq</code></pre>
     </details>
+  
   </article>
+
 
 </section>
 
@@ -158,12 +166,14 @@
   <h2 id="part-2">Uptime &amp; track record</h2>
   <p class="document__lead">The audit trail. Daily samples for ~90 days, plus closed-cycle history that accumulates indefinitely.</p>
 
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>uptime-recent.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
+
     <p>Rolling 90-day window of daily uptime samples. Each entry: observed-at timestamp, uptime%, peer count, bootstrap status, validator period bounds.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/uptime-recent.json"><code>/api/uptime-recent.json</code></a></dd>
@@ -174,14 +184,18 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/uptime-recent.json | jq '.entries[0]'</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>uptime-cycles.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
+
     <p>Each closed validation period appears as one row: on-chain start/end timestamps, final uptime%, and an explorer URL (the validator's page, not a tx) for independent audit. The long-horizon record that grows ~12 entries per year while the monthly-cycle plan runs.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd>
@@ -192,14 +206,18 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/uptime-cycles.json | jq '.cycles | length'</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>incidents.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
+
     <p>Operator-maintained incident log. Each entry: id, type, detectionDate and resolutionDate (ISO 8601 dates), severity (Critical / Minor), status, title, summary, and postmortemUrl (null when there is no post-mortem). An empty array means the operator knows of no operational anomalies to record.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/incidents.json"><code>/api/incidents.json</code></a></dd>
@@ -210,14 +228,18 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/incidents.json | jq</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>cycle-history.jsonl</h3>
       <span class="document__tag">GET · JSONL</span>
     </header>
+
     <p>Cycle-by-cycle audit packet. One JSON object per line, chronological, joining <code>uptime-cycles.json</code> with <code>incidents.json</code> so each closed cycle is paired with the incident IDs that fell inside it. Only closed cycles appear — the currently open cycle isn't listed until it closes. Designed for line-by-line consumption by automated due-diligence tooling.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/cycle-history.jsonl"><code>/api/cycle-history.jsonl</code></a></dd>
@@ -230,7 +252,9 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/cycle-history.jsonl | jq -c '{cycle_n, final_uptime_pct, incidents_in_cycle_count, cycle_status}'</code></pre>
     </details>
+  
   </article>
+
 
 </section>
 
@@ -238,12 +262,14 @@
   <h2 id="part-3">Network</h2>
   <p class="document__lead">Public, anonymised view of the wider validator network as seen from this node.</p>
 
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>peer-geo.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
+
     <p>Geographic distribution of peer validators currently in this node's peer set. Each entry: NodeID, lat/lng, country, city, country code. NodeIDs are already on-chain public; no IPs are exposed.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peer-geo.json"><code>/api/peer-geo.json</code></a></dd>
@@ -254,7 +280,9 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/peer-geo.json | jq '.totalPeers'</code></pre>
     </details>
+  
   </article>
+
 
 </section>
 
@@ -267,12 +295,14 @@
     indefinitely; preview files trim to the last 24–30 entries for chart rendering, history files keep every sample.
   </p>
 
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>peers-gini.json</h3>
       <span class="document__tag">GET · JSON · preview</span>
     </header>
+
     <p>Last 24 daily samples of validator-set concentration. Each entry: <code>ts</code>, <code>gini</code> (stake Gini coefficient, 0 = perfectly even, 1 = single-validator monopoly), <code>top10_share</code> (fraction of total stake held by top 10 validators), <code>metallicus_share</code> (fraction held by validators the operator classifies as Metallicus-operated; the classification is the operator's own and its list is not published here), <code>validator_count</code> (number of active validators that day).</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-gini.json"><code>/api/peers-gini.json</code></a></dd>
@@ -283,14 +313,18 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/peers-gini.json | jq '.entries[-1]'</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>peers-gini-history.jsonl</h3>
       <span class="document__tag">GET · JSONL · full</span>
     </header>
+
     <p>Append-only line-delimited JSON mirror of the full Gini / top-10 / Metallicus share / validator count history. One JSON object per line. Use this for long-window analyses or charting beyond the 24-entry preview. Same schema as <code>peers-gini.json</code> entries.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-gini-history.jsonl"><code>/api/peers-gini-history.jsonl</code></a></dd>
@@ -301,14 +335,18 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/peers-gini-history.jsonl | tail -7 | jq -s '[.[] | .validator_count] | {min: min, max: max, last: .[-1]}'</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>fee-market.json</h3>
       <span class="document__tag">GET · JSON · preview</span>
     </header>
+
     <p>Last 30 daily samples of the validator delegation-fee distribution across the active set. Each entry: <code>ts</code>, <code>n</code> (validator count), <code>mean</code>, percentiles <code>p10/p25/p50/p75/p90</code>, <code>max</code>, <code>self_fee_pct</code> (this node's fee), <code>self_percentile</code> (where this node sits in the distribution, 0–1). Use to answer "where does my fee sit in the market?" without scraping every validator individually.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/fee-market.json"><code>/api/fee-market.json</code></a></dd>
@@ -319,28 +357,36 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/fee-market.json | jq '.entries[-1] | {p10, p50, p90, self_fee_pct, self_percentile}'</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>fee-market-history.jsonl</h3>
       <span class="document__tag">GET · JSONL · full</span>
     </header>
+
     <p>Append-only mirror of the full fee-market history. Same schema as <code>fee-market.json</code> entries. Use for fee compression / dispersion analysis over long windows — especially relevant where <a href="https://build.avax.network/docs/acps/176-dynamic-evm-gas-limit-and-price-discovery-updates" rel="noopener noreferrer" target="_blank">ACP-176</a> (implemented behind Avalanche's Fortuna upgrade flag) lets validators set gas-target preferences; this page does not state when it became active on Metal.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/fee-market-history.jsonl"><code>/api/fee-market-history.jsonl</code></a></dd>
       <dt>Updated</dt><dd>Daily at 13:00 JST (04:00 UTC), appended only</dd>
       <dt>Retention</dt><dd>Keep-forever. Growth: ~180 bytes/day ≈ 65 KB/year.</dd>
     </dl>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>peers-changes.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
+
     <p>Most recent diff of the active-validator set: NodeIDs that joined since the previous snapshot, NodeIDs that departed, and (where known to this node's directory) the operator name + self-stake for joiners (on 2026-12-11 both lists were empty, so those joiner fields have not been observed). Use to watch validator turnover without diffing two full snapshots yourself.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-changes.json"><code>/api/peers-changes.json</code></a></dd>
@@ -351,14 +397,18 @@
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/peers-changes.json | jq '{new_count, departed_count}'</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>peers-history-index.json</h3>
       <span class="document__tag">GET · JSON · index</span>
     </header>
+
     <p>Index of daily full-set validator snapshots, each gzipped (~28 KB / day). Entries list <code>date</code>, <code>filename</code>, <code>size_bytes</code>. Snapshots themselves live at <code>/api/peers-history/&lt;filename&gt;</code> and contain every active validator on that day (NodeID, stake, fee, uptime, delegator count). Use this when you need the actual per-validator state on a specific historical date, not just aggregates.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-history-index.json"><code>/api/peers-history-index.json</code></a></dd>
@@ -371,7 +421,9 @@
       <pre class="document__code"><code>YDAY=$(date -u -v-1d +%Y-%m-%d)  # Linux: date -u -d 'yesterday' +%F
 curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz" | gunzip | jq '.validators | length'</code></pre>
     </details>
+  
   </article>
+
 
 </section>
 
@@ -379,12 +431,14 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
   <h2 id="part-5">Schedule</h2>
   <p class="document__lead">Upcoming renewal events as iCalendar feeds you can subscribe to.</p>
 
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>schedule.ics</h3>
       <span class="document__tag">GET · iCalendar</span>
     </header>
+
     <p>Public iCalendar feed of upcoming validator-renewal events. Subscribe in Google Calendar, Apple Calendar, or any iCal-compatible app to receive alerts when the next cycle renews.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/calendar/schedule.ics"><code>/calendar/schedule.ics</code></a></dd>
@@ -395,7 +449,9 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
       <summary>Inspect</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/calendar/schedule.ics | head -40</code></pre>
     </details>
+  
   </article>
+
 
 </section>
 
@@ -403,12 +459,14 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
   <h2 id="part-6">Upstream canonical sources</h2>
   <p class="document__lead">The validator state, stake, uptime and network figures above are derived from these (the signed identity files, the anchors on the XPR Network and the incident log have other sources). If those figures ever conflict with these, trust these.</p>
 
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>Metal Blockchain P-Chain RPC</h3>
       <span class="document__tag">POST · JSON-RPC</span>
     </header>
+
     <p>The authoritative source for validator set, stake, uptime, and delegation data. Our <code>validator.json</code> is refreshed every 5 minutes: stake comes from our local <code>metalgo</code>, uptime from here (cached for up to 30 minutes).</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="https://api.metalblockchain.org/ext/bc/P" rel="noopener noreferrer" target="_blank"><code>https://api.metalblockchain.org/ext/bc/P</code></a></dd>
@@ -422,20 +480,26 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
   https://api.metalblockchain.org/ext/bc/P \
   | jq '.result.validators[] | select(.nodeID=="NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v")'</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>Metal Blockchain Explorer</h3>
       <span class="document__tag">Web · HTML</span>
     </header>
+
     <p>Block / tx / validator browser. Use this to check the validator pages that <code>uptime-cycles.json</code> links to.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank"><code>https://explorer.metalblockchain.org/</code></a></dd>
       <dt>Our NodeID</dt><dd><code>NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v</code></dd>
     </dl>
+  
   </article>
+
 
 </section>
 
@@ -443,25 +507,31 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
   <h2 id="part-7">Self-identity metadata</h2>
   <p class="document__lead">This validator's own publishable identity information.</p>
 
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>validator-directory.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
+
     <p>A small JSON file containing this validator's own <code>NodeID → { name, url, type }</code> entry. The chain itself doesn't expose websites or display names, so this file lets the public site link the NodeID to a human-readable identity.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/validator-directory.json"><code>/api/validator-directory.json</code></a></dd>
       <dt>Updated</dt><dd>Rarely — only when this validator's own metadata changes</dd>
       </dl>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>identity.json</h3>
       <span class="document__tag">GET · JSON · signed</span>
     </header>
+
     <p>Operator identity key-signed manifest bound to the declared Metal NodeID. The operator states that it signs with a dedicated ed25519 identity key kept independent of the validator's BLS / staking keys (from outside, only the public-key fingerprint can be checked, and it differs from the NodeID; the independence itself cannot). The accompanying detached signature is verified with <code>ssh-keygen -Y verify</code> using namespace <code>freedom-yield/validator-identity</code>. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/identity.json"><code>/api/identity.json</code></a> (+ <a href="/api/identity.json.sig"><code>/api/identity.json.sig</code></a>, <a href="/api/identity.json.mldsa87.sig"><code>/api/identity.json.mldsa87.sig</code></a>)</dd>
@@ -487,14 +557,18 @@ curl -sSfO https://metal.freedom-yield.com/api/identity.json.mldsa87.sig
 curl -sSfO https://metal.freedom-yield.com/.well-known/operator-identity-mldsa87.pub
 openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in identity.json -sigfile identity.json.mldsa87.sig -pkeyopt context-string:freedom-yield/validator-identity</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>identity-history.jsonl</h3>
       <span class="document__tag">GET · JSONL · append-only (policy)</span>
     </header>
+
     <p>Append-only log of operator identity-key rotation events — one line per key generation. Folded into the <code>identity_branch</code> of the Merkle DAG below. Currently a single entry (<code>key_seq=1</code>); the next expected rotation is the annual date noted in the live identity manifest.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/identity-history.jsonl"><code>/api/identity-history.jsonl</code></a></dd>
@@ -506,14 +580,18 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/identity-history.jsonl | jq -s 'length'</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>anchor-source.json</h3>
       <span class="document__tag">GET · JSON · signed pre-image</span>
     </header>
+
     <p>The three-branch Merkle DAG snapshot (identity / observations / artifacts) whose combined <code>dag_root_computed</code> is the exact value inscribed on the XPR Network at each cycle transition. Byte-identical to the signed pre-image the on-chain anchor was derived from, so a third party can recompute the branch roots independently.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a></dd>
@@ -525,14 +603,18 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/anchor-source.json | jq '.dag_root_computed'</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>anchor-receipt.json</h3>
       <span class="document__tag">GET · JSON · always-latest</span>
     </header>
+
     <p>The always-latest audit-side index of the most recent on-chain anchor: the four <code>eosio.token::transfer</code> memos (one per branch root, plus the combined DAG root) and the transaction they were broadcast in. Rotates at every cycle transition — see <code>anchor-history.jsonl</code> below for the full ledger.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-receipt.json"><code>/api/anchor-receipt.json</code></a></dd>
@@ -544,14 +626,18 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/anchor-receipt.json | jq '.anchor.tx_id'</code></pre>
     </details>
+  
   </article>
 
+
+  
   <article class="document__entry">
     <header class="document__entry">
       <span class="document__entry" aria-hidden="true"></span>
       <h3>anchor-history.jsonl</h3>
       <span class="document__tag">GET · JSONL · append-only (policy)</span>
     </header>
+
     <p>Append-only ledger of every anchor that has reached <code>verification_status: live</code>, one line per cycle transition since the first record on 2026-07-04. A verifier walks the ledger to retrace every prior anchoring back to genesis and recompute each line's <code>dag_root_hash</code> independently.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-history.jsonl"><code>/api/anchor-history.jsonl</code></a></dd>
@@ -563,7 +649,9 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <summary>Example request</summary>
       <pre class="document__code"><code>curl -s https://metal.freedom-yield.com/api/anchor-history.jsonl | tail -1 | jq</code></pre>
     </details>
+  
   </article>
+
 </section>
 
 <section class="page-section">
@@ -582,7 +670,6 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     ground truth.
   </p>
 </section>
-
 
     </div>
   </div>
