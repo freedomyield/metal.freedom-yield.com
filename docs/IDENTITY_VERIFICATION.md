@@ -16,7 +16,7 @@ For both keys, specifically:
 - The signing key is **not** the validator's BLS signing key.
 - The signing key is **not** a staking key (`staker.key`).
 - The signing key is **not** any private key used by the `metalgo` process.
-- The operator identity key is generated, held, and rotated on the operator's local Mac — not on the validator host or the web host. CI never receives the private key.
+- The operator states that the operator identity key is generated, held, and rotated on the operator's local Mac — not on the validator host or the web host — and that CI never receives the private key (a statement of practice: a reader verifies the signatures and public keys, not where the key lives).
 
 A separate `<xpr-account>@anchor` key (XPRNetwork K1 / EOSIO format) lives on the operator's signing machine and signs XPR Network inscriptions only. It is linked via `linkauth` to `eosio.token::transfer` only. A compromise of the anchor key can therefore sign token transfers out of the anchor account (its balance is exposed), but cannot change permissions, deploy contracts, or sign other system actions. The signing key and the anchor key are independent; the chain of trust binds them through `identity.json`'s `operator_identity_pubkey_fingerprint` (signed by the operator identity key) and the on-chain anchor action's signer permission (`<xpr-account>@anchor`).
 

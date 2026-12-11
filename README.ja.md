@@ -7,12 +7,12 @@
 ## このリポジトリの中身
 
 - **公開ウェブサイト** (`public/`) — landing / validator status / delegate 案内 / incident 履歴 / open data カタログ。EN は `/`、JA は `/ja/`。ローカルでは Caddy で配信、本番は GitHub Actions で web host へ deploy。
-- **運用スクリプト群** (`scripts/`) — `node-info.sh` / `peer-validators.sh` / `notify-flush.sh` / `dr-drill.sh` 等。validator host 上で動き、公開 JSON エンドポイント生成、anomaly alert、DR ドリル等を担う。他 Metal validator が再利用できるものについては [TOOLKIT.md](TOOLKIT.md) 参照。
+- **運用スクリプト群** (`scripts/`) — `node-info.sh` / `peer-validators.sh` / `notify-flush.sh` / `dr-drill.sh` 等。運用者が validator host 上で動かし、公開 JSON エンドポイントの生成（鮮度は `/api/validator.json` の `observedAt` で読める）、anomaly alert、DR ドリル等を担う（alert とドリルは運用者側の作業で、外からは測れない）。他 Metal validator が再利用できるものについては [TOOLKIT.md](TOOLKIT.md) 参照。
 - **Runbook** (`docs/`) — incident response、key rotation、disaster recovery、validator host setup、mainnet 移行、validator renewal、security layers。
 - **Manifest format guide** (`docs/`) — [`EVIDENCE_MANIFEST.md`](docs/EVIDENCE_MANIFEST.md)(live)、[`CYCLE_HISTORY.md`](docs/CYCLE_HISTORY.md)、[`IDENTITY_VERIFICATION.md`](docs/IDENTITY_VERIFICATION.md)、[`TRANSPARENT_VALIDATOR_PLEDGE.md`](docs/TRANSPARENT_VALIDATOR_PLEDGE.md)。`/api/` 配下の公開 JSON / JSONL surface のスキーマ、生成パイプライン、消費方法を記述。
 - **ローカル Tahoe testnet metalgo ノード** (`docker-compose.metalgo.yml`) — 本番 METAL を使わずに pipeline を検証するため。
 
-本番 validator (`metalgo` が専用 VPS で動作、port 9651 公開) はこのリポジトリとは別の懸念事項です。このリポジトリは validator を**説明と documentation のみ**します。
+本番 validator (`metalgo`。別の validator host で運用) はこのリポジトリとは別の懸念事項です。ライブの状態は `/api/validator.json` で公開しています。このリポジトリは validator を**説明と documentation のみ**します。
 
 リポジトリ内のすべての作業は最上位文書 [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) と [`docs/OPERATING_MODEL.md`](docs/OPERATING_MODEL.md) のワークフローに従います。
 
@@ -86,7 +86,7 @@ make node-down      # 停止 (data volume は維持)
 - **CSP**: `default-src 'none'` ベース、必要な resource type のみ allowlist
 - **ローカル dev bind**: metalgo の port は `127.0.0.1` のみに bind — LAN から隔離。本番 VPS は別 compose で public bind
 - **コンテナ**: サイト（Caddy）のコンテナは `read_only` root FS、`cap_drop: [ALL]`、`no-new-privileges` で動く（metalgo のコンテナには付けていない）
-- **Secret**: staking key は Docker named volume の中だけに置き、host filesystem に出さない。`.gitignore` で PEM/p12/`staker.*`/`signer.*`/`.env` を包括
+- **Secret**: このリポジトリのローカル Tahoe testnet の compose では、staking key は Docker named volume に置く（本番の鍵の置き場は公開しない）。`.gitignore` で PEM/p12/`staker.*`/`signer.*`/`.env` を包括
 - **Key rotation**: [docs/KEY_ROTATION.md](docs/KEY_ROTATION.md) を参照
 
 ## 他の Metal validator 向け

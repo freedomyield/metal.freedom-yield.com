@@ -79,11 +79,11 @@ DDoS mitigation that activates per-customer.
 
 ### 4. OS / SSH (both hosts)
 
-- **validator host (validator)**: ufw active, allows only 22/tcp and 9651/tcp
-  (80/443 removed 2026-10-07 — nothing listens there); fail2ban
-  watching sshd.
-- **web host (web)**: fail2ban active with sshd jail; ufw not used
-  (web host-side firewalling handles it).
+- **validator host (validator)**: by operator policy, a host firewall (ufw) that
+  allows only what the node needs, and fail2ban watching sshd (details are not
+  published).
+- **web host (web)**: by operator policy, fail2ban with an sshd jail, plus the
+  web host's own firewalling (details are not published).
 
 ---
 
@@ -116,14 +116,14 @@ If `metal.freedom-yield.com` slows or returns 5xx:
    - The rate-limit plugin should be returning 429 to abusers; if the
      log is full of 5xx, restart Caddy (`docker compose restart caddy`)
 
-6. **Validator is unaffected** — the validator runs on validator host, not
-   web host. Site outage has zero impact on consensus participation.
+6. **Validator runs separately** — by design the validator runs on validator host,
+   not web host, so a site outage does not take the validator process down.
 
 ---
 
 ## What's intentionally **not** done
 
-- **No WAF managed rule sets** (edge CDN paid plan only). Our
+- **By policy, no WAF managed rule sets** (edge CDN paid plan only). Our
   attack surface is tiny — pure static + a handful of JSON files.
   The free protections cover the realistic threat model.
 - **No distributed rate limit** (e.g. Redis-backed). Single Caddy

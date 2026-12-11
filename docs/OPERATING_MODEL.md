@@ -25,10 +25,10 @@ The pattern across every workflow below: **AI proposes, operator approves (per c
 
 The validator host runs a periodic job set that:
 
-- Observes `metalgo` health: process up, peer count above threshold, chain tip lag within bound, disk and memory headroom above threshold.
-- Appends uptime samples to an append-only journal (never overwritten, never truncated; this is a project asset).
+- Observes `metalgo` health (process, peer count, chain-tip lag, disk and memory headroom; the thresholds stay inside the host and are not published; the daily peer-count and uptime samples are readable at `/api/uptime-recent.json`).
+- Appends uptime samples to an append-only journal (operator policy: never overwritten, never truncated; this is a project asset); the public readouts are `/api/uptime-recent.json` (the latest 90 daily samples) and `/api/uptime-cycles.json` (one row per cycle).
 - Regenerates the public `/api/*` JSON endpoints and pushes them to the web host through the unidirectional channel established under Constitution §5.
-- Delivers a daily digest to the operator's mobile channel at a fixed multi-time cadence.
+- Delivers a daily digest to the operator's mobile channel at a fixed multi-time cadence (the operator's practice; delivery cannot be observed from outside).
 
 Anomaly thresholds:
 
@@ -37,9 +37,9 @@ Anomaly thresholds:
 - Disk above the configured ceiling.
 - Validator absent from the active set.
 
-When any anomaly fires, an out-of-band push is delivered in addition to the digest.
+When any anomaly fires, an out-of-band push is delivered in addition to the digest (the operator's practice; not observable from outside).
 
-Implementing scripts live in `scripts/` in this repository; alert routing parameters live outside the repository, per Constitution §4.1 S5: each sender keeps only its own token and URL files and holds no topic: the validator host has its own, and the off-host external watch on the web host (`docs/MONITORING_OPS.md` §14) has a separate, dedicated one of its own.
+Implementing scripts live in `scripts/` in this repository; alert routing parameters live outside the repository, per Constitution §4.1 S5: each sender keeps only its own token and URL files and holds no topic: the validator host has its own, and the off-host external watch on the web host (`docs/MONITORING_OPS.md` §14) has a separate, dedicated one of its own (the operator's practice; not observable from outside). The watch's result, `/api/watch-status.json`, sits behind edge access control and is readable only by the operator.
 
 ### W2 — Weekly review (operator + AI)
 
@@ -56,7 +56,7 @@ Output: optional new entries to the monitoring log; optional threshold adjustmen
 
 A registered validation cycle has a finite duration. Renewal happens before expiry so stake does not idle.
 
-**Pre-notification cadence:** 14 / 7 / 3 / 1 day before expiry, delivered via push.
+**Pre-notification cadence:** the operator is notified 14 / 7 / 3 / 1 day before expiry via push (not observable from outside).
 
 **Renewal steps:**
 
@@ -97,12 +97,12 @@ Detailed runbook: `docs/KEY_ROTATION.md`.
 
 **Gating:** a repository-level variable enables the deploy job. When disabled, all deploy jobs skip cleanly.
 
-**Flow:** the CI pipeline (`.github/workflows/deploy.yml`) acts on the validator host along one fixed path (Constitution §5) — ensures the deploy path exists ("Ensure deploy path exists", `mkdir -p`), advances the host's repository checkout to the pushed commit with `scripts/advance-host-checkout.sh` ("Advance host checkout to origin/main": fast-forward only, after discarding `public/` deploy dirt and a lossless self-heal that reverts or removes only files byte-identical to the incoming commit), and rsyncs the deploy-built `public/` tree into it ("Rsync public/ to VPS") — and then rsyncs `public/` to the web host (the public origin). No web server is deployed to the validator host (its site Caddy was removed by operator decision of 2026-10-07, Constitution v0.8), and CI builds, starts, stops, recreates, reloads or configures no container there. The fast-forward delivers every tracked file, including the `metalgo` compose files and scripts the host's cron runs (a script change takes effect at the cron's next tick; a compose-file change takes effect only through W7). CI never touches the `metalgo` container, its data volume or keys, and never edits crontab, packages, or firewall; any such change is W7.
+**Flow:** the CI pipeline (`.github/workflows/deploy.yml`) acts on the validator host along one fixed path (Constitution §5) — ensures the deploy path exists ("Ensure deploy path exists", `mkdir -p`), advances the host's repository checkout to the pushed commit with `scripts/advance-host-checkout.sh` ("Advance host checkout to origin/main": fast-forward only, after discarding `public/` deploy dirt and a lossless self-heal that reverts or removes only files byte-identical to the incoming commit), and rsyncs the deploy-built `public/` tree into it ("Rsync public/ to VPS") — and then rsyncs `public/` to the web host (the public origin). By operator decision of 2026-10-07 (Constitution v0.8) no web server is deployed to the validator host (its site Caddy was removed), and the workflow runs no command that builds, starts, stops, recreates, reloads or configures a container there. The fast-forward delivers every tracked file, including the `metalgo` compose files and scripts the host's cron runs (a script change takes effect at the cron's next tick; a compose-file change takes effect only through W7). The workflow runs no command that touches the `metalgo` container, its data volume or keys, or edits crontab, packages, or firewall; any such change is W7.
 
 **Discipline requirements:**
 
 - Code changes affecting the cached shell (CSS, JS, service worker) MUST bump the cache version constant in the same commit. Absence of a bump is a release defect.
-- The web host's site container stays behind its nginx (loopback `127.0.0.1:8085`, the shape of `docker-compose.behind-proxy.yml`); this repository's CI deploy only rsyncs `public/` to the web host and starts no container there. A change to the site container's Caddyfile is not part of W6: it reaches the web host only as a W7 web-host change (`scripts/web-host-caddy-apply.sh`, `docs/DEPLOY_SETUP.md` §9), which validates the file in a throwaway, network-less container from the running image and reloads `caddy-static` in place.
+- The web host's site container stays behind its nginx (the shape of `docker-compose.behind-proxy.yml`); this repository's CI deploy only rsyncs `public/` to the web host and starts no container there. A change to the site container's Caddyfile is not part of W6: it reaches the web host only as a W7 web-host change (`scripts/web-host-caddy-apply.sh`, `docs/DEPLOY_SETUP.md` §9), which validates the file in a throwaway, network-less container from the running image and reloads `caddy-static` in place.
 - Post-deploy, the operator verifies: the site responds, `/api/validator.json` returns current data, a representative subpage renders without console errors. AI verifies these same checks if requested.
 
 Detailed runbook: `docs/DEPLOY_SETUP.md`.

@@ -162,7 +162,7 @@ run means something. The targeted per-page test above closes the case with no
 false-positive surface; a general rule remains an open option if this class
 recurs elsewhere.
 
-Checked and found consistent: all `/var/lib/freedom-yield/` state files
+On 2026-08-06 the operator's inventory found consistent (host-internal files a reader cannot inspect): all `/var/lib/freedom-yield/` state files
 (`anomaly-state.json`, `cycle-gate-state.json`, `current-cycle-state.json`,
 `watch-prev-state.json`, `anchor-watcher-state.json`, `delegator-events.jsonl`,
 `uptime-history.jsonl`, `node-health-history.jsonl`); every anchor-pipeline
@@ -277,8 +277,8 @@ faithfully pin the old content again.
    reports success. Step 6 does catch that, but only after a wasted signing
    round and a longer window of published inconsistency. If the hashes differ,
    wait and re-run 2a; do not proceed on the assumption that it will settle.
-3. **Re-sign the manifest on the operator Mac** (not on any host — the identity
-   key lives only there):
+3. **Re-sign the manifest on the operator Mac** (not on any host — the operator
+   states the identity key is kept only there):
    `FY_EXPECT_CYCLE=3 OPERATOR_IDENTITY_KEY=<path> bash scripts/operator-local/gen-identity.sh`
    It re-fetches every leaf, picks up the new `cycle-history.jsonl` hash,
    recomputes `artifact_root`, re-signs, and self-verifies.

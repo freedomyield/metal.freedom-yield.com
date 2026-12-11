@@ -9,12 +9,12 @@ Public website and operational scripts for the **Freedom Yield** Metal Blockchai
 This repository contains:
 
 - **The public website** (`public/`) — landing page, validator status, delegate info, incident history, open data catalog. EN at `/`, JA at `/ja/`. Served by Caddy locally; deployed to the web host via GitHub Actions.
-- **Operational scripts** (`scripts/`) — `node-info.sh` / `peer-validators.sh` / `notify-flush.sh` / `dr-drill.sh` and friends. These run on the validator host to feed the public JSON endpoints, push anomaly alerts, exercise DR. See [TOOLKIT.md](TOOLKIT.md) for what's reusable for other Metal validators.
+- **Operational scripts** (`scripts/`) — `node-info.sh` / `peer-validators.sh` / `notify-flush.sh` / `dr-drill.sh` and friends. The operator runs these on the validator host to feed the public JSON endpoints (their freshness is the `observedAt` of `/api/validator.json`), to send anomaly alerts and to exercise DR; alerts and drills are operator-side and cannot be observed from outside. See [TOOLKIT.md](TOOLKIT.md) for what's reusable for other Metal validators.
 - **Runbooks** (`docs/`) — incident response, key rotation, disaster recovery, validator host setup, mainnet migration, validator renewal, security layers.
 - **Manifest format guides** (`docs/`) — [`EVIDENCE_MANIFEST.md`](docs/EVIDENCE_MANIFEST.md) (live), [`CYCLE_HISTORY.md`](docs/CYCLE_HISTORY.md), [`IDENTITY_VERIFICATION.md`](docs/IDENTITY_VERIFICATION.md) (verifier side), [`OPERATOR_IDENTITY_SETUP.md`](docs/OPERATOR_IDENTITY_SETUP.md) (operator-side teaching reference), [`PHASE5_CHECKLIST.md`](docs/PHASE5_CHECKLIST.md) (operator-side execution checklist for the signed-manifest publish), [`PHASE6_CHECKLIST.md`](docs/PHASE6_CHECKLIST.md) (operator-side execution checklist for the per-cycle chain-anchor embed), and [`TRANSPARENT_VALIDATOR_PLEDGE.md`](docs/TRANSPARENT_VALIDATOR_PLEDGE.md). Schema, generation pipeline, and consumption commands for the public JSON / JSONL surfaces under `/api/`.
 - **A local Tahoe testnet metalgo node** (`docker-compose.metalgo.yml`) for pipeline verification without spending real money.
 
-The production validator (`metalgo` running on its own dedicated VPS with port 9651 public) is a separate concern. This repo only describes and documents it.
+The production validator (`metalgo`, run on a separate validator host) is a separate concern; its live state is published at `/api/validator.json`. This repo only describes and documents it.
 
 All work in this repository conforms to the supreme reference of [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) and the workflows defined in [`docs/OPERATING_MODEL.md`](docs/OPERATING_MODEL.md).
 
@@ -100,7 +100,7 @@ make node-down      # stop (data volume kept)
 - **CSP**: `default-src 'none'`-based, only specific resource types allowlisted
 - **Local dev binds**: metalgo ports bound to `127.0.0.1` only — LAN-isolated. Production VPS uses a different compose with public bind
 - **Containers**: the site's Caddy container runs with a `read_only` root FS, `cap_drop: [ALL]` and `no-new-privileges` (the metalgo containers do not set these)
-- **Secrets**: staking keys live in a Docker named volume, never on host filesystem; `.gitignore` covers PEM/p12/staker.*/signer.*/`.env`
+- **Secrets**: in this repo's local Tahoe testnet compose, staking keys live in a Docker named volume (production key storage is not published); `.gitignore` covers PEM/p12/staker.*/signer.*/`.env`
 - **Key rotation**: see [docs/KEY_ROTATION.md](docs/KEY_ROTATION.md)
 
 ## For other Metal validators
