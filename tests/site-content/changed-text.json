@@ -228,5 +228,245 @@
     "page": "verify",
     "old": "While the legacy chain is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not).",
     "new": "While the XPR Network is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not)."
+  },
+  {
+    "page": "data",
+    "old": "Machine-readable evidence manifest — combines live validator state with static project commitments and the list of public pages. Designed to be consumed by institutional reviewers performing automated due diligence.",
+    "new": "Machine-readable evidence manifest — combines live validator state with static project commitments and the list of public pages. Anyone can read it as plain JSON with a script."
+  },
+  {
+    "page": "data",
+    "old": "Daily at 09:10 JST",
+    "new": "Daily (the time is in generated_at in the file)"
+  },
+  {
+    "page": "data",
+    "old": "Each closed validation period appears as one row: on-chain start/end timestamps, final uptime%, tx ID, and an explorer URL for independent audit. The long-horizon record that grows ~12 entries per year while the monthly-cycle plan runs.",
+    "new": "Each closed validation period appears as one row: on-chain start/end timestamps, final uptime%, and an explorer URL (the validator's page, not a tx) for independent audit. The long-horizon record that grows ~12 entries per year while the monthly-cycle plan runs."
+  },
+  {
+    "page": "data",
+    "old": "Each row links to explorer.metalblockchain.org for tx verification",
+    "new": "Each row links to the validator's page on explorer.metalblockchain.org (not a tx URL)"
+  },
+  {
+    "page": "data",
+    "old": "Operator-maintained incident log. Each entry: id, ISO 8601 date, severity (info / minor / major / critical), title, summary, impact, and resolution. An empty array is not a hidden list — it means no operational anomalies have occurred.",
+    "new": "Operator-maintained incident log. Each entry: id, type, detectionDate and resolutionDate (ISO 8601 dates), severity (Critical / Minor), status, title, summary, and postmortemUrl (null when there is no post-mortem). An empty array is not a hidden list — it means no operational anomalies have occurred."
+  },
+  {
+    "page": "data",
+    "old": "Documented inline in the file's _comment field",
+    "new": "Defined in /api/incidents.schema.v1.json (the file's _comment field names it)"
+  },
+  {
+    "page": "data",
+    "old": "The world map on the home page #network section",
+    "new": "The world map on the Network page"
+  },
+  {
+    "page": "data",
+    "old": "Append-only daily samples of the Metal Blockchain validator set — concentration, fee distribution, and turnover. Derived from platform.getCurrentValidators on this node's local metalgo, so the source is the same authoritative RPC the chain itself uses. These series start in May 2026 and grow indefinitely; preview files trim to the last 24–30 entries for chart rendering, history files keep every sample.",
+    "new": "Append-only daily samples (a few days are missing) of the Metal Blockchain validator set — concentration, fee distribution, and turnover. Derived from platform.getCurrentValidators on this node's local metalgo, so the source is the same authoritative RPC the chain itself uses. These series start in May 2026 and grow indefinitely; preview files trim to the last 24–30 entries for chart rendering, history files keep every sample."
+  },
+  {
+    "page": "data",
+    "old": "Keep-forever. Growth: ~150 bytes/day ≈ 55 KB/year.",
+    "new": "Keep-forever. Growth: ~130 bytes/day ≈ 47 KB/year."
+  },
+  {
+    "page": "data",
+    "old": "Index of daily full-set validator snapshots, each gzipped (~28 KB / day). Entries list date, filename, size_bytes. Snapshots themselves live at /api/peers-history/<filename> and contain every active validator on that day (NodeID, stake, fee, uptime, delegators list). Use this when you need the actual per-validator state on a specific historical date, not just aggregates.",
+    "new": "Index of daily full-set validator snapshots, each gzipped (~28 KB / day). Entries list date, filename, size_bytes. Snapshots themselves live at /api/peers-history/<filename> and contain every active validator on that day (NodeID, stake, fee, uptime, delegator count). Use this when you need the actual per-validator state on a specific historical date, not just aggregates."
+  },
+  {
+    "page": "data",
+    "old": "Daily at 09:00 JST",
+    "new": "Daily (the time is in DTSTAMP in the file)"
+  },
+  {
+    "page": "data",
+    "old": "Paste the URL into your calendar app's \"Add by URL\" form. One-click Google subscribe is on the Operating cadence section of the home page.",
+    "new": "Paste the URL into your calendar app's \"Add by URL\" form. The home page has no subscribe button."
+  },
+  {
+    "page": "data",
+    "old": "Everything above is derived from these. If our data ever conflicts with these, trust these.",
+    "new": "The validator state, stake, uptime and network figures above are derived from these (the signed identity files, the anchors on the XPR Network and the incident log have other sources). If those figures ever conflict with these, trust these."
+  },
+  {
+    "page": "data",
+    "old": "The authoritative source for validator set, stake, uptime, and delegation data. Our validator.json reads from here every 5 minutes.",
+    "new": "The authoritative source for validator set, stake, uptime, and delegation data. Our validator.json is refreshed every 5 minutes: stake comes from our local metalgo, uptime from here (cached for up to 30 minutes)."
+  },
+  {
+    "page": "data",
+    "old": "Block / tx / validator browser. Use this to independently audit any tx referenced from uptime-cycles.json.",
+    "new": "Block / tx / validator browser. Use this to check the validator pages that uptime-cycles.json links to."
+  },
+  {
+    "page": "data",
+    "old": "Append-only ledger of every anchor that has reached verification_status: live, one line per cycle transition since the first record on 2026-07-04. A verifier walks the ledger to retrace every prior anchoring back to genesis and recompute each line's dag_root_computed independently.",
+    "new": "Append-only ledger of every anchor that has reached verification_status: live, one line per cycle transition since the first record on 2026-07-04. A verifier walks the ledger to retrace every prior anchoring back to genesis and recompute each line's dag_root_hash independently."
+  },
+  {
+    "page": "ja/data",
+    "old": "機械可読な evidence manifest — ライブの validator state、プロジェクトの static な commitments、公開ページ一覧を 1 つの JSON にまとめたもの。機関投資家・評価者側の自動 due diligence ツールから一発で読み取れるよう設計しています。",
+    "new": "機械可読な evidence manifest — ライブの validator state、プロジェクトの static な commitments、公開ページ一覧を 1 つの JSON にまとめたもの。誰でもスクリプトで、そのまま JSON として読めます。"
+  },
+  {
+    "page": "ja/data",
+    "old": "毎日 09:10 JST",
+    "new": "毎日(時刻はファイル内の generated_at)"
+  },
+  {
+    "page": "ja/data",
+    "old": "各 validation 期間を 1 行として記録: 期間境界の on-chain タイムスタンプ、最終 uptime%、tx ID、explorer URL(独立 audit 用)。長期積み上がる record です。",
+    "new": "各 validation 期間を 1 行として記録: 期間境界の on-chain タイムスタンプ、最終 uptime%、explorer URL(validator のページ。tx ではありません。独立 audit 用)。長期積み上がる record です。"
+  },
+  {
+    "page": "ja/data",
+    "old": "各行に explorer.metalblockchain.org 上の tx URL を含むので、誰でも tx 検証できます",
+    "new": "各行に explorer.metalblockchain.org 上の validator のページの URL を含みます(tx の URL ではありません)"
+  },
+  {
+    "page": "ja/data",
+    "old": "運用上のインシデントログ。各 entry: id / ISO 8601 date / severity (info|minor|major|critical) / title / summary / impact / resolution。空配列 = 隠してるのではなく、本当にインシデント無しという意味です。",
+    "new": "運用上のインシデントログ。各 entry: id / type / detectionDate・resolutionDate (ISO 8601 の日付) / severity (Critical・Minor) / status / title / summary / postmortemUrl (post-mortem が無い時は null)。空配列 = 隠してるのではなく、本当にインシデント無しという意味です。"
+  },
+  {
+    "page": "ja/data",
+    "old": "ファイル内 _comment に記載",
+    "new": "/api/incidents.schema.v1.json に定義(ファイル内 _comment がこれを指しています)"
+  },
+  {
+    "page": "ja/data",
+    "old": "TOP ページ #network セクションの world map",
+    "new": "ネットワーク ページの world map"
+  },
+  {
+    "page": "ja/data",
+    "old": "Metal Blockchain validator set の集中度・手数料分布・出入りを、append-only で日次サンプリング。 本ノードの local metalgo から platform.getCurrentValidators を叩いて生成しているので、 出典はチェーン本体が使うものと同じ authoritative RPC です。シリーズは 2026-05 起点、以後無期限に蓄積。 preview ファイルは描画用に最新 24〜30 件、history ファイルは全件を保持します。",
+    "new": "Metal Blockchain validator set の集中度・手数料分布・出入りを、append-only で日次サンプリング(欠けた日が少しあります)。 本ノードの local metalgo から platform.getCurrentValidators を叩いて生成しているので、 出典はチェーン本体が使うものと同じ authoritative RPC です。シリーズは 2026-05 起点、以後無期限に蓄積。 preview ファイルは描画用に最新 24〜30 件、history ファイルは全件を保持します。"
+  },
+  {
+    "page": "ja/data",
+    "old": "無期限。成長は ~150 bytes/日 ≈ 55 KB/年。",
+    "new": "無期限。成長は ~130 bytes/日 ≈ 47 KB/年。"
+  },
+  {
+    "page": "ja/data",
+    "old": "日次の validator 全 set snapshot の index(各日 gzip で ~28 KB)。エントリ: date / filename / size_bytes。snapshot 本体は /api/peers-history/<filename> に置かれ、その日の全 active validator(NodeID / stake / fee / uptime / delegators 一覧)を含みます。特定日の per-validator 状態が必要な時(集計値ではなく)に使います。",
+    "new": "日次の validator 全 set snapshot の index(各日 gzip で ~28 KB)。エントリ: date / filename / size_bytes。snapshot 本体は /api/peers-history/<filename> に置かれ、その日の全 active validator(NodeID / stake / fee / uptime / delegators の数)を含みます。特定日の per-validator 状態が必要な時(集計値ではなく)に使います。"
+  },
+  {
+    "page": "ja/data",
+    "old": "毎日 09:00 JST",
+    "new": "毎日(時刻はファイル内の DTSTAMP)"
+  },
+  {
+    "page": "ja/data",
+    "old": "カレンダーアプリの「URL から追加」フォームに上記 URL を貼り付け。ワンクリック Google subscribe ボタンは TOP ページ 運用カレンダー セクションにあります",
+    "new": "カレンダーアプリの「URL から追加」フォームに上記 URL を貼り付け。TOP ページに subscribe ボタンはありません"
+  },
+  {
+    "page": "ja/data",
+    "old": "本サイト上の全データはこちらに由来します。万一 conflict した場合はこちらが正です。",
+    "new": "上の validator の状態・stake・uptime・ネットワークの数字はこちらに由来します(署名済みの identity ファイル・XPR Network の刻印・インシデントログは別の出所です)。万一それらの数字が conflict した場合はこちらが正です。"
+  },
+  {
+    "page": "ja/data",
+    "old": "validator set / stake / uptime / delegation の authoritative source。本サイトの validator.json は 5 分ごとにここから取得しています。",
+    "new": "validator set / stake / uptime / delegation の authoritative source。本サイトの validator.json は 5 分ごとに更新され、stake はローカルの metalgo、uptime はここの値(最長 30 分のキャッシュ)を使っています。"
+  },
+  {
+    "page": "ja/data",
+    "old": "ブロック・tx・validator のブラウザ。uptime-cycles.json に含まれる tx の独立 audit にどうぞ。",
+    "new": "ブロック・tx・validator のブラウザ。uptime-cycles.json が張っている validator のページの確認にどうぞ。"
+  },
+  {
+    "page": "ja/data",
+    "old": "verification_status: live に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の dag_root_computed を独立に再計算できます。",
+    "new": "verification_status: live に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の dag_root_hash を独立に再計算できます。"
+  },
+  {
+    "page": "verify",
+    "old": "All five Phase α artifacts are live and served from this domain. Each is independently fetchable; together they form a self-describing audit packet.",
+    "new": "All seven artifacts below are live and served from this domain. Each is independently fetchable; together they form a self-describing audit packet."
+  },
+  {
+    "page": "verify",
+    "old": "A three-branch DAG over (i) operator identity-key history, (ii) cycle observations (uptime, fee, self-stake, delegator events), and (iii) the published-artifact manifest. The three branch roots combine into dag_root_computed, the single value inscribed on Metal A-chain (memo fya<S>c<N>:).",
+    "new": "A three-branch DAG over (i) operator identity-key history, (ii) cycle observations (uptime, fee, self-stake, delegator events), and (iii) the published-artifact manifest. The three branch roots combine into dag_root_computed. The three branch roots and dag_root_computed are inscribed together on the XPR Network as four memos in one transaction (the combined value is in memo fya<S>c<N>:)."
+  },
+  {
+    "page": "verify",
+    "old": "Append-only JSONL ledger covering every anchor that has reached verification_status: live. Independent of the always-latest receipt above: anchor-receipt.json rotates per cycle, anchor-history.jsonl accumulates. A verifier walks the ledger to retrace every prior anchoring back to the genesis cycle, then recomputes each line's dag_root_computed from its three branch roots (identity / observations / artifacts).",
+    "new": "Append-only JSONL ledger covering every anchor that has reached verification_status: live. Independent of the always-latest receipt above: anchor-receipt.json rotates per cycle, anchor-history.jsonl accumulates. A verifier walks the ledger to retrace every prior anchoring back to the genesis cycle, then recomputes each line's dag_root_hash from its three branch roots (identity / observations / artifacts)."
+  },
+  {
+    "page": "verify",
+    "old": "tx_id unique · (cycle_n, event_type) unique · cycle_n non-decreasing · existing lines byte-for-byte preserved · file terminates with LF",
+    "new": "tx_id unique · (cycle_number, event_type) unique · cycle_number non-decreasing · existing lines byte-for-byte preserved · file terminates with LF"
+  },
+  {
+    "page": "verify",
+    "old": "Machine-readable index of every live artifact + the public commitments. One fetch, one parse, the whole audit surface.",
+    "new": "Machine-readable index of the main live artifacts (signed manifest, cycle history, receipt, history) + the public commitments. One fetch, one parse."
+  },
+  {
+    "page": "verify",
+    "old": "Recent execution report",
+    "new": "Execution report"
+  },
+  {
+    "page": "verify",
+    "old": "Open data — full catalog of public JSON endpoints with one row per artifact",
+    "new": "Open data — catalog of the main public JSON endpoints with one row per artifact"
+  },
+  {
+    "page": "verify",
+    "old": "Network — node software, region, and metalgo configuration posture",
+    "new": "Network — the validator set's fee and stake distribution, and a map of connected validators"
+  },
+  {
+    "page": "ja/verify",
+    "old": "Phase α の 5 アーティファクトは全て live、 本ドメインから配信中。 それぞれ独立に fetch 可能で、 合わせて self-describing な監査パケットを構成します。",
+    "new": "下の 7 アーティファクトは全て live、 本ドメインから配信中。 それぞれ独立に fetch 可能で、 合わせて self-describing な監査パケットを構成します。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して dag_root_computed となり、これが Metal A-chain に刻まれる唯一の値です(memo fya<S>c<N>:)。",
+    "new": "(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して dag_root_computed となります。3 つの branch root と dag_root_computed は、1 つの tx に 4 つの memo として XPR Network に刻まれます(結合した値は memo fya<S>c<N>:)。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "過去の anchor を verification_status: live まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の dag_root_computed を 3 つの branch root(identity / observations / artifacts)から再計算できます。",
+    "new": "過去の anchor を verification_status: live まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の dag_root_hash を 3 つの branch root(identity / observations / artifacts)から再計算できます。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "tx_id ユニーク · (cycle_n, event_type) ユニーク · cycle_n 非減少 · 既存行は byte-for-byte 保持 · ファイル末尾は LF",
+    "new": "tx_id ユニーク · (cycle_number, event_type) ユニーク · cycle_number 非減少 · 既存行は byte-for-byte 保持 · ファイル末尾は LF"
+  },
+  {
+    "page": "ja/verify",
+    "old": "全 live アーティファクト + 運用者 commitments の機械可読 index。 1 fetch + 1 parse で全 audit surface にアクセス可能。",
+    "new": "主な live アーティファクト(署名マニフェスト・cycle 履歴・receipt・history)+ 運用者 commitments の機械可読 index。 1 fetch + 1 parse で読めます。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "直近の実行レポート",
+    "new": "実行レポート"
+  },
+  {
+    "page": "ja/verify",
+    "old": "公開データ — 公開 JSON エンドポイントのカタログ (アーティファクト 1 件 = 1 row)",
+    "new": "公開データ — 主な公開 JSON エンドポイントのカタログ (アーティファクト 1 件 = 1 row)"
+  },
+  {
+    "page": "ja/verify",
+    "old": "ネットワーク — node software / region / metalgo configuration posture",
+    "new": "ネットワーク — validator 全体の手数料・stake の分布と、つながっている validator の地図"
   }
 ]
