@@ -27,12 +27,12 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
 <article>
 <h3>metalgo プロセスのクラッシュ / VM 再起動</h3>
-<p>対応済。<code>metalgo</code> は Docker の container で <code>restart: unless-stopped</code> を付けて動かしており、ホスト再起動後 90 秒以内に validator が再稼働します。P-Chain 上の uptime% が落ちるのは、十分な数の peer が一定時間以上の downtime を観測 + 合意投票が動いた場合のみなので、一発の再起動は public 数値上はほぼ見えません。</p>
+<p>対応済。<code>metalgo</code> は Docker の container で <code>restart: unless-stopped</code> を付けて動かしており、ホスト再起動後に validator が自動で再稼働する設定です。P-Chain 上の uptime% が落ちるのは、十分な数の peer が一定時間以上の downtime を観測 + 合意投票が動いた場合のみなので、一発の再起動は public 数値上はほぼ見えません。</p>
 </article>
 
 <article>
 <h3>ハードウェア / ホスティング provider 障害</h3>
-<p>validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake は影響を受けません — ホストが復帰すれば validator は再接続します。その期間の報酬は、uptime が network の報酬の閾値(今は 80%)以上なら得られます。永続的な障害(provider 側のデータ消失)は staker key バックアップから復旧可能(下記運用者セクション参照)。</p>
+<p>validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake は影響を受けません — ホストが復帰すれば validator は再接続します。その期間の報酬は、uptime が network の報酬の閾値(今は 80%)以上なら得られます。永続的な障害(provider 側のデータ消失)の復旧は、暗号化した off-host の staker key backup から戻す計画です(下記運用者セクション参照)。</p>
 </article>
 
 <article>
@@ -51,12 +51,12 @@ sections:
 
 <article>
 <h3>staker key の紛失 / 漏洩</h3>
-<p>BLS staker key は 3 箇所に backup され、うち 2 箇所は運用者から地理的に分離されています。3 箇所全てを失った場合は、次の期間境界で validator が恒久的に inactive になりますが、対応する self-stake は P-Chain 上で reward address に返却されます(reward address の鍵管理は staker key とは独立した別系統です)。staker key の漏洩で資金が動かされることはなく、最悪でも期間終了まで node identity の impersonation が可能になるだけです。</p>
+<p>validator の staking 鍵(<code>staker.key</code> と <code>signer.key</code>)は暗号化した off-host backup に保管し、数と場所は公開しません。全ての写しを失った場合は、次の期間境界で validator が恒久的に inactive になりますが、対応する self-stake は P-Chain 上で reward address に返却されます(reward address の鍵管理は staker key とは独立した別系統です)。staker key の漏洩で資金が動かされることはなく、最悪でも期間終了まで node identity の impersonation が可能になるだけです。</p>
 </article>
 
 <article>
 <h3>reward address(wallet)の鍵紛失</h3>
-<p>self-stake が回収不能になる唯一のシナリオです。reward address は Metal Wallet web 版 wallet(24 語 Avalanche 派生)で、seed は staker key とは別のオフライン媒体に保管されています。両者は同じ媒体に同居しません。</p>
+<p>self-stake が回収不能になる唯一のシナリオです。reward address は wallet の鍵です。運用者の方針として、seed は staker key とは別のオフライン媒体に保管し、両者は同じ媒体に同居させません。</p>
 </article>
 </section>
 
@@ -82,12 +82,12 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[4].id }}">{{ sections[4].heading }}</h2>
 <article>
 <h3>このサイトが落ちている時</h3>
-<p>Web ホスト(web host)と validator ホスト(validator host)は完全に独立しています。web 障害は validator にゼロ影響です。障害中も、誰でも <code>api.metalblockchain.org</code> を直接叩けば本サイトと同じ validator state が取得できます — 具体的な RPC method / filter は <a href="{{ 'data' | pageUrl }}">公開データ</a> ページ参照。</p>
+<p>Web ホスト(web host)と validator ホスト(validator host)は独立する設計です。web 障害は validator に影響しない想定です。障害中も、誰でも <code>api.metalblockchain.org</code> を直接叩けば本サイトと同じ validator state が取得できます — 具体的な RPC method / filter は <a href="{{ 'data' | pageUrl }}">公開データ</a> ページ参照。</p>
 </article>
 
 <article>
 <h3>domain 失効 / DNS 侵害</h3>
-<p>domain 更新は失効よりかなり前に autopay で更新されます。状態は運用者の月次レビューチェックリスト項目です。validator は on-chain で存在しているので、domain は表示レイヤーに過ぎません。<code>metal.freedom-yield.com</code> が resolve しなくなっても、NodeID は引き続きブロックを validate し続け、public dashboard だけが見えなくなります。</p>
+<p>運用者の方針として、domain は失効よりかなり前に更新し、状態は月次レビューで確認します。validator は on-chain で存在しているので、domain は表示レイヤーに過ぎません。<code>metal.freedom-yield.com</code> が resolve しなくなっても、NodeID は引き続きブロックを validate し続け、public dashboard だけが見えなくなります。</p>
 </article>
 </section>
 
@@ -101,6 +101,6 @@ Avalanche 派生チェーン(Metal を含む)は、<strong>運用者が悪意あ
 </p>
 <p>
 その protocol-level の安全に加えて当方が上乗せするもの: 公開された監査トレース(incidents / journal / open data)、
-3 箇所の独立 backup を持つ documented な recovery model、そして委任者に影響する判断は実行前に告知する明示的なコミット(事後告知はしない)。
+暗号化した off-host backup を持つ documented な recovery model、そして委任者に影響する判断は実行前に告知する明示的なコミット(事後告知はしない)。
 </p>
 </section>

@@ -27,12 +27,12 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
 <article>
 <h3>metalgo process crash or VM reboot</h3>
-<p>Handled. <code>metalgo</code> runs in a Docker container with <code>restart: unless-stopped</code>; the host comes back from a reboot to a running validator in under 90 seconds. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number.</p>
+<p>Handled. <code>metalgo</code> runs in a Docker container with <code>restart: unless-stopped</code>; the validator is set to come back up automatically after a reboot. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number.</p>
 </article>
 
 <article>
 <h3>Hardware / hosting-provider outage</h3>
-<p>The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake is unaffected — the validator simply reconnects when the host comes back. Rewards for the period are earned only if its uptime stays at or above the network's reward threshold (currently 80%). Persistent failure (provider-side data loss) is recoverable from staker-key backups; see the operator section below.</p>
+<p>The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake is unaffected — the validator simply reconnects when the host comes back. Rewards for the period are earned only if its uptime stays at or above the network's reward threshold (currently 80%). The recovery plan for persistent failure (provider-side data loss) is to restore from the encrypted off-host staker-key backup; see the operator section below.</p>
 </article>
 
 <article>
@@ -51,12 +51,12 @@ sections:
 
 <article>
 <h3>Staker key loss or compromise</h3>
-<p>The BLS staker key is backed up in three locations, two of which are geographically separated from the operator. Loss of all three would mean the validator becomes permanently inactive at the next period boundary — but the corresponding self-stake on the P-Chain still returns to the reward address (a separate wallet key whose security model is independent). A compromised staker key cannot move funds, only sign blocks; the worst outcome is impersonation of the node identity until period end.</p>
+<p>The validator's staking keys (<code>staker.key</code> and <code>signer.key</code>) are kept in encrypted off-host backups; the number and locations are not published. Loss of every copy would mean the validator becomes permanently inactive at the next period boundary — but the corresponding self-stake on the P-Chain still returns to the reward address (a separate wallet key whose security model is independent). A compromised staker key cannot move funds, only sign blocks; the worst outcome is impersonation of the node identity until period end.</p>
 </article>
 
 <article>
 <h3>Reward address (wallet) key loss</h3>
-<p>This is the only failure mode where self-stake could be unrecoverable. The reward address is a Metal Wallet web wallet (24-word mnemonic on the Avalanche derivation), with the seed backed up in a separate offline location from the staker keys. The two key materials never sit on the same medium.</p>
+<p>This is the only failure mode where self-stake could be unrecoverable. The reward address is a wallet key. The operator's policy is to keep its seed backed up offline, on a medium separate from the staker keys, so the two key materials never sit on the same medium.</p>
 </article>
 </section>
 
@@ -82,12 +82,12 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[4].id }}">{{ sections[4].heading }}</h2>
 <article>
 <h3>This website is down</h3>
-<p>The web host (web host) and the validator host (validator host) are completely independent. A web outage has zero effect on the validator. During an outage, anyone can query <code>api.metalblockchain.org</code> directly for the same validator state this site displays — see the <a href="{{ 'data' | pageUrl }}">Open data</a> page for the exact RPC method and filters.</p>
+<p>The web host (web host) and the validator host (validator host) are designed to be independent. A web outage is not expected to affect the validator. During an outage, anyone can query <code>api.metalblockchain.org</code> directly for the same validator state this site displays — see the <a href="{{ 'data' | pageUrl }}">Open data</a> page for the exact RPC method and filters.</p>
 </article>
 
 <article>
 <h3>Domain expiration or DNS compromise</h3>
-<p>Domain renewal is autopay'd well in advance of expiry; status is on the operator's monthly review checklist. The validator's existence is on-chain — the domain is just a presentation layer. If <code>metal.freedom-yield.com</code> ever stops resolving, the NodeID still validates blocks; only the public dashboard goes dark.</p>
+<p>The operator's policy is to renew the domain well in advance of expiry and to check its status in a monthly review. The validator's existence is on-chain — the domain is just a presentation layer. If <code>metal.freedom-yield.com</code> ever stops resolving, the NodeID still validates blocks; only the public dashboard goes dark.</p>
 </article>
 </section>
 
@@ -101,7 +101,7 @@ rewards foregone, which on the operating cadence we run is approximately one cal
 </p>
 <p>
 What we add on top of that protocol-level safety: a public audit trail (incidents, journal, open data), a documented
-recovery model with backups in three independent locations, and the explicit commitment that decisions which would affect
+recovery model with encrypted off-host backups, and the explicit commitment that decisions which would affect
 delegators are announced before they're executed — never after.
 </p>
 </section>
