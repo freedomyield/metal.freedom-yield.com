@@ -30,7 +30,7 @@ sections:
 		<p>The validator runs <code>metalgo</code>; three files in its staking directory drive identity and signing. The constitution forbids ever committing the private parts to the repository in any form (<a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">CONSTITUTION §3.3</a>), and the <code>.gitignore</code> blocks the relevant extensions as a second line of defense.</p>
 		<dl>
 			<dt><code>staker.crt</code></dt><dd>Public X.509 certificate. Its hash is the source of the NodeID. Publishable; appears in the explorer.</dd>
-			<dt><code>staker.key</code></dt><dd>Private staking key. Never leaves the host's encrypted volume. Classified SECRET (S1).</dd>
+			<dt><code>staker.key</code></dt><dd>Private staking key. Kept on the host's encrypted volume; only an encrypted backup is stored off-host, never the plain key. Classified SECRET (S1).</dd>
 			<dt><code>signer.key</code></dt><dd>BLS private signing key. Same treatment as <code>staker.key</code>.</dd>
 		</dl>
 		<p>Backups are encrypted off-host, stored in independent locations, and never described by full path in any public artifact. The rotation strategy follows the Avalanche-derived constraint that an active validation period cannot have its underlying key swapped without invalidating the NodeID; rotation therefore aligns with cycle boundaries. The compromise-response procedure (stop the node, identify and destroy implicated backups, stand up a new NodeID, publish an incident entry) is documented in the runbook.</p>

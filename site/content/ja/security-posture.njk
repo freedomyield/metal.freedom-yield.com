@@ -30,7 +30,7 @@ sections:
 		<p>validator は <code>metalgo</code> で稼働し、 その staking dir 配下の 3 file が identity と signing の中核。 私有部分の repository commit は constitution で禁止(<a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">CONSTITUTION §3.3</a>)、 <code>.gitignore</code> でも該当拡張子を二重に block する。</p>
 		<dl>
 			<dt><code>staker.crt</code></dt><dd>公開 X.509 証明書。 hash が NodeID の元。 公開可、 explorer に出る。</dd>
-			<dt><code>staker.key</code></dt><dd>staking 私鍵。 host の暗号化 volume 外には絶対に出ない。 SECRET 分類(S1)。</dd>
+			<dt><code>staker.key</code></dt><dd>staking 私鍵。 host の暗号化 volume に置く。 off-host に出るのは暗号化した backup だけで、 平文は host の外に出さない。 SECRET 分類(S1)。</dd>
 			<dt><code>signer.key</code></dt><dd>BLS 署名私鍵。 <code>staker.key</code> と同じ扱い。</dd>
 		</dl>
 		<p>backup は off-host で暗号化保管し、 独立した複数 location に置く。 full path を公開 artifact に書くことはない。 rotation 戦略は Avalanche 由来の制約(active な validation 期間中に key 差し替えると NodeID が変わって stake 無効化)に従い、 cycle 境界に合わせる。 漏洩対応手順(ノード停止 → 該当 backup の特定と破棄 → 新 NodeID 立ち上げ → incident entry 公開)は runbook に文書化済。</p>
