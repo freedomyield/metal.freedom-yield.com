@@ -30,8 +30,8 @@
 .uptime-band__reward { stroke: var(--color-text-secondary); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 
 /* 凡例（帯の下。目盛りの上に重ねない） */
-.day-strip-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: var(--text-label); color: var(--color-text-secondary); }
-.day-strip-legend__item { display: inline-flex; align-items: center; gap: 0.5rem; }
+.day-strip-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: var(--space-4) 0 0; padding: 0; list-style: none; font-size: var(--text-label); color: var(--color-text-secondary); }
+.day-strip-legend__item { display: inline-flex; align-items: center; gap: var(--space-2); }
 .day-strip-legend__mark { inline-size: 0.75rem; block-size: 1.5rem; }
 .day-strip-legend__mark--wide { inline-size: 1.5rem; }
 
