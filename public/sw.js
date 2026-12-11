@@ -6,7 +6,7 @@
 // Range header is not touched at all.
 "use strict";
 
-const CACHE_VERSION = "470029bef302";
+const CACHE_VERSION = "7ddc4258f4bc";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 

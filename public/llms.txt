@@ -20,7 +20,7 @@ All data is free to read. No payment, no registration, no API key. The files are
 - [peers-changes.json](https://metal.freedom-yield.com/api/peers-changes.json): Most recent diff of the active-validator set (joined and departed NodeIDs). Replaced daily.
 - [peers-history-index.json](https://metal.freedom-yield.com/api/peers-history-index.json): Index of daily full-set validator snapshots (date, filename, size).
 - [validator-directory.json](https://metal.freedom-yield.com/api/validator-directory.json): This validator's own NodeID to name, url, and type entry. Updated rarely.
-- [anchor-source.json](https://metal.freedom-yield.com/api/anchor-source.json): The three-branch Merkle DAG snapshot whose combined root is inscribed on Metal A-chain at each cycle transition.
+- [anchor-source.json](https://metal.freedom-yield.com/api/anchor-source.json): The three-branch Merkle DAG snapshot whose combined root is inscribed on the XPR Network at each cycle transition.
 - [anchor-receipt.json](https://metal.freedom-yield.com/api/anchor-receipt.json): Index of the most recent on-chain anchor and the transaction it was broadcast in. Rotates at each cycle transition.
 - [anchor-history.jsonl](https://metal.freedom-yield.com/api/anchor-history.jsonl): Append-only ledger of every verified anchor, one line per cycle transition.
 - [identity-history.jsonl](https://metal.freedom-yield.com/api/identity-history.jsonl): Append-only log of operator identity-key rotation events, one line per key generation.

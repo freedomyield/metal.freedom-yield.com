@@ -60,7 +60,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>Merkle-DAG snapshot</h3>
       <span class="document__tag">live</span>
     </header>
-    <p>A three-branch DAG over (i) operator identity-key history, (ii) cycle observations (uptime, fee, self-stake, delegator events), and (iii) the published-artifact manifest. The three branch roots combine into <code>dag_root_computed</code>, the single value inscribed on Metal A-chain (memo <code>fya&lt;S&gt;c&lt;N&gt;:</code>).</p>
+    <p>A three-branch DAG over (i) operator identity-key history, (ii) cycle observations (uptime, fee, self-stake, delegator events), and (iii) the published-artifact manifest. The three branch roots combine into <code>dag_root_computed</code>, the single value inscribed on the XPR Network (memo <code>fya&lt;S&gt;c&lt;N&gt;:</code>).</p>
     <dl class="document__facts">
       <dt>Snapshot</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a></dd>
       <dt>Identity-history leaf log</dt><dd><a href="/api/identity-history.jsonl"><code>/api/identity-history.jsonl</code></a></dd>
@@ -85,7 +85,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>On-chain anchor receipt</h3>
       <span class="document__tag">live</span>
     </header>
-    <p>At each cycle transition, the operator inscribes the current <code>dag_root_computed</code> on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) using a narrow <code>metalfreedom@anchor</code> permission, across four <code>eosio.token::transfer</code> memos — one per branch root (<code>fya1c&lt;N&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code>) plus the combined DAG root (<code>fya1c&lt;N&gt;:&lt;dag_root_computed&gt;</code>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription.</p>
+    <p>At each cycle transition, the operator inscribes the current <code>dag_root_computed</code> on the XPR Network (an Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal, which has not happened yet) using a narrow <code>metalfreedom@anchor</code> permission, across four <code>eosio.token::transfer</code> memos — one per branch root (<code>fya1c&lt;N&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code>) plus the combined DAG root (<code>fya1c&lt;N&gt;:&lt;dag_root_computed&gt;</code>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription.</p>
     <dl class="document__facts">
       <dt>Receipt</dt><dd><code>/api/anchor-receipt.json</code> (= always-latest; first anchor inscribed 2026-07-04, tx <a href="https://explorer.xprnetwork.org/transaction/0b70d2aa1d20bc5c4eca8ce7888a7ab6edb02316e927209f524114f1b647938f" rel="noopener noreferrer" target="_blank"><code>0b70d2aa…</code></a>)</dd>
       <dt>Schema</dt><dd><a href="/api/anchor-receipt.schema.v2.json"><code>/api/anchor-receipt.schema.v2.json</code></a></dd>
@@ -107,22 +107,22 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
 
   <article class="document__entry">
     <header class="document__entry">
-      <h3>Legacy A-Chain anchor archive (XPR Network)</h3>
+      <h3>XPR Network anchor archive</h3>
       <span class="document__tag">live</span>
     </header>
-    <p>The anchors above are transfer memos, i.e. transaction history rather than chain state. The Metal A-Chain is expected to move from the XPR Network onto PulseVM, and history from before such a move is not guaranteed to stay online. So every mainnet anchor on the legacy chain is also preserved here as the chain's own responses, stored verbatim: the Hyperion <code>/v2/history/get_transaction</code> body and the <code>/v1/chain/get_block</code> body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the legacy chain is served, and it is checkable offline.</p>
+    <p>The anchors above are transfer memos, i.e. transaction history rather than chain state. Metallicus plans to move the XPR Network onto PulseVM on Metal and calls the result Metal's A-Chain; that move has not happened yet, and history from before it is not guaranteed to stay online. So every mainnet anchor on the XPR Network is also preserved here as the chain's own responses, stored verbatim: the Hyperion <code>/v2/history/get_transaction</code> body and the <code>/v1/chain/get_block</code> body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the XPR Network is served, and it is checkable offline.</p>
     <dl class="document__facts">
       <dt>Manifest</dt><dd><a href="/api/legacy-a-chain/manifest.json"><code>/api/legacy-a-chain/manifest.json</code></a> — one entry per anchor: <code>tx_id</code>, <code>block_num</code>, <code>block_id</code>, <code>chain_id</code>, the record's SHA-256 and the SHA-256 of each stored body</dd>
       <dt>Records</dt><dd><code>/api/legacy-a-chain/&lt;tx_id&gt;.json</code> — fields <code>history_body</code> and <code>block_body</code> hold the responses as strings, byte-for-byte</dd>
       <dt>Chain</dt><dd>XPR Network mainnet, <code>chain_id</code> <code>384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0</code></dd>
     </dl>
-    <p>To verify one anchor without the legacy chain:</p>
+    <p>To verify one anchor without the XPR Network:</p>
     <ol>
       <li>Fetch the manifest and the record <code>&lt;tx_id&gt;.json</code>; the SHA-256 of the record file must equal the manifest entry's <code>sha256</code>.</li>
       <li>Hash the <code>history_body</code> and <code>block_body</code> strings exactly as stored; the digests must equal <code>history_sha256</code> and <code>block_sha256</code> in both the record and the manifest.</li>
       <li>Parse <code>history_body</code>: exactly four <code>eosio.token::transfer</code> actions, every <code>trx_id</code> equal to the <code>tx_id</code>, every <code>block_num</code> equal to the ledger line's; parse <code>block_body</code>: its <code>id</code> equals the recorded <code>block_id</code>.</li>
       <li>The four memos are <code>&lt;prefix&gt;-id:</code>, <code>-ob:</code>, <code>-ar:</code> and <code>&lt;prefix&gt;:&lt;dag_root&gt;</code>; the DAG root must equal SHA-256 of the three branch roots concatenated as hex (id, ob, ar), and must equal <code>dag_root_hash</code> of the matching line in <code>/api/anchor-history.jsonl</code>. The authorizing account and permission must equal that line's <code>signing_actor</code> and <code>signing_permission</code>.</li>
-      <li>While the legacy chain is still served, the same <code>tx_id</code> can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as <code>query_time_ms</code> differ; the actions do not).</li>
+      <li>While the XPR Network is still served, the same <code>tx_id</code> can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as <code>query_time_ms</code> differ; the actions do not).</li>
     </ol>
     <dl class="document__facts">
       <dt>Scripted check</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/scripts/verify-legacy-anchor-archive.sh" rel="noopener noreferrer" target="_blank"><code>scripts/verify-legacy-anchor-archive.sh</code></a> runs steps 1–4 for every mainnet anchor: <code>--archive-dir=</code> the downloaded archive, <code>--history=</code> a downloaded copy of <code>/api/anchor-history.jsonl</code>. No network access.</dd>

@@ -514,7 +514,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>anchor-source.json</h3>
       <span class="document__tag">GET · JSON · 署名付 pre-image</span>
     </header>
-    <p>identity / observations / artifacts の 3 branch から成る Merkle DAG snapshot。 結合された <code>dag_root_computed</code> が、 各 cycle transition で Metal A-chain に刻まれる値そのものです。 on-chain anchor の元になった署名済み pre-image と byte 単位で同一なので、 第三者が branch root を独立に再計算できます。</p>
+    <p>identity / observations / artifacts の 3 branch から成る Merkle DAG snapshot。 結合された <code>dag_root_computed</code> が、 各 cycle transition で XPR Network に刻まれる値そのものです。 on-chain anchor の元になった署名済み pre-image と byte 単位で同一なので、 第三者が branch root を独立に再計算できます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a></dd>
       <dt>更新</dt><dd>各 cycle transition 時 — <code>scripts/gen-anchor-source.sh</code> が生成、 git-deploy で配信</dd>

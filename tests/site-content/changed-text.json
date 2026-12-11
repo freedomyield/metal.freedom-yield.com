@@ -1,28 +1,232 @@
 [
-  { "page": "pledge", "old": "Full text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "Full text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
-  { "page": "pledge", "old": "Repository: github.com/freedomyield/metal.freedom-yield.com ↗", "new": "Repository: github.com/freedomyield/metal.freedom-yield.com" },
-  { "page": "pledge", "old": "Standard text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "Standard text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
-  { "page": "ja/pledge", "old": "本文: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "本文: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
-  { "page": "ja/pledge", "old": "リポジトリ: github.com/freedomyield/metal.freedom-yield.com ↗", "new": "リポジトリ: github.com/freedomyield/metal.freedom-yield.com" },
-  { "page": "ja/pledge", "old": "標準文書: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗", "new": "標準文書: docs/TRANSPARENT_VALIDATOR_PLEDGE.md" },
-  { "page": "about-metal", "old": "Official docsdocs.metalblockchain.org ↗", "new": "Official docsdocs.metalblockchain.org" },
-  { "page": "about-metal", "old": "Mainnet explorerexplorer.metalblockchain.org ↗", "new": "Mainnet explorerexplorer.metalblockchain.org" },
-  { "page": "about-metal", "old": "Tahoe testnet explorertahoe.metalscan.io ↗", "new": "Tahoe testnet explorertahoe.metalscan.io" },
-  { "page": "about-metal", "old": "Tahoe testnet faucetfaucet.metalblockchain.org ↗", "new": "Tahoe testnet faucetfaucet.metalblockchain.org" },
-  { "page": "about-metal", "old": "Metal Walletwallet.metalblockchain.org ↗", "new": "Metal Walletwallet.metalblockchain.org" },
-  { "page": "ja/about-metal", "old": "公式ドキュメントdocs.metalblockchain.org ↗", "new": "公式ドキュメントdocs.metalblockchain.org" },
-  { "page": "ja/about-metal", "old": "Mainnet explorerexplorer.metalblockchain.org ↗", "new": "Mainnet explorerexplorer.metalblockchain.org" },
-  { "page": "ja/about-metal", "old": "Tahoe testnet explorertahoe.metalscan.io ↗", "new": "Tahoe testnet explorertahoe.metalscan.io" },
-  { "page": "ja/about-metal", "old": "Tahoe testnet faucetfaucet.metalblockchain.org ↗", "new": "Tahoe testnet faucetfaucet.metalblockchain.org" },
-  { "page": "ja/about-metal", "old": "Metal Walletwallet.metalblockchain.org ↗", "new": "Metal Walletwallet.metalblockchain.org" },
-  { "page": "sitemap", "old": "日本語版/ja/ — Full Japanese mirror.", "new": "Japanese edition/ja/ — Full Japanese mirror." },
-  { "page": "sitemap", "old": "サイトマップ (JA)/ja/sitemap/ — This page, in Japanese.", "new": "Sitemap (Japanese)/ja/sitemap/ — This page, in Japanese." },
-  { "page": "verify", "old": "identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later.", "new": "identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87." },
-  { "page": "ja/verify", "old": "identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。", "new": "identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。" },
-  { "page": "data", "old": "Operator identity key-signed manifest bound to the declared Metal NodeID. Signed by a dedicated ed25519 operator identity key independent of the validator's BLS / staking keys. The accompanying detached signature is verified with ssh-keygen -Y verify using namespace freedom-yield/validator-identity. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later.", "new": "Operator identity key-signed manifest bound to the declared Metal NodeID. Signed by a dedicated ed25519 operator identity key independent of the validator's BLS / staking keys. The accompanying detached signature is verified with ssh-keygen -Y verify using namespace freedom-yield/validator-identity. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87." },
-  { "page": "ja/data", "old": "運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。signing key は validator の BLS / staking key と独立。検証は ssh-keygen -Y verify を namespace freedom-yield/validator-identity で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。", "new": "運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。signing key は validator の BLS / staking key と独立。検証は ssh-keygen -Y verify を namespace freedom-yield/validator-identity で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。" },
-  { "page": "about-metal", "old": "Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed (~3,000 METAL per cycle). Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record.", "new": "Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed. Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record." },
-  { "page": "ja/about-metal", "old": "12 か月 × 月次 cycle で運用。各 cycle で tx 投入 → ~30 日間稼働 → 再登録。外部資金の段階的 deploy で self-stake を ~3,000 METAL ずつ積み増し、cycle ごとに監査トレース(uptime ledger / incidents / cadence)を公開。委任獲得は積極追求せず、来れば lucky。1 年後に確実に残るもの: 12 cycle 完走実績と公開された監査トレース。", "new": "12 か月 × 月次 cycle で運用。各 cycle で tx 投入 → ~30 日間稼働 → 再登録。外部資金の deploy に合わせて self-stake を段階的に積み増し、cycle ごとに監査トレース(uptime ledger / incidents / cadence)を公開。委任獲得は積極追求せず、来れば lucky。1 年後に確実に残るもの: 12 cycle 完走実績と公開された監査トレース。" },
-  { "page": "inquiry", "old": "/journal/ provides the public per-cycle operational record, including uptime history, validation transactions, and explorer references. /api/validator.json provides the current machine-readable validator state. /peers/ is a restricted operator view.", "new": "/journal/ provides the public per-cycle operational record, including uptime history, validation transactions, and explorer references. /api/validator.json provides the current machine-readable validator state." },
-  { "page": "ja/inquiry", "old": "/ja/journal/ では、稼働履歴、validation transaction、explorer 参照を含む cycle 単位の運用記録を公開しています。/api/validator.json は現在の validator 状態を machine-readable 形式で提供します。/peers/ はアクセス制限された operator 向け表示です。", "new": "/ja/journal/ では、稼働履歴、validation transaction、explorer 参照を含む cycle 単位の運用記録を公開しています。/api/validator.json は現在の validator 状態を machine-readable 形式で提供します。" }
+  {
+    "page": "pledge",
+    "old": "Full text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗",
+    "new": "Full text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md"
+  },
+  {
+    "page": "pledge",
+    "old": "Repository: github.com/freedomyield/metal.freedom-yield.com ↗",
+    "new": "Repository: github.com/freedomyield/metal.freedom-yield.com"
+  },
+  {
+    "page": "pledge",
+    "old": "Standard text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗",
+    "new": "Standard text: docs/TRANSPARENT_VALIDATOR_PLEDGE.md"
+  },
+  {
+    "page": "ja/pledge",
+    "old": "本文: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗",
+    "new": "本文: docs/TRANSPARENT_VALIDATOR_PLEDGE.md"
+  },
+  {
+    "page": "ja/pledge",
+    "old": "リポジトリ: github.com/freedomyield/metal.freedom-yield.com ↗",
+    "new": "リポジトリ: github.com/freedomyield/metal.freedom-yield.com"
+  },
+  {
+    "page": "ja/pledge",
+    "old": "標準文書: docs/TRANSPARENT_VALIDATOR_PLEDGE.md ↗",
+    "new": "標準文書: docs/TRANSPARENT_VALIDATOR_PLEDGE.md"
+  },
+  {
+    "page": "about-metal",
+    "old": "Official docsdocs.metalblockchain.org ↗",
+    "new": "Official docsdocs.metalblockchain.org"
+  },
+  {
+    "page": "about-metal",
+    "old": "Mainnet explorerexplorer.metalblockchain.org ↗",
+    "new": "Mainnet explorerexplorer.metalblockchain.org"
+  },
+  {
+    "page": "about-metal",
+    "old": "Tahoe testnet explorertahoe.metalscan.io ↗",
+    "new": "Tahoe testnet explorertahoe.metalscan.io"
+  },
+  {
+    "page": "about-metal",
+    "old": "Tahoe testnet faucetfaucet.metalblockchain.org ↗",
+    "new": "Tahoe testnet faucetfaucet.metalblockchain.org"
+  },
+  {
+    "page": "about-metal",
+    "old": "Metal Walletwallet.metalblockchain.org ↗",
+    "new": "Metal Walletwallet.metalblockchain.org"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "公式ドキュメントdocs.metalblockchain.org ↗",
+    "new": "公式ドキュメントdocs.metalblockchain.org"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Mainnet explorerexplorer.metalblockchain.org ↗",
+    "new": "Mainnet explorerexplorer.metalblockchain.org"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Tahoe testnet explorertahoe.metalscan.io ↗",
+    "new": "Tahoe testnet explorertahoe.metalscan.io"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Tahoe testnet faucetfaucet.metalblockchain.org ↗",
+    "new": "Tahoe testnet faucetfaucet.metalblockchain.org"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Metal Walletwallet.metalblockchain.org ↗",
+    "new": "Metal Walletwallet.metalblockchain.org"
+  },
+  {
+    "page": "sitemap",
+    "old": "日本語版/ja/ — Full Japanese mirror.",
+    "new": "Japanese edition/ja/ — Full Japanese mirror."
+  },
+  {
+    "page": "sitemap",
+    "old": "サイトマップ (JA)/ja/sitemap/ — This page, in Japanese.",
+    "new": "Sitemap (Japanese)/ja/sitemap/ — This page, in Japanese."
+  },
+  {
+    "page": "verify",
+    "old": "identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later.",
+    "new": "identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87."
+  },
+  {
+    "page": "ja/verify",
+    "old": "identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。",
+    "new": "identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。"
+  },
+  {
+    "page": "data",
+    "old": "Operator identity key-signed manifest bound to the declared Metal NodeID. Signed by a dedicated ed25519 operator identity key independent of the validator's BLS / staking keys. The accompanying detached signature is verified with ssh-keygen -Y verify using namespace freedom-yield/validator-identity. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later.",
+    "new": "Operator identity key-signed manifest bound to the declared Metal NodeID. Signed by a dedicated ed25519 operator identity key independent of the validator's BLS / staking keys. The accompanying detached signature is verified with ssh-keygen -Y verify using namespace freedom-yield/validator-identity. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87."
+  },
+  {
+    "page": "ja/data",
+    "old": "運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。signing key は validator の BLS / staking key と独立。検証は ssh-keygen -Y verify を namespace freedom-yield/validator-identity で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。",
+    "new": "運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。signing key は validator の BLS / staking key と独立。検証は ssh-keygen -Y verify を namespace freedom-yield/validator-identity で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed (~3,000 METAL per cycle). Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record.",
+    "new": "Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed. Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "12 か月 × 月次 cycle で運用。各 cycle で tx 投入 → ~30 日間稼働 → 再登録。外部資金の段階的 deploy で self-stake を ~3,000 METAL ずつ積み増し、cycle ごとに監査トレース(uptime ledger / incidents / cadence)を公開。委任獲得は積極追求せず、来れば lucky。1 年後に確実に残るもの: 12 cycle 完走実績と公開された監査トレース。",
+    "new": "12 か月 × 月次 cycle で運用。各 cycle で tx 投入 → ~30 日間稼働 → 再登録。外部資金の deploy に合わせて self-stake を段階的に積み増し、cycle ごとに監査トレース(uptime ledger / incidents / cadence)を公開。委任獲得は積極追求せず、来れば lucky。1 年後に確実に残るもの: 12 cycle 完走実績と公開された監査トレース。"
+  },
+  {
+    "page": "inquiry",
+    "old": "/journal/ provides the public per-cycle operational record, including uptime history, validation transactions, and explorer references. /api/validator.json provides the current machine-readable validator state. /peers/ is a restricted operator view.",
+    "new": "/journal/ provides the public per-cycle operational record, including uptime history, validation transactions, and explorer references. /api/validator.json provides the current machine-readable validator state."
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "/ja/journal/ では、稼働履歴、validation transaction、explorer 参照を含む cycle 単位の運用記録を公開しています。/api/validator.json は現在の validator 状態を machine-readable 形式で提供します。/peers/ はアクセス制限された operator 向け表示です。",
+    "new": "/ja/journal/ では、稼働履歴、validation transaction、explorer 参照を含む cycle 単位の運用記録を公開しています。/api/validator.json は現在の validator 状態を machine-readable 形式で提供します。"
+  },
+  {
+    "page": "data",
+    "old": "The three-branch Merkle DAG snapshot (identity / observations / artifacts) whose combined dag_root_computed is the exact value inscribed on Metal A-chain at each cycle transition. Byte-identical to the signed pre-image the on-chain anchor was derived from, so a third party can recompute the branch roots independently.",
+    "new": "The three-branch Merkle DAG snapshot (identity / observations / artifacts) whose combined dag_root_computed is the exact value inscribed on the XPR Network at each cycle transition. Byte-identical to the signed pre-image the on-chain anchor was derived from, so a third party can recompute the branch roots independently."
+  },
+  {
+    "page": "ja/data",
+    "old": "identity / observations / artifacts の 3 branch から成る Merkle DAG snapshot。 結合された dag_root_computed が、 各 cycle transition で Metal A-chain に刻まれる値そのものです。 on-chain anchor の元になった署名済み pre-image と byte 単位で同一なので、 第三者が branch root を独立に再計算できます。",
+    "new": "identity / observations / artifacts の 3 branch から成る Merkle DAG snapshot。 結合された dag_root_computed が、 各 cycle transition で XPR Network に刻まれる値そのものです。 on-chain anchor の元になった署名済み pre-image と byte 単位で同一なので、 第三者が branch root を独立に再計算できます。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "identity モデルは 3 枝の Merkle DAG です: identity_branch(= 運用者 identity key の履歴)、 observations_branch(= cycle 毎の uptime / 手数料 / self-stake / delegator events)、 artifacts_branch(= 公開 artifact manifest)。 3 つの branch root は dag_root_computed として 1 つに結合され、 刻印のアカウントの限定権限 @anchor によって Metal A-chain(Antelope/EOSIO 系のチェーンで、XPR Network の endpoint から到達可能)に 4 つの eosio.token::transfer memo — 各 branch(fya1c<N>-id: / -ob: / -ar:)と統合 root(fya1c<N>:<dag_root_computed>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした。",
+    "new": "identity モデルは 3 枝の Merkle DAG です: identity_branch(= 運用者 identity key の履歴)、 observations_branch(= cycle 毎の uptime / 手数料 / self-stake / delegator events)、 artifacts_branch(= 公開 artifact manifest)。 3 つの branch root は dag_root_computed として 1 つに結合され、 刻印のアカウントの限定権限 @anchor によって XPR Network(Antelope 系のチェーン。Metallicus はこれを Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っていません)に 4 つの eosio.token::transfer memo — 各 branch(fya1c<N>-id: / -ob: / -ar:)と統合 root(fya1c<N>:<dag_root_computed>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "ed25519 署名付き identity manifest + Metal A-chain への Merkle DAG anchor (Phase α)",
+    "new": "ed25519 署名付き identity manifest + XPR Network への Merkle DAG anchor (Phase α)"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "Phase α は Metal A-chain への memo only、 smart contract inscription は Phase β",
+    "new": "Phase α は XPR Network への memo only、 smart contract inscription は Phase β"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "The identity model is a three-branch Merkle DAG: identity_branch (= operator identity-key history), observations_branch (= per-cycle uptime / fee / self-stake / delegator events), and artifacts_branch (= the published-artifact manifest). The three branch roots combine into a single dag_root_computed that is inscribed on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) by a narrow @anchor permission of the anchor account, across four eosio.token::transfer memos — one per branch (fya1c<N>-id: / -ob: / -ar:) plus the combined root (fya1c<N>:<dag_root_computed>). The prior P-Chain memo design (retired 2026-06-20) was incompatible with current Metal mainnet Durango protocol rules.",
+    "new": "The identity model is a three-branch Merkle DAG: identity_branch (= operator identity-key history), observations_branch (= per-cycle uptime / fee / self-stake / delegator events), and artifacts_branch (= the published-artifact manifest). The three branch roots combine into a single dag_root_computed that is inscribed on the XPR Network (an Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal, which has not happened yet) by a narrow @anchor permission of the anchor account, across four eosio.token::transfer memos — one per branch (fya1c<N>-id: / -ob: / -ar:) plus the combined root (fya1c<N>:<dag_root_computed>). The prior P-Chain memo design (retired 2026-06-20) was incompatible with current Metal mainnet Durango protocol rules."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "ed25519 signed identity manifest + Merkle DAG anchor on Metal A-chain (Phase α)",
+    "new": "ed25519 signed identity manifest + Merkle DAG anchor on the XPR Network (Phase α)"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Phase α is memo-only on Metal A-chain; smart-contract inscription is Phase β",
+    "new": "Phase α is memo-only on the XPR Network; smart-contract inscription is Phase β"
+  },
+  {
+    "page": "ja/verify",
+    "old": "(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して dag_root_computed となり、これが Metal A-chain に刻まれる唯一の値です(memo fya<S>c<N>:)。",
+    "new": "(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して dag_root_computed となり、これが XPR Network に刻まれる唯一の値です(memo fya<S>c<N>:)。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "旧 A-Chain anchor アーカイブ (XPR Network)",
+    "new": "XPR Network の anchor アーカイブ"
+  },
+  {
+    "page": "ja/verify",
+    "old": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metal A-Chain は XPR Network から PulseVM へ移行する見込みで、 移行前の履歴が配信され続ける保証はありません。 そのため旧 chain 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 旧 chain が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。",
+    "new": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metallicus は XPR Network を Metal の PulseVM へ移す予定で、移した先を Metal の A-Chain と呼んでいます。まだ移っていません。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "旧 chain を使わずに anchor 1 件を検証する手順:",
+    "new": "XPR Network を使わずに anchor 1 件を検証する手順:"
+  },
+  {
+    "page": "ja/verify",
+    "old": "旧 chain が配信されている間は、 同じ tx_id を XPR Network の任意の Hyperion endpoint から取り直して比較することもできる (query_time_ms などの揮発 field は変わるが、 action は変わらない)。",
+    "new": "XPR Network が配信されている間は、 同じ tx_id を XPR Network の任意の Hyperion endpoint から取り直して比較することもできる (query_time_ms などの揮発 field は変わるが、 action は変わらない)。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "各 cycle transition で、 運用者は現在の dag_root_computed を Metal A-chain (Antelope/EOSIO 系のチェーンで、XPR Network の endpoint から到達可能) に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。",
+    "new": "各 cycle transition で、 運用者は現在の dag_root_computed を XPR Network(Antelope 系のチェーン。Metallicus はこれを Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っていません)に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。"
+  },
+  {
+    "page": "verify",
+    "old": "A three-branch DAG over (i) operator identity-key history, (ii) cycle observations (uptime, fee, self-stake, delegator events), and (iii) the published-artifact manifest. The three branch roots combine into dag_root_computed, the single value inscribed on Metal A-chain (memo fya<S>c<N>:).",
+    "new": "A three-branch DAG over (i) operator identity-key history, (ii) cycle observations (uptime, fee, self-stake, delegator events), and (iii) the published-artifact manifest. The three branch roots combine into dag_root_computed, the single value inscribed on the XPR Network (memo fya<S>c<N>:)."
+  },
+  {
+    "page": "verify",
+    "old": "At each cycle transition, the operator inscribes the current dag_root_computed on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription.",
+    "new": "At each cycle transition, the operator inscribes the current dag_root_computed on the XPR Network (an Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal, which has not happened yet) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription."
+  },
+  {
+    "page": "verify",
+    "old": "Legacy A-Chain anchor archive (XPR Network)",
+    "new": "XPR Network anchor archive"
+  },
+  {
+    "page": "verify",
+    "old": "The anchors above are transfer memos, i.e. transaction history rather than chain state. The Metal A-Chain is expected to move from the XPR Network onto PulseVM, and history from before such a move is not guaranteed to stay online. So every mainnet anchor on the legacy chain is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the legacy chain is served, and it is checkable offline.",
+    "new": "The anchors above are transfer memos, i.e. transaction history rather than chain state. Metallicus plans to move the XPR Network onto PulseVM on Metal and calls the result Metal's A-Chain; that move has not happened yet, and history from before it is not guaranteed to stay online. So every mainnet anchor on the XPR Network is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the XPR Network is served, and it is checkable offline."
+  },
+  {
+    "page": "verify",
+    "old": "To verify one anchor without the legacy chain:",
+    "new": "To verify one anchor without the XPR Network:"
+  },
+  {
+    "page": "verify",
+    "old": "While the legacy chain is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not).",
+    "new": "While the XPR Network is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not)."
+  }
 ]

@@ -421,7 +421,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>anchor-source.json</h3>
       <span class="document__tag">GET · JSON · signed pre-image</span>
     </header>
-    <p>The three-branch Merkle DAG snapshot (identity / observations / artifacts) whose combined <code>dag_root_computed</code> is the exact value inscribed on Metal A-chain at each cycle transition. Byte-identical to the signed pre-image the on-chain anchor was derived from, so a third party can recompute the branch roots independently.</p>
+    <p>The three-branch Merkle DAG snapshot (identity / observations / artifacts) whose combined <code>dag_root_computed</code> is the exact value inscribed on the XPR Network at each cycle transition. Byte-identical to the signed pre-image the on-chain anchor was derived from, so a third party can recompute the branch roots independently.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a></dd>
       <dt>Updated</dt><dd>At each cycle transition — written by <code>scripts/gen-anchor-source.sh</code>, git-deploy distributed</dd>

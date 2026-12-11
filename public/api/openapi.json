@@ -408,7 +408,7 @@
       "get": {
         "operationId": "get_anchor_source_json",
         "summary": "anchor-source.json",
-        "description": "The three-branch Merkle DAG snapshot whose combined root is inscribed on Metal A-chain at each cycle transition.",
+        "description": "The three-branch Merkle DAG snapshot whose combined root is inscribed on the XPR Network at each cycle transition.",
         "responses": {
           "200": {
             "description": "OK",
