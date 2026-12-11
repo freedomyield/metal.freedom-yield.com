@@ -181,12 +181,12 @@ operating record honestly.
 > `scripts/operator-local/gen-identity.sh` no longer pins any publication whose
 > `deploy/publication.json` kind is `stream`, and `cycle-history.jsonl`,
 > `evidence.json`, `validator.json` and `uptime-cycles.json` are all `stream`.
-> **This section therefore applies to the manifest signed 2026-08-06**
-> (`generated_at` `2026-08-06T05:31:44Z`), which is still the one being served,
-> and thereafter only to `static` / `record` artifacts. Once the manifest is
-> re-issued — scheduled for the 2026-09-04 transition — a corrected
+> **This section therefore applied to the manifest signed 2026-08-06**
+> (`generated_at` `2026-08-06T05:31:44Z`), which was then the one being served
+> (it was re-issued on 2026-12-07; since then the section applies only to
+> `static` / `record` artifacts). Since the re-issue a corrected
 > `cycle-history.jsonl` can be regenerated and pushed on its own, because no
-> signature will be claiming anything about its bytes. The chain-of-evidence
+> signature claims anything about its bytes. The chain-of-evidence
 > diagram below stays accurate for the anchor leg regardless: the point-in-time
 > digest of every public feed still lands in
 > `anchor-source.json .artifacts_branch`, which is what the on-chain root
