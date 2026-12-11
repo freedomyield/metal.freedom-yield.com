@@ -22,7 +22,7 @@ sections:
 		<details open>
 			<summary>Topology diagram</summary>
 			<pre><code>┌────────────────────────────────┐        ┌───────────────────────────────┐
-│  Validator host  (APAC region) │        │  Web host  (Japan region)     │
+│  Validator host                │        │  Web host                     │
 │                                │        │                               │
 │  metalgo (Metal mainnet)       │        │  Caddy (HTTPS, CSP)           │
 │  cron-based monitoring         │        │  Static public site           │
@@ -112,7 +112,7 @@ sections:
 
 	<section class="page-section" aria-labelledby="what-this-page-is-not">
 		<h2 class="policy__section-title" id="what-this-page-is-not">What this page is not</h2>
-		<p>This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, ports, paths, and credentials are intentionally absent from this surface; an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model.</p>
+		<p>This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, paths, and credentials are intentionally absent from this surface (the diagram shows only the service ports); an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model.</p>
 	</section>
 
 	<section class="page-section" aria-labelledby="third-party-dependencies">
