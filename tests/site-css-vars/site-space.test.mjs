@@ -11,7 +11,6 @@ const CSS_DIR = process.env.SITE_CSS_DIR ? resolve(process.env.SITE_CSS_DIR) : r
 const SPACE_STEP_REM = 0.25;
 const REM_PX = 16;
 const SPACE_STEP_PX = SPACE_STEP_REM * REM_PX;
-const DEFERRED_FILES = ["doc-policy.css", "doc-changelog.css", "journal.css", "source-drawer.css", "site-nav.css"];
 const TOKEN_FILE = "tokens.css";
 const SPACING_DECLARATION = /(^|[\s;{])((?:margin|padding)(?:-[a-z-]+)?|gap|row-gap|column-gap)\s*:\s*([^;}]+)/g;
 const LENGTH_LITERAL = /^(\d*\.?\d+)(rem|px)$/;
@@ -56,7 +55,7 @@ export function findOnGridSpacingLiterals(cssText) {
   return found;
 }
 
-const checkedFiles = () => readdirSync(CSS_DIR).filter((n) => n.endsWith(".css") && n !== TOKEN_FILE && !DEFERRED_FILES.includes(n));
+const checkedFiles = () => readdirSync(CSS_DIR).filter((n) => n.endsWith(".css") && n !== TOKEN_FILE);
 
 test("the finder sees on-grid literals and skips off-grid ones", () => {
   const css = ".a { margin: 0 0 1.25rem; padding: 0.375rem 8px; gap: 0.5rem 1px; margin-top: 0; padding-inline: var(--space-2); margin: calc(1rem + 2px) clamp(1rem, 2vw, 2rem); }";
@@ -72,7 +71,7 @@ test("the checked CSS files exist (the scan is not empty)", () => {
   assert.ok(checkedFiles().length > 10);
 });
 
-for (const name of readdirSync(CSS_DIR).filter((n) => n.endsWith(".css") && n !== TOKEN_FILE && !DEFERRED_FILES.includes(n))) {
+for (const name of readdirSync(CSS_DIR).filter((n) => n.endsWith(".css") && n !== TOKEN_FILE)) {
   test(`${name}: spacing uses --space-N for on-grid values`, () => {
     const found = findOnGridSpacingLiterals(readFileSync(join(CSS_DIR, name), "utf8"));
     assert.deepEqual(found, [], `${name}: ${found.map((f) => `${f.line} ${f.property} ${f.value}`).join(", ")}`);
