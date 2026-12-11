@@ -256,7 +256,7 @@ export default {
   "home.hero.kicker": "A validator on Metal Blockchain",
   "home.hero.title": "Our operations record, anchored on chain every month.",
   "home.hero.caption": "Uptime in the current cycle, as observed by external public API nodes. Press the number to see where it comes from.",
-  "home.hero.captionSelfReported": "Uptime in the current cycle. No external public API node could be observed, so this is the value the node reports about itself. Press the number to see where it comes from.",
+  "home.hero.captionSelfReported": "Uptime in the current cycle, as reported by the node itself. Press the number to see where it comes from.",
   "home.hero.sampleCount": "Nodes observed: ",
   "home.action.delegate": "Delegate Metal",
   "home.action.readOn": "Read the record below",

@@ -256,7 +256,7 @@ export default {
   "home.hero.kicker": "Metal Blockchain の validator",
   "home.hero.title": "運用の記録を、毎月チェーンに刻む。",
   "home.hero.caption": "いまの cycle の稼働率。外の公開 API ノードの観測による値です。数字を押すと出所が開きます。",
-  "home.hero.captionSelfReported": "いまの cycle の稼働率。外の公開 API ノードの観測が取れなかったため、このノード自身が申告した値です。数字を押すと出所が開きます。",
+  "home.hero.captionSelfReported": "いまの cycle の稼働率。このノード自身が申告した値です。数字を押すと出所が開きます。",
   "home.hero.sampleCount": "観測したノードの数: ",
   "home.action.delegate": "Metal を預ける",
   "home.action.readOn": "記録を下へ読む",

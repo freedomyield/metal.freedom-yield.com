@@ -98,11 +98,11 @@ function fillTexts(doc, model, lang) {
   }
 }
 
-// 稼働率が外の観測でなく自分の申告の時だけ、説明の文を差し替える（false・null は型の文のまま）
+// 外の観測と確かめられた時（false）だけ、最初の申告の文を外の観測の文に替える（true・null・未定義は申告のまま）
 function fillUptimeCaption(doc, model, lang) {
-  if (model.uptimeSelfReported !== true) return;
+  if (model.uptimeSelfReported !== false) return;
   for (const element of doc.querySelectorAll(HOME_SELECTORS.uptimeCaption)) {
-    element.textContent = t("home.hero.captionSelfReported", lang);
+    element.textContent = t("home.hero.caption", lang);
   }
 }
 
