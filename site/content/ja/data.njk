@@ -156,7 +156,7 @@ sections:
     <p>Gini / top-10 share / Metallicus share / validator count の全件 append-only ミラー。1 行 1 JSON オブジェクト。preview の 24 件を超える長期分析や独自描画に。schema は <code>peers-gini.json</code> エントリと同じ。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-gini-history.jsonl"><code>/api/peers-gini-history.jsonl</code></a></dd>
-      <dt>更新</dt><dd>毎日 13:00 JST (04:00 UTC) に追記のみ</dd>
+      <dt>更新</dt><dd>毎日 13:00 JST (04:00 UTC)。末尾に新しい行が 1 行増え、ファイルは毎回まるごと書き直されます</dd>
       <dt>Retention</dt><dd>無期限。成長は ~130 bytes/日 ≈ 47 KB/年。</dd>
     </dl>
     <details class="document__example">
@@ -182,7 +182,7 @@ sections:
     <p>fee-market history の全件 append-only ミラー。schema は <code>fee-market.json</code> エントリと同じ。fee の compression / dispersion を長期窓で分析するのに使います。特に <a href="https://build.avax.network/docs/acps/176-dynamic-evm-gas-limit-and-price-discovery-updates" rel="noopener noreferrer" target="_blank">ACP-176</a>(Avalanche の Fortuna upgrade フラグの後ろで実装)が有効な chain では validator が gas-target を config できるので、validator collective behavior と fee 動向の関係分析が意味を持ちます。Metal でいつ有効になったかは、このページでは述べていません。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/fee-market-history.jsonl"><code>/api/fee-market-history.jsonl</code></a></dd>
-      <dt>更新</dt><dd>毎日 13:00 JST (04:00 UTC) に追記のみ</dd>
+      <dt>更新</dt><dd>毎日 13:00 JST (04:00 UTC)。末尾に新しい行が 1 行増え、ファイルは毎回まるごと書き直されます</dd>
       <dt>Retention</dt><dd>無期限。成長は ~180 bytes/日 ≈ 65 KB/年。</dd>
     </dl>
   {% endcall %}
