@@ -76,13 +76,13 @@ img, svg, canvas { max-inline-size: 100%; }
   inline-size: min(var(--measure-column), 100%);
   height: auto;
   aspect-ratio: 3 / 2;
-  margin-block: 2.5rem;
+  margin-block: var(--space-10);
   margin-inline: auto;
   border-radius: 1.5rem;
 }
 @media (width < 40rem) {
   .photo-band { height: min(56svh, 26rem); }
-  .photo-band--column { height: auto; margin-block: 1.75rem; border-radius: 1rem; }
+  .photo-band--column { height: auto; margin-block: var(--space-7); border-radius: 1rem; }
 }
 /* 本文の最初に置いた写真は、頭の下の余白（--page-body-top）だけで離す */
 .photo-band--column:first-child { margin-block-start: 0; }
@@ -115,7 +115,7 @@ svg:focus-visible { outline: none; }
 .skip-link:focus {
   inset-inline-start: 0;
   z-index: 10;
-  padding: 0.5rem 1rem;
+  padding: var(--space-2) var(--space-4);
   background: var(--color-bg-page);
   color: var(--color-accent-text);
 }

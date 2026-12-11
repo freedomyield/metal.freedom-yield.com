@@ -4,8 +4,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.75rem;
-  margin: 0 0 1rem;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-4);
   font-family: var(--font-sans);
   font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
@@ -16,7 +16,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.75rem;
+  gap: var(--space-1) var(--space-3);
 }
 
 .live-status__state {

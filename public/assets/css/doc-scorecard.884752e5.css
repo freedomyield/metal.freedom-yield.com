@@ -1,18 +1,18 @@
 /* 採点表の型（設計書 6.8）。頭は doc-policy.css の .policy__head を使う。ここは満たした数の要約の棒と項目の表。
    棒の区画は項目 1 つ。状態は言葉と記号と線の形で分ける（色だけにしない）。トークンの変数だけを使う。 */
 .scorecard__layout {
-  padding-block: 3rem 5rem;
+  padding-block: var(--space-12) var(--space-20);
 }
 
 .scorecard__intro { color: var(--color-text-secondary); max-inline-size: var(--measure); }
 
-.scorecard__summary { margin-block: 0 2.5rem; }
+.scorecard__summary { margin-block: 0 var(--space-10); }
 
 .scorecard__tally {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 0 0.5rem;
+  gap: 0 var(--space-2);
   margin: 0 0 0.9rem;
   font-size: var(--text-lead);
   line-height: var(--line-lead);
@@ -42,7 +42,7 @@
 .scorecard__legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.75rem;
+  gap: var(--space-2) var(--space-7);
   margin: 0.9rem 0 0;
   padding: 0;
   list-style: none;
@@ -58,7 +58,7 @@
 .scorecard__legend-item--bilateral .scorecard__mark::before { content: "\25C7"; }
 .scorecard__legend-item--open .scorecard__mark::before { content: "\25CB"; }
 
-.scorecard__section-title { margin-block-start: 2.5rem; }
+.scorecard__section-title { margin-block-start: var(--space-10); }
 .scorecard__lead { color: var(--color-text-secondary); max-inline-size: var(--measure); }
 
 .scorecard__table {
@@ -67,7 +67,7 @@
   border-block-start: 1px solid var(--color-line);
 }
 .scorecard__thead th {
-  padding: 0.6rem 1rem 0.6rem 0;
+  padding: 0.6rem var(--space-4) 0.6rem 0;
   text-align: start;
   font-size: var(--text-label);
   font-weight: 600;
@@ -75,7 +75,7 @@
   border-block-end: 1px solid var(--color-line);
 }
 .scorecard__row > * {
-  padding: 1.25rem 1rem 1.25rem 0;
+  padding: var(--space-5) var(--space-4) var(--space-5) 0;
   vertical-align: top;
   text-align: start;
   border-block-end: 1px solid var(--color-line);
@@ -101,8 +101,8 @@
 .scorecard__row--open .scorecard__tag { border-color: var(--color-text-secondary); color: var(--color-text-secondary); }
 .scorecard__row--open .scorecard__tag::before { content: "\25CB"; }
 
-.scorecard__detail p { margin: 0 0 0.75rem; }
-.scorecard__meta { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 1.25rem; font-size: var(--text-label); }
+.scorecard__detail p { margin: 0 0 var(--space-3); }
+.scorecard__meta { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem var(--space-5); font-size: var(--text-label); }
 .scorecard__meta dt { color: var(--color-text-secondary); }
 .scorecard__meta dd { margin: 0; overflow-wrap: anywhere; }
 .scorecard__detail code { padding: 0.1em 0.35em; border-radius: 3px; background: var(--color-bg-quiet); }
@@ -113,8 +113,8 @@
 @media (width < 60rem) {
   .scorecard__thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
   .scorecard__table, .scorecard__table tbody, .scorecard__row, .scorecard__row > * { display: block; inline-size: auto; }
-  .scorecard__row { padding-block: 1rem; border-block-end: 1px solid var(--color-line); }
-  .scorecard__row > * { padding: 0.25rem 0; border: 0; }
+  .scorecard__row { padding-block: var(--space-4); border-block-end: 1px solid var(--color-line); }
+  .scorecard__row > * { padding: var(--space-1) 0; border: 0; }
   .scorecard__meta { grid-template-columns: minmax(0, 1fr); }
 }
 

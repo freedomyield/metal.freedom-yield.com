@@ -24,9 +24,9 @@
 .page-head__meta {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.5rem 1.5rem;
-  margin: 2rem 0 0;
-  padding-block-start: 1.25rem;
+  gap: var(--space-2) var(--space-6);
+  margin: var(--space-8) 0 0;
+  padding-block-start: var(--space-5);
   border-block-start: 1px solid var(--color-line);
 }
 

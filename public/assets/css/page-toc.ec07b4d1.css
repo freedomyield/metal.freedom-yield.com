@@ -3,8 +3,8 @@
 .page-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 2rem 4rem;
-  padding-block: var(--page-body-top) 5rem;
+  gap: var(--space-8) var(--space-16);
+  padding-block: var(--page-body-top) var(--space-20);
 }
 
 @media (width >= 60rem) {
@@ -18,7 +18,7 @@
 
 .page-toc__list {
   margin: 0;
-  padding: 0 0 0 1.5rem;
+  padding: 0 0 0 var(--space-6);
   border-inline-start: 1px solid var(--color-line);
   color: var(--color-text-secondary);
   font-size: var(--text-label);
