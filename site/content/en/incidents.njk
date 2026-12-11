@@ -12,23 +12,22 @@ sections:
   - { id: log, heading: Log }
   - { id: reporting, heading: Reporting an incident }
 ---
+{% from "page-section.njk" import pageSection with context %}
 <p class="policy__lead">
   Source data: <a href="/api/incidents.json"><code>/api/incidents.json</code></a>
 </p>
 
-<section class="page-section" aria-labelledby="{{ sections[0].id }}">
-  <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
+{% call pageSection(sections[0].id, sections[0].heading) %}
   <dl>
     <dt>Validator since</dt><dd data-field="validatorSince">—</dd>
     <dt>Total incidents recorded</dt><dd data-field="incidentCount">—</dd>
     <dt>Last incident</dt><dd data-field="lastIncident">—</dd>
   </dl>
-</section>
+{% endcall %}
 
 {% set bandPhoto = photos.byName["calm-morning"] %}{% set bandColumn = true %}{% include "photo-band.njk" %}
 
-<section class="page-section" aria-labelledby="{{ sections[1].id }}">
-  <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
+{% call pageSection(sections[1].id, sections[1].heading) %}
   <dl>
     <dt>Critical</dt><dd>Key compromise, validator down ≥ 24 h, delegator fund impact. Disclosure target: within 15 minutes.</dd>
     <dt>Major</dt><dd>Site down, metalgo down ≥ 4 h, uptime score &lt; 80%. Disclosure target: within 30 minutes.</dd>
@@ -36,21 +35,19 @@ sections:
     <dt>Info</dt><dd>Configuration change, planned maintenance, single-page rendering issue. Disclosure target: by next business day.</dd>
   </dl>
   <p>Full procedure: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" target="_blank" rel="noopener noreferrer">docs/INCIDENT_RESPONSE.md</a>. The times above are the operator's targets, not measured results (entries record dates only).</p>
-</section>
+{% endcall %}
 
-<section class="page-section" aria-labelledby="{{ sections[2].id }}">
-  <h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
+{% call pageSection(sections[2].id, sections[2].heading) %}
   <div data-field="incidentList">
     <p>Loading…</p>
   </div>
-</section>
+{% endcall %}
 
-<section class="page-section" aria-labelledby="{{ sections[3].id }}">
-  <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
+{% call pageSection(sections[3].id, sections[3].heading) %}
   <p>
     Spotted an anomaly we missed? Email <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a>
     with a timestamp and what you observed. Security vulnerabilities are handled per our
     <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>
     (coordinated disclosure, default 90-day embargo).
   </p>
-</section>
+{% endcall %}

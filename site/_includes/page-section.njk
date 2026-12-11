@@ -1,0 +1,9 @@
+{# 方針のページの節 1 つの骨組み（page-section と policy__section-title の h2）。id と見出しの語を引数、中身を caller() で渡す。
+   使い方: {% from "page-section.njk" import pageSection with context %}
+     {% call pageSection("known-risks", "既知のリスク") %}<p>中身</p>{% endcall %} #}
+{% macro pageSection(id, heading) %}
+<section class="page-section" aria-labelledby="{{ id }}">
+	<h2 class="policy__section-title" id="{{ id }}">{{ heading }}</h2>
+{{ caller() }}
+</section>
+{% endmacro %}
