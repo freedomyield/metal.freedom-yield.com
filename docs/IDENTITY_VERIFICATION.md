@@ -48,7 +48,7 @@ An automated reviewer can discover the manifest set from `/api/evidence.json`. T
 
 ## Verification procedure (seven steps)
 
-Requires **OpenSSH 8.0+** (the `-Y` subcommand was added in OpenSSH 8.0), `curl`, `jq`, and `sha256sum` or `shasum -a 256`. macOS 11+, modern Linux distros, and Windows OpenSSH 8.0+ are all supported.
+Requires **OpenSSH 8.1+** (the `-Y` subcommand was added in OpenSSH 8.1; see its [release notes](https://www.openssh.com/txt/release-8.1)), `curl`, `jq`, and `sha256sum` or `shasum -a 256`. Any platform that ships OpenSSH 8.1 or newer works; check yours with `ssh -V`.
 
 The byte-level construction rules cited below are specified once in [`MERKLE_DAG_SPEC.md`](./MERKLE_DAG_SPEC.md). This document is the recipe; the spec is the authority. If the two disagree, the spec is the source of truth and this document is a bug.
 
@@ -273,7 +273,7 @@ The anchor does not prevent the operator from publishing a new, contradicting DA
 
 1. **Separation of concerns.** The validator's signing keys exist to sign consensus messages. Reusing them for off-chain manifest signing widens their attack surface for no on-chain benefit.
 2. **Operational safety.** Reading validator key material to produce an external signature is operationally risky. The operator identity key is intentionally kept off the validator host, the web host, and CI.
-3. **Toolchain.** BLS12-381 is not directly supported by common verification tooling. `ssh-keygen -Y verify` with ed25519 is available in the standard OpenSSH `ssh-keygen` (8.0 and later) and produces a one-line, copy-pasteable verification.
+3. **Toolchain.** BLS12-381 is not directly supported by common verification tooling. `ssh-keygen -Y verify` with ed25519 is available in the standard OpenSSH `ssh-keygen` (8.1 and later) and produces a one-line, copy-pasteable verification.
 
 ## Scope limits
 

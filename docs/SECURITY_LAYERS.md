@@ -24,7 +24,7 @@ All traffic to `metal.freedom-yield.com` resolves to a edge CDN IP
 Free-tier configuration **operator must verify in the edge CDN dashboard**:
 
 - [ ] DNS record for `metal.freedom-yield.com` is **proxied (orange)**, not DNS-only (grey)
-- [ ] Security → **Bots → Bot Fight Mode = ON**
+- [ ] Security → **Bots → Bot Fight Mode = OFF** (kept off on purpose; see `docs/CF_POLICY.md`)
 - [ ] Security → Settings → **Security Level = Medium** (default)
 - [ ] Security → **Rate Limiting Rules** → one free rule set as below
 

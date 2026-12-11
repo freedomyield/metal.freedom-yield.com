@@ -70,7 +70,7 @@ make node-down      # stop (data volume kept)
 ├── docker-compose.metalgo.yml   # Tahoe testnet node, project: metalgo-stack
 ├── public/                      # static site (EN + JA mirror)
 │   ├── index.html / ja/
-│   ├── data/                    # documents every JSON/JSONL feed below
+│   ├── data/                    # catalog of the site's public JSON/JSONL feeds
 │   ├── 404.html / ja/404.html
 │   ├── robots.txt
 │   └── api/
@@ -105,9 +105,9 @@ make node-down      # stop (data volume kept)
 
 ## For other Metal validators
 
-If you're running (or thinking about running) a Metal Blockchain validator, [TOOLKIT.md](TOOLKIT.md) inventories which scripts here are reusable for any Metal validator vs. which assume our specific topology. The short version: most of `scripts/` is generic chain-level operations (validator state, peer-set snapshots, uptime history, anomaly detection, notify, DR drill, renewal calendar). The push / sync / bootstrap scripts are operator-specific reference material.
+If you're running (or thinking about running) a Metal Blockchain validator, [TOOLKIT.md](TOOLKIT.md) inventories which scripts here are reusable for any Metal validator vs. which assume our specific topology. The short version: the scripts in TOOLKIT.md's Tier 1 and Tier 2 are generic chain-level operations (validator state, peer-set snapshots, uptime history, anomaly detection, notify, DR drill, renewal calendar). The push / sync / bootstrap scripts (Tier 3) are operator-specific reference material.
 
-The public catalog at <https://metal.freedom-yield.com/data/> documents every JSON / JSONL feed the site exposes.
+The public catalog at <https://metal.freedom-yield.com/data/> catalogs the site's public JSON / JSONL feeds.
 
 ## Project status
 

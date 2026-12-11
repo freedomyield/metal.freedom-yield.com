@@ -68,7 +68,7 @@ make node-down      # 停止 (data volume は維持)
 ├── docker-compose.metalgo.yml   # Tahoe testnet ノード, project: metalgo-stack
 ├── public/                      # 静的サイト (EN + JA mirror)
 │   ├── index.html / ja/
-│   ├── data/                    # 全 JSON/JSONL feed のドキュメント
+│   ├── data/                    # サイトの公開 JSON/JSONL feed のカタログ
 │   ├── 404.html / ja/404.html
 │   ├── robots.txt
 │   └── api/
@@ -91,9 +91,9 @@ make node-down      # 停止 (data volume は維持)
 
 ## 他の Metal validator 向け
 
-Metal Blockchain validator を運用中 / 検討中の方は、[TOOLKIT.md](TOOLKIT.md) でこのリポジトリのどの script が任意の Metal validator で再利用可能か、どれが私たちの構成前提かを区別しています。短く言うと、`scripts/` の大半は chain-level の汎用操作 (validator state、peer-set snapshot、uptime 履歴、anomaly detection、notify (通知の呼び口 1 つ)、DR drill、renewal calendar) です。push / sync / bootstrap script は operator 固有の reference material です。
+Metal Blockchain validator を運用中 / 検討中の方は、[TOOLKIT.md](TOOLKIT.md) でこのリポジトリのどの script が任意の Metal validator で再利用可能か、どれが私たちの構成前提かを区別しています。短く言うと、TOOLKIT.md の Tier 1・Tier 2 の script は chain-level の汎用操作 (validator state、peer-set snapshot、uptime 履歴、anomaly detection、notify (通知の呼び口 1 つ)、DR drill、renewal calendar) です。push / sync / bootstrap script (Tier 3) は operator 固有の reference material です。
 
-サイト公開カタログ <https://metal.freedom-yield.com/data/> で、サイトが公開する全 JSON / JSONL feed をドキュメント化しています。
+サイト公開カタログ <https://metal.freedom-yield.com/data/> で、サイトの公開 JSON / JSONL feed をカタログ化しています。
 
 ## プロジェクトステータス
 
