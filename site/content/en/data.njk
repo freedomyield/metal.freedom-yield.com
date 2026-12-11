@@ -2,8 +2,8 @@
 slug: data
 title: "Open data"
 updated: "2026-10-29"
-summary: "Every claim on this site comes from one of the endpoints below. Each one is publicly readable — verify anything yourself with curl, an iCalendar app, or your tool of choice. Nothing here requires authentication."
-description: "Every public endpoint that backs the Metal Freedom Yield validator site. Verify any claim yourself with curl."
+summary: "Most numeric claims on this site can be read from the public files below (a few public files are not listed here). Each one is publicly readable — verify anything yourself with curl, an iCalendar app, or your tool of choice. Nothing here requires authentication."
+description: "The main public endpoints that back the Metal Freedom Yield validator site. Verify any claim yourself with curl."
 pageStyles: ["doc-document.css"]
 sections:
   - { id: part-1, heading: "Validator state" }
@@ -308,7 +308,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
 
 <section class="page-section">
   <h2 id="part-6">Upstream canonical sources</h2>
-  <p class="document__lead">Everything above is derived from these. If our data ever conflicts with these, trust these.</p>
+  <p class="document__lead">The validator state, stake, uptime and network figures above are derived from these (the signed identity files, the anchors on the XPR Network and the incident log have other sources). If those figures ever conflict with these, trust these.</p>
 
   <article class="document__entry">
     <header class="document__entry">

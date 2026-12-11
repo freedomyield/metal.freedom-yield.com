@@ -2,8 +2,8 @@
 slug: data
 title: "Open data"
 updated: "2026-10-29"
-summary: "このサイトに掲載している情報は、すべて以下のエンドポイントから来ています。すべて認証なしで公開されているので、 curl や iCalendar アプリで誰でも独立検証できます。"
-description: "Metal Freedom Yield validator サイトの全データソース。curl で誰でも独立検証できる公開エンドポイント一覧。"
+summary: "このサイトの数値の主張の多くは、以下の公開ファイルから読めます(一覧に無い公開ファイルもあります)。すべて認証なしで公開されているので、 curl や iCalendar アプリで誰でも独立検証できます。"
+description: "Metal Freedom Yield validator サイトの主なデータソース。curl で誰でも独立検証できる公開エンドポイント一覧。"
 pageStyles: ["doc-document.css"]
 sections:
   - { id: part-1, heading: "Validator 状態" }
@@ -308,7 +308,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
 
 <section class="page-section">
   <h2 id="part-6">上流 canonical sources</h2>
-  <p class="document__lead">本サイト上の全データはこちらに由来します。万一 conflict した場合はこちらが正です。</p>
+  <p class="document__lead">上の validator の状態・stake・uptime・ネットワークの数字はこちらに由来します(署名済みの identity ファイル・XPR Network の刻印・インシデントログは別の出所です)。万一それらの数字が conflict した場合はこちらが正です。</p>
 
   <article class="document__entry">
     <header class="document__entry">
