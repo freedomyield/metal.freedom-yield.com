@@ -43,6 +43,9 @@
   --weight-heading: 700;
   --weight-figure: 600;
   --weight-body: 400;
+  /* 本文の中の数字の太さと、単位の大きさ（数字の何倍か）。number-marks.js が印を付け、base.css の .n-num・.n-unit が使う */
+  --weight-number: 500;
+  --unit-scale: 0.7;
   --weight-button: 600;
 
   /* motion and focus (6.9) */

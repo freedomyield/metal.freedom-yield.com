@@ -86,6 +86,9 @@ img, svg, canvas { max-inline-size: 100%; }
   letter-spacing: var(--tracking-figure);
 }
 .num { font-variant-numeric: tabular-nums; }
+/* 本文の中の数字は少し太く、単位は数字より小さく（2026-12-11 経営者「数字を際立たせるように」）。印は number-marks.js */
+.n-num { font-weight: var(--weight-number); white-space: nowrap; }
+.n-unit { font-size: calc(var(--unit-scale) * 1em); }
 
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent-text);

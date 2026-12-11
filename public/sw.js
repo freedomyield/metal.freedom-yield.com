@@ -6,7 +6,7 @@
 // Range header is not touched at all.
 "use strict";
 
-const CACHE_VERSION = "02051e5c9d03";
+const CACHE_VERSION = "470029bef302";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -14,7 +14,7 @@ const SHELL_ASSETS = [
 	"/",
 	"/about-metal/",
 	"/assets/apple-touch-icon.png",
-	"/assets/css/base.cdbc8f7d.css",
+	"/assets/css/base.ac3b52af.css",
 	"/assets/css/day-strip.f9d60ece.css",
 	"/assets/css/doc-changelog.6123b546.css",
 	"/assets/css/doc-document.a0d4bf08.css",
@@ -38,7 +38,7 @@ const SHELL_ASSETS = [
 	"/assets/css/source-drawer.db945b07.css",
 	"/assets/css/theme-instrument.8f7a0674.css",
 	"/assets/css/theme-paper.6d404400.css",
-	"/assets/css/tokens.7f8f1fae.css",
+	"/assets/css/tokens.b2276dff.css",
 	"/assets/icon-192.png",
 	"/assets/icon-512.png",
 	"/assets/js/art-anchor-chain.5369e436.js",
@@ -69,6 +69,7 @@ const SHELL_ASSETS = [
 	"/assets/js/live-status.be076c53.js",
 	"/assets/js/network-charts.a6e030dd.js",
 	"/assets/js/network-stats.d2b13430.js",
+	"/assets/js/number-marks.cf1a6d0d.js",
 	"/assets/js/page-delegate.e75c29e1.js",
 	"/assets/js/page-home.617664bb.js",
 	"/assets/js/page-incidents.ab5fbed5.js",

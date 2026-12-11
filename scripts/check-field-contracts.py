@@ -190,6 +190,7 @@ SITE_JS_FEED_READERS = {
     "cycle-bars.js": (),
     "day-strip.js": (),
     "site-nav.js": (),
+    "number-marks.js": (),
     "svg-element.js": (),
     "css-palette.js": (),
     "derived-values.js": ("validator.json", "uptime-cycles.json"),
