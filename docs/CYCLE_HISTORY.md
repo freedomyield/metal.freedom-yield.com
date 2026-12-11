@@ -12,7 +12,7 @@ An automated reviewer can discover this feed entirely from `/api/evidence.json` 
 
 ## Why JSONL, not JSON
 
-JSON wraps records in an array. JSONL writes each record on its own line, terminated by `\n`. For a strictly append-only audit log that grows by one row per closed cycle, JSONL is operationally friendlier:
+JSON wraps records in an array. JSONL writes each record on its own line, terminated by `\n`. For an audit log that grows by one row per closed cycle (the file is regenerated in full on every run; see Operational invariants), JSONL is operationally friendlier:
 
 - `tail -n 1` is the latest cycle without parsing the whole file.
 - `wc -l` counts cycles in constant time.

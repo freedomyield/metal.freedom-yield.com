@@ -33,7 +33,7 @@ A single signature does not by itself prove control of the validator. NodeID bin
 - `/.well-known/operator-identity-mldsa87.pub` — current operator identity ML-DSA-87 public key (PEM)
 - `/api/anchor-source.json` — the DAG source: the three branch objects (identity / observations / artifacts) and the combined `dag_root_computed`
 - `/api/anchor-receipt.json` — receipt of the inscription anchoring `dag_root_computed` on the XPR Network (an Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet)
-- `/api/anchor-history.jsonl` — append-only log of every broadcast anchor (cycle → tx_id → dag)
+- `/api/anchor-history.jsonl` — append-only log of the anchors broadcast under the `fya` scheme, from cycle 3 (cycle → tx_id → dag)
 - `/api/evidence.json` — machine-readable selection-evidence manifest, documented at `docs/EVIDENCE_MANIFEST.md`
 - `/api/validator.json` — live validator state
 - The validator registration record on the public Metal explorer (`https://explorer.metalblockchain.org/`)

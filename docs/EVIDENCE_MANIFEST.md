@@ -125,7 +125,7 @@ It is also not a frozen artefact. The `public_pages` map and the `operator_commi
 ## Related artifacts
 
 - `/api/validator.json` — live validator state, source of stake / uptime / fee fields (refreshed every five minutes).
-- `/api/cycle-history.jsonl` — live append-only cycle audit packet documented at `docs/CYCLE_HISTORY.md`.
+- `/api/cycle-history.jsonl` — live cycle audit packet (one row is added per closed cycle; the file is regenerated in full on each run) documented at `docs/CYCLE_HISTORY.md`.
 - `/api/identity.json` — signed operator identity manifest (= live since Phase 5, 2026-06-22) documented at `docs/IDENTITY_VERIFICATION.md`. Companion artifacts: `/api/identity.json.sig`, `/api/identity.json.mldsa87.sig`, `/.well-known/operator-identity-mldsa87.pub`, `/api/anchor-source.json` (v2 3-branch DAG source), `/api/anchor-receipt.json` (XPR Network inscribe receipt, live since 2026-07-04), `/api/anchor-history.jsonl` (append-only anchor log, live since 2026-07-04), `/api/identity-history.jsonl`, `/.well-known/operator-identity.pub`.
 - `/data/` — human-readable open-data catalog with one row per public endpoint.
 - `/selection-evidence/` — evaluator-facing evidence index that links the manifest alongside other artefacts.
