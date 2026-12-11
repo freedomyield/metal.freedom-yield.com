@@ -36,7 +36,7 @@
 
 .doc-changelog__date {
 	margin: 0 0 var(--space-3);
-	font-size: 1.125rem;
+	font-size: var(--text-lead);
 	font-weight: var(--weight-button);
 	color: var(--color-text-primary);
 	font-variant-numeric: tabular-nums;
@@ -109,7 +109,7 @@
 
 .doc-changelog__title {
 	margin: 0 0 var(--space-2);
-	font-size: 1rem;
+	font-size: var(--text-body);
 	font-weight: 600;
 	line-height: 1.5;
 	color: var(--color-text-primary);
@@ -123,7 +123,7 @@
 
 .doc-changelog__resolved {
 	margin: 0;
-	font-size: 0.875rem;
+	font-size: var(--text-label);
 	color: var(--color-text-secondary);
 	font-variant-numeric: tabular-nums;
 }
