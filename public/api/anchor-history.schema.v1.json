@@ -1,12 +1,12 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "https://metal.freedom-yield.com/api/anchor-history.schema.v1.json",
-	"title": "Freedom Yield Metal — A-chain Anchor History v1 (RETIRED — superseded by anchor-history.schema.v2.json)",
+	"title": "Freedom Yield Metal — Anchor History v1 (RETIRED — superseded by anchor-history.schema.v2.json)",
 	"x-retired": true,
 	"x-retired-at": "2026-07-01",
 	"x-superseded-by": "https://metal.freedom-yield.com/api/anchor-history.schema.v2.json",
-	"x-retirement-note": "RETIRED as the current contract by the 2026-07-01 anchor design revision (HC-single 4-action pack, 3-branch Merkle DAG). This v1 schema described the single-action fyid1:<dag_root_hash> memo shape, which was retired from the fyid1v1c* namespace after the 2026-07-01 mainnet accident (tx 997881e844befaf9c159c741988fe99e8ca566a52e539639ab83517b1f36100a). The live appender scripts/append-anchor-history.sh now REQUIRES schema_version == 2 and rejects any other value; the runtime /api/anchor-history.jsonl is a v2 ledger. This v1 document is retained (NOT deleted) purely as a reachable historical contract for any pre-2026-07-01 v1 lines and for consumers pinning the old schema hash; do NOT author new anchors against it. Forward format: /api/anchor-history.schema.v2.json. Companion design: docs/ANCHOR_SOURCE.md, project memory project_cycle3_anchor_broadcast_complete_20260704.",
-	"description": "RETIRED (2026-07-01) — superseded by /api/anchor-history.schema.v2.json; see x-retirement-note above. Formal contract for the v1 shape of /api/anchor-history.jsonl. Each LINE of the JSONL file is a JSON object matching this schema; the file as a whole is an append-only, monotonically cycle_n-ordered ledger of every anchor that has reached verification_status == 'live'. Companion to /api/anchor-receipt.json (= the always-latest single record) and /api/identity.json (= the snapshot manifest pointing at this history). Role separation: anchor-receipt.json is the CURRENT anchor; anchor-history.jsonl is the FULL TIMELINE. Each history line preserves the persistent identity of an anchor (cycle_n, dag_root_hash, tx_id, explorer_url, block_num/time, signer) without the volatile pointer / regeneration metadata of the receipt. Append-only invariants are enforced by scripts/append-anchor-history.sh: tx_id duplicate rejection, cycle_n duplicate rejection, cycle_n monotonic increase, schema validation at line append time, and final-line LF guarantee. The history file is published to /api/anchor-history.jsonl ONLY AFTER the first live anchor exists — pre-deployment evidence.json marks this artifact as in_preparation. Companion design: docs/MERKLE_DAG_SPEC.md, project memory project_phase_alpha_anchor_completion_2026_07_04.",
+	"x-retirement-note": "RETIRED as the current contract by the 2026-07-01 anchor design revision (HC-single 4-action pack, 3-branch Merkle DAG). This v1 schema described the single-action fyid1:<dag_root_hash> memo shape, which was retired from the fyid1v1c* namespace after the 2026-07-01 mainnet accident (tx 997881e844befaf9c159c741988fe99e8ca566a52e539639ab83517b1f36100a). The live appender scripts/append-anchor-history.sh now REQUIRES schema_version == 2 and rejects any other value; the runtime /api/anchor-history.jsonl is a v2 ledger. This v1 document is retained (NOT deleted) purely as a reachable historical contract for any pre-2026-07-01 v1 lines and for consumers pinning the old schema hash; do NOT author new anchors against it. Forward format: /api/anchor-history.schema.v2.json. Companion design: docs/ANCHOR_SOURCE.md.",
+	"description": "RETIRED (2026-07-01) — superseded by /api/anchor-history.schema.v2.json; see x-retirement-note above. Formal contract for the v1 shape of /api/anchor-history.jsonl. Each LINE of the JSONL file is a JSON object matching this schema; the file as a whole is an append-only, monotonically cycle_n-ordered ledger of every anchor that has reached verification_status == 'live'. Companion to /api/anchor-receipt.json (= the always-latest single record) and /api/identity.json (= the snapshot manifest pointing at this history). Role separation: anchor-receipt.json is the CURRENT anchor; anchor-history.jsonl is the FULL TIMELINE. Each history line preserves the persistent identity of an anchor (cycle_n, dag_root_hash, tx_id, explorer_url, block_num/time, signer) without the volatile pointer / regeneration metadata of the receipt. Append-only invariants are enforced by scripts/append-anchor-history.sh: tx_id duplicate rejection, cycle_n duplicate rejection, cycle_n monotonic increase, schema validation at line append time, and final-line LF guarantee. The history file is published to /api/anchor-history.jsonl ONLY AFTER the first live anchor exists — pre-deployment evidence.json marks this artifact as in_preparation. Companion design: docs/MERKLE_DAG_SPEC.md.",
 	"x-issued-at": "2026-06-23T00:00:00Z",
 	"x-stability": "additive-only-within-v1",
 	"x-baseline-revision": "2026-08-17-chain-backend-family-correction",
@@ -90,16 +90,16 @@
 		"network": {
 			"type": "string",
 			"enum": ["xpr-mainnet", "xpr-testnet"],
-			"description": "xpr-mainnet for production history entries; xpr-testnet appears only in example/test data."
+			"description": "xpr-mainnet for production history entries of v1 (used until the v1 retirement on 2026-07-01); xpr-testnet appears only in example/test data. From v2 on, production lines carry mainnet-a, an internal identifier (the anchoring transaction is on the XPR Network)."
 		},
 		"chain": {
 			"type": "string",
 			"const": "metal-a-chain",
-			"description": "Always 'metal-a-chain' (= the A-chain of the Metal Blockchain Primary Network)."
+			"description": "Always 'metal-a-chain', an internal identifier kept unchanged because past receipts and third-party verifiers read it; it is a label, not the name of a chain: the anchoring transaction is on the XPR Network. It does not name a chain of the Metal Blockchain Primary Network."
 		},
 		"chain_backend": {
 			"type": "string",
-			"description": "Protocol-family label mirrored from anchor-receipt.anchor.chain_backend — not an execution engine. For metal-a-chain this is 'antelope'; the lines published for the cycle 3 and cycle 4 anchors carry 'pulsevm', a forward-looking label naming an announced future execution engine rather than the family observed serving the chain. This ledger is append-only, so those lines keep the value they were published with."
+			"description": "Protocol-family label mirrored from anchor-receipt.anchor.chain_backend — not an execution engine. For anchors on the XPR Network this is 'antelope'; the lines published for the cycle 3 and cycle 4 anchors carry 'pulsevm', a forward-looking label naming an announced future execution engine rather than the family observed serving the chain. This ledger is append-only, so those lines keep the value they were published with."
 		},
 		"method": {
 			"type": "string",
@@ -114,7 +114,7 @@
 		"block_num": {
 			"type": "integer",
 			"minimum": 1,
-			"description": "Block number at which the inscribing tx was included on A-chain mainnet."
+			"description": "Block number at which the inscribing tx was included on the XPR Network."
 		},
 		"block_time": {
 			"type": "string",
