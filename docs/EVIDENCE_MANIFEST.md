@@ -1,6 +1,6 @@
 # Evidence manifest (`/api/evidence.json`)
 
-A daily machine-readable summary of the validator's identity, current operational state, and the set of public artefacts a reviewer can audit. The manifest is the single JSON document a due-diligence tool can fetch to discover everything else.
+A daily machine-readable summary of the validator's identity, current operational state, and the set of public artefacts a reviewer can audit. The manifest is the single JSON document a due-diligence tool can fetch to discover the public pages and the main audit artefacts (the full endpoint catalogue is `/data/`).
 
 ## Status
 
@@ -40,6 +40,8 @@ The `public_pages` object lists the discovery surface for an automated reviewer.
 - `selection_evidence`
 - `subnet_readiness`
 - `reference_architecture`
+- `subnet_pilot`
+- `inquiry`
 - `pledge`
 - `data_catalog`
 
@@ -117,16 +119,16 @@ It is also not a frozen artefact. The `public_pages` map and the `operator_commi
 
 ## Operational invariants
 
-- Daily cadence. The manifest is the slowest-moving public JSON the validator emits.
+- Daily cadence. The manifest is regenerated every day (`generated_at` changes daily); its content changes slowly.
 - `schema_version` is pinned at `1`. Breaking changes increment it and are announced in the cycle journal.
 - `stale_input_warning: true` is itself authoritative — a consumer should treat a stale manifest as informational only and not act on the fields that depend on validator state.
-- Atomic writes: the file as served is always either the previous valid manifest or the new one, never a partial document.
+- Atomic writes: the generator (`scripts/gen-evidence.sh`) writes a same-directory tmp file, validates it, and `mv`s it over the manifest, so a reader of the generated file sees either the previous valid manifest or the new one, never a partial document.
 
 ## Related artifacts
 
 - `/api/validator.json` — live validator state, source of stake / uptime / fee fields (refreshed every five minutes).
-- `/api/cycle-history.jsonl` — live append-only cycle audit packet documented at `docs/CYCLE_HISTORY.md`.
+- `/api/cycle-history.jsonl` — live cycle audit packet (one row is added per closed cycle; the file is regenerated in full on each run) documented at `docs/CYCLE_HISTORY.md`.
 - `/api/identity.json` — signed operator identity manifest (= live since Phase 5, 2026-06-22) documented at `docs/IDENTITY_VERIFICATION.md`. Companion artifacts: `/api/identity.json.sig`, `/api/identity.json.mldsa87.sig`, `/.well-known/operator-identity-mldsa87.pub`, `/api/anchor-source.json` (v2 3-branch DAG source), `/api/anchor-receipt.json` (XPR Network inscribe receipt, live since 2026-07-04), `/api/anchor-history.jsonl` (append-only anchor log, live since 2026-07-04), `/api/identity-history.jsonl`, `/.well-known/operator-identity.pub`.
-- `/data/` — human-readable open-data catalog with one row per public endpoint.
+- `/data/` — human-readable open-data catalog of the site's public endpoints.
 - `/selection-evidence/` — evaluator-facing evidence index that links the manifest alongside other artefacts.
 - `scripts/gen-evidence.sh` — the generator, committed in the public repository.

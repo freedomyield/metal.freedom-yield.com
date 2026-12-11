@@ -1,7 +1,7 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "https://metal.freedom-yield.com/api/anchor-history.schema.v3.json",
-	"title": "Freedom Yield Metal — A-chain Anchor History v3 (chain-discriminated lines)",
+	"title": "Freedom Yield Metal — Anchor History v3 (chain-discriminated lines)",
 	"description": "Per-line contract for v3 lines of /api/anchor-history.jsonl. v3 = v2 plus REQUIRED chain_id, block_id and chain_profile, mirrored from a v3 anchor receipt (see /api/anchor-receipt.schema.v3.json). The ledger is append-only and may hold v1, v2 and v3 lines; consumers MUST validate each line against the schema its own schema_version names. Lines without chain_id (v2 lines written before 2026-09-30, and any v2 line whose receipt carried none) are on the legacy XPR Network chain of their network: mainnet 384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0, testnet 71ee83bcf52142d61019d95f9cc5427ba6a0d7ff8accd9e2088ae2abeaf3d3dd. Companion generator: scripts/append-anchor-history.sh.",
 	"x-issued-at": "2026-09-30T00:00:00Z",
 	"x-stability": "additive-only-within-v3",
@@ -121,15 +121,17 @@
 				"xpr-testnet",
 				"mainnet-a",
 				"testnet-a"
-			]
+			],
+			"description": "mainnet-a and testnet-a are internal identifiers kept unchanged because past receipts and third-party verifiers read them; the anchoring transaction is on the XPR Network (mainnet or testnet)."
 		},
 		"chain": {
 			"type": "string",
-			"const": "metal-a-chain"
+			"const": "metal-a-chain",
+			"description": "Always 'metal-a-chain', an internal identifier kept unchanged because past receipts and third-party verifiers read it; it is a label, not the name of a chain: the anchoring transaction is on the XPR Network."
 		},
 		"chain_backend": {
 			"type": "string",
-			"description": "Protocol-family label mirrored from anchor-receipt.anchor.chain_backend — not an execution engine. For metal-a-chain this is 'antelope'; the lines published for the cycle 3 and cycle 4 anchors carry 'pulsevm', a forward-looking label naming an announced future execution engine rather than the family observed serving the chain. This ledger is append-only, so those lines keep the value they were published with."
+			"description": "Protocol-family label mirrored from anchor-receipt.anchor.chain_backend — not an execution engine. For anchors on the XPR Network this is 'antelope'; the lines published for the cycle 3 and cycle 4 anchors carry 'pulsevm', a forward-looking label naming an announced future execution engine rather than the family observed serving the chain. This ledger is append-only, so those lines keep the value they were published with."
 		},
 		"method": {
 			"type": "string",
@@ -190,7 +192,7 @@
 		"chain_id": {
 			"type": "string",
 			"pattern": "^[a-f0-9]{64}$",
-			"description": "chain_id of the A-Chain the transaction of this line is on, taken from the reviewed chain profile (config/a-chain-profiles.json) the generator ran under and reconciled with FYD_<ROLE>_CHAIN_ID. The history base that resolved the tx is bound to this chain_id by that profile's allowlist. Lines from before this field existed are on the legacy XPR Network chain (mainnet 384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0). Mirrored from anchor-receipt.anchor.chain_id. REQUIRED in v3."
+			"description": "chain_id of the chain the transaction of this line is on (today the XPR Network), taken from the reviewed chain profile (an internal generator setting) the generator ran under and reconciled with FYD_<ROLE>_CHAIN_ID. The history base that resolved the tx is bound to this chain_id by that profile's allowlist. Lines from before this field existed are on the legacy XPR Network chain (mainnet 384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0). Mirrored from anchor-receipt.anchor.chain_id. REQUIRED in v3."
 		},
 		"block_id": {
 			"type": "string",
@@ -200,7 +202,7 @@
 		"chain_profile": {
 			"type": "string",
 			"pattern": "^[a-z0-9][a-z0-9-]*$",
-			"description": "name of the chain profile (config/a-chain-profiles.json) the generator ran under, e.g. 'xpr-mainnet'. Mirrored from anchor-receipt.anchor.chain_profile. REQUIRED in v3."
+			"description": "name of the chain profile (an internal generator setting) the generator ran under, e.g. 'xpr-mainnet'. Mirrored from anchor-receipt.anchor.chain_profile. REQUIRED in v3."
 		},
 		"generated_by_script_version": {
 			"type": "string"

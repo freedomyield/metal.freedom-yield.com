@@ -48,7 +48,7 @@ PY
   # インラインの style・script は 0
   if grep -Eq '<style|style=| on[a-z]+=' "$page" || grep -Eo '<script[^>]*>' "$page" | grep -vq 'src='; then bad "$lang: インラインの style／script／イベント"; else ok "$lang: インラインの style／script が 0"; fi
 done
-grep -q "毎日の記録を、隠さず並べる。" "$out/ja/journal/index.html" && ok "ja: 見出しの文" || bad "ja: 見出しの文"
+grep -q "直近 90 日の記録を、隠さず並べる。" "$out/ja/journal/index.html" && ok "ja: 見出しの文" || bad "ja: 見出しの文"
 
 # 4. 英語のページに日本語の字が 0
 if node "$root/tests/site-lang/check-site-lang.mjs" "$out" >/dev/null 2>&1; then ok "英語のページの門（site-lang）"; else bad "英語のページの門"; fi

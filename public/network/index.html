@@ -81,7 +81,7 @@
     <p class="page-head__lead">Public, neutral observations about the Metal validator set. This page is not a ranking, endorsement or criticism of any operator.</p>
 
     <dl class="network__facts">
-      <div class="network__fact"><dt>Active validators</dt><dd><span class="num" data-field="totalValidators">—</span></dd></div>
+      <div class="network__fact"><dt>Validators in the current list</dt><dd><span class="num" data-field="totalValidators">—</span></dd></div>
       <div class="network__fact"><dt>Observed at</dt><dd><span class="num" data-field="generatedAt">—</span></dd></div>
     </dl>
     <p class="network__status" data-network-status role="status" hidden></p>
@@ -94,7 +94,7 @@
   <section class="network__section" aria-labelledby="network-map-heading">
     <h2 id="network-map-heading">One node among many</h2>
     <p>Each dot is a validator that our node is peered with. Our node is one of them.</p>
-    <div id="peer-map" class="network-map" role="group" aria-label="Map of the validators our node is peered with"></div>
+    <div id="peer-map" class="network-map" role="group" aria-label="Map of the peers our node is connected to (most are listed validators)"></div>
     <p class="network-map__caption">
       <span class="network-map__legend">
         <span class="network-map__key"><span class="network-map__dot network-map__dot--self" aria-hidden="true"></span>This validator</span>
@@ -112,7 +112,7 @@
   <div class="network__bands">
     <section class="network__section" aria-labelledby="network-fee-heading">
       <h2 id="network-fee-heading">Fee distribution</h2>
-      <p>How many active validators sit in each delegation-fee band. The 2.0% band is the protocol floor, the lowest rate the chain allows. The other bands group the rates that operators chose.</p>
+      <p>How many active validators sit in each delegation-fee band. The 2.0% band is the protocol floor, the lowest rate the chain allows (source: Metal&#39;s staking documentation, docs.metalblockchain.org/nodes/validate/staking). The other bands group the rates that operators chose.</p>
       <dl class="network-rows">
         <div class="network-rows__row"><dt>2.0% exact (protocol floor)</dt><dd><span class="num" data-field="fee_2">—</span></dd></div>
         <div class="network-rows__row"><dt>Above 2% to 5%</dt><dd><span class="num" data-field="fee_2_5">—</span></dd></div>
@@ -124,7 +124,7 @@
 
     <section class="network__section" aria-labelledby="network-stake-heading">
       <h2 id="network-stake-heading">Stake distribution</h2>
-      <p>How many active validators sit in each self-stake band. The first band starts at 2k METAL, the minimum self-stake needed to register as a validator.</p>
+      <p>How many active validators sit in each self-stake band. The first band starts at 2k METAL, the minimum self-stake needed to register as a validator (source: Metal&#39;s staking documentation, docs.metalblockchain.org/nodes/validate/staking).</p>
       <dl class="network-rows">
         <div class="network-rows__row"><dt>2k to 10k METAL</dt><dd><span class="num" data-field="stake_2_10k">—</span></dd></div>
         <div class="network-rows__row"><dt>10k to 100k METAL</dt><dd><span class="num" data-field="stake_10_100k">—</span></dd></div>
@@ -153,12 +153,12 @@
       <div class="network-notes__item"><dt>Data source</dt><dd>The validator list is our own node&#39;s query of the primary network, written out as the peers feed. Peer locations come from the peer-geo feed.</dd></div>
       <div class="network-notes__item"><dt>Refresh</dt><dd>Daily.</dd></div>
       <div class="network-notes__item"><dt>Age</dt><dd>The data can be up to about 24 hours old. The observation time is shown at the top of this page.</dd></div>
-      <div class="network-notes__item"><dt>Not published</dt><dd>IP addresses and personal data of operators. The figures use only on-chain identifiers (NodeID) and on-chain numbers (stake, fee). The map shows approximate locations only.</dd></div>
-      <div class="network-notes__item"><dt>More feeds</dt><dd>These analysis feeds exist in the data pipeline but are not served publicly yet:
+      <div class="network-notes__item"><dt>Not published</dt><dd>IP addresses of operators. The figures use only data already public on the chain and its explorer (NodeID, names, reward addresses, stake, fee, uptime). The map shows approximate locations only.</dd></div>
+      <div class="network-notes__item"><dt>More feeds</dt><dd>These analysis feeds are published in /api/:
         <ul class="network-notes__feeds">
-          <li><code>peers-gini.json</code> — <span data-field="feed_gini">Not yet available</span></li>
-          <li><code>fee-market.json</code> — <span data-field="feed_fee_market">Not yet available</span></li>
-          <li><code>peers-changes.json</code> — <span data-field="feed_changes">Not yet available</span></li>
+          <li><code>peers-gini.json</code> — <span data-field="feed_gini">Not available right now</span></li>
+          <li><code>fee-market.json</code> — <span data-field="feed_fee_market">Not available right now</span></li>
+          <li><code>peers-changes.json</code> — <span data-field="feed_changes">Not available right now</span></li>
         </ul></dd></div>
       <div class="network-notes__item"><dt>No comparison</dt><dd>The bands describe where validators sit on simple numeric axes. They are not an assessment of any operator and should not be read as one.</dd></div>
     </dl>
@@ -229,6 +229,6 @@
 </footer>
 
 
-<script type="module" src="/assets/js/page-network.9ce7e50a.js"></script>
+<script type="module" src="/assets/js/page-network.3bafc65f.js"></script>
 </body>
 </html>

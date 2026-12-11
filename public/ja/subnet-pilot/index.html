@@ -86,7 +86,7 @@
     <p class="page-head__lead">本ページは subnet operator が候補 validator を評価する際に「本 validator は bilateral pilot 協議に開かれている」 ことを明示する 1 行 confirmation です。 意図的に passive で、 outbound pitch は無し、 特定 subnet への事前 positioning も無し、 入札文書ではありません。</p>
 
     <dl class="page-head__meta">
-      <div class="page-head__meta-item"><dt>最終更新</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+      <div class="page-head__meta-item"><dt>最終更新</dt><dd><time datetime="2026-12-11">2026-12-11</time></dd></div>
       <div class="page-head__meta-item"><dt>発行</dt><dd>Metal Freedom Yield</dd></div>
     </dl>
 
@@ -115,8 +115,8 @@
 	<section class="page-section" aria-labelledby="what-this-page-is-not">
 		<h2 class="policy__section-title" id="what-this-page-is-not">本ページが「ではない」もの</h2>
 		<ul>
-			<li><strong>特定 subnet への入札ではない</strong>。 運用者は target subnet を抱えておらず、 validator posture を特定 subnet 向けに最適化していません。</li>
-			<li><strong>売り込みではない</strong>。 運用者は retail outreach をしません(<a href="/ja/commitments/">commitment #7</a>)、 Metallicus や subnet operator に自己紹介で接触することもしません。 本ページが本トピックにおける outbound のすべてです。</li>
+			<li><strong>特定 subnet への入札ではない</strong>。 運用者の現在の方針は、 target subnet を抱えず、 validator posture を特定 subnet 向けに最適化しないことです。</li>
+			<li><strong>売り込みではない</strong>。 運用者の方針は、 retail outreach をしないこと(<a href="/ja/commitments/">commitment #7</a>)、 Metallicus や subnet operator に自己紹介で接触しないことです。 本トピックでの運用者の立場は、 本ページに書く方針です。</li>
 			<li><strong>marketing surface ではない</strong>。 subnet operator がこのページに到達しないなら、 それで構いません。 signal は既に評価作業をしている人向けです。</li>
 			<li><strong>事前 positioning ではない</strong>。 capability と limitation は <a href="/ja/subnet-readiness/">scorecard で honest に開示済み</a> で、 bilateral 協議の有無に関わらず同じ scorecard を見ることになります。</li>
 		</ul>
@@ -126,10 +126,10 @@
 		<h2 class="policy__section-title" id="what-we-would-bring">提供可能なもの</h2>
 		<p>実体的な readiness profile は 8 軸の <a href="/ja/subnet-readiness/">scorecard</a> 参照。 subnet operator が短時間でスキャンする際の headline pick:</p>
 		<dl>
-			<dt>Primary network active validator</dt><dd>2026-05-19 以降 mainnet cycle 継続中、 audit trail は <a href="/ja/journal/">/ja/journal/</a> + <a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd>
-			<dt>トポロジ事前分離</dt><dd>Validator ワークロードと公開 web は別ホスト、 トポロジと鍵分離原則は <a href="/ja/reference-architecture/">/ja/reference-architecture/</a> に文書化</dd>
-			<dt>APAC タイムゾーンカバー</dt><dd>運用者拠点は日本、 APAC ビジネスアワー alert response、 EN/JA バイリンガル surface</dd>
-			<dt>透明な運用ポスチャ</dt><dd>9 個の unilateral <a href="/ja/commitments/">commitments</a>、 7 個の honest <a href="/ja/risk-disclosure/">リスク開示</a>、 公開 incident log、 機械可読 evidence manifest at <a href="/api/evidence.json"><code>/api/evidence.json</code></a></dd>
+			<dt>Primary network active validator</dt><dd>2026-05-19 以降 mainnet cycle を重ねています (cycle の間に隙間があります)、 audit trail は <a href="/ja/journal/">/ja/journal/</a> + <a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd>
+			<dt>設計上のトポロジ分離</dt><dd>文書化された設計では、 Validator ワークロードと公開 web は別ホスト、 トポロジと鍵分離原則は <a href="/ja/reference-architecture/">/ja/reference-architecture/</a> に文書化</dd>
+			<dt>APAC タイムゾーン(運用者の表明)</dt><dd>運用者は、 拠点は日本(<a href="/ja/jurisdiction/">/ja/jurisdiction/</a>)で、 APAC ビジネスアワーに対応すると表明しています。 EN/JA バイリンガル surface</dd>
+			<dt>透明な運用ポスチャ</dt><dd>10 個の unilateral <a href="/ja/commitments/">commitments</a>、 8 個の honest <a href="/ja/risk-disclosure/">リスク開示</a>、 公開 incident log、 機械可読 evidence manifest at <a href="/api/evidence.json"><code>/api/evidence.json</code></a></dd>
 		</dl>
 	</section>
 
@@ -157,8 +157,8 @@
 		<p>協議開始判断に subnet operator が典型的に必要とする技術 artifact:</p>
 		<ul>
 			<li><a href="/ja/subnet-readiness/">/ja/subnet-readiness/</a> — 8 軸 honest 適性スコアカード</li>
-			<li><a href="/ja/reference-architecture/">/ja/reference-architecture/</a> — 2 ホストトポロジ・片方向データフロー・3 鍵分離</li>
-			<li><a href="/ja/selection-evidence/">/ja/selection-evidence/</a> — 12 row evidence 索引</li>
+			<li><a href="/ja/reference-architecture/">/ja/reference-architecture/</a> — 文書化された設計: 2 ホストトポロジ・片方向データフロー・3 鍵分離</li>
+			<li><a href="/ja/selection-evidence/">/ja/selection-evidence/</a> — 14 row evidence 索引</li>
 			<li><a href="/api/evidence.json"><code>/api/evidence.json</code></a> — 機械可読 manifest</li>
 			<li><a href="/ja/risk-disclosure/">/ja/risk-disclosure/</a> — honest に「まだ動かない」と言う事項</li>
 		</ul>

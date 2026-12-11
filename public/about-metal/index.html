@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About Metal Blockchain — Metal Freedom Yield</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Metal Blockchain is a Layer-0 by Metallicus, an Avalanche fork with a permissionless validator set and 5× delegation leverage.">
+<meta name="description" content="Metal Blockchain is what the Metal docs call a layer-zero blockchain: an Avalanche fork with a permissionless validator set that accepts total stake up to 5× the validator&#39;s own.">
 <link rel="canonical" href="https://metal.freedom-yield.com/about-metal/">
 <link rel="alternate" hreflang="en" href="https://metal.freedom-yield.com/about-metal/">
 <link rel="alternate" hreflang="ja" href="https://metal.freedom-yield.com/ja/about-metal/">
@@ -32,7 +32,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Metal Freedom Yield">
 <meta property="og:title" content="About Metal Blockchain — Metal Freedom Yield">
-<meta property="og:description" content="Metal Blockchain is a Layer-0 by Metallicus, an Avalanche fork with a permissionless validator set and 5× delegation leverage.">
+<meta property="og:description" content="Metal Blockchain is what the Metal docs call a layer-zero blockchain: an Avalanche fork with a permissionless validator set that accepts total stake up to 5× the validator&#39;s own.">
 <meta property="og:url" content="https://metal.freedom-yield.com/about-metal/">
 <meta property="og:image" content="https://metal.freedom-yield.com/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -41,7 +41,7 @@
 <meta property="og:locale:alternate" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="About Metal Blockchain — Metal Freedom Yield">
-<meta name="twitter:description" content="Metal Blockchain is a Layer-0 by Metallicus, an Avalanche fork with a permissionless validator set and 5× delegation leverage.">
+<meta name="twitter:description" content="Metal Blockchain is what the Metal docs call a layer-zero blockchain: an Avalanche fork with a permissionless validator set that accepts total stake up to 5× the validator&#39;s own.">
 <meta name="twitter:image" content="https://metal.freedom-yield.com/assets/og.png">
 <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
 <link rel="dns-prefetch" href="https://www.googletagmanager.com">
@@ -82,10 +82,10 @@
 <header class="page-head paper-head">
   <div class="page-head__inner page-frame">
     <h1 class="page-head__title">About Metal Blockchain</h1>
-    <p class="page-head__lead">Metal Blockchain is a Layer-0 chain by Metallicus, the same parent company behind XPR Network (Layer-1). It is an Avalanche fork using Snowman consensus, with a permissionless validator set — anyone with the minimum stake can become a validator.</p>
+    <p class="page-head__lead">Metallicus, the company behind both Metal Blockchain and XPR Network, calls Metal a Layer-0 chain and XPR Network a Layer-1 chain. Metal is an Avalanche fork using Snowman consensus, with a permissionless validator set — anyone with the minimum stake can become a validator.</p>
 
     <dl class="page-head__meta">
-      <div class="page-head__meta-item"><dt>Last updated</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+      <div class="page-head__meta-item"><dt>Last updated</dt><dd><time datetime="2026-12-11">2026-12-11</time></dd></div>
       <div class="page-head__meta-item"><dt>Issued by</dt><dd>Metal Freedom Yield</dd></div>
     </dl>
 
@@ -109,11 +109,11 @@
 
   <h2 id="part-1">How it differs from XPR Network</h2>
   <dl class="document__facts">
-    <dt>XPR Network</dt><dd>Layer-1, consortium of Block Producers, approval by multisig of existing BPs</dd>
-    <dt>Metal Blockchain</dt><dd>Layer-0, permissionless, stake-based; Foundation council has up to 5 elected members</dd>
+    <dt>XPR Network</dt><dd>Layer-1 (Metallicus's term), a consortium of Block Producers; joining is said to require approval by a multisig of existing BPs</dd>
+    <dt>Metal Blockchain</dt><dd>Layer-0 (Metallicus's term), permissionless, stake-based</dd>
   </dl>
   <p>
-    Both chains are operated by Metallicus and are cross-chain connected.
+    The two chains were created by Metallicus and are separate networks, each run by its own validators or block producers. Metallicus calls the XPR Network Metal's A-Chain and plans to move it onto PulseVM on Metal; that has not happened yet, and Metal mainnet has no A-Chain today.
   </p>
 </section>
 
@@ -133,7 +133,7 @@
         <li class="document__feature">
 
           <h3>2. Uptime-driven rewards</h3>
-          <p>Snowman consensus is not a speed race. As long as the node is reachable by enough peers and votes correctly, rewards are the same regardless of hardware muscle above the official minimum (8 vCPU / 16 GiB). <strong>Faster hardware does not earn more.</strong></p>
+          <p>According to the <a href="https://docs.metalblockchain.org/nodes/validate/staking" rel="noopener noreferrer" target="_blank">Metal docs</a>, a validator receives a staking reward if it is online and responsive for more than 80% of its validation period, as measured by a majority of validators weighted by stake. The docs give no hardware condition for the reward beyond the <a href="https://docs.metalblockchain.org/nodes/build/set-up-node-with-installer" rel="noopener noreferrer" target="_blank">official hardware minimum</a> (8 vCPU / 16 GiB), so faster hardware is not expected to earn more.</p>
         </li>
         <li class="document__feature">
 
@@ -143,7 +143,7 @@
         <li class="document__feature">
 
           <h3>4. No slashing</h3>
-          <p>Avalanche family chains have no slashing. The worst case for downtime is "no rewards for the staking period." Both self-stake and delegated stake are <strong>returned at end time</strong>, regardless of uptime. The delegator risk is opportunity cost, not loss of principal.</p>
+          <p>Avalanche family chains have no slashing. The worst case for downtime is "no rewards for the staking period." Both self-stake and delegated stake are <strong>returned at end time</strong>, regardless of uptime. Your METAL is returned at end time; the market price of METAL can still move, which is a separate risk (see the Delegate page FAQ).</p>
         </li>
       </ul>
     </div>
@@ -173,17 +173,17 @@
     <li class="document__roadmap-item">
       <p class="document__roadmap-period">2026-05 → 2027-05 <span class="document__tag">In progress</span></p>
       <h3 class="document__roadmap-title">Phase 1 — Accumulation</h3>
-      <p class="document__roadmap-body">Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed. Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record.</p>
+      <p class="document__roadmap-body">Twelve roughly monthly cycles. Each cycle: file the tx, run for the cycle length published in the cycle journal, renew. Self-stake grows incrementally as external capital is deployed. Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are accepted (see the Delegate page); the focus is operational discipline and record-keeping. Whether or not more delegations arrive, the year produces what matters most: twelve cycle completions and a public track record.</p>
     </li>
     <li class="document__roadmap-item">
       <p class="document__roadmap-period">2027-05 <span class="document__tag">Decision point</span></p>
       <h3 class="document__roadmap-title">Phase 2 review</h3>
-      <p class="document__roadmap-body">Twelve cycle completions, twelve months of audit trace. At this point we reassess: extend cycle duration? Begin to actively accept delegations? The judgment is made from a year of evidence, not from a line drawn today.</p>
+      <p class="document__roadmap-body">Twelve cycle completions, twelve months of audit trace. At this point we reassess: extend cycle duration? Review how delegations are accepted? The judgment is made from a year of evidence, not from a line drawn today.</p>
     </li>
     <li class="document__roadmap-item">
       <p class="document__roadmap-period">Open-ended <span class="document__tag">Long-term</span></p>
       <h3 class="document__roadmap-title">Beyond Phase 2</h3>
-      <p class="document__roadmap-body">Continue contributing within the Metal Blockchain ecosystem as it evolves. Validator operation has no fixed finish line; the only durable commitment is to operational quality and to staying useful as the network changes around it.</p>
+      <p class="document__roadmap-body">Continue contributing within the Metal Blockchain ecosystem as it evolves. Validator operation has no fixed finish line; the durable commitments are operational quality, advance notice if operation is ever to stop (see the decommission policy), and staying useful as the network changes around it.</p>
     </li>
   </ol>
 </section>

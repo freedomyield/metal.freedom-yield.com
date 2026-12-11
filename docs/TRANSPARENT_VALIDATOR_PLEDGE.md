@@ -7,7 +7,7 @@
 
 ## Why
 
-Validators on proof-of-stake networks face a recurring evaluator burden: anyone considering a delegation, an institutional engagement, or a peer-collaboration ends up asking the same handful of questions — what is the uptime track record, how are incidents handled, how stable is the fee, what happens if the operator exits, and who is on the other side of the contract. Today every validator answers these in an ad-hoc way, or not at all, which means every reviewer redoes the same lookup work.
+Validators on proof-of-stake networks face a recurring evaluator burden: anyone considering a delegation, an institutional engagement, or a peer-collaboration ends up asking the same handful of questions — what is the uptime track record, how are incidents handled, how stable is the fee, what happens if the operator exits, and who is on the other side of the contract. The Pledge proposes one shared minimum-disclosure pattern for these answers, so a reviewer can look for them in the same place each time.
 
 Anonymous operation is a valid choice. Many validators rationally choose it for security or personal-safety reasons, and this document does not condemn that posture. The Pledge is for validators who have chosen a public stance and want a shared minimum-disclosure pattern that reduces friction for the people who evaluate them.
 
@@ -109,7 +109,7 @@ The Freedom Yield Metal validator adopts the Pledge. Mapping of Pledge articles 
 |---|---|
 | 1. Uptime track record | `/journal/` + `/api/uptime-cycles.json` |
 | 2. Incident transparency | `/incidents/` + `/api/incidents.json` |
-| 3. Fee stability | `/commitments/` (§ Fee policy) + `/api/validator.json` |
+| 3. Fee stability | `/api/validator.json` (current fee) |
 | 4. Decommission notice | `/commitments/` (§ Decommission notice) — 90 days |
 | 5. Identity disclosure | `/jurisdiction/` + brand identity "Freedom Yield" + `info@metal.freedom-yield.com` |
 

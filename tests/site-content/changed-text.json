@@ -228,5 +228,2255 @@
     "page": "verify",
     "old": "While the legacy chain is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not).",
     "new": "While the XPR Network is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not)."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "The live state file, the evidence manifest, the full catalog of public endpoints, and formal JSON Schemas for each runtime contract.",
+    "new": "The live state file, the evidence manifest, the catalog of public endpoints, and formal JSON Schemas for each runtime contract."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Folded into /api/anchor-source.json .observations_branch (cycle number / uptime / fee / self-stake / delegator events) and hashed in .artifacts_branch.public_api_files_hashed",
+    "new": "Folded into /api/anchor-source.json .observations_branch (cycle number / fee / self-stake / delegator events); the feed file itself is not among the files hashed in .artifacts_branch.public_api_files_hashed"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "A signed identity manifest is produced by a dedicated operator identity key (ed25519), independent of the validator's staker.key and BLS signer.key. Verification uses OpenSSH signatures with namespace freedom-yield/validator-identity. The validator's signing keys are not used for this process.",
+    "new": "A signed identity manifest is produced by a dedicated operator identity key (ed25519), independent of the validator's staker.key and BLS signer.key. Verification uses OpenSSH signatures with namespace freedom-yield/validator-identity plus a second ML-DSA-87 signature (identity.json.mldsa87.sig). The validator's signing keys are not used for this process."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "The identity model is a three-branch Merkle DAG: identity_branch (= operator identity-key history), observations_branch (= per-cycle uptime / fee / self-stake / delegator events), and artifacts_branch (= the published-artifact manifest). The three branch roots combine into a single dag_root_computed that is inscribed on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) by a narrow @anchor permission of the anchor account, across four eosio.token::transfer memos — one per branch (fya1c<N>-id: / -ob: / -ar:) plus the combined root (fya1c<N>:<dag_root_computed>). The prior P-Chain memo design (retired 2026-06-20) was incompatible with current Metal mainnet Durango protocol rules.",
+    "new": "The identity model is a three-branch Merkle DAG: identity_branch (= operator identity-key history), observations_branch (= per-cycle number / fee / self-stake / delegator events), and artifacts_branch (= the published-artifact manifest). The three branch roots combine into a single dag_root_computed that is inscribed on the XPR Network (an Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal, which has not happened yet) by a narrow @anchor permission of the anchor account, across four eosio.token::transfer memos — one per branch (fya1c<N>-id: / -ob: / -ar:) plus the combined root (fya1c<N>:<dag_root_computed>). The prior P-Chain memo design (retired 2026-06-20) was incompatible with current Metal mainnet Durango protocol rules."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Snapshot + rotation cadence. identity.json is a signed snapshot of operator state at the moment of issue, not a heartbeat. Anchor receipts at cycle transitions reaffirm the same commitment until the operator publishes an updated manifest. The intended update triggers are: (1) annual rotation of the ed25519 operator identity key (next: 2027-06-22), (2) addition of a new artifact to the bound set, (3) material policy change. A dag_root_computed that does not change across multiple cycles is by design — it means the operator has not asserted any new commitment in that window. Industry analogues: Certificate Transparency log (= append-only, root extends with new entries), DNSSEC zone signing (= periodic re-sign with documented cadence), long-lived OpenSSH keys with rotation policy. There is no Metal-ecosystem-standard pattern for validator identity binding; this surface is novel.",
+    "new": "Snapshot + rotation cadence. identity.json is a signed snapshot of operator state at the moment of issue, not a heartbeat. Anchor receipts at cycle transitions reaffirm the same identity commitment until the operator publishes an updated manifest. The intended update triggers are: (1) annual rotation of the ed25519 operator identity key (next: 2027-06-22), (2) addition of a new artifact to the bound set, (3) material policy change. The dag_root_computed changes at each cycle, because the observations branch grows with each cycle. Industry analogues: Certificate Transparency log (= append-only, root extends with new entries), DNSSEC zone signing (= periodic re-sign with documented cadence), long-lived OpenSSH keys with rotation policy. There is no Metal-ecosystem-standard pattern for validator identity binding; this surface is novel."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "/api/identity.schema.v1.json + example",
+    "new": "/api/identity.schema.v2.json + /api/identity.schema.v1.json + example"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "/api/identity.json + /api/identity.json.sig",
+    "new": "/api/identity.json + /api/identity.json.sig + /api/identity.json.mldsa87.sig"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Single-purpose commits in the public source repository. Each commit explains the why.",
+    "new": "Commits in the public source repository after the 2026-10-29 initial public history are single-purpose, and each explains the why."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "/commitments/ — ten items, each one with the form (commitment, rationale, what it does not imply).",
+    "new": "/commitments/ — ten items, each with a short explanation."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "/journal/ — cycle-by-cycle history with on-chain transaction links.",
+    "new": "/journal/ — cycle-by-cycle history; each cycle's validator page on the explorer is linked from /api/uptime-cycles.json."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Drill reports + post-mortems",
+    "new": "Drill reports"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Format follows docs/INCIDENT_RESPONSE.md §5 post-mortem template; first drill not yet completed",
+    "new": "Drill reports: format follows docs/INCIDENT_RESPONSE.md §5 post-mortem template; first drill not yet completed. Post-mortems that exist are referenced in /api/incidents.json (postmortemUrl)."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Specific provider names, IPs, host paths, ports",
+    "new": "Specific provider names, IPs, host paths"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Abstracted in reference architecture; concrete values are not on a public surface",
+    "new": "Abstracted in reference architecture; its diagram shows only the service ports"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Single-purpose public commits + pre-commit secret scan",
+    "new": "Public commits (single-purpose since the 2026-10-29 initial public history) + pre-commit secret scan"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "ライブ状態ファイル、エビデンスマニフェスト、公開エンドポイントの全カタログ、各 runtime 契約の正式 JSON Schema。",
+    "new": "ライブ状態ファイル、エビデンスマニフェスト、公開エンドポイントのカタログ、各 runtime 契約の正式 JSON Schema。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/api/anchor-source.json の .observations_branch(サイクル番号 / uptime / 手数料 / self-stake / delegator events)に折り込まれ、.artifacts_branch.public_api_files_hashed で hash されます",
+    "new": "/api/anchor-source.json の .observations_branch(サイクル番号 / 手数料 / self-stake / delegator events)に折り込まれます。 feed のファイル自体は .artifacts_branch.public_api_files_hashed の hash の一覧には入っていません"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "署名付きアイデンティティマニフェストは、 validator の staker.key および BLS signer.key とは独立した運用者専用 identity key(ed25519)で生成されます。 検証には namespace freedom-yield/validator-identity の OpenSSH signature を使います。 validator の signing key はこの過程で一切使用しません。",
+    "new": "署名付きアイデンティティマニフェストは、 validator の staker.key および BLS signer.key とは独立した運用者専用 identity key(ed25519)で生成されます。 検証には namespace freedom-yield/validator-identity の OpenSSH signature を使い、 2 つ目の署名として ML-DSA-87 (identity.json.mldsa87.sig) も持ちます。 validator の signing key はこの過程で一切使用しません。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "identity モデルは 3 枝の Merkle DAG です: identity_branch(= 運用者 identity key の履歴)、 observations_branch(= cycle 毎の uptime / 手数料 / self-stake / delegator events)、 artifacts_branch(= 公開 artifact manifest)。 3 つの branch root は dag_root_computed として 1 つに結合され、 刻印のアカウントの限定権限 @anchor によって Metal A-chain(Antelope/EOSIO 系のチェーンで、XPR Network の endpoint から到達可能)に 4 つの eosio.token::transfer memo — 各 branch(fya1c<N>-id: / -ob: / -ar:)と統合 root(fya1c<N>:<dag_root_computed>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした。",
+    "new": "identity モデルは 3 枝の Merkle DAG です: identity_branch(= 運用者 identity key の履歴)、 observations_branch(= cycle 番号 / 手数料 / self-stake / delegator events)、 artifacts_branch(= 公開 artifact manifest)。 3 つの branch root は dag_root_computed として 1 つに結合され、 刻印のアカウントの限定権限 @anchor によって XPR Network(Antelope 系のチェーン。Metallicus はこれを Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っていません)に 4 つの eosio.token::transfer memo — 各 branch(fya1c<N>-id: / -ob: / -ar:)と統合 root(fya1c<N>:<dag_root_computed>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "snapshot + rotation cadence の方針。 identity.json は発行時点の運用者状態の署名済 snapshot であり、 heartbeat ではありません。 cycle transition 時の anchor receipt は同じ commitment を reaffirm し、 運用者が更新版 manifest を公開するまで同じ dag_root_computed を刻み続けます。 更新トリガは: (1) ed25519 運用者 identity key の年次 rotation(次回 2027-06-22)、 (2) bound set への新 artifact 追加、 (3) 重要 policy 変更、 の 3 点です。 複数 cycle にわたって dag_root_computed が変化しないのは設計通りで、 「該当期間に運用者は新たな commitment を主張していない」ことを意味します。 業界類似事例: Certificate Transparency log(= append-only、 root は新エントリで拡張)、 DNSSEC zone signing(= 定期 re-sign + 公開 cadence)、 long-lived OpenSSH 鍵 + rotation policy。 Metal エコシステム内で validator identity binding の標準 pattern は未定であり、 本面は novel です。",
+    "new": "snapshot + rotation cadence の方針。 identity.json は発行時点の運用者状態の署名済 snapshot であり、 heartbeat ではありません。 cycle transition 時の anchor receipt は同じ identity の commitment を reaffirm し、 運用者が更新版 manifest を公開するまで同じ identity manifest を指し続けます。 更新トリガは: (1) ed25519 運用者 identity key の年次 rotation(次回 2027-06-22)、 (2) bound set への新 artifact 追加、 (3) 重要 policy 変更、 の 3 点です。 dag_root_computed は cycle ごとに変わります (observations の枝が cycle ごとに増えるため)。 業界類似事例: Certificate Transparency log(= append-only、 root は新エントリで拡張)、 DNSSEC zone signing(= 定期 re-sign + 公開 cadence)、 long-lived OpenSSH 鍵 + rotation policy。 Metal エコシステム内で validator identity binding の標準 pattern は未定であり、 本面は novel です。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/api/identity.schema.v1.json + example",
+    "new": "/api/identity.schema.v2.json + /api/identity.schema.v1.json + example"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/api/identity.json + /api/identity.json.sig",
+    "new": "/api/identity.json + /api/identity.json.sig + /api/identity.json.mldsa87.sig"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "公開リポジトリの単一目的 commit。 各 commit は「なぜ」を説明します。",
+    "new": "公開リポジトリの commit のうち、 2026-10-29 の初期の公開履歴より後のものは単一目的で、 「なぜ」を説明しています。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/ja/commitments/ — 10 項目、 各項目は (commitment / 根拠 / それが意味しないもの) の構成。",
+    "new": "/ja/commitments/ — 10 項目、 各項目に短い説明が付きます。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/ja/journal/ — on-chain transaction リンク付きの cycle 履歴。",
+    "new": "/ja/journal/ — cycle ごとの履歴。 各 cycle の explorer 上の validator のページへのリンクは /api/uptime-cycles.json にあります。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "Drill 報告書 + post-mortem",
+    "new": "Drill 報告書"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "フォーマットは docs/INCIDENT_RESPONSE.md §5 post-mortem テンプレート準拠。 初回 drill はまだ未実施",
+    "new": "Drill 報告書: フォーマットは docs/INCIDENT_RESPONSE.md §5 post-mortem テンプレート準拠。 初回 drill はまだ未実施。 在る post-mortem は /api/incidents.json の postmortemUrl が指します。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "具体的なプロバイダ名・IP・ホストパス・port",
+    "new": "具体的なプロバイダ名・IP・ホストパス"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "リファレンスアーキテクチャでは抽象化、 具体値は公開 surface に載せません",
+    "new": "リファレンスアーキテクチャでは抽象化、 図に載せているのはサービスの port だけです"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "単一目的の公開 commit + pre-commit secret scan",
+    "new": "公開 commit (2026-10-29 の初期の公開履歴より後は単一目的) + pre-commit secret scan"
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "Continuous mainnet cycles since 2026-05-19, with the audit trail at /journal/ + /api/uptime-cycles.json.",
+    "new": "Mainnet cycles since 2026-05-19, with gaps between cycles; the audit trail is at /journal/ + /api/uptime-cycles.json."
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "9 unilateral commitments, 7 honest risk disclosures, public incident log, machine-readable evidence manifest at /api/evidence.json.",
+    "new": "10 unilateral commitments, 8 honest risk disclosures, public incident log, machine-readable evidence manifest at /api/evidence.json."
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "/selection-evidence/ — twelve-row evidence index",
+    "new": "/selection-evidence/ — fourteen-row evidence index"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "2026-05-19 以降 mainnet cycle 継続中、 audit trail は /ja/journal/ + /api/uptime-cycles.json",
+    "new": "2026-05-19 以降 mainnet cycle を重ねています (cycle の間に隙間があります)、 audit trail は /ja/journal/ + /api/uptime-cycles.json"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "9 個の unilateral commitments、 7 個の honest リスク開示、 公開 incident log、 機械可読 evidence manifest at /api/evidence.json",
+    "new": "10 個の unilateral commitments、 8 個の honest リスク開示、 公開 incident log、 機械可読 evidence manifest at /api/evidence.json"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "/ja/selection-evidence/ — 12 row evidence 索引",
+    "new": "/ja/selection-evidence/ — 14 row evidence 索引"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Active validator on Metal Blockchain primary network. Cycles since 2026-05-19, continuous to date.",
+    "new": "Active validator on Metal Blockchain primary network. Cycles since 2026-05-19, with gaps between cycles; each cycle's uptime is at /journal/ and /api/uptime-cycles.json."
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "Metal Blockchain primary network の active validator。2026-05-19 以降の cycle を継続中。",
+    "new": "Metal Blockchain primary network の active validator。2026-05-19 以降の cycle を重ねています。 cycle の間に隙間があり、 各 cycle の uptime は /ja/journal/ と /api/uptime-cycles.json にあります。"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Full catalog",
+    "new": "Catalog"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "全カタログ",
+    "new": "カタログ"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "The operation runs on two segregated commercial VPS instances. They have different roles, different reachability profiles, and different failure consequences.",
+    "new": "The design uses two segregated commercial VPS instances. They have different roles, different reachability profiles, and different failure consequences."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host (APAC region) │ │ Web host (Japan region) │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘",
+    "new": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host │ │ Web host │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Web server (HTTPS, CSP) │ │ monitoring │ │ Static public site │ │ push to web host │ │ /api/*.json from validator │ │ │ │ │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "The two hosts are sized differently. The validator host is sized for a single-network metalgo workload with comfortable margin. The web host is sized for static serving plus the small JSON files that the validator host writes to it.",
+    "new": "The two hosts are sized differently. The validator host is sized for a single-network metalgo workload. The web host is sized for static serving plus the small JSON files that the validator host writes to it."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "The split is the single most consequential architectural decision in this setup, and it predates any feature work. Three reasons:",
+    "new": "The split is one of the main architectural decisions in this setup. Three reasons:"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Attack surface separation. The validator host exposes only peer-to-peer traffic to the public internet. SSH is closed to most of the world; web traffic is not served at all. The web host exposes 80/443 and is the obvious target — but a compromise there does not yield any validator key material.",
+    "new": "Attack surface separation. By design, the validator host exposes only peer-to-peer traffic to the public internet; SSH access is restricted and web traffic is not served from it. The web host exposes 80/443 and is the obvious target — but by design, a compromise there does not yield any validator key material."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "metalgo binding to peer-to-peer port; staking keys held locally and never read by any other process.",
+    "new": "metalgo binding to peer-to-peer port; staking keys held on the validator host only."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Cron-driven health checks at small intervals: peer count, validator status, disk pressure, log anomalies.",
+    "new": "The operator's policy is scheduled health checks on peer count, validator status, disk pressure, and log anomalies."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Cron-driven data generation: validator state, peer geography, uptime history, fee-market summary, cycle ledger. Output is small JSON / JSONL, written atomically.",
+    "new": "Scheduled data generation for the public feeds under /api/: validator state, peer geography, uptime history, fee-market summary, cycle ledger. Output is small JSON / JSONL."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Outbound-only push to the web host using a dedicated SSH key bound to a single command (forced-command wrapper). The wrapper validates filename against an allowlist before atomic mv.",
+    "new": "The design pushes outbound-only to the web host, using a dedicated SSH key bound to a single command (forced-command wrapper) that checks the filename against an allowlist."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Push uses retry-with-backoff because the web host's SSH port sees constant brute-force noise; legitimate pushes occasionally lose to the random-drop logic. Two retries with backoff cover the observed failure rate.",
+    "new": "Push uses retry-with-backoff so that an occasional failed push is retried."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Local persistence streams (append-only JSONL) for uptime, gini, peer changes, fee market, node health. These are the source of truth that the web host mirrors.",
+    "new": "The design keeps local persistence streams (append-only JSONL) for uptime, gini, peer changes, fee market, node health. These are the design's source of truth, which the web host mirrors."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "No web framework, no application server, no database — the surface is intentionally tiny.",
+    "new": "The web host serves static files; the surface is intentionally tiny."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Public JSON endpoints under /api/* are written by the validator host's push wrapper. The web host has no validator key material and cannot generate validator data itself.",
+    "new": "Runtime JSON under /api/* is pushed from the validator host; the fixed schemas and examples are delivered by CI. By design, the web host holds no validator key material and does not generate validator data itself."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "All data flows from the validator host to the web host. The web host has no read access to the validator host. The push channel uses:",
+    "new": "By design, the project's data flows one way, from the validator host to the web host, and the web host is given no read access to the validator host. The push channel is designed to use:"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. They cannot pivot.",
+    "new": "If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. The design limits the push key to those writes."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Three distinct key categories, each held in a different place for a different reason:",
+    "new": "Three distinct key categories, each designed to be held in a different place for a different reason:"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Held only on the validator host. Encrypted backups maintained off-host per the rotation runbook. Used only by metalgo for consensus.",
+    "new": "Held only on the validator host. Encrypted backups are handled per the rotation runbook. Used only by metalgo for consensus."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Dedicated ed25519, held only on the operator's local workstation. Used to sign the off-chain identity manifest via ssh-keygen -Y. Never on validator or web host. Schema and verification procedure are documented at /api/identity.example.json + docs/IDENTITY_VERIFICATION.md.",
+    "new": "Dedicated ed25519. Used to sign the off-chain identity manifest via ssh-keygen -Y. Schema and verification procedure are documented at /api/identity.example.json + docs/IDENTITY_VERIFICATION.md."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Validator host → web host, ed25519, scoped to the forced-command wrapper. Cannot escape the wrapper's allowlist.",
+    "new": "Validator host → web host, ed25519, scoped to the forced-command wrapper; designed so that it cannot escape the wrapper's allowlist."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "The validator's signing keys are never reused for off-chain signing or external authentication. This is a hard rule: every operational signing concern uses a key dedicated to that concern.",
+    "new": "The operator's policy is a hard rule: the validator's signing keys are not reused for off-chain signing or external authentication, and every operational signing concern uses a key dedicated to that concern."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Cron-based scheduled checks at small intervals; failures are pushed to the operator via mobile push notification.",
+    "new": "The operator's policy is scheduled checks, with failures pushed to the operator as a mobile push notification."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Append-only persistence streams (JSONL) record uptime samples, gini history, peer changes, fee-market history, node-health samples. These are the long-horizon audit trail.",
+    "new": "The design records uptime samples, gini history, peer changes, fee-market history, and node-health samples in append-only persistence streams (JSONL). These are the long-horizon audit trail."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Daily digest notifications summarise wallet balances, peer count, and cycle health. The 14-day retention window keeps notification noise bounded.",
+    "new": "The design includes a daily digest notification that summarises wallet balances, peer count, and cycle health."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Production operation relies on the external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material.",
+    "new": "Production operation relies on the main external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of the validator's staking and identity keys."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Hosts metalgo on a single-tenant VPS",
+    "new": "Hosts metalgo on a VPS"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Static files + the push wrapper; no operator secret material; no validator key material",
+    "new": "Static files + the push wrapper; by design, no operator secret material and no validator key material is placed there"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Block + transaction lookup for cross-verification (anchor receipts, AddValidator transactions)",
+    "new": "Block + transaction lookup for cross-verification of AddValidator transactions (anchor receipts are cross-checked on an XPR Network explorer instead)"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Anchor-receipt cross-check links break for visitors; raw on-chain data remains queryable via any other explorer instance or direct RPC",
+    "new": "Cross-check links for AddValidator transactions break for visitors; raw on-chain data remains queryable via any other explorer instance or direct RPC"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Operator-side only; no delegator or visitor data; alert bodies contain operational summaries",
+    "new": "Operator-side only; by design, no delegator or visitor data is sent, and alert bodies are limited to operational summaries"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Operator-side secret storage (backup passphrases, calendar tokens, dashboard credentials)",
+    "new": "Operator-side secret storage"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "No third party has custody of operator key material, delegator funds, or validator-signing material. Each entry above has at least one documented substitution path, and the topology is designed so that the loss of any single non-validator-host dependency degrades the public verification surface rather than the validator itself.",
+    "new": "By design, no third party has custody of validator-signing material, the operator identity key, or delegator funds; the only secrets a third party holds are the operator-side ones listed above (the web-host deploy key held by CI, and the operator's password manager). Each entry above has at least one documented substitution path, and the design intent is that the loss of a dependency other than the validator host degrades the public verification surface rather than the validator itself."
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "本運用は 2 つの分離された商用 VPS インスタンス上で稼働しています。それぞれ役割・到達性プロファイル・障害時の影響範囲が異なります。",
+    "new": "本運用の設計は、分離された 2 つの商用 VPS インスタンスを使います。それぞれ役割・到達性プロファイル・障害時の影響範囲が異なります。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host (APAC region) │ │ Web host (Japan region) │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘",
+    "new": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host │ │ Web host │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Web server (HTTPS, CSP) │ │ monitoring │ │ Static public site │ │ push to web host │ │ /api/*.json from validator │ │ │ │ │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "2 つのホストはサイジングが異なります。Validator host は単一ネットワークの metalgo ワークロード + 十分なマージン用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。",
+    "new": "2 つのホストはサイジングが異なります。Validator host は単一ネットワークの metalgo ワークロード用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "この分離は本構成における最も重大なアーキテクチャ判断であり、機能追加よりも先に存在します。理由は 3 つ:",
+    "new": "この分離は本構成における主要なアーキテクチャ判断の 1 つです。理由は 3 つ:"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "攻撃面の分離 — Validator host が公開インターネットに出すのは P2P トラフィックのみ。SSH は世界の大部分に対して閉じており、 web トラフィックは全く配信しません。Web host は 80/443 を出す明らかなターゲットですが、 そこが侵害されても validator の鍵材料には到達しません。",
+    "new": "攻撃面の分離 — 設計上、Validator host が公開インターネットに出すのは P2P トラフィックのみで、SSH は接続元を限り、 web トラフィックはここからは配信しません。Web host は 80/443 を出す明らかなターゲットですが、 設計上、そこが侵害されても validator の鍵材料には到達しません。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "metalgo が P2P ポートに bind。Staking key はローカルに保管され、他プロセスから読まれることはない。",
+    "new": "metalgo が P2P ポートに bind。Staking key は validator host にのみ保管。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Cron 駆動のヘルスチェックを短い間隔で実施: peer 数・validator 状態・disk pressure・log 異常。",
+    "new": "運用者の方針として、スケジュールされたヘルスチェックを実施: peer 数・validator 状態・disk pressure・log 異常。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Cron 駆動のデータ生成: validator state・peer 地理情報・uptime 履歴・fee-market サマリ・cycle ledger。出力は小さい JSON / JSONL で atomic に書き込み。",
+    "new": "/api/ の公開フィード用のスケジュールされたデータ生成: validator state・peer 地理情報・uptime 履歴・fee-market サマリ・cycle ledger。出力は小さい JSON / JSONL。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "専用 SSH key と forced-command wrapper で web host への outbound-only push。Wrapper はファイル名を allowlist で検証してから atomic mv。",
+    "new": "設計は、専用 SSH key と forced-command wrapper による web host への outbound-only push で、wrapper はファイル名を allowlist で検証します。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Web host の SSH ポートは恒常的な brute-force ノイズに晒されており、 正当な push が偶発的に random-drop に巻き込まれることがあります。Retry-with-backoff(短い再試行 2 回 + 指数バックオフ)で観測された失敗率をカバー。",
+    "new": "Push は retry-with-backoff を使い、偶発的に失敗した push を再試行します。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "ローカルの append-only 永続化ストリーム(JSONL): uptime・gini・peer 変化・fee market・node health。これらが長期 audit trail のソース。",
+    "new": "設計として、ローカルの append-only 永続化ストリーム(JSONL)を保持: uptime・gini・peer 変化・fee market・node health。これらが設計上の長期 audit trail のソース。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Web フレームワークなし、アプリケーションサーバなし、DB なし — 面積は意図的に最小化。",
+    "new": "Web host は静的ファイルを配信 — 面積は意図的に最小化。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "/api/* の公開 JSON エンドポイントは validator host の push wrapper によって書き込まれます。Web host は validator key 材料を持たず、 validator data を自前で生成することはできません。",
+    "new": "/api/* の runtime JSON は validator host から push され、固定の schema と example は CI が配信します。設計上、Web host は validator key 材料を持たず、 validator data を自前で生成しません。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "全てのデータは validator host から web host に流れます。Web host から validator host への read access はありません。Push チャネルは以下を使用:",
+    "new": "設計上、本プロジェクトのデータは validator host から web host への片方向に流れ、Web host には validator host への read access を与えません。Push チャネルは以下を使用する設計:"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。横移動は不可能です。",
+    "new": "Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。この設計は、 push key で行える操作をそれらの書き込みに限ります。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "3 種類の鍵カテゴリ、 それぞれ別の場所で別の理由で保管:",
+    "new": "3 種類の鍵カテゴリ、 それぞれ別の場所で保管する設計で、理由も別:"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Validator host にのみ保管。Rotation runbook に従いホスト外に暗号化バックアップ。コンセンサス用にのみ metalgo が使用。",
+    "new": "Validator host にのみ保管。暗号化バックアップは rotation runbook に従って扱う。コンセンサス用にのみ metalgo が使用。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "専用 ed25519、 operator の local ワークステーションにのみ保管。ssh-keygen -Y で off-chain identity manifest を署名するために使用。Validator host・web host のいずれにも置きません。スキーマと検証手順は /api/identity.example.json + docs/IDENTITY_VERIFICATION.md に記載。",
+    "new": "専用 ed25519。ssh-keygen -Y で off-chain identity manifest を署名するために使用。スキーマと検証手順は /api/identity.example.json + docs/IDENTITY_VERIFICATION.md に記載。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Validator host → web host、 ed25519、 forced-command wrapper にスコープ。Wrapper の allowlist から逸脱不可。",
+    "new": "Validator host → web host、 ed25519、 forced-command wrapper にスコープ。Wrapper の allowlist から逸脱できない設計。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Validator の signing key を off-chain 署名や外部認証に再利用することはありません。これは絶対遵守 — 運用上の署名対象ごとに、 その用途専用の鍵を用意します。",
+    "new": "運用者の方針（絶対遵守）として、Validator の signing key は off-chain 署名や外部認証に再利用せず、運用上の署名対象ごとに、 その用途専用の鍵を用意します。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Cron ベースのスケジュールチェックを短い間隔で実施。失敗は operator にモバイル push 通知。",
+    "new": "運用者の方針として、スケジュールされたチェックを実施し、失敗は operator にモバイル push 通知。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Append-only 永続化ストリーム(JSONL): uptime サンプル・gini 履歴・peer 変化・fee market 履歴・node-health サンプル を記録。これらが長期 audit trail。",
+    "new": "設計として、append-only 永続化ストリーム(JSONL)に uptime サンプル・gini 履歴・peer 変化・fee market 履歴・node-health サンプル を記録。これらが長期 audit trail。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Daily digest 通知が wallet 残高・peer 数・cycle ヘルスをサマリ送信。14 日 retention で通知ノイズを抑制。",
+    "new": "設計として、daily digest 通知で wallet 残高・peer 数・cycle ヘルスをサマリ送信。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "本番運用は以下の外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。",
+    "new": "本番運用は以下の主な外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も validator の staking 鍵と identity 鍵の custody を持たない設計です。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "単一テナント VPS 上で metalgo を hosting",
+    "new": "VPS 上で metalgo を hosting"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "静的ファイル + push wrapper のみ。 operator の secret 材料・validator 鍵材料は一切なし",
+    "new": "静的ファイル + push wrapper のみ。 設計上、operator の secret 材料・validator 鍵材料は置かない"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "cross-verification のための block + transaction 参照 (anchor receipt、 AddValidator transaction)",
+    "new": "AddValidator transaction の cross-verification のための block + transaction 参照 (anchor receipt の cross-check は代わりに XPR Network の explorer で行います)"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "訪問者にとって anchor-receipt の cross-check リンクが切れる。 on-chain raw データ自体は他 explorer や直接 RPC 経由で参照可能",
+    "new": "訪問者にとって AddValidator transaction の cross-check リンクが切れる。 on-chain raw データ自体は他 explorer や直接 RPC 経由で参照可能"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "operator-side のみ。 delegator・訪問者のデータなし。 アラート本文には運用サマリのみ",
+    "new": "operator-side のみ。 設計上、delegator・訪問者のデータは送らず、アラート本文は運用サマリに限る"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "operator-side の secret 保管 (backup passphrase、 カレンダー token、 dashboard 認証情報)",
+    "new": "operator-side の secret 保管"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "operator の鍵材料・delegator 資金・validator-signing 材料を custody する third-party は一つもありません。 上記各行には少なくとも 1 つの substitution 経路が記録されており、 トポロジは「validator host 以外の単一依存を失っても、 劣化するのは公開検証 surface であり validator 自体ではない」 という設計です。",
+    "new": "設計上、validator-signing 材料・operator の identity 鍵・delegator 資金を custody する third-party はありません。 third-party が持つ secret は、上に挙げた operator-side のもの (CI が持つ web host の deploy 鍵と operator のパスワードマネージャ) だけです。 上記各行には少なくとも 1 つの substitution 経路が記録されており、 設計の意図は、「validator host 以外の依存を失っても、 劣化するのは公開検証 surface であり validator 自体ではない」 ことです。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "identity モデルは 3 枝の Merkle DAG です: identity_branch(= 運用者 identity key の履歴)、 observations_branch(= cycle 毎の uptime / 手数料 / self-stake / delegator events)、 artifacts_branch(= 公開 artifact manifest)。 3 つの branch root は dag_root_computed として 1 つに結合され、 刻印のアカウントの限定権限 @anchor によって Metal A-chain(Antelope/EOSIO 系のチェーンで、XPR Network の endpoint から到達可能)に 4 つの eosio.token::transfer memo — 各 branch(fya1c<N>-id: / -ob: / -ar:)と統合 root(fya1c<N>:<dag_root_computed>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした。",
+    "new": "identity モデルは 3 枝の Merkle DAG です: identity_branch(= 運用者 identity key の履歴)、 observations_branch(= cycle 番号 / 手数料 / self-stake / delegator events)、 artifacts_branch(= 公開 artifact manifest)。 3 つの branch root は dag_root_computed として 1 つに結合され、 刻印のアカウントの限定権限 @anchor によって XPR Network(Antelope 系のチェーン)に 4 つの eosio.token::transfer memo — 各 branch(fya1c<N>-id: / -ob: / -ar:)と統合 root(fya1c<N>:<dag_root_computed>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした(記録: docs/OPERATOR_IDENTITY_SETUP.md)。"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "The identity model is a three-branch Merkle DAG: identity_branch (= operator identity-key history), observations_branch (= per-cycle uptime / fee / self-stake / delegator events), and artifacts_branch (= the published-artifact manifest). The three branch roots combine into a single dag_root_computed that is inscribed on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) by a narrow @anchor permission of the anchor account, across four eosio.token::transfer memos — one per branch (fya1c<N>-id: / -ob: / -ar:) plus the combined root (fya1c<N>:<dag_root_computed>). The prior P-Chain memo design (retired 2026-06-20) was incompatible with current Metal mainnet Durango protocol rules.",
+    "new": "The identity model is a three-branch Merkle DAG: identity_branch (= operator identity-key history), observations_branch (= per-cycle number / fee / self-stake / delegator events), and artifacts_branch (= the published-artifact manifest). The three branch roots combine into a single dag_root_computed that is inscribed on the XPR Network (an Antelope-family chain) by a narrow @anchor permission of the anchor account, across four eosio.token::transfer memos — one per branch (fya1c<N>-id: / -ob: / -ar:) plus the combined root (fya1c<N>:<dag_root_computed>). The prior P-Chain memo design (retired 2026-06-20) was incompatible with current Metal mainnet Durango protocol rules, as recorded in docs/OPERATOR_IDENTITY_SETUP.md."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host (APAC region) │ │ Web host (Japan region) │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘",
+    "new": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host │ │ Web host │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, ports, paths, and credentials are intentionally absent from this surface; an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model.",
+    "new": "This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, paths, and credentials are intentionally absent from this surface (the diagram shows only the service ports); an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model."
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host (APAC region) │ │ Web host (Japan region) │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘",
+    "new": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host │ │ Web host │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "本ページはコピー&ペースト可能なデプロイガイド、 完全な config ダンプ、 他運用者に同じプロバイダや同じ仕様を採用するよう推奨する文書、 すべての runbook の網羅記述、 のいずれでもありません。 構造上のリファレンス — 原則・トポロジ・ホスト間 invariant — を示すものです。 具体的なプロバイダ・IP・ホスト名・ポート・パス・認証情報は本サーフェスには意図的に載せていません。 類似パターンを採用する運用者は、 fresh な脅威モデルに基づき独自に判断してください。",
+    "new": "本ページはコピー&ペースト可能なデプロイガイド、 完全な config ダンプ、 他運用者に同じプロバイダや同じ仕様を採用するよう推奨する文書、 すべての runbook の網羅記述、 のいずれでもありません。 構造上のリファレンス — 原則・トポロジ・ホスト間 invariant — を示すものです。 具体的なプロバイダ・IP・ホスト名・パス・認証情報は本サーフェスには意図的に載せていません (図に載せているのはサービスのポートだけです)。 類似パターンを採用する運用者は、 fresh な脅威モデルに基づき独自に判断してください。"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "A signed identity manifest is produced by a dedicated operator identity key (ed25519), independent of the validator's staker.key and BLS signer.key. Verification uses OpenSSH signatures with namespace freedom-yield/validator-identity. The validator's signing keys are not used for this process.",
+    "new": "A signed identity manifest is produced by a dedicated operator identity key (ed25519), independent of the validator's staker.key and BLS signer.key. Verification uses OpenSSH signatures with namespace freedom-yield/validator-identity plus a second ML-DSA-87 signature (identity.json.mldsa87.sig). By design, the validator's signing keys are not used for this process."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Snapshot + rotation cadence. identity.json is a signed snapshot of operator state at the moment of issue, not a heartbeat. Anchor receipts at cycle transitions reaffirm the same commitment until the operator publishes an updated manifest. The intended update triggers are: (1) annual rotation of the ed25519 operator identity key (next: 2027-06-22), (2) addition of a new artifact to the bound set, (3) material policy change. A dag_root_computed that does not change across multiple cycles is by design — it means the operator has not asserted any new commitment in that window. Industry analogues: Certificate Transparency log (= append-only, root extends with new entries), DNSSEC zone signing (= periodic re-sign with documented cadence), long-lived OpenSSH keys with rotation policy. There is no Metal-ecosystem-standard pattern for validator identity binding; this surface is novel.",
+    "new": "Snapshot + rotation cadence. identity.json is a signed snapshot of operator state at the moment of issue, not a heartbeat. Anchor receipts at cycle transitions reaffirm the same identity commitment until the operator publishes an updated manifest. The intended update triggers are: (1) annual rotation of the ed25519 operator identity key (next: 2027-06-22), (2) addition of a new artifact to the bound set, (3) material policy change. The dag_root_computed changes at each cycle, because the observations branch grows with each cycle. Industry analogues: Certificate Transparency log (= append-only, root extends with new entries), DNSSEC zone signing (= periodic re-sign with documented cadence), long-lived OpenSSH keys with rotation policy."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Format follows docs/INCIDENT_RESPONSE.md §5 post-mortem template; first drill not yet completed",
+    "new": "Drill reports: format follows docs/INCIDENT_RESPONSE.md §5 post-mortem template; no drill report is published yet. Post-mortems that exist are referenced in /api/incidents.json (postmortemUrl)."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Abstracted in reference architecture; concrete values are not on a public surface",
+    "new": "Abstracted in reference architecture; its diagram does not list ports"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "署名付きアイデンティティマニフェストは、 validator の staker.key および BLS signer.key とは独立した運用者専用 identity key(ed25519)で生成されます。 検証には namespace freedom-yield/validator-identity の OpenSSH signature を使います。 validator の signing key はこの過程で一切使用しません。",
+    "new": "署名付きアイデンティティマニフェストは、 validator の staker.key および BLS signer.key とは独立した運用者専用 identity key(ed25519)で生成されます。 検証には namespace freedom-yield/validator-identity の OpenSSH signature を使い、 2 つ目の署名として ML-DSA-87 (identity.json.mldsa87.sig) も持ちます。 設計上、 validator の signing key はこの過程で使用しません。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "snapshot + rotation cadence の方針。 identity.json は発行時点の運用者状態の署名済 snapshot であり、 heartbeat ではありません。 cycle transition 時の anchor receipt は同じ commitment を reaffirm し、 運用者が更新版 manifest を公開するまで同じ dag_root_computed を刻み続けます。 更新トリガは: (1) ed25519 運用者 identity key の年次 rotation(次回 2027-06-22)、 (2) bound set への新 artifact 追加、 (3) 重要 policy 変更、 の 3 点です。 複数 cycle にわたって dag_root_computed が変化しないのは設計通りで、 「該当期間に運用者は新たな commitment を主張していない」ことを意味します。 業界類似事例: Certificate Transparency log(= append-only、 root は新エントリで拡張)、 DNSSEC zone signing(= 定期 re-sign + 公開 cadence)、 long-lived OpenSSH 鍵 + rotation policy。 Metal エコシステム内で validator identity binding の標準 pattern は未定であり、 本面は novel です。",
+    "new": "snapshot + rotation cadence の方針。 identity.json は発行時点の運用者状態の署名済 snapshot であり、 heartbeat ではありません。 cycle transition 時の anchor receipt は同じ identity の commitment を reaffirm し、 運用者が更新版 manifest を公開するまで同じ identity manifest を指し続けます。 更新トリガは: (1) ed25519 運用者 identity key の年次 rotation(次回 2027-06-22)、 (2) bound set への新 artifact 追加、 (3) 重要 policy 変更、 の 3 点です。 dag_root_computed は cycle ごとに変わります (observations の枝が cycle ごとに増えるため)。 業界類似事例: Certificate Transparency log(= append-only、 root は新エントリで拡張)、 DNSSEC zone signing(= 定期 re-sign + 公開 cadence)、 long-lived OpenSSH 鍵 + rotation policy。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "フォーマットは docs/INCIDENT_RESPONSE.md §5 post-mortem テンプレート準拠。 初回 drill はまだ未実施",
+    "new": "Drill 報告書: フォーマットは docs/INCIDENT_RESPONSE.md §5 post-mortem テンプレート準拠。 公開済みの drill 報告書はまだありません。 在る post-mortem は /api/incidents.json の postmortemUrl が指します。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "リファレンスアーキテクチャでは抽象化、 具体値は公開 surface に載せません",
+    "new": "リファレンスアーキテクチャでは抽象化、 図には port を載せていません"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "11 Active / Live",
+    "new": "11 Control areas"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Renewal cadence and the cycle history that documents it. A token-protected iCalendar feed of upcoming renewal events exists and can be shared on request; the public site links to the cycle history below.",
+    "new": "Renewal cadence and the cycle history that documents it. A public iCalendar feed of upcoming renewal events is published at /calendar/schedule.ics; the public site also links to the cycle history below."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Private iCalendar feed (token URL not published)",
+    "new": "/calendar/schedule.ics (public iCalendar feed)"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "v1 contracts are stable within-version. Breaking changes are published to a new *.schema.v2.json URL; v1 remains reachable for at least 18 months after v2 publication.",
+    "new": "The operator's policy: v1 contracts are kept stable within the version. Breaking changes are published to a new *.schema.v2.json URL, and v1 is to remain reachable for at least 18 months after v2 publication."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Two-host topology, push-only data flow with forced-command wrapper + allowlist, and three-key separation (staking vs operator identity vs push). The principles behind the operational choices, with the per-host runbooks linked.",
+    "new": "The operator's documented design: two-host topology, push-only data flow with forced-command wrapper + allowlist, and three-key separation (staking vs operator identity vs push). The principles behind the operational choices, with the per-host runbooks linked."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "A JSONL feed at /api/cycle-history.jsonl is live. Each line is one closed cycle, joining /api/uptime-cycles.json with /api/incidents.json so a reader can stream the full audit packet line-by-line — the feed itself is authoritative for how many cycles have closed so far (curl -s .../cycle-history.jsonl | wc -l), not this page. The schema is published at /api/cycle-history.example.jsonl; the generator script lives at scripts/gen-cycle-history.sh and the format / consumption guide is at docs/CYCLE_HISTORY.md. New leaf lines are appended at each cycle close by an operator-host cron (metal-cycle-history, 5-min tick); the cycle observations are then summarised into the observations_branch of /api/anchor-source.json by gen-anchor-source.sh at anchor time.",
+    "new": "A JSONL feed at /api/cycle-history.jsonl is live. Each line is one closed cycle, joining /api/uptime-cycles.json with /api/incidents.json so a reader can stream the full audit packet line-by-line — the feed itself is authoritative for how many cycles have closed so far (curl -s .../cycle-history.jsonl | wc -l), not this page. The schema is published at /api/cycle-history.example.jsonl; the generator script lives at scripts/gen-cycle-history.sh and the format / consumption guide is at docs/CYCLE_HISTORY.md. New leaf lines are appended at each cycle close; the cycle observations are then summarised into the observations_branch of /api/anchor-source.json by gen-anchor-source.sh at anchor time."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Live — runtime JSONL serving since 2026-06-22; line count grows by one at each cycle close, the live feed is authoritative for the current total",
+    "new": "Live — runtime JSONL serving; line count grows by one at each cycle close, the live feed is authoritative for the current total"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "The verifier procedure is a seven-step recipe (fetch artifacts → signature → fingerprint cross-check → three branch roots → DAG-root recompute → source/receipt equality → on-chain four-memo cross-check). Independent reference implementations: a portable shell function inside gen-identity.sh and a Python reference under tests/identity-verification-vectors/, with bit-for-bit equivalence pinned by an automated test script. Five synthetic test vectors are published so an auditor can implement and validate a third-language verifier.",
+    "new": "The verifier procedure is a seven-step recipe (fetch artifacts → signature → fingerprint cross-check → three branch roots → DAG-root recompute → source/receipt equality → on-chain four-memo cross-check). Independent reference implementations: a portable shell function inside gen-identity.sh and a Python reference under tests/identity-verification-vectors/, with the equivalence between them checked by the repository test script tests/identity-verification-vectors/verify-shell-equivalence.sh. Five synthetic test vectors are published so an auditor can implement and validate a third-language verifier."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Active — identity.json + identity.json.sig live since 2026-06-22 (Phase 5 publication). The first on-chain anchor was broadcast at the cycle 2 → cycle 3 transition on 2026-07-04 (tx 0b70d2aa…, block 390918553, block time 2026-07-04T06:42:24Z); the four-memo pack and its receipt are now live.",
+    "new": "Active — identity.json + identity.json.sig live (key_iat in identity.json is 2026-06-22). The first on-chain anchor was broadcast at the cycle 2 → cycle 3 transition on 2026-07-04 (tx 0b70d2aa…, block 390918553, block time 2026-07-04T06:42:24Z); the four-memo pack and its receipt are now live."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Single operator. Sole signing authority over staking + identity material. Disclosed on the risk surface.",
+    "new": "The operator discloses a single-operator structure with sole signing authority over staking + identity material; the public repository's commit history has one author. Disclosed on the risk surface."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "No third party has custody of delegator funds, validator-signing material, or operator identity keys. See /commitments/ #3 (non-custodial operation).",
+    "new": "The operator's policy is that no third party has custody of delegator funds, validator staking or signing material, or the operator identity key (other credentials, such as CI deploy credentials, are outside this statement). See /commitments/ #3 (non-custodial operation)."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Via /inquiry/ — high-level model in /continuity/",
+    "new": "Requests accepted via /inquiry/ — high-level model in /continuity/"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "No formal external audit has been performed yet",
+    "new": "No external audit report is published"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Private — never on a public surface",
+    "new": "Private — not published, by policy"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Per the three-key separation in reference architecture",
+    "new": "Per the three-key separation in the reference architecture; the public repository is scanned with gitleaks in CI"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Daily monitoring + closed-cycle uptime publication",
+    "new": "Closed-cycle uptime publication"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Three-key model (validator signing / operator identity / push)",
+    "new": "Documented design: three-key model (validator signing / operator identity / push)"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Append-only persistence + allowlist-validated push + atomic write",
+    "new": "Documented design: append-only persistence + allowlist-validated push + atomic write"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Encrypted off-host backups + rotation runbook + disaster-recovery runbook",
+    "new": "Backups as described in the rotation runbook + disaster-recovery runbook"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Scheduled DR drill is in preparation; no drill report yet",
+    "new": "No drill report is published yet"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "CDN runs at the published configuration documented in CF_POLICY.md; certain edge-side opt-ins are intentionally not enabled",
+    "new": "CDN settings follow the policy documented in CF_POLICY.md (the live edge configuration is not externally verifiable); certain edge-side opt-ins are intended to stay off"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "JSON Schema v1 stable within version; breaking changes publish to a new *.schema.v2.json URL with v1 reachable for at least 18 months",
+    "new": "Policy: JSON Schema v1 kept stable within the version; breaking changes publish to a new *.schema.v2.json URL, with v1 to stay reachable for at least 18 months"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Detailed formal exit runbook is in preparation",
+    "new": "A detailed formal exit runbook is not published yet"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "11 Active / Live",
+    "new": "11 統制領域"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "renewal のリズムと、それを記録する cycle 履歴。今後の renewal イベントを配信するトークン付き iCalendar feed が存在し、要請に応じて共有可能です。公開サイト上では下記の cycle 履歴をリンクします。",
+    "new": "renewal のリズムと、それを記録する cycle 履歴。今後の renewal イベントを配信する公開の iCalendar feed を /calendar/schedule.ics で公開しています。公開サイト上では下記の cycle 履歴もリンクします。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "非公開 iCalendar feed(トークン URL は本ページには掲載しません)",
+    "new": "/calendar/schedule.ics(公開の iCalendar feed)"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "v1 契約は version 内で安定。 breaking change は新 URL *.schema.v2.json で公開し、 v1 URL は v2 公開後最低 18 ヶ月間 reachable を維持。",
+    "new": "運用者の方針: v1 契約は version 内で安定に保つ。 breaking change は新 URL *.schema.v2.json で公開し、 v1 URL は v2 公開後最低 18 ヶ月間 reachable に保つ。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "2 ホストトポロジ、 forced-command wrapper + allowlist による片方向データフロー、 3 鍵分離(staking / operator identity / push)。 運用判断の背景にある原則と、 ホスト別の runbook を一箇所からたどれます。",
+    "new": "運用者が文書化した設計: 2 ホストトポロジ、 forced-command wrapper + allowlist による片方向データフロー、 3 鍵分離(staking / operator identity / push)。 運用判断の背景にある原則と、 ホスト別の runbook を一箇所からたどれます。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/api/cycle-history.jsonl は live です。 各行が 1 つのクローズ済 cycle で、 /api/uptime-cycles.json と /api/incidents.json を join し、 読者が line-by-line で audit packet を stream 処理できる形式 — 現在何 cycle 分クローズ済みかは、 このページではなく feed 自体(curl -s .../cycle-history.jsonl | wc -l)が真です。 schema は /api/cycle-history.example.jsonl、 生成スクリプトは scripts/gen-cycle-history.sh、 フォーマットと消費方法は docs/CYCLE_HISTORY.md に記載。 各 cycle close 時点で operator host 上の cron(metal-cycle-history、 5 分 tick)が新 leaf 行を append、 その cycle 観測は anchor 時に gen-anchor-source.sh によって /api/anchor-source.json の observations_branch に集約されます。",
+    "new": "/api/cycle-history.jsonl は live です。 各行が 1 つのクローズ済 cycle で、 /api/uptime-cycles.json と /api/incidents.json を join し、 読者が line-by-line で audit packet を stream 処理できる形式 — 現在何 cycle 分クローズ済みかは、 このページではなく feed 自体(curl -s .../cycle-history.jsonl | wc -l)が真です。 schema は /api/cycle-history.example.jsonl、 生成スクリプトは scripts/gen-cycle-history.sh、 フォーマットと消費方法は docs/CYCLE_HISTORY.md に記載。 各 cycle close 時点で新 leaf 行を append、 その cycle 観測は anchor 時に gen-anchor-source.sh によって /api/anchor-source.json の observations_branch に集約されます。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "Live — runtime JSONL は 2026-06-22 以降配信中、 cycle close ごとに行数が 1 増加、 現在の総数は live feed が真",
+    "new": "Live — runtime JSONL は配信中、 cycle close ごとに行数が 1 増加、 現在の総数は live feed が真"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "verifier 手順は 7 step recipe です(artifact 取得 → signature → fingerprint → 3 branch root → DAG-root 再計算 → source/receipt 一致 → on-chain 4-memo cross-check)。 独立した参照実装が 2 種あります: portable shell 関数(gen-identity.sh 内)と Python 参照(tests/identity-verification-vectors/ 下)、 自動 test script で bit-for-bit 一致を pinning。 合成テストベクトル 5 件を公開しているので、 監査者は第三言語で verifier を独自実装して照合できます。",
+    "new": "verifier 手順は 7 step recipe です(artifact 取得 → signature → fingerprint → 3 branch root → DAG-root 再計算 → source/receipt 一致 → on-chain 4-memo cross-check)。 独立した参照実装が 2 種あります: portable shell 関数(gen-identity.sh 内)と Python 参照(tests/identity-verification-vectors/ 下)、 両者の一致は repo の test script tests/identity-verification-vectors/verify-shell-equivalence.sh で確かめます。 合成テストベクトル 5 件を公開しているので、 監査者は第三言語で verifier を独自実装して照合できます。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "Active — identity.json + identity.json.sig は 2026-06-22(Phase 5 publication)以降 live。 最初の on-chain anchor は cycle 2 → cycle 3 transition(2026-07-04)で broadcast 済み(tx 0b70d2aa…、block 390918553、block time 2026-07-04T06:42:24Z)。 4-memo pack とその receipt は現在 live。",
+    "new": "Active — identity.json + identity.json.sig は live(identity.json の key_iat は 2026-06-22)。 最初の on-chain anchor は cycle 2 → cycle 3 transition(2026-07-04)で broadcast 済み(tx 0b70d2aa…、block 390918553、block time 2026-07-04T06:42:24Z)。 4-memo pack とその receipt は現在 live。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "単一運用者。 staking + identity 材料の単独署名権限。 リスク開示 surface に明記。",
+    "new": "運用者は、 単一運用者で staking + identity 材料の署名権限を単独で持つ構造を開示しています(公開 repo の commit 履歴の著者は 1 人)。 リスク開示 surface に明記。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "delegator 資金、 validator-signing 材料、 operator identity key のいずれも third-party 保管ではありません。 /ja/commitments/ #3 (非保管型運用) を参照。",
+    "new": "運用者の方針として、 delegator 資金、 validator の staking・signing 材料、 operator identity key は third-party に保管させない方針です(CI の deploy 用の認証情報など、 他の認証情報はこの文の対象外)。 /ja/commitments/ #3 (非保管型運用) を参照。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/ja/inquiry/ 経由 — 概要は /ja/continuity/",
+    "new": "要請は /ja/inquiry/ で受け付けます — 概要は /ja/continuity/"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "正式な外部監査はまだ実施していません",
+    "new": "公開している外部監査の報告書はまだありません"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "Private — 公開 surface には一切載せません",
+    "new": "Private — 公開しない方針です"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "リファレンスアーキテクチャの 3 鍵分離に従う",
+    "new": "リファレンスアーキテクチャの 3 鍵分離に従う。 公開 repo は CI で gitleaks により検査しています"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "日次モニタリング + cycle close 単位の uptime 公開",
+    "new": "cycle close 単位の uptime 公開"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "3 鍵モデル (validator signing / operator identity / push)",
+    "new": "文書化された設計: 3 鍵モデル (validator signing / operator identity / push)"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "append-only 永続化 + allowlist 検証付き push + atomic write",
+    "new": "文書化された設計: append-only 永続化 + allowlist 検証付き push + atomic write"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "暗号化 off-host バックアップ + 鍵 rotation runbook + DR runbook",
+    "new": "鍵 rotation runbook と DR runbook に記載のバックアップ"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "定期 DR drill は準備中、 drill 報告書はまだなし",
+    "new": "公開済みの drill 報告書はまだなし"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "CDN は CF_POLICY.md に記載の設定で稼働、 一部の edge 側 opt-in は意図的に off",
+    "new": "CDN は CF_POLICY.md に記載の方針に沿って設定(edge 側の実際の設定は外から確かめられません)、 一部の edge 側 opt-in は意図的に off に保つ方針"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "JSON Schema v1 は version 内で安定、 breaking change は新 URL *.schema.v2.json、 v1 URL は v2 公開後最低 18 ヶ月 reachable",
+    "new": "方針: JSON Schema v1 は version 内で安定に保つ、 breaking change は新 URL *.schema.v2.json、 v1 URL は v2 公開後最低 18 ヶ月 reachable に保つ"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "詳細な正式 exit runbook は準備中",
+    "new": "詳細な正式 exit runbook は未公開"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Subnet validation typically requires an additional metalgo process and dedicated CPU/RAM/disk. The current single-VPS deployment does not reserve spare capacity for a subnet. Provisioning a separate subnet-validation host is feasible with reasonable notice, but it is not pre-built. This is a deliberate honesty: small validator, no idle inventory.",
+    "new": "Subnet validation typically requires an additional metalgo process and dedicated CPU/RAM/disk. The operator states that the current deployment is a single VPS that does not reserve spare capacity for a subnet. If invited, the operator would consider provisioning a separate subnet-validation host with reasonable notice; none is pre-built. This is a deliberate honesty: small validator, no idle inventory."
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Single VPS sized for primary network only",
+    "new": "Operator-stated: single VPS sized for primary network only"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Operator can provision a dedicated subnet-validation host",
+    "new": "The operator would consider provisioning a dedicated subnet-validation host"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "ready",
+    "new": "jurisdiction: Japan"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Operator jurisdiction is Japan. APAC business-hours coverage. Public surface and operational communication are fully bilingual (EN/JA), structurally parallel, updated in the same commit.",
+    "new": "The operator states that its jurisdiction is Japan and that it covers APAC business hours. Public surface and operational communication are fully bilingual (EN/JA), structurally parallel, updated in the same commit."
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "APAC time-zone primary; bilingual EN/JA surface",
+    "new": "Operator-stated: APAC time-zone primary; bilingual EN/JA surface"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Self-custodied ed25519 staking key on a single dedicated validator host. Encrypted backups maintained off-host per a documented backup policy. No third-party custody. No shared key material. The operator identity key (used for off-chain signed manifests) is a separate dedicated key, held off the validator host entirely.",
+    "new": "The operator states that the staking key is self-custodied on a single dedicated validator host, with encrypted backups kept off-host as described in docs/DISASTER_RECOVERY.md and docs/KEY_ROTATION.md. As policy there is no third-party custody and no shared key material. The operator identity key (used for off-chain signed manifests) is a separate dedicated key, which by design is not placed on the validator host."
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Self-custodied, encrypted backups off-host",
+    "new": "Operator-stated: self-custodied; encrypted backups off-host as described in the runbooks"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Separate dedicated ed25519, off validator host",
+    "new": "Separate dedicated ed25519 key; signs the published identity manifest"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Single-VPS deployment on a commercial host. Validator workload and public web are segregated to separate hosts, so a public-web outage does not affect validator uptime. Single-region; no multi-region failover. The recovery model is documented at /continuity/; it is recovery, not avoidance. The full topology, push direction, and key-separation principles are laid out at /reference-architecture/.",
+    "new": "By the operator's documented design, this is a single-VPS deployment on a commercial host, with the validator workload and the public web segregated to separate hosts; a public-web outage is not expected to affect validator uptime. Single-region; no multi-region failover. The recovery model is documented at /continuity/; it is recovery, not avoidance. The full topology, push direction, and key-separation principles are laid out at /reference-architecture/."
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Single dedicated VPS",
+    "new": "Single dedicated VPS (documented design)"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Separate VPS, segregated from validator uptime path",
+    "new": "Separate VPS by design, segregated from the validator uptime path"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Not implemented (recovery model documented instead)",
+    "new": "Not implemented; the operator documents a recovery model instead at /continuity/"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "1",
+    "new": "1 (single operator as stated by the operator; the public repository's commit history has one author)"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "If invited to a subnet pilot, the operator can stand up a dedicated subnet-validation host on reasonable notice. The specific shape of any pilot — capacity sizing, response-time SLA, subnet-specific compliance, custody framework, communication cadence — is by necessity a bilateral conversation. This page does not pre-commit to any of those; it confirms willingness and structural feasibility.",
+    "new": "If invited to a subnet pilot, the operator would consider standing up a dedicated subnet-validation host with reasonable notice. The specific shape of any pilot — capacity sizing, response-time SLA, subnet-specific compliance, custody framework, communication cadence — is by necessity a bilateral conversation. This page does not pre-commit to any of those; it confirms willingness only."
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Feasible on reasonable notice",
+    "new": "Would be considered, on reasonable notice"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "Subnet 検証には、別途 metalgo プロセスと専用 CPU/RAM/disk が通常必要です。現状の単一 VPS 構成は primary network 専用にサイジングされており、subnet 用に遊休容量を予約していません。subnet 検証用ホストの新規プロビジョニングは合理的な事前通知があれば対応可能ですが、事前構築はしていません。小規模 validator として遊休在庫を抱えない、という意図的な honest 開示です。",
+    "new": "Subnet 検証には、別途 metalgo プロセスと専用 CPU/RAM/disk が通常必要です。運用者によれば、現状は単一 VPS 構成で、subnet 用に遊休容量を予約していません。招聘があれば、運用者は合理的な事前通知のもとで subnet 検証用ホストの新規プロビジョニングを検討しますが、事前構築はしていません。小規模 validator として遊休在庫を抱えない、という意図的な honest 開示です。"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "Primary network 専用にサイジングされた単一 VPS",
+    "new": "運用者の表明: Primary network 専用にサイジングされた単一 VPS"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "subnet 検証用専用ホストを別途プロビジョニング可能",
+    "new": "運用者は subnet 検証用専用ホストを別途プロビジョニングすることを検討"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "対応済",
+    "new": "管轄: 日本"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "運用者の管轄は日本。APAC ビジネスアワーをカバー。公開サイトおよび運用コミュニケーションは EN/JA 完全バイリンガルで、構造的に並行し、同一 commit で更新します。",
+    "new": "運用者は、管轄は日本で、APAC ビジネスアワーをカバーすると表明しています。公開サイトおよび運用コミュニケーションは EN/JA 完全バイリンガルで、構造的に並行し、同一 commit で更新します。"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "APAC タイムゾーン中心、EN/JA バイリンガル surface",
+    "new": "運用者の表明: APAC タイムゾーン中心、EN/JA バイリンガル surface"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "専用 validator ホスト上の ed25519 staking key は自己保管。バックアップ方針に従いホスト外に暗号化保管。第三者保管なし、共有鍵材料なし。Off-chain 署名済 manifest 用の operator identity key は別の専用鍵で、validator ホスト上には一切置かない設計。",
+    "new": "運用者によれば、staking key は専用 validator ホスト上で自己保管し、docs/DISASTER_RECOVERY.md と docs/KEY_ROTATION.md に記載のとおり暗号化してホスト外にも保管します。方針として、第三者保管なし、共有鍵材料なし。Off-chain 署名済 manifest 用の operator identity key は別の専用鍵で、設計上、validator ホストには置きません。"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "自己保管、ホスト外に暗号化バックアップ",
+    "new": "運用者の表明: 自己保管。ホスト外に暗号化バックアップ(runbook に記載)"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "専用 ed25519、validator ホスト外",
+    "new": "専用の ed25519 鍵。公開している identity manifest に署名"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "商用ホスト上の単一 VPS 構成。Validator ワークロードと公開 web は別ホストに分離しており、公開 web の障害は validator の uptime に影響しません。シングルリージョン、マルチリージョン failover なし。復旧モデルは /ja/continuity/ に記載 — 障害の「回避」ではなく「復旧」モデルです。トポロジ全体・データフロー方向・鍵分離原則は /ja/reference-architecture/ に詳述。",
+    "new": "運用者が文書化した設計では、商用ホスト上の単一 VPS 構成で、Validator ワークロードと公開 web は別ホストに分離しており、公開 web の障害は validator の uptime に影響しない想定です。シングルリージョン、マルチリージョン failover なし。復旧モデルは /ja/continuity/ に記載 — 障害の「回避」ではなく「復旧」モデルです。トポロジ全体・データフロー方向・鍵分離原則は /ja/reference-architecture/ に詳述。"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "専用単一 VPS",
+    "new": "専用単一 VPS(文書化された設計)"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "別 VPS、validator uptime 経路から分離",
+    "new": "設計上は別 VPS、validator uptime 経路から分離"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "未実装(復旧モデルで代替記載)",
+    "new": "未実装(運用者は代わりに復旧モデルを /ja/continuity/ に記載)"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "1",
+    "new": "1(運用者による単独運用の表明。公開 repo の commit 履歴の著者は 1 人)"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "Subnet pilot 招聘があれば、運用者は合理的な事前通知のもとで subnet 検証専用ホストを立ち上げ可能です。pilot の具体的な形(容量サイジング・応答時間 SLA・subnet 固有のコンプライアンス・カストディフレーム・コミュニケーション頻度)は必然的に bilateral 協議です。本ページではそれらを事前確約しません — 受入意思と構造的実現可能性のみ確認します。",
+    "new": "Subnet pilot 招聘があれば、運用者は合理的な事前通知のもとで subnet 検証専用ホストを立ち上げることを検討します。pilot の具体的な形(容量サイジング・応答時間 SLA・subnet 固有のコンプライアンス・カストディフレーム・コミュニケーション頻度)は必然的に bilateral 協議です。本ページではそれらを事前確約しません — 受入意思のみ確認します。"
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "合理的な事前通知で対応可能",
+    "new": "合理的な事前通知のもとで検討"
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "Not a bid for any specific subnet. The operator does not have a target subnet in mind and is not optimising the validator's posture toward one.",
+    "new": "Not a bid for any specific subnet. The operator's current stance is to have no target subnet in mind and not to optimise the validator's posture toward one."
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "Not a solicitation. The operator does not pursue retail outreach (commitment #7) and does not self-introduce to Metallicus or to subnet operators uninvited. This page is the entirety of the operator's outbound on this topic.",
+    "new": "Not a solicitation. The operator's policy is not to pursue retail outreach (commitment #7) and not to self-introduce to Metallicus or to subnet operators uninvited. The policy is to state the operator's position on this topic on this page."
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "Topology already segregated",
+    "new": "Segregated by design"
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "Validator workload and public web are on separate hosts; the topology and key-separation principles are documented at /reference-architecture/.",
+    "new": "The documented design runs the validator workload and the public web on separate hosts; the topology and key-separation principles are documented at /reference-architecture/."
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "APAC time-zone coverage",
+    "new": "APAC time zone (operator-stated)"
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "Operator jurisdiction is Japan; APAC business-hours alert response. Bilingual EN/JA surface.",
+    "new": "The operator states that its jurisdiction is Japan (/jurisdiction/) and that it responds during APAC business hours. Bilingual EN/JA surface."
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "/reference-architecture/ — two-host topology, push-only data flow, three-key separation",
+    "new": "/reference-architecture/ — the documented design: two-host topology, push-only data flow, three-key separation"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "特定 subnet への入札ではない。 運用者は target subnet を抱えておらず、 validator posture を特定 subnet 向けに最適化していません。",
+    "new": "特定 subnet への入札ではない。 運用者の現在の方針は、 target subnet を抱えず、 validator posture を特定 subnet 向けに最適化しないことです。"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "売り込みではない。 運用者は retail outreach をしません(commitment #7)、 Metallicus や subnet operator に自己紹介で接触することもしません。 本ページが本トピックにおける outbound のすべてです。",
+    "new": "売り込みではない。 運用者の方針は、 retail outreach をしないこと(commitment #7)、 Metallicus や subnet operator に自己紹介で接触しないことです。 本トピックでの運用者の立場は、 本ページに書く方針です。"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "トポロジ事前分離",
+    "new": "設計上のトポロジ分離"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "Validator ワークロードと公開 web は別ホスト、 トポロジと鍵分離原則は /ja/reference-architecture/ に文書化",
+    "new": "文書化された設計では、 Validator ワークロードと公開 web は別ホスト、 トポロジと鍵分離原則は /ja/reference-architecture/ に文書化"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "APAC タイムゾーンカバー",
+    "new": "APAC タイムゾーン(運用者の表明)"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "運用者拠点は日本、 APAC ビジネスアワー alert response、 EN/JA バイリンガル surface",
+    "new": "運用者は、 拠点は日本(/ja/jurisdiction/)で、 APAC ビジネスアワーに対応すると表明しています。 EN/JA バイリンガル surface"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "/ja/reference-architecture/ — 2 ホストトポロジ・片方向データフロー・3 鍵分離",
+    "new": "/ja/reference-architecture/ — 文書化された設計: 2 ホストトポロジ・片方向データフロー・3 鍵分離"
+  },
+  {
+    "page": "data",
+    "old": "Machine-readable evidence manifest — combines live validator state with static project commitments and the list of public pages. Designed to be consumed by institutional reviewers performing automated due diligence.",
+    "new": "Machine-readable evidence manifest — combines live validator state with static project commitments and the list of public pages. Anyone can read it as plain JSON with a script."
+  },
+  {
+    "page": "data",
+    "old": "Daily at 09:10 JST",
+    "new": "Daily (the time is in generated_at in the file)"
+  },
+  {
+    "page": "data",
+    "old": "Each closed validation period appears as one row: on-chain start/end timestamps, final uptime%, tx ID, and an explorer URL for independent audit. The long-horizon record that grows ~12 entries per year while the monthly-cycle plan runs.",
+    "new": "Each closed validation period appears as one row: on-chain start/end timestamps, final uptime%, and an explorer URL (the validator's page, not a tx) for independent audit. The long-horizon record that grows ~12 entries per year while the monthly-cycle plan runs."
+  },
+  {
+    "page": "data",
+    "old": "Each row links to explorer.metalblockchain.org for tx verification",
+    "new": "Each row links to the validator's page on explorer.metalblockchain.org (not a tx URL)"
+  },
+  {
+    "page": "data",
+    "old": "Documented inline in the file's _comment field",
+    "new": "Defined in /api/incidents.schema.v1.json (the file's _comment field names it)"
+  },
+  {
+    "page": "data",
+    "old": "The world map on the home page #network section",
+    "new": "The world map on the Network page"
+  },
+  {
+    "page": "data",
+    "old": "Keep-forever. Growth: ~150 bytes/day ≈ 55 KB/year.",
+    "new": "Keep-forever. Growth: ~130 bytes/day ≈ 47 KB/year."
+  },
+  {
+    "page": "data",
+    "old": "Index of daily full-set validator snapshots, each gzipped (~28 KB / day). Entries list date, filename, size_bytes. Snapshots themselves live at /api/peers-history/<filename> and contain every active validator on that day (NodeID, stake, fee, uptime, delegators list). Use this when you need the actual per-validator state on a specific historical date, not just aggregates.",
+    "new": "Index of daily full-set validator snapshots, each gzipped (~28 KB / day). Entries list date, filename, size_bytes. Snapshots themselves live at /api/peers-history/<filename> and contain every active validator on that day (NodeID, stake, fee, uptime, delegator count). Use this when you need the actual per-validator state on a specific historical date, not just aggregates."
+  },
+  {
+    "page": "data",
+    "old": "Daily at 09:00 JST",
+    "new": "Daily (the time is in DTSTAMP in the file)"
+  },
+  {
+    "page": "data",
+    "old": "Paste the URL into your calendar app's \"Add by URL\" form. One-click Google subscribe is on the Operating cadence section of the home page.",
+    "new": "Paste the URL into your calendar app's \"Add by URL\" form. The home page has no subscribe button."
+  },
+  {
+    "page": "data",
+    "old": "Everything above is derived from these. If our data ever conflicts with these, trust these.",
+    "new": "The validator state, stake, uptime and network figures above are derived from these (the signed identity files, the anchors on the XPR Network and the incident log have other sources). If those figures ever conflict with these, trust these."
+  },
+  {
+    "page": "data",
+    "old": "The authoritative source for validator set, stake, uptime, and delegation data. Our validator.json reads from here every 5 minutes.",
+    "new": "The authoritative source for validator set, stake, uptime, and delegation data. Our validator.json is refreshed every 5 minutes: stake comes from our local metalgo, uptime from here (cached for up to 30 minutes)."
+  },
+  {
+    "page": "data",
+    "old": "Block / tx / validator browser. Use this to independently audit any tx referenced from uptime-cycles.json.",
+    "new": "Block / tx / validator browser. Use this to check the validator pages that uptime-cycles.json links to."
+  },
+  {
+    "page": "data",
+    "old": "Append-only ledger of every anchor that has reached verification_status: live, one line per cycle transition since the first record on 2026-07-04. A verifier walks the ledger to retrace every prior anchoring back to genesis and recompute each line's dag_root_computed independently.",
+    "new": "Append-only ledger of every anchor that has reached verification_status: live, one line per cycle transition since the first record on 2026-07-04. A verifier walks the ledger to retrace every prior anchoring back to genesis and recompute each line's dag_root_hash independently."
+  },
+  {
+    "page": "ja/data",
+    "old": "機械可読な evidence manifest — ライブの validator state、プロジェクトの static な commitments、公開ページ一覧を 1 つの JSON にまとめたもの。機関投資家・評価者側の自動 due diligence ツールから一発で読み取れるよう設計しています。",
+    "new": "機械可読な evidence manifest — ライブの validator state、プロジェクトの static な commitments、公開ページ一覧を 1 つの JSON にまとめたもの。誰でもスクリプトで、そのまま JSON として読めます。"
+  },
+  {
+    "page": "ja/data",
+    "old": "毎日 09:10 JST",
+    "new": "毎日(時刻はファイル内の generated_at)"
+  },
+  {
+    "page": "ja/data",
+    "old": "各 validation 期間を 1 行として記録: 期間境界の on-chain タイムスタンプ、最終 uptime%、tx ID、explorer URL(独立 audit 用)。長期積み上がる record です。",
+    "new": "各 validation 期間を 1 行として記録: 期間境界の on-chain タイムスタンプ、最終 uptime%、explorer URL(validator のページ。tx ではありません。独立 audit 用)。長期積み上がる record です。"
+  },
+  {
+    "page": "ja/data",
+    "old": "各行に explorer.metalblockchain.org 上の tx URL を含むので、誰でも tx 検証できます",
+    "new": "各行に explorer.metalblockchain.org 上の validator のページの URL を含みます(tx の URL ではありません)"
+  },
+  {
+    "page": "ja/data",
+    "old": "ファイル内 _comment に記載",
+    "new": "/api/incidents.schema.v1.json に定義(ファイル内 _comment がこれを指しています)"
+  },
+  {
+    "page": "ja/data",
+    "old": "TOP ページ #network セクションの world map",
+    "new": "ネットワーク ページの world map"
+  },
+  {
+    "page": "ja/data",
+    "old": "無期限。成長は ~150 bytes/日 ≈ 55 KB/年。",
+    "new": "無期限。成長は ~130 bytes/日 ≈ 47 KB/年。"
+  },
+  {
+    "page": "ja/data",
+    "old": "日次の validator 全 set snapshot の index(各日 gzip で ~28 KB)。エントリ: date / filename / size_bytes。snapshot 本体は /api/peers-history/<filename> に置かれ、その日の全 active validator(NodeID / stake / fee / uptime / delegators 一覧)を含みます。特定日の per-validator 状態が必要な時(集計値ではなく)に使います。",
+    "new": "日次の validator 全 set snapshot の index(各日 gzip で ~28 KB)。エントリ: date / filename / size_bytes。snapshot 本体は /api/peers-history/<filename> に置かれ、その日の全 active validator(NodeID / stake / fee / uptime / delegators の数)を含みます。特定日の per-validator 状態が必要な時(集計値ではなく)に使います。"
+  },
+  {
+    "page": "ja/data",
+    "old": "毎日 09:00 JST",
+    "new": "毎日(時刻はファイル内の DTSTAMP)"
+  },
+  {
+    "page": "ja/data",
+    "old": "カレンダーアプリの「URL から追加」フォームに上記 URL を貼り付け。ワンクリック Google subscribe ボタンは TOP ページ 運用カレンダー セクションにあります",
+    "new": "カレンダーアプリの「URL から追加」フォームに上記 URL を貼り付け。TOP ページに subscribe ボタンはありません"
+  },
+  {
+    "page": "ja/data",
+    "old": "本サイト上の全データはこちらに由来します。万一 conflict した場合はこちらが正です。",
+    "new": "上の validator の状態・stake・uptime・ネットワークの数字はこちらに由来します(署名済みの identity ファイル・XPR Network の刻印・インシデントログは別の出所です)。万一それらの数字が conflict した場合はこちらが正です。"
+  },
+  {
+    "page": "ja/data",
+    "old": "validator set / stake / uptime / delegation の authoritative source。本サイトの validator.json は 5 分ごとにここから取得しています。",
+    "new": "validator set / stake / uptime / delegation の authoritative source。本サイトの validator.json は 5 分ごとに更新され、stake はローカルの metalgo、uptime はここの値(最長 30 分のキャッシュ)を使っています。"
+  },
+  {
+    "page": "ja/data",
+    "old": "ブロック・tx・validator のブラウザ。uptime-cycles.json に含まれる tx の独立 audit にどうぞ。",
+    "new": "ブロック・tx・validator のブラウザ。uptime-cycles.json が張っている validator のページの確認にどうぞ。"
+  },
+  {
+    "page": "ja/data",
+    "old": "verification_status: live に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の dag_root_computed を独立に再計算できます。",
+    "new": "verification_status: live に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の dag_root_hash を独立に再計算できます。"
+  },
+  {
+    "page": "verify",
+    "old": "All five Phase α artifacts are live and served from this domain. Each is independently fetchable; together they form a self-describing audit packet.",
+    "new": "All seven artifacts below are live and served from this domain. Each is independently fetchable; together they form a self-describing audit packet."
+  },
+  {
+    "page": "verify",
+    "old": "A three-branch DAG over (i) operator identity-key history, (ii) cycle observations (uptime, fee, self-stake, delegator events), and (iii) the published-artifact manifest. The three branch roots combine into dag_root_computed, the single value inscribed on Metal A-chain (memo fya<S>c<N>:).",
+    "new": "A three-branch DAG over (i) operator identity-key history, (ii) cycle observations (uptime, fee, self-stake, delegator events), and (iii) the published-artifact manifest. The three branch roots combine into dag_root_computed. The three branch roots and dag_root_computed are inscribed together on the XPR Network as four memos in one transaction (the combined value is in memo fya<S>c<N>:)."
+  },
+  {
+    "page": "verify",
+    "old": "Append-only JSONL ledger covering every anchor that has reached verification_status: live. Independent of the always-latest receipt above: anchor-receipt.json rotates per cycle, anchor-history.jsonl accumulates. A verifier walks the ledger to retrace every prior anchoring back to the genesis cycle, then recomputes each line's dag_root_computed from its three branch roots (identity / observations / artifacts).",
+    "new": "Append-only JSONL ledger covering every anchor that has reached verification_status: live. Independent of the always-latest receipt above: anchor-receipt.json rotates per cycle, anchor-history.jsonl accumulates. A verifier walks the ledger to retrace every prior anchoring back to the genesis cycle, then recomputes each line's dag_root_hash from its three branch roots (identity / observations / artifacts)."
+  },
+  {
+    "page": "verify",
+    "old": "tx_id unique · (cycle_n, event_type) unique · cycle_n non-decreasing · existing lines byte-for-byte preserved · file terminates with LF",
+    "new": "tx_id unique · (cycle_number, event_type) unique · cycle_number non-decreasing · existing lines byte-for-byte preserved · file terminates with LF"
+  },
+  {
+    "page": "verify",
+    "old": "Machine-readable index of every live artifact + the public commitments. One fetch, one parse, the whole audit surface.",
+    "new": "Machine-readable index of the main live artifacts (signed manifest, cycle history, receipt, history) + the public commitments. One fetch, one parse."
+  },
+  {
+    "page": "verify",
+    "old": "Recent execution report",
+    "new": "Execution report"
+  },
+  {
+    "page": "verify",
+    "old": "Open data — full catalog of public JSON endpoints with one row per artifact",
+    "new": "Open data — catalog of the main public JSON endpoints with one row per artifact"
+  },
+  {
+    "page": "verify",
+    "old": "Network — node software, region, and metalgo configuration posture",
+    "new": "Network — the validator set's fee and stake distribution, and a map of connected validators"
+  },
+  {
+    "page": "ja/verify",
+    "old": "Phase α の 5 アーティファクトは全て live、 本ドメインから配信中。 それぞれ独立に fetch 可能で、 合わせて self-describing な監査パケットを構成します。",
+    "new": "下の 7 アーティファクトは全て live、 本ドメインから配信中。 それぞれ独立に fetch 可能で、 合わせて self-describing な監査パケットを構成します。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して dag_root_computed となり、これが Metal A-chain に刻まれる唯一の値です(memo fya<S>c<N>:)。",
+    "new": "(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して dag_root_computed となります。3 つの branch root と dag_root_computed は、1 つの tx に 4 つの memo として XPR Network に刻まれます(結合した値は memo fya<S>c<N>:)。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "過去の anchor を verification_status: live まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の dag_root_computed を 3 つの branch root(identity / observations / artifacts)から再計算できます。",
+    "new": "過去の anchor を verification_status: live まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の dag_root_hash を 3 つの branch root(identity / observations / artifacts)から再計算できます。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "tx_id ユニーク · (cycle_n, event_type) ユニーク · cycle_n 非減少 · 既存行は byte-for-byte 保持 · ファイル末尾は LF",
+    "new": "tx_id ユニーク · (cycle_number, event_type) ユニーク · cycle_number 非減少 · 既存行は byte-for-byte 保持 · ファイル末尾は LF"
+  },
+  {
+    "page": "ja/verify",
+    "old": "全 live アーティファクト + 運用者 commitments の機械可読 index。 1 fetch + 1 parse で全 audit surface にアクセス可能。",
+    "new": "主な live アーティファクト(署名マニフェスト・cycle 履歴・receipt・history)+ 運用者 commitments の機械可読 index。 1 fetch + 1 parse で読めます。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "直近の実行レポート",
+    "new": "実行レポート"
+  },
+  {
+    "page": "ja/verify",
+    "old": "公開データ — 公開 JSON エンドポイントのカタログ (アーティファクト 1 件 = 1 row)",
+    "new": "公開データ — 主な公開 JSON エンドポイントのカタログ (アーティファクト 1 件 = 1 row)"
+  },
+  {
+    "page": "ja/verify",
+    "old": "ネットワーク — node software / region / metalgo configuration posture",
+    "new": "ネットワーク — validator 全体の手数料・stake の分布と、つながっている validator の地図"
+  },
+  {
+    "page": "data",
+    "old": "Live validator identity, stake, uptime%, and P/X/C-Chain bootstrap status. The single source of truth that the home page status card reads from.",
+    "new": "Live validator identity, stake, uptime%, and P/X/C-Chain bootstrap status. The home page reads its validator status from this file together with other feeds (uptime-cycles.json, uptime-recent.json, peers.json and others)."
+  },
+  {
+    "page": "data",
+    "old": "On cycle close (~once per month during the current phase)",
+    "new": "A new row appears when a cycle closes (~once per month during the current phase); the file is also rewritten between closes (see its Last-Modified header)"
+  },
+  {
+    "page": "data",
+    "old": "Operator-maintained incident log. Each entry: id, ISO 8601 date, severity (info / minor / major / critical), title, summary, impact, and resolution. An empty array is not a hidden list — it means no operational anomalies have occurred.",
+    "new": "Operator-maintained incident log. Each entry: id, type, detectionDate and resolutionDate (ISO 8601 dates), severity (Critical / Minor), status, title, summary, and postmortemUrl (null when there is no post-mortem). An empty array means the operator knows of no operational anomalies to record."
+  },
+  {
+    "page": "data",
+    "old": "Manually, within 24 hours of any incident",
+    "new": "Manually; the operator's target is to add an entry within 24 hours of an incident (entries carry dates only, so the actual delay is not recorded)"
+  },
+  {
+    "page": "data",
+    "old": "GET · JSONL · append-only",
+    "new": "GET · JSONL"
+  },
+  {
+    "page": "data",
+    "old": "At each cycle close (~once per month) — regenerated deterministically from uptime-cycles.json + incidents.json by scripts/gen-cycle-history.sh",
+    "new": "A new line appears when a cycle closes (~once per month); the file is also rewritten between closes (see its Last-Modified header) from uptime-cycles.json + incidents.json by scripts/gen-cycle-history.sh"
+  },
+  {
+    "page": "data",
+    "old": "Append-only daily samples of the Metal Blockchain validator set — concentration, fee distribution, and turnover. Derived from platform.getCurrentValidators on this node's local metalgo, so the source is the same authoritative RPC the chain itself uses. These series start in May 2026 and grow indefinitely; preview files trim to the last 24–30 entries for chart rendering, history files keep every sample.",
+    "new": "Append-only daily samples (a few days are missing) of the Metal Blockchain validator set — concentration, fee distribution, and turnover. Generated by the operator's node, which calls platform.getCurrentValidators (the validator count matched the explorer's validator list when read on 2026-12-11). These series start in May 2026 and grow indefinitely; preview files trim to the last 24–30 entries for chart rendering, history files keep every sample."
+  },
+  {
+    "page": "data",
+    "old": "Last 24 daily samples of validator-set concentration. Each entry: ts, gini (stake Gini coefficient, 0 = perfectly even, 1 = single-validator monopoly), top10_share (fraction of total stake held by top 10 validators), metallicus_share (fraction held by validators identifiable as Metallicus-operated), validator_count (number of active validators that day).",
+    "new": "Last 24 daily samples of validator-set concentration. Each entry: ts, gini (stake Gini coefficient, 0 = perfectly even, 1 = single-validator monopoly), top10_share (fraction of total stake held by top 10 validators), metallicus_share (fraction held by validators the operator classifies as Metallicus-operated; the classification is the operator's own and its list is not published here), validator_count (number of active validators that day)."
+  },
+  {
+    "page": "data",
+    "old": "Append-only mirror of the full fee-market history. Same schema as fee-market.json entries. Use for fee compression / dispersion analysis over long windows — especially relevant after ACP-176 (Fortuna, 2026-05) introduced validator-configurable gas-target preferences.",
+    "new": "Append-only mirror of the full fee-market history. Same schema as fee-market.json entries. Use for fee compression / dispersion analysis over long windows — especially relevant where ACP-176 (implemented behind Avalanche's Fortuna upgrade flag) lets validators set gas-target preferences; this page does not state when it became active on Metal."
+  },
+  {
+    "page": "data",
+    "old": "Most recent diff of the active-validator set: NodeIDs that joined since the previous snapshot, NodeIDs that departed, and (where known to this node's directory) the operator name + self-stake for joiners. Use to watch validator turnover without diffing two full snapshots yourself.",
+    "new": "Most recent diff of the active-validator set: NodeIDs that joined since the previous snapshot, NodeIDs that departed, and (where known to this node's directory) the operator name + self-stake for joiners (on 2026-12-11 both lists were empty, so those joiner fields have not been observed). Use to watch validator turnover without diffing two full snapshots yourself."
+  },
+  {
+    "page": "data",
+    "old": "{ generated_at, had_previous_snapshot, new_count, departed_count, new: [{node_id, name?, self_stake_metal}], departed: [{node_id}] }",
+    "new": "{ generated_at, had_previous_snapshot, new_count, departed_count, new: [{node_id, name?, self_stake_metal}], departed: [{node_id}] } (the shape inside new and departed is as designed; it was not observed on 2026-12-11, when both arrays were empty)"
+  },
+  {
+    "page": "data",
+    "old": "Metallicus / Metal Foundation",
+    "new": "Not stated by the endpoint. metalblockchain.org describes Metallicus as the core developer of Metal Blockchain (read 2026-12-11)"
+  },
+  {
+    "page": "data",
+    "old": "platform.getCurrentValidators filtered by our NodeID",
+    "new": "platform.getCurrentValidators filtered by our NodeID (as in the example below; the example was not re-run on 2026-12-11)"
+  },
+  {
+    "page": "data",
+    "old": "Operator identity key-signed manifest bound to the declared Metal NodeID. Signed by a dedicated ed25519 operator identity key independent of the validator's BLS / staking keys. The accompanying detached signature is verified with ssh-keygen -Y verify using namespace freedom-yield/validator-identity. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later.",
+    "new": "Operator identity key-signed manifest bound to the declared Metal NodeID. The operator states that it signs with a dedicated ed25519 identity key kept independent of the validator's BLS / staking keys (from outside, only the public-key fingerprint can be checked, and it differs from the NodeID; the independence itself cannot). The accompanying detached signature is verified with ssh-keygen -Y verify using namespace freedom-yield/validator-identity. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87."
+  },
+  {
+    "page": "data",
+    "old": "GET · JSONL · append-only",
+    "new": "GET · JSONL · append-only (policy)"
+  },
+  {
+    "page": "data",
+    "old": "Appended only on operator identity-key rotation — not on a fixed schedule",
+    "new": "By the operator's policy, a line is appended only on identity-key rotation — not on a fixed schedule (the file has 1 line as of 2026-12-11)"
+  },
+  {
+    "page": "data",
+    "old": "At each cycle transition — written by scripts/gen-anchor-receipt.sh after a 7-gate on-chain verification",
+    "new": "At each cycle transition — written by scripts/gen-anchor-receipt.sh after the operator's on-chain verification (the receipt records verification_status and verified_at)"
+  },
+  {
+    "page": "data",
+    "old": "Appended at each cycle transition — written by scripts/append-anchor-history.sh; existing lines are never rewritten",
+    "new": "Appended at each cycle transition — written by scripts/append-anchor-history.sh; by the operator's policy, existing lines are not rewritten"
+  },
+  {
+    "page": "data",
+    "old": "All endpoints are unauthenticated. Under /api/* the server sends Access-Control-Allow-Origin: * for GET and HEAD. Requests are rate-limited per client IP (for /api/*: 90 requests per minute; over the limit the server answers HTTP 429), so please be polite — set a sensible TTL on your client (15+ minutes is fine for most use cases) so a busy day doesn't accidentally hammer the origin. If you build something on top of this data, drop us a note at info@metal.freedom-yield.com — we love seeing what people do with it.",
+    "new": "All endpoints are unauthenticated. Under /api/* the server sends Access-Control-Allow-Origin: * for GET and HEAD. The server is configured to rate-limit requests per client IP (configured for /api/*: 90 requests per minute, with HTTP 429 over the limit; not re-tested from outside), so please be polite — set a sensible TTL on your client (15+ minutes is fine for most use cases) so a busy day doesn't accidentally hammer the origin. If you build something on top of this data, drop us a note at info@metal.freedom-yield.com — we love seeing what people do with it."
+  },
+  {
+    "page": "ja/data",
+    "old": "NodeID・self-stake・uptime%・P/X/C-Chain bootstrap 状態。トップページの status カードはここから読んでいます。",
+    "new": "NodeID・self-stake・uptime%・P/X/C-Chain bootstrap 状態。トップページの稼働の表示は、このファイルと他の feed(uptime-cycles.json・uptime-recent.json・peers.json など)から読んでいます。"
+  },
+  {
+    "page": "ja/data",
+    "old": "cycle クローズ時(現フェーズでは約月 1 回)",
+    "new": "cycle がクローズした時に行が増えます(現フェーズでは約月 1 回)。クローズの間にもファイルは書き直されます(Last-Modified ヘッダを参照)"
+  },
+  {
+    "page": "ja/data",
+    "old": "運用上のインシデントログ。各 entry: id / ISO 8601 date / severity (info|minor|major|critical) / title / summary / impact / resolution。空配列 = 隠してるのではなく、本当にインシデント無しという意味です。",
+    "new": "運用上のインシデントログ。各 entry: id / type / detectionDate・resolutionDate (ISO 8601 の日付) / severity (Critical・Minor) / status / title / summary / postmortemUrl (post-mortem が無い時は null)。空配列は、運営が記録すべき運用上の異常を把握していないという意味です。"
+  },
+  {
+    "page": "ja/data",
+    "old": "手動。インシデント発生から 24 時間以内に追記",
+    "new": "手動。運営の目標はインシデント発生から 24 時間以内の追記です(entry は日付だけを持つので、実際の遅れは記録されません)"
+  },
+  {
+    "page": "ja/data",
+    "old": "GET · JSONL · append-only",
+    "new": "GET · JSONL"
+  },
+  {
+    "page": "ja/data",
+    "old": "各 cycle close 時(~月次) — uptime-cycles.json + incidents.json から scripts/gen-cycle-history.sh が決定的に再生成",
+    "new": "cycle がクローズした時に行が増えます(~月次)。クローズの間にもファイルは書き直されます(Last-Modified ヘッダを参照) — uptime-cycles.json + incidents.json から scripts/gen-cycle-history.sh が再生成"
+  },
+  {
+    "page": "ja/data",
+    "old": "Metal Blockchain validator set の集中度・手数料分布・出入りを、append-only で日次サンプリング。 本ノードの local metalgo から platform.getCurrentValidators を叩いて生成しているので、 出典はチェーン本体が使うものと同じ authoritative RPC です。シリーズは 2026-05 起点、以後無期限に蓄積。 preview ファイルは描画用に最新 24〜30 件、history ファイルは全件を保持します。",
+    "new": "Metal Blockchain validator set の集中度・手数料分布・出入りを、append-only で日次サンプリング(欠けた日が少しあります)。 運営のノードが platform.getCurrentValidators を呼んで生成しています(2026-12-11 に読んだ時、validator 数は explorer の validator 一覧と一致しました)。 シリーズは 2026-05 起点、以後無期限に蓄積。 preview ファイルは描画用に最新 24〜30 件、history ファイルは全件を保持します。"
+  },
+  {
+    "page": "ja/data",
+    "old": "validator-set 集中度の直近 24 日次サンプル。各エントリ: ts、gini (stake の Gini 係数、0 = 完全平等、1 = 単一独占)、top10_share (上位 10 validator の stake 占有率)、metallicus_share (Metallicus 系として識別された validator の占有率)、validator_count (その日の active validator 数)。",
+    "new": "validator-set 集中度の直近 24 日次サンプル。各エントリ: ts、gini (stake の Gini 係数、0 = 完全平等、1 = 単一独占)、top10_share (上位 10 validator の stake 占有率)、metallicus_share (運営が Metallicus 系と分類した validator の占有率。分類は運営独自で、一覧はここでは公開していません)、validator_count (その日の active validator 数)。"
+  },
+  {
+    "page": "ja/data",
+    "old": "fee-market history の全件 append-only ミラー。schema は fee-market.json エントリと同じ。fee の compression / dispersion を長期窓で分析するのに使います。特に ACP-176 (Fortuna, 2026-05) 以降 validator が gas-target を config できるようになったので、validator collective behavior と fee 動向の関係分析が初めて意味を持ちます。",
+    "new": "fee-market history の全件 append-only ミラー。schema は fee-market.json エントリと同じ。fee の compression / dispersion を長期窓で分析するのに使います。特に ACP-176(Avalanche の Fortuna upgrade フラグの後ろで実装)が有効な chain では validator が gas-target を config できるので、validator collective behavior と fee 動向の関係分析が意味を持ちます。Metal でいつ有効になったかは、このページでは述べていません。"
+  },
+  {
+    "page": "ja/data",
+    "old": "active validator set の最新 diff: 前回 snapshot 以降に参加した NodeID、離脱した NodeID、(本ノードの directory に既知の場合のみ)参加 validator の運用者名 + 自己 stake。validator turnover を 2 つの full snapshot を自分で diff せずに watch できます。",
+    "new": "active validator set の最新 diff: 前回 snapshot 以降に参加した NodeID、離脱した NodeID、(本ノードの directory に既知の場合のみ)参加 validator の運用者名 + 自己 stake(2026-12-11 の時点では両方の一覧が空で、これらの項目は観測できていません)。validator turnover を 2 つの full snapshot を自分で diff せずに watch できます。"
+  },
+  {
+    "page": "ja/data",
+    "old": "{ generated_at, had_previous_snapshot, new_count, departed_count, new: [{node_id, name?, self_stake_metal}], departed: [{node_id}] }",
+    "new": "{ generated_at, had_previous_snapshot, new_count, departed_count, new: [{node_id, name?, self_stake_metal}], departed: [{node_id}] } (new・departed の中の形は設計どおりで、両方の配列が空だった 2026-12-11 には観測していません)"
+  },
+  {
+    "page": "ja/data",
+    "old": "Metallicus / Metal Foundation",
+    "new": "endpoint 自身は運営者を示していません。metalblockchain.org は Metallicus を Metal Blockchain の core developer としています(2026-12-11 に確認)"
+  },
+  {
+    "page": "ja/data",
+    "old": "platform.getCurrentValidators を NodeID でフィルタ",
+    "new": "platform.getCurrentValidators を NodeID でフィルタ(下の例のとおり。例は 2026-12-11 には流し直していません)"
+  },
+  {
+    "page": "ja/data",
+    "old": "運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。signing key は validator の BLS / staking key と独立。検証は ssh-keygen -Y verify を namespace freedom-yield/validator-identity で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。",
+    "new": "運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。運営は、専用の ed25519 identity key で署名し、validator の BLS / staking key とは独立させている、としています(外から確かめられるのは公開鍵の指紋が NodeID と異なる点までで、独立そのものは確かめられません)。検証は ssh-keygen -Y verify を namespace freedom-yield/validator-identity で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。"
+  },
+  {
+    "page": "ja/data",
+    "old": "GET · JSONL · append-only",
+    "new": "GET · JSONL · append-only (policy)"
+  },
+  {
+    "page": "ja/data",
+    "old": "運用者 identity key のローテーション時のみ追記 — 固定スケジュールなし",
+    "new": "運営の方針として、identity key のローテーション時のみ追記 — 固定スケジュールなし(2026-12-11 時点で 1 行)"
+  },
+  {
+    "page": "ja/data",
+    "old": "各 cycle transition 時 — scripts/gen-anchor-receipt.sh が 7-gate on-chain 検証後に生成",
+    "new": "各 cycle transition 時 — scripts/gen-anchor-receipt.sh が運営の on-chain 検証後に生成(receipt に verification_status と verified_at が入ります)"
+  },
+  {
+    "page": "ja/data",
+    "old": "各 cycle transition 時に追記 — scripts/append-anchor-history.sh が生成; 既存行は書き換えません",
+    "new": "各 cycle transition 時に追記 — scripts/append-anchor-history.sh が生成; 運営の方針として、既存行は書き換えません"
+  },
+  {
+    "page": "ja/data",
+    "old": "すべてのエンドポイントは認証なしです。/api/* では GET と HEAD に Access-Control-Allow-Origin: * を返します。 rate limit はクライアントの IP ごとにかけています(/api/* は 1 分 90 回まで。超えると HTTP 429)。 クライアント側で適切な TTL(15 分以上推奨)を設定して、忙しい日に origin を叩きすぎないようご配慮ください。 このデータを使って何か作ったら、ぜひ info@metal.freedom-yield.com まで一声お願いします。",
+    "new": "すべてのエンドポイントは認証なしです。/api/* では GET と HEAD に Access-Control-Allow-Origin: * を返します。 rate limit はクライアントの IP ごとにかける設定です(/api/* は 1 分 90 回まで、超えると HTTP 429 を返す設定。外からは試していません)。 クライアント側で適切な TTL(15 分以上推奨)を設定して、忙しい日に origin を叩きすぎないようご配慮ください。 このデータを使って何か作ったら、ぜひ info@metal.freedom-yield.com まで一声お願いします。"
+  },
+  {
+    "page": "verify",
+    "old": "Requires OpenSSH 8.0+ (ssh-keygen -Y was added in 2019-04). macOS 11+, modern Linux, and Windows OpenSSH 8.0+ are all supported.",
+    "new": "Requires OpenSSH 8.1 or newer (ssh-keygen -Y signing and verification were added, as experimental, in 8.1, released 2019-10; see the release notes). The command above was run with OpenSSH 10.5 on macOS on 2026-12-11; other platforms were not tested."
+  },
+  {
+    "page": "verify",
+    "old": "Append-only JSONL feed. One line per closed validation cycle, joining uptime + incidents + stake numbers for that cycle. Each leaf line's sha256 is folded into the observations_branch of the Merkle DAG.",
+    "new": "JSONL feed. One line per closed validation cycle, joining uptime + incidents + stake numbers for that cycle. It is not one of the files whose hashes are listed in the Merkle DAG source (/api/anchor-source.json, as of 2026-12-11)."
+  },
+  {
+    "page": "verify",
+    "old": "At each cycle transition, the operator inscribes the current dag_root_computed on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription.",
+    "new": "At each cycle transition, the operator inscribes the current dag_root_computed on the XPR Network (an Antelope-family chain; Metallicus's PulseVM site says an XPR→PulseVM cutover is being tested in rehearsals and calls its PulseVM network A-Chain (read 2026-12-11); the move has not happened yet) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription."
+  },
+  {
+    "page": "verify",
+    "old": "/api/anchor-history.jsonl (= append-only from the first anchor, inscribed 2026-07-04, after the seven-PASS verification chain)",
+    "new": "/api/anchor-history.jsonl (= append-only by the operator's policy from the first anchor, inscribed 2026-07-04, after the operator's on-chain verification)"
+  },
+  {
+    "page": "verify",
+    "old": "The anchors above are transfer memos, i.e. transaction history rather than chain state. The Metal A-Chain is expected to move from the XPR Network onto PulseVM, and history from before such a move is not guaranteed to stay online. So every mainnet anchor on the legacy chain is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the legacy chain is served, and it is checkable offline.",
+    "new": "The anchors above are transfer memos, i.e. transaction history rather than chain state. Metallicus's PulseVM site says an XPR→PulseVM cutover is being tested in rehearsals and calls its PulseVM network A-Chain (read 2026-12-11); that move has not happened yet, and history from before it is not guaranteed to stay online. So every mainnet anchor on the XPR Network is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the XPR Network is served, and it is checkable offline."
+  },
+  {
+    "page": "verify",
+    "old": "While the legacy chain is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not).",
+    "new": "While the XPR Network is still served, the same tx_id can also be re-fetched live from an XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not; the operator checked this against one public Hyperion endpoint on 2026-12-11)."
+  },
+  {
+    "page": "verify",
+    "old": "Reference architecture — full deployment topology",
+    "new": "Reference architecture — deployment overview"
+  },
+  {
+    "page": "ja/verify",
+    "old": "OpenSSH 8.0+ 必須 (ssh-keygen -Y サブコマンドは 2019-04 から)。 macOS 11+ / モダン Linux / Windows OpenSSH 8.0+ で動作。",
+    "new": "OpenSSH 8.1 以降が必要です (ssh-keygen -Y の署名と検証は 8.1 (2019-10 公開) で試験的に追加されました。リリースノート)。 上の命令は 2026-12-11 に macOS の OpenSSH 10.5 で流して確かめました。他の環境では試していません。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "append-only JSONL feed。 1 行 = 1 クローズ済 cycle、 uptime + incidents + stake 数値を join。 各 leaf 行の sha256 は Merkle DAG の observations_branch に折り込まれます。",
+    "new": "JSONL feed。 1 行 = 1 クローズ済 cycle、 uptime + incidents + stake 数値を join。 Merkle DAG の source (/api/anchor-source.json) に hash が載るファイルには入っていません(2026-12-11 時点)。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "各 cycle transition で、 運用者は現在の dag_root_computed を Metal A-chain (Antelope/EOSIO 系のチェーンで、XPR Network の endpoint から到達可能) に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。",
+    "new": "各 cycle transition で、 運用者は現在の dag_root_computed を XPR Network(Antelope 系のチェーン。Metallicus の PulseVM のサイトは、XPR→PulseVM の切り替えをリハーサルで試している途中で、PulseVM の network を A-Chain と呼んでいるとしています(2026-12-11 に確認)。まだ移っていません)に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "/api/anchor-history.jsonl (= 初回 anchor(2026-07-04 刻印、 7-PASS 検証通過後)以降 append-only で蓄積)",
+    "new": "/api/anchor-history.jsonl (= 初回 anchor(2026-07-04 刻印、 運営の on-chain 検証後)以降、運営の方針として append-only で蓄積)"
+  },
+  {
+    "page": "ja/verify",
+    "old": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metal A-Chain は XPR Network から PulseVM へ移行する見込みで、 移行前の履歴が配信され続ける保証はありません。 そのため旧 chain 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 旧 chain が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。",
+    "new": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metallicus の PulseVM のサイトは、XPR→PulseVM の切り替えをリハーサルで試している途中で、PulseVM の network を A-Chain と呼んでいるとしています(2026-12-11 に確認)。まだ移っていません。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "旧 chain が配信されている間は、 同じ tx_id を XPR Network の任意の Hyperion endpoint から取り直して比較することもできる (query_time_ms などの揮発 field は変わるが、 action は変わらない)。",
+    "new": "XPR Network が配信されている間は、 同じ tx_id を XPR Network の Hyperion endpoint から取り直して比較することもできる (query_time_ms などの揮発 field は変わるが、 action は変わらない。運営は 2026-12-11 に公開の Hyperion endpoint 1 つで確かめました)。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "リファレンスアーキテクチャ — 完全な deployment topology",
+    "new": "リファレンスアーキテクチャ — deployment の概要"
+  },
+  {
+    "page": "incidents",
+    "old": "Key compromise, validator down ≥ 24 h, delegator fund impact. Disclosed within 15 minutes.",
+    "new": "Key compromise, validator down ≥ 24 h, delegator fund impact. Disclosure target: within 15 minutes."
+  },
+  {
+    "page": "incidents",
+    "old": "Site down, metalgo down ≥ 4 h, uptime score < 80%. Disclosed within 30 minutes.",
+    "new": "Site down, metalgo down ≥ 4 h, uptime score < 80%. Disclosure target: within 30 minutes."
+  },
+  {
+    "page": "incidents",
+    "old": "TLS expiry warning, deploy failures, transient performance degradation. Disclosed within 2 hours.",
+    "new": "TLS expiry warning, deploy failures, transient performance degradation. Disclosure target: within 2 hours."
+  },
+  {
+    "page": "incidents",
+    "old": "Configuration change, planned maintenance, single-page rendering issue. Disclosed by next business day.",
+    "new": "Configuration change, planned maintenance, single-page rendering issue. Disclosure target: by next business day."
+  },
+  {
+    "page": "incidents",
+    "old": "Full procedure: docs/INCIDENT_RESPONSE.md.",
+    "new": "Full procedure: docs/INCIDENT_RESPONSE.md. The times above are the operator's targets, not measured results (entries record dates only)."
+  },
+  {
+    "page": "ja/incidents",
+    "old": "鍵漏洩、validator 24 時間以上ダウン、委任資金影響。15 分以内に開示",
+    "new": "鍵漏洩、validator 24 時間以上ダウン、委任資金影響。開示の目標は 15 分以内"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "サイト完全停止、metalgo 4 時間以上ダウン、uptime 80% 割れ。30 分以内に開示",
+    "new": "サイト完全停止、metalgo 4 時間以上ダウン、uptime 80% 割れ。開示の目標は 30 分以内"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "TLS 期限警告、デプロイ連続失敗、一時的性能劣化。2 時間以内に開示",
+    "new": "TLS 期限警告、デプロイ連続失敗、一時的性能劣化。開示の目標は 2 時間以内"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "設定変更、計画メンテナンス、単一ページ不具合。翌営業日までに開示",
+    "new": "設定変更、計画メンテナンス、単一ページ不具合。開示の目標は翌営業日まで"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "詳細手順: docs/INCIDENT_RESPONSE.md",
+    "new": "詳細手順: docs/INCIDENT_RESPONSE.md。上の時間は運営の目標で、実測の結果ではありません(entry は日付だけを持ちます)。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Both chains are operated by Metallicus and are cross-chain connected.",
+    "new": "The two chains were created by Metallicus and are separate networks, each run by its own validators or block producers. Metallicus calls the XPR Network Metal's A-Chain and plans to move it onto PulseVM on Metal; that has not happened yet, and Metal mainnet has no A-Chain today."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "両チェーンは Metallicus が運営し、相互接続もされています。",
+    "new": "2 つのチェーンは Metallicus が作った別々のネットワークで、それぞれ自前の validator・Block Producer が動かしています。Metallicus は XPR Network を Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っておらず、Metal 本番に A-Chain は今ありません。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Avalanche family chains have no slashing. The worst case for downtime is \"no rewards for the staking period.\" Both self-stake and delegated stake are returned at end time, regardless of uptime. The delegator risk is opportunity cost, not loss of principal.",
+    "new": "Avalanche family chains have no slashing. The worst case for downtime is \"no rewards for the staking period.\" Both self-stake and delegated stake are returned at end time, regardless of uptime. Your METAL is returned at end time; the market price of METAL can still move, which is a separate risk (see the Delegate page FAQ)."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Avalanche family にはスラッシング(stake 没収)がない。ダウンタイム時の最悪は「報酬ゼロ」。自己 stake も委任 stake も end time に必ず返却(uptime 関係なく)。delegator のリスクは「機会費用」のみ。",
+    "new": "Avalanche family にはスラッシング(stake 没収)がない。ダウンタイム時の最悪は「報酬ゼロ」。自己 stake も委任 stake も end time に必ず返却(uptime 関係なく)。METAL の枚数は end time に戻りますが、METAL の市場価格の変動は別のリスクです(委任のページの FAQ のとおり)。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed (~3,000 METAL per cycle). Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record.",
+    "new": "Twelve roughly monthly cycles. Each cycle: file the tx, run for the cycle length published in the cycle journal, renew. Self-stake grows incrementally as external capital is deployed. Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are accepted (see the Delegate page); the focus is operational discipline and record-keeping. Whether or not more delegations arrive, the year produces what matters most: twelve cycle completions and a public track record."
+  },
+  {
+    "page": "about-metal",
+    "old": "Twelve cycle completions, twelve months of audit trace. At this point we reassess: extend cycle duration? Begin to actively accept delegations? The judgment is made from a year of evidence, not from a line drawn today.",
+    "new": "Twelve cycle completions, twelve months of audit trace. At this point we reassess: extend cycle duration? Review how delegations are accepted? The judgment is made from a year of evidence, not from a line drawn today."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "12 か月 × 月次 cycle で運用。各 cycle で tx 投入 → ~30 日間稼働 → 再登録。外部資金の段階的 deploy で self-stake を ~3,000 METAL ずつ積み増し、cycle ごとに監査トレース(uptime ledger / incidents / cadence)を公開。委任獲得は積極追求せず、来れば lucky。1 年後に確実に残るもの: 12 cycle 完走実績と公開された監査トレース。",
+    "new": "12 か月 × 月次を目安にした cycle で運用。各 cycle で tx 投入 → 運用日誌に載る cycle の長さだけ稼働 → 再登録。外部資金の deploy に合わせて self-stake を段階的に積み増し、cycle ごとに監査トレース(uptime ledger / incidents / cadence)を公開。委任は受け付けています(委任のページ参照)。重点は運用規律と記録。1 年後に確実に残るもの: 12 cycle 完走実績と公開された監査トレース。"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "12 cycle 完走 + 12 か月の監査トレース蓄積。この時点で再判断: cycle 期間を延ばすか? 委任獲得を本格化するか? 判断は今 roadmap に書いた線ではなく、1 年間蓄積した事実ベースで行います。",
+    "new": "12 cycle 完走 + 12 か月の監査トレース蓄積。この時点で再判断: cycle 期間を延ばすか? 委任の受け入れ方を見直すか? 判断は今 roadmap に書いた線ではなく、1 年間蓄積した事実ベースで行います。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Continue contributing within the Metal Blockchain ecosystem as it evolves. Validator operation has no fixed finish line; the only durable commitment is to operational quality and to staying useful as the network changes around it.",
+    "new": "Continue contributing within the Metal Blockchain ecosystem as it evolves. Validator operation has no fixed finish line; the durable commitments are operational quality, advance notice if operation is ever to stop (see the decommission policy), and staying useful as the network changes around it."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Metal Blockchain ecosystem の進化に合わせて継続的に貢献。validator 運営に終わりはなく、約束できるのは operational quality の継続だけ。",
+    "new": "Metal Blockchain ecosystem の進化に合わせて継続的に貢献。validator 運営に終わりはなく、約束するのは operational quality の継続と、運営を止める場合の事前予告(廃止予告ポリシー参照)です。"
+  },
+  {
+    "page": "inquiry",
+    "old": "Send email to info@metal.freedom-yield.com. No web form. No third-party tracking. No required name or organisation. A throwaway address is fine; a question with no return identifier is fine if you do not need a reply.",
+    "new": "Send email to info@metal.freedom-yield.com. No web form. No third-party tracking in this email channel (the pages of this site load Google Analytics with IP anonymisation). No required name or organisation. A throwaway address is fine; a question with no return identifier is fine if you do not need a reply."
+  },
+  {
+    "page": "inquiry",
+    "old": "The inquiry channel is plain email. No web form, no third-party tracking, no required name or organisation, no automated logging beyond what the receiving mail server records as standard delivery metadata. The operator does not import inquiry contents into a CRM, marketing automation, or analytics system. PGP is available on request for messages that need transit confidentiality.",
+    "new": "The inquiry channel is plain email. In the channel itself: no web form, no third-party tracking, no required name or organisation, no automated logging beyond what the receiving mail server records as standard delivery metadata. The operator does not import inquiry contents into a CRM, marketing automation, or analytics system. PGP is available on request for messages that need transit confidentiality."
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "email を info@metal.freedom-yield.com 宛に送信。 Web form なし、 third-party tracking なし、 氏名・所属の必須項目なし。 throwaway address でも OK、 返信不要なら返信用 identifier 無しの質問でも OK。",
+    "new": "email を info@metal.freedom-yield.com 宛に送信。 Web form なし、 この email 経路に third-party tracking なし(本サイトの各 page は IP を匿名化した Google Analytics を読み込みます)、 氏名・所属の必須項目なし。 throwaway address でも OK、 返信不要なら返信用 identifier 無しの質問でも OK。"
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "本問い合わせ経路は plain email です。 web form なし、 third-party tracking なし、 名前 / 所属の入力欄なし、 受信メールサーバの標準配送メタデータ以外の自動 logging はありません。 運用者は問い合わせ内容を CRM / marketing automation / analytics system に取り込みません。 通信中の機密性が必要な場合は PGP を request 可能です。",
+    "new": "本問い合わせ経路は plain email です。 経路そのものには web form なし、 third-party tracking なし、 名前 / 所属の入力欄なし、 受信メールサーバの標準配送メタデータ以外の自動 logging はありません。 運用者は問い合わせ内容を CRM / marketing automation / analytics system に取り込みません。 通信中の機密性が必要な場合は PGP を request 可能です。"
+  },
+  {
+    "page": "inquiry",
+    "old": "Escalation is single-tier by design: there is no on-call rota, no paging tier, no secondary contact. Validator-host integrity is monitored by automated alerts independent of info@; an incoming inquiry will not be the first signal the operator receives about a real outage.",
+    "new": "Escalation is single-tier by design: there is no on-call rota, no paging tier, no secondary contact. Validator-host integrity is monitored by automated alerts independent of info@; the automated alerts, not an incoming inquiry, are the operator's primary first signal about a real outage."
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は info@ と独立した自動 alert で監視されており、 incoming inquiry が本物の outage の第一報になることはない。",
+    "new": "escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は info@ と独立した自動 alert で監視されており、 本物の outage の第一報は、 incoming inquiry ではなく自動 alert を主としている。"
+  },
+  {
+    "page": "sitemap",
+    "old": "Entry points reachable from the global nav of every page.",
+    "new": "Entry points reachable from the global nav or the footer of every page."
+  },
+  {
+    "page": "sitemap",
+    "old": "Open data catalogEvery public JSON / JSONL endpoint with format and refresh cadence.",
+    "new": "Open data catalogThe main public JSON / JSONL endpoints with format and refresh cadence."
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "すべての page の global nav から到達可能なエントリポイント。",
+    "new": "すべての page の global nav かフッターから到達可能なエントリポイント。"
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "公開データカタログ全公開 JSON / JSONL endpoint と format / 更新頻度。",
+    "new": "公開データカタログ主な公開 JSON / JSONL endpoint と format / 更新頻度。"
+  },
+  {
+    "page": "sitemap",
+    "old": "ContinuityCross-listed from institutional — explains what happens to your stake in every failure mode.",
+    "new": "ContinuityCross-listed from institutional — explains what happens to your stake in four failure cases: validator, operator, network and web."
+  },
+  {
+    "page": "sitemap",
+    "old": "The entire surface above is mirrored 1:1 in Japanese under /ja/. Every commit updates both languages in lockstep.",
+    "new": "The entire surface above is mirrored 1:1 in Japanese under /ja/. The site text is updated in both languages in the same commit."
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "事業継続性機関向けからの cross-list — 各障害シナリオで stake がどう守られるか。",
+    "new": "事業継続性機関向けからの cross-list — validator / 運用者 / network / web の 4 つの障害の場合に stake がどうなるか。"
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "アイデンティティ検証運用者 identity manifest 検証手順(9 ステップ)。",
+    "new": "アイデンティティ検証運用者 identity manifest 検証手順(7 ステップ)。"
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "上記の全 surface は /ja/ 配下の日本語版と / 配下の英語版で 1:1 mirror されています。 すべての commit で両言語を同時更新。",
+    "new": "上記の全 surface は /ja/ 配下の日本語版と / 配下の英語版で 1:1 mirror されています。 サイトの文は両言語を同じ commit で更新します。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Layer-1, consortium of Block Producers, approval by multisig of existing BPs",
+    "new": "Layer-1 (Metallicus's term), a consortium of Block Producers; joining is said to require approval by a multisig of existing BPs"
+  },
+  {
+    "page": "about-metal",
+    "old": "Snowman consensus is not a speed race. As long as the node is reachable by enough peers and votes correctly, rewards are the same regardless of hardware muscle above the official minimum (8 vCPU / 16 GiB). Faster hardware does not earn more.",
+    "new": "According to the Metal docs, a validator receives a staking reward if it is online and responsive for more than 80% of its validation period, as measured by a majority of validators weighted by stake. The docs give no hardware condition for the reward beyond the official hardware minimum (8 vCPU / 16 GiB), so faster hardware is not expected to earn more."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Layer-1、Block Producer の consortium 制、既存 BP の multisig 承認が必要",
+    "new": "Layer-1(Metallicus の呼び名)、Block Producer の consortium 制。加入には既存 BP の multisig 承認が必要とされる"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Snowman は速度競争ではない。ピアから到達でき正しく投票していれば、公式最小(8 vCPU / 16 GiB)を超えるハードでも報酬は増えない。性能で殴っても収益は伸びないのがこのチェーンの特性。",
+    "new": "Metal の公式ドキュメントによると、validator は検証期間の 80% を超えてオンラインで応答していれば(stake 加重の多数の validator が測定)、staking 報酬を受け取ります。ハードウェアについては、公式の最小(8 vCPU / 16 GiB)を超える性能は報酬の条件になっておらず、速いハードで報酬が増えることは想定されていません。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Layer-0, permissionless, stake-based; Foundation council has up to 5 elected members",
+    "new": "Layer-0 (Metallicus's term), permissionless, stake-based"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Layer-0、permissionless、stake ベース。Foundation 議席は最大 5 名の選出制",
+    "new": "Layer-0(Metallicus の呼び名)、permissionless、stake ベース"
+  },
+  {
+    "page": "inquiry",
+    "old": "The first response either substantively answers the question or sets a clear bilateral next step. A single line saying \"received, will get back to you\" is not the target. If the question is straightforward, the response is the answer; if the question needs context the operator does not have today, the response is the next two steps.",
+    "new": "The target for the first response is to either substantively answer the question or set a clear bilateral next step. A single line saying \"received, will get back to you\" is not the target. If the question is straightforward, the response is the answer; if the question needs context the operator does not have today, the response is the next two steps."
+  },
+  {
+    "page": "inquiry",
+    "old": "Escalation is single-tier by design: there is no on-call rota, no paging tier, no secondary contact. Validator-host integrity is monitored by automated alerts independent of info@; an incoming inquiry will not be the first signal the operator receives about a real outage.",
+    "new": "The operator's policy is single-tier escalation: there is no on-call rota, no paging tier, no secondary contact. Likewise, the policy is to watch validator-host integrity with automated alerts that do not depend on info@; the automated alerts, not an incoming inquiry, are the operator's primary first signal about a real outage."
+  },
+  {
+    "page": "inquiry",
+    "old": "Received messages are retained in the operator's mail store for as long as the bilateral conversation is active and for a reasonable archival window afterwards (= the operator's normal mail retention; not a published retention policy because no contractual SLA applies). Deletion requests by the sender are honored within reason on first ask; the operator does not retain messages for derivative business uses.",
+    "new": "The operator's policy is to retain received messages in the operator's mail store for as long as the bilateral conversation is active and for a reasonable archival window afterwards (= the operator's normal mail retention; not a published retention policy because no contractual SLA applies). Deletion requests by the sender are honored within reason on first ask; the operator does not retain messages for derivative business uses."
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "初回応答は質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれか。 「受領しました、 後で返します」 1 行で済ませることを target としません。 簡単な質問には答えそのものが返り、 運用者が今日時点で context を持たない質問には次の 2 ステップが返ります。",
+    "new": "初回応答の target は、質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれかです。 「受領しました、 後で返します」 1 行で済ませることを target としません。 簡単な質問には答えそのものが返り、 運用者が今日時点で context を持たない質問には次の 2 ステップが返ります。"
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は info@ と独立した自動 alert で監視されており、 incoming inquiry が本物の outage の第一報になることはない。",
+    "new": "運用者の方針は single-tier の escalation です。 on-call rota も pager tier も secondary contact も設けません。 同様に、validator-host integrity は info@ と独立した自動 alert で監視する方針で、 本物の outage の第一報は、 incoming inquiry ではなく自動 alert を主としている。"
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "受信メッセージは bilateral 対話が active な期間 + 合理的なアーカイブ期間 (= 運用者の通常 mail retention、 contractual SLA 不適用なので公表 retention policy としていない) 運用者の mail store に保管されます。 送信者からの削除要求は初回要請時に reasonable に honor します。 運用者は派生的なビジネス用途のためにメッセージを保持しません。",
+    "new": "受信メッセージは bilateral 対話が active な期間 + 合理的なアーカイブ期間 (= 運用者の通常 mail retention、 contractual SLA 不適用なので公表 retention policy としていない) 運用者の mail store に保管する方針です。 送信者からの削除要求は初回要請時に reasonable に honor します。 運用者は派生的なビジネス用途のためにメッセージを保持しません。"
+  },
+  {
+    "page": "pledge",
+    "old": "Article 3 — Fee stability: /commitments/ (§ Fee policy) + /api/validator.json",
+    "new": "Article 3 — Fee stability: /api/validator.json (delegationFee)"
+  },
+  {
+    "page": "ja/pledge",
+    "old": "第 3 条 — 手数料の安定性: /ja/commitments/(手数料方針セクション)+ /api/validator.json",
+    "new": "第 3 条 — 手数料の安定性: /api/validator.json(delegationFee)"
+  },
+  {
+    "page": "commitments",
+    "old": "Every monthly cycle's AddPermissionlessValidatorTx ID is published with an explorer link on the cycle journal. Each entry includes period start / end, self-stake amount, fee, and the canonical explorer URL — so anyone can reconstruct the full renewal history from the public site without trusting any number rendered here.",
+    "new": "Every monthly cycle is published with a link to the validator's explorer page on the cycle journal. Each entry includes period start / end, self-stake amount, fee, and the canonical explorer URL — so anyone can reconstruct the full renewal history from the public site without trusting any number rendered here."
+  },
+  {
+    "page": "ja/commitments",
+    "old": "毎月の cycle 毎に発行される AddPermissionlessValidatorTx の ID は、explorer link 付きで 運用日誌 に公開する。各 entry には期間 start / end、self-stake 額、手数料、canonical な explorer URL を含む。これにより、本サイト上の表示値を信用せずとも、第三者が公開情報のみから再登録の全履歴を再構成できる。",
+    "new": "毎月の cycle は、validator の explorer ページへの link 付きで 運用日誌 に公開する。各 entry には期間 start / end、self-stake 額、手数料、canonical な explorer URL を含む。これにより、本サイト上の表示値を信用せずとも、第三者が公開情報のみから再登録の全履歴を再構成できる。"
+  },
+  {
+    "page": "decommission",
+    "old": "A delegator who checks the validator surface monthly will see the notice for at least three cycles before the validator stops.",
+    "new": "A delegator who checks the validator surface monthly will see the notice for about three cycles before the validator stops."
+  },
+  {
+    "page": "decommission",
+    "old": "The monthly cycle ending is normal operation. The operator re-registers a new cycle on the same NodeID; delegators see continuous service. Cycle history is on the cycle journal.",
+    "new": "The monthly cycle ending is normal operation. The operator re-registers a new cycle on the same NodeID; the recorded gaps between one cycle's end and the next one's start are 7 to 44 minutes. Cycle history is on the cycle journal."
+  },
+  {
+    "page": "decommission",
+    "old": "Replacing the underlying validator host while keeping the same NodeID is a continuity event documented on continuity. Not a decommission.",
+    "new": "Replacing the underlying validator host while keeping the same NodeID is not a decommission."
+  },
+  {
+    "page": "decommission",
+    "old": "Continuity — adjacent events (host migration, incident response) that are explicitly distinguished from a decommission.",
+    "new": "Continuity — scenarios adjacent to a decommission (hardware or hosting-provider outage, operator unavailability) and what each means for delegators."
+  },
+  {
+    "page": "ja/decommission",
+    "old": "validator surface を月次で確認する委任者は、 validator 停止前に少なくとも 3 cycle 分予告を目にできる。",
+    "new": "validator surface を月次で確認する委任者は、 validator 停止前に約 3 cycle 分予告を目にできる。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "毎月の cycle 終了は normal operation。 運用者が同じ NodeID で新 cycle を再登録、 委任者は連続サービスを受ける。 履歴は 運用日誌。",
+    "new": "毎月の cycle 終了は normal operation。 運用者が同じ NodeID で新 cycle を再登録、 記録した cycle 間の隙間(前の終わりから次の始まりまで)は 7〜44 分。 履歴は 運用日誌。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "同じ NodeID を維持しつつ validator host を入れ替えるのは 事業継続性 ページに記載の continuity event。 廃止ではない。",
+    "new": "同じ NodeID を維持しつつ validator host を入れ替えるのは廃止ではない。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "事業継続性 — 廃止と明示的に区別される隣接 event(host 移行、 incident response 等)。",
+    "new": "事業継続性 — 廃止に隣接するシナリオ(ハードウェア / ホスティング provider 障害、運用者の不在)と、それぞれが委任者に意味すること。"
+  },
+  {
+    "page": "continuity",
+    "old": "Delegations unlock automatically when the cycle ends. Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule. The validator's existence is not required for that.",
+    "new": "Delegations unlock automatically at the end time set for each delegation (the same as the validator's period end, or earlier). Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule — a protocol rule of metalgo's platformvm (RewardValidatorTx, v1.14.2). The validator's existence is not required for that."
+  },
+  {
+    "page": "continuity",
+    "old": "Handled. metalgo runs under systemd with Restart=on-failure; the host comes back from a reboot to a running validator in under 90 seconds. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number.",
+    "new": "Handled. metalgo runs in a Docker container with restart: unless-stopped; the validator is set to come back up automatically after a reboot. Uptime% on the P-Chain is each node's own measurement of how long it has seen the validator connected (snow/uptime in metalgo), so a one-shot restart lowers the public number only by the time the validator was disconnected."
+  },
+  {
+    "page": "continuity",
+    "old": "The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake and accrued rewards are unaffected — the validator simply reconnects when the host comes back. Persistent failure (provider-side data loss) is recoverable from staker-key backups; see the operator section below.",
+    "new": "The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake is unaffected — the validator simply reconnects when the host comes back. Rewards for the period are earned only if its uptime stays at or above the network's reward threshold (currently 80%). The recovery plan for persistent failure (provider-side data loss) is to restore from the encrypted off-host staker-key backup; see the operator section below."
+  },
+  {
+    "page": "continuity",
+    "old": "Monitored continuously. A separate alert pipeline → operator phone fires on disk > 85%, RAM > 90%, peer count < ~50, or metalgo process absence. Most events are resolved before public uptime% would notice.",
+    "new": "Monitored every five minutes, by a monitor on the validator host and an external watch. A separate alert pipeline → operator phone fires on disk > 85%, RAM > 95%, peer count < 10, or metalgo container absence."
+  },
+  {
+    "page": "continuity",
+    "old": "The renewal transaction is filed two days before the period end. If the operator becomes unable to file it, the validator simply expires at endTime. Self-stake and any unclaimed rewards return to the operator's P-Chain address. Active delegations from that cycle return to their delegators automatically — no operator action required. The validator can be re-registered later from a fresh AddPermissionlessValidatorTx once the operator is available again, or never. Nothing is destroyed by absence.",
+    "new": "The renewal transaction is filed right after the period ends (the recorded gaps between cycles are 7 to 44 minutes). If the operator becomes unable to file it, the validator simply expires at endTime. Self-stake and any unclaimed rewards return to the operator's P-Chain address. Active delegations from that cycle return to their delegators automatically — no operator action required. The validator can be re-registered later from a fresh AddPermissionlessValidatorTx once the operator is available again, or never. Nothing is destroyed by absence."
+  },
+  {
+    "page": "ja/continuity",
+    "old": "cycle 終了時に委任は自動的に解除されます。仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します。validator 本体の存在は必要条件ではありません。",
+    "new": "委任は、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に自動的に解除されます。仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します(metalgo の platformvm の protocol 規則。RewardValidatorTx、v1.14.2)。validator 本体の存在は必要条件ではありません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "対応済。metalgo は systemd の Restart=on-failure で起動、ホスト再起動後 90 秒以内に validator が再稼働します。P-Chain 上の uptime% が落ちるのは、十分な数の peer が一定時間以上の downtime を観測 + 合意投票が動いた場合のみなので、一発の再起動は public 数値上はほぼ見えません。",
+    "new": "対応済。metalgo は Docker の container で restart: unless-stopped を付けて動かしており、ホスト再起動後に validator が自動で再稼働する設定です。P-Chain 上の uptime% は、各 node が validator の接続時間を自分で観測した値(metalgo の snow/uptime)なので、一発の再起動で public 数値が下がるのは切断されていた時間の分だけです。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake と累積報酬は影響を受けません — ホストが復帰すれば validator は再接続します。永続的な障害(provider 側のデータ消失)は staker key バックアップから復旧可能(下記運用者セクション参照)。",
+    "new": "validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake は影響を受けません — ホストが復帰すれば validator は再接続します。その期間の報酬は、uptime が network の報酬の閾値(今は 80%)以上なら得られます。永続的な障害(provider 側のデータ消失)の復旧は、暗号化した off-host の staker key backup から戻す計画です(下記運用者セクション参照)。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "常時監視。別系統のアラートパイプライン → 運用者の端末が disk > 85% / RAM > 90% / peer 数 < ~50 / metalgo プロセス消失で発火します。多くの event は public uptime% が気付く前に解消されます。",
+    "new": "5 分ごとに監視(validator host 内の監視と外部の見張り)。別系統のアラートパイプライン → 運用者の端末が disk > 85% / RAM > 95% / peer 数 < 10 / metalgo の container 消失で発火します。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "再登録 tx は期間終了の 2 日前に投入する運用です。運用者が tx を投入できなくなれば、validator は endTime で素直に失効します。self-stake と未請求報酬は運用者の P-Chain アドレスに戻ります。その cycle にあった委任は自動的に各委任者に返却されます — 運用者のアクション不要。validator は運用者が動けるようになってから新規 AddPermissionlessValidatorTx で再登録するか、もしくは二度と再登録しないかは自由です。不在によって何かが破壊されることはありません。",
+    "new": "再登録 tx は期間が終わった直後に投入する運用です(記録した cycle 間の隙間は 7〜44 分)。運用者が tx を投入できなくなれば、validator は endTime で素直に失効します。self-stake と未請求報酬は運用者の P-Chain アドレスに戻ります。その cycle にあった委任は自動的に各委任者に返却されます — 運用者のアクション不要。validator は運用者が動けるようになってから新規 AddPermissionlessValidatorTx で再登録するか、もしくは二度と再登録しないかは自由です。不在によって何かが破壊されることはありません。"
+  },
+  {
+    "page": "risk-disclosure",
+    "old": "Few large delegators can concentrate received stake. A single large delegator leaving at cycle end materially changes the validator's economics. This is a fact of being a small validator and is not mitigated by any operator action available within the current scale.",
+    "new": "Received stake can be concentrated in one or a few delegators (the current count is delegatorCount in /api/validator.json). A single large delegator leaving when its delegation ends materially changes the validator's economics. This is a fact of being a small validator and is not mitigated by any operator action available within the current scale."
+  },
+  {
+    "page": "risk-disclosure",
+    "old": "The public site at metal.freedom-yield.com can be unreachable while metalgo keeps producing consensus signals. Conversely, the site can be up while the validator has degraded. Always verify validator state on chain via the explorer or /api/validator.json.",
+    "new": "The public site at metal.freedom-yield.com can be unreachable while metalgo keeps producing consensus signals. Conversely, the site can be up while the validator has degraded. Always verify validator state on chain via the explorer or the public RPC (api.metalblockchain.org); /api/validator.json is the operator's published copy."
+  },
+  {
+    "page": "risk-disclosure",
+    "old": "Validating a subnet typically requires additional metalgo process(es) and dedicated capacity. This validator's current infrastructure does not automatically cover subnet validation; that would be a separate undertaking, announced in advance per commitment §8 if and when undertaken.",
+    "new": "Validating a subnet typically requires additional metalgo process(es) and dedicated capacity. This validator's current infrastructure does not automatically cover subnet validation; that would be a separate undertaking, announced in advance, as described under Subnet validation joining on continuity, if and when undertaken."
+  },
+  {
+    "page": "ja/risk-disclosure",
+    "old": "少数の大口委任者が受入 stake を集中させる可能性がある。cycle 末に大口委任者 1 件が抜けるだけで本 validator の経済構造は 大きく変動する。これは小規模 validator である事実の帰結であり、現スケールにおいて運用者が取り得る mitigation は存在しない。",
+    "new": "受入 stake は 1 件または少数の委任者に集中しうる(今の件数は /api/validator.json の delegatorCount)。委任の終了で大口委任者 1 件が抜けるだけで本 validator の経済構造は 大きく変動する。これは小規模 validator である事実の帰結であり、現スケールにおいて運用者が取り得る mitigation は存在しない。"
+  },
+  {
+    "page": "ja/risk-disclosure",
+    "old": "metal.freedom-yield.com が到達不能でも metalgo は consensus signal を発信し続ける場合がある。 逆にサイトが見えていても validator が degrade している場合がある。validator の状態確認は必ず explorer または /api/validator.json で on-chain に確認すること。",
+    "new": "metal.freedom-yield.com が到達不能でも metalgo は consensus signal を発信し続ける場合がある。 逆にサイトが見えていても validator が degrade している場合がある。validator の状態確認は必ず explorer または 公開 RPC(api.metalblockchain.org)で on-chain に確認すること。/api/validator.json は運用者が公開する写しである。"
+  },
+  {
+    "page": "ja/risk-disclosure",
+    "old": "subnet validation は通常、metalgo プロセスを追加で要し、専用 capacity も必要となる。本 validator の 現行インフラは subnet validation を自動的にカバーしない。subnet 参加は別個の取り組みであり、実施する場合は commitment §8 に従い事前に公示する。",
+    "new": "subnet validation は通常、metalgo プロセスを追加で要し、専用 capacity も必要となる。本 validator の 現行インフラは subnet validation を自動的にカバーしない。subnet 参加は別個の取り組みであり、実施する場合は 事業継続性ページの「subnet への validation 参加」に書いた通り事前に公示する。"
+  },
+  {
+    "page": "security-posture",
+    "old": "Private staking key. Never leaves the host's encrypted volume. Classified SECRET (S1).",
+    "new": "Private staking key. Kept on the host's encrypted volume; only an encrypted backup is stored off-host, never the plain key. Classified SECRET (S1)."
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "staking 私鍵。 host の暗号化 volume 外には絶対に出ない。 SECRET 分類(S1)。",
+    "new": "staking 私鍵。 host の暗号化 volume に置く。 off-host に出るのは暗号化した backup だけで、 平文は host の外に出さない。 SECRET 分類(S1)。"
+  },
+  {
+    "page": "commitments",
+    "old": "Every SEV-1 / SEV-2 incident is documented on the incidents page with timeline, root cause, and impact within 24 hours of resolution. The underlying JSON at /api/incidents.json is the source of truth — an empty list means an empty list, not a curated one.",
+    "new": "The operator commits to document every SEV-1 / SEV-2 incident on the incidents page with timeline, root cause, and impact within 24 hours of resolution. The underlying JSON at /api/incidents.json is the source of truth — an empty list means an empty list, not a curated one."
+  },
+  {
+    "page": "commitments",
+    "old": "Delegations remain in delegators' wallets at all times. The operator can never withdraw, transfer, or freeze delegated METAL. The Avalanche-derived P-Chain protocol returns delegated stake to its owner at cycle end regardless of operator action or inaction.",
+    "new": "Delegations remain in delegators' wallets at all times. The operator can never withdraw, transfer, or freeze delegated METAL. The Avalanche-derived P-Chain protocol returns delegated stake to its owner at the end time set for each delegation (the same as the validator's period end, or earlier) regardless of operator action or inaction."
+  },
+  {
+    "page": "commitments",
+    "old": "Production-grade VPS that meets the Metallicus minimum recommendation. No \"institutional-ready\", \"multi-region\", \"enterprise SLA\", or \"subnet operator\" claims that exceed delivered reality. Current capacity is documented in continuity and risk disclosure.",
+    "new": "The operator's policy is to run on a production-grade VPS that meets the Metallicus minimum recommendation. No \"institutional-ready\", \"multi-region\", \"enterprise SLA\", or \"subnet operator\" claims that exceed delivered reality. Current capacity is documented in continuity and risk disclosure."
+  },
+  {
+    "page": "commitments",
+    "old": "When observability, UX polish, or new features would compete with metalgo health for resources, the validator process wins. Documented in docs/CONSTITUTION.md §2. In practice this means non-essential dashboards are degraded or paused before metalgo is ever constrained.",
+    "new": "When observability, UX polish, or new features would compete with metalgo health for resources, the validator process wins. Documented in docs/CONSTITUTION.md §2. In practice the operator's policy is to degrade or pause non-essential dashboards before constraining metalgo."
+  },
+  {
+    "page": "commitments",
+    "old": "The validator host and the public web host are independent. A web outage does not affect metalgo uptime; a validator outage does not break the public site. Each side can be observed and recovered without touching the other — see continuity for the full scenario walkthrough.",
+    "new": "The validator host and the public web host are designed to be independent. A web outage is not expected to affect metalgo uptime; a validator outage is not expected to break the public site. Each side is meant to be observable and recoverable without touching the other — see continuity for the full scenario walkthrough."
+  },
+  {
+    "page": "commitments",
+    "old": "Host paths, IP addresses, SSH credentials, BasicAuth hashes, ntfy topics, and similar are classified SECRET under docs/CONSTITUTION.md §4.1 and never appear in the public repository, site content, issues, or commit messages. Public surfaces show validator state, not the infrastructure that produces it.",
+    "new": "Host paths, IP addresses, SSH credentials, BasicAuth hashes, ntfy topics, and similar are classified SECRET under docs/CONSTITUTION.md §4.1 and must never appear in the public repository, site content, issues, or commit messages. Public surfaces show validator state, not the infrastructure that produces it."
+  },
+  {
+    "page": "commitments",
+    "old": "Incoming inquiries to info@metal.freedom-yield.com receive a first response within 24 hours on Japan business days (excluding weekends and Japanese national holidays). The first response either substantively answers the question or sets a clear bilateral next step; a single line acknowledging receipt is not the target. The inquiry surface and the structured information requested are documented on the inquiry page — no name or organisation is required to send one.",
+    "new": "The target for incoming inquiries to info@metal.freedom-yield.com is a first response within 24 hours on Japan business days (excluding weekends and Japanese national holidays). The first response either substantively answers the question or sets a clear bilateral next step; a single line acknowledging receipt is not the target. The inquiry surface and the structured information requested are documented on the inquiry page — no name or organisation is required to send one."
+  },
+  {
+    "page": "decommission",
+    "old": "The Avalanche-derived P-Chain protocol returns delegated stake to its owner at cycle end regardless of operator action; there is no slashing risk during a decommission window.",
+    "new": "The Avalanche-derived P-Chain protocol returns delegated stake to its owner at the end time set for each delegation (the same as the validator's period end, or earlier) regardless of operator action; there is no slashing risk during a decommission window."
+  },
+  {
+    "page": "decommission",
+    "old": "If a delegator is institutional, the 90-day window aligns with most internal change-management cadences (board notice, signoff, treasury reallocation, audit trail).",
+    "new": "If a delegator is institutional, its internal change-management steps (board notice, signoff, treasury reallocation, audit trail) may need more than 90 days, which is why 90 days is a floor, not a ceiling."
+  },
+  {
+    "page": "decommission",
+    "old": "A fee policy change is a commitment-level event with its own notice protocol (commitment #1, fee stability). It does not trigger this page's 90-day notice unless the operator also decides to exit.",
+    "new": "A fee policy change is a commitment-level event with its own notice protocol. It does not trigger this page's 90-day notice unless the operator also decides to exit."
+  },
+  {
+    "page": "decommission",
+    "old": "The page is also not an exit signal. No decommission is planned at the time of writing. The policy is documented in advance precisely so that, if it ever activates, the activation mechanism is already known and verifiable.",
+    "new": "The page is also not an exit signal. No decommission is planned at the time of writing, and no decommission notice has been committed to the public repository. The policy is documented in advance precisely so that, if it ever activates, the activation mechanism is already known and verifiable."
+  },
+  {
+    "page": "continuity",
+    "old": "Self-stake recovery is on us, not delegators. Operator key loss affects the operator's own stake only.",
+    "new": "Self-stake recovery is on us, not delegators. Under the same protocol rules, operator key loss affects the operator's own stake only."
+  },
+  {
+    "page": "continuity",
+    "old": "The BLS staker key is backed up in three locations, two of which are geographically separated from the operator. Loss of all three would mean the validator becomes permanently inactive at the next period boundary — but the corresponding self-stake on the P-Chain still returns to the reward address (a separate wallet key whose security model is independent). A compromised staker key cannot move funds, only sign blocks; the worst outcome is impersonation of the node identity until period end.",
+    "new": "The validator's staking keys (staker.key and signer.key) are kept in encrypted off-host backups; the number and locations are not published. Loss of every copy would mean the validator becomes permanently inactive at the next period boundary — but the corresponding self-stake on the P-Chain still returns to the reward address (a separate wallet key whose security model is independent). A compromised staker key cannot move funds, only sign blocks; the worst outcome is impersonation of the node identity until period end."
+  },
+  {
+    "page": "continuity",
+    "old": "This is the only failure mode where self-stake could be unrecoverable. The reward address is a Metal Wallet web wallet (24-word mnemonic on the Avalanche derivation), with the seed backed up in a separate offline location from the staker keys. The two key materials never sit on the same medium.",
+    "new": "This is the failure mode in this section where self-stake could be unrecoverable. The reward address is a wallet key. The operator's policy is to keep its seed backed up offline, on a medium separate from the staker keys, so the two key materials never sit on the same medium."
+  },
+  {
+    "page": "continuity",
+    "old": "We follow Metallicus' canonical guidance — the validator runs the version the Foundation publishes for the active mainnet. Forks are signalled in advance with a coordinated upgrade window; the validator is upgraded inside that window or, if downtime is unavoidable, after it. Uptime% impact would be documented in the incident log and reflected in the next cycle journal entry.",
+    "new": "We follow Metallicus' canonical guidance — the validator runs the metalgo release published in the MetalBlockchain/metalgo repository on GitHub for the active mainnet. When a fork is announced with an upgrade window, the validator is upgraded inside that window or, if downtime is unavoidable, after it. Uptime% impact would be documented in the incident log and reflected in the next cycle journal entry."
+  },
+  {
+    "page": "continuity",
+    "old": "Outside operator control. We monitor for it, but the response is the same as every other validator's: wait for canonical guidance from Metallicus / the Metal Foundation, apply the prescribed remediation. No special operator-side action is possible during the halt itself.",
+    "new": "Outside operator control. We monitor for it, but the response is the same as every other validator's: wait for canonical guidance from Metallicus, apply the prescribed remediation. No special operator-side action is possible during the halt itself."
+  },
+  {
+    "page": "continuity",
+    "old": "Phase 1 is mainnet-only. Joining a subnet is a deliberate decision that would be announced in the roadmap and explained in the journal before any tx is filed. Subnet participation does not affect existing mainnet delegations.",
+    "new": "Phase 1 is mainnet-only (the operator's /api/validator.json records phase 1 and mode mainnet). Joining a subnet is a deliberate decision that would be announced in the roadmap and explained in the journal before any tx is filed. Subnet participation is not intended to affect existing mainnet delegations."
+  },
+  {
+    "page": "continuity",
+    "old": "The web host (web host) and the validator host (validator host) are completely independent. A web outage has zero effect on the validator. During an outage, anyone can query api.metalblockchain.org directly for the same validator state this site displays — see the Open data page for the exact RPC method and filters.",
+    "new": "The web host (web host) and the validator host (validator host) are designed to be independent. A web outage is not expected to affect the validator. During an outage, anyone can query api.metalblockchain.org directly for the same validator state this site displays — see the Open data page for the exact RPC method and filters."
+  },
+  {
+    "page": "continuity",
+    "old": "Domain renewal is autopay'd well in advance of expiry; status is on the operator's monthly review checklist. The validator's existence is on-chain — the domain is just a presentation layer. If metal.freedom-yield.com ever stops resolving, the NodeID still validates blocks; only the public dashboard goes dark.",
+    "new": "The operator's policy is to renew the domain well in advance of expiry and to check its status in a monthly review. The validator's existence is on-chain — the domain is just a presentation layer. If metal.freedom-yield.com ever stops resolving, the NodeID still validates blocks; only the public dashboard goes dark."
+  },
+  {
+    "page": "continuity",
+    "old": "Avalanche-derived chains (Metal included) were designed so that delegator funds are safe even when the validator operator behaves badly or vanishes entirely. The P-Chain returns delegated stake on schedule; there is no slashing that could harm a delegator's principal. The worst credible outcome of \"Freedom Yield disappears tomorrow\" is a single cycle's rewards foregone, which on the operating cadence we run is approximately one calendar month.",
+    "new": "Under the protocol rules of Avalanche-derived chains (Metal included), delegator funds are safe even when the validator operator behaves badly or vanishes entirely. The P-Chain returns delegated stake on schedule (RewardValidatorTx); metalgo's platformvm (v1.14.2) has no slashing transaction type, so there is no slashing that could harm a delegator's principal. The worst credible outcome of \"Freedom Yield disappears tomorrow\" is a single cycle's rewards foregone, which on the operating cadence we run is approximately one calendar month."
+  },
+  {
+    "page": "continuity",
+    "old": "What we add on top of that protocol-level safety: a public audit trail (incidents, journal, open data), a documented recovery model with backups in three independent locations, and the explicit commitment that decisions which would affect delegators are announced before they're executed — never after.",
+    "new": "What we add on top of that protocol-level safety: a public audit trail (incidents, journal, open data), a documented recovery model with encrypted off-host backups, and the explicit commitment that decisions which would affect delegators are announced before they're executed — never after."
+  },
+  {
+    "page": "jurisdiction",
+    "old": "Operational alerts, anomaly detection, and renewal-window monitoring run in JST. The validator's responsiveness window overlaps most Asia-Pacific business hours, which is reflected in incident-response timing and cycle-renewal cadence.",
+    "new": "The operator works in JST. The operator's responsiveness window overlaps most Asia-Pacific business hours, which is reflected in incident-response timing and cycle-renewal cadence."
+  },
+  {
+    "page": "jurisdiction",
+    "old": "This validator publishes a brand identity (Freedom Yield), a public site, a stable contact, an incident log, and operating commitments. Many Metal Blockchain validators operate anonymously; that is their choice, this is ours. Both stances are valid — we have selected the public one.",
+    "new": "This validator publishes a brand identity (Freedom Yield), a public site, a stable contact, an incident log, and operating commitments. A validator may operate anonymously; that is its choice, this is ours. Both stances are valid — we have selected the public one."
+  },
+  {
+    "page": "risk-disclosure",
+    "old": "Self-stake is small. Delegation capacity is limited to 5× self-stake by protocol design. Capacity grows only as the operator adds self-stake at renewal time. The current self-stake figure is published on the home status section and in the cycle journal; it does not change mid-cycle.",
+    "new": "Self-stake is small. Delegation capacity is limited to 5× self-stake by the protocol rules (MaxValidatorWeightFactor in metalgo's platformvm, v1.14.2). Capacity grows only as the operator adds self-stake at renewal time. The current self-stake figure is published on the home status section and in the cycle journal; it does not change mid-cycle."
+  },
+  {
+    "page": "risk-disclosure",
+    "old": "This validator is operated by a single individual. There is no segregation of duties, no on-call rotation team, no independent change-approval board, and no organisational redundancy in operational decisions. The Constitution and Operating Model define an \"AI proposes, operator approves each change, AI executes and verifies\" pattern for changes on the validator host (the operator may also execute a change personally; key custody, keystore unlocks and wallet operations stay with the operator). The AI acts only on the operator's approval, so the final-approval authority still rests with one person, and an AI assistant is not an independent reviewer. Response time outside Japan business hours is best-effort, not guaranteed. Operator unavailability at renewal time means the validator's current cycle ends and delegated stake is returned automatically (per the no-slashing property documented on the continuity page); the validator itself does not pose loss-of-principal risk from operator absence, but evaluators relying on continuous operator response should plan accordingly.",
+    "new": "This validator is operated by a single individual. There is no segregation of duties, no on-call rotation team, no independent change-approval board, and no organisational redundancy in operational decisions. The Constitution and Operating Model define an \"AI proposes, operator approves each change, AI executes and verifies\" pattern for changes on the validator host (the operator may also execute a change personally; key custody, keystore unlocks and wallet operations stay with the operator). The AI acts, under that pattern, only on the operator's approval, so the final-approval authority still rests with one person, and an AI assistant is not an independent reviewer. Response time outside Japan business hours is best-effort, not guaranteed. Operator unavailability at renewal time means the validator's current cycle ends and delegated stake is returned automatically (per the no-slashing property documented on the continuity page); the validator itself does not pose loss-of-principal risk from operator absence, but evaluators relying on continuous operator response should plan accordingly."
+  },
+  {
+    "page": "security-posture",
+    "old": "Always-on L3 / L4 DDoS auto-mitigation, IP reputation filtering, edge caching for static assets, HTTPS termination. Per-IP rate limiting active at this layer. Tightening rules exist for sustained attack — see the runbook in docs/SECURITY_LAYERS.md.",
+    "new": "The edge provider's L3 / L4 DDoS mitigation, IP reputation filtering, edge caching for static assets, HTTPS termination. The operator's policy is to apply per-IP rate limiting at this layer. Tightening rules exist for sustained attack — see the runbook in docs/SECURITY_LAYERS.md."
+  },
+  {
+    "page": "security-posture",
+    "old": "A Caddy reverse proxy enforces per-IP and per-endpoint quotas in memory. Requests over quota return 429 Too Many Requests. The plugin honours the edge-CDN-forwarded client IP.",
+    "new": "A reverse proxy is configured to enforce per-IP and per-endpoint quotas in memory. Requests over quota are configured to return 429 Too Many Requests. The configuration honours the edge-CDN-forwarded client IP."
+  },
+  {
+    "page": "security-posture",
+    "old": "The web host's own provider-managed firewall and TLS terminator sit between the edge and the application gateway. Provider-side DDoS mitigation is available as an escalation channel if the upstream layers are overwhelmed.",
+    "new": "The design places the web host's own provider-managed firewall and TLS terminator between the edge and the application gateway, with provider-side DDoS mitigation as an escalation channel if the upstream layers are overwhelmed."
+  },
+  {
+    "page": "security-posture",
+    "old": "Standard hardening: a host firewall exposing only SSH and the validator's peer-to-peer port on the validator side, fail2ban on the SSH daemon on both sides, public-key SSH only, password-based SSH disabled. The operator status page sits behind an edge access-control policy limited to the operator.",
+    "new": "Standard hardening is the policy on both hosts: a host firewall that exposes only the ports each host needs, brute-force protection on the SSH daemon, public-key SSH only, password-based SSH disabled. The operator status page sits behind an edge access-control policy limited to the operator."
+  },
+  {
+    "page": "security-posture",
+    "old": "Backups are encrypted off-host, stored in independent locations, and never described by full path in any public artifact. The rotation strategy follows the Avalanche-derived constraint that an active validation period cannot have its underlying key swapped without invalidating the NodeID; rotation therefore aligns with cycle boundaries. The compromise-response procedure (stop the node, identify and destroy implicated backups, stand up a new NodeID, publish an incident entry) is documented in the runbook.",
+    "new": "The backup policy is encrypted off-host storage in independent locations, and never describing a backup by full path in any public artifact. The rotation strategy follows the Avalanche-derived constraint that an active validation period cannot have its underlying key swapped without invalidating the NodeID; rotation therefore aligns with cycle boundaries. The compromise-response procedure (stop the node, identify and destroy implicated backups, stand up a new NodeID, publish an incident entry) is documented in the runbook."
+  },
+  {
+    "page": "ja/commitments",
+    "old": "全ての SEV-1 / SEV-2 incident は、解決から 24 時間以内に incident ページ に timeline / root cause / impact を記載する。実体は /api/incidents.json の JSON。empty list は「隠した list」ではなく、文字通り該当 event がないことを意味する。",
+    "new": "全ての SEV-1 / SEV-2 incident は、解決から 24 時間以内に incident ページ に timeline / root cause / impact を記載することを約束する。実体は /api/incidents.json の JSON。empty list は「隠した list」ではなく、文字通り該当 event がないことを意味する。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "委任 stake は常に委任者の wallet に残る。運用者が委任 METAL を引き出す・移動する・凍結することはいかなる場面でも不可能。 Avalanche 派生の P-Chain protocol は、運用者の action 有無に関わらず cycle 終了時に委任 stake を所有者へ返却する。",
+    "new": "委任 stake は常に委任者の wallet に残る。運用者が委任 METAL を引き出す・移動する・凍結することはいかなる場面でも不可能。 Avalanche 派生の P-Chain protocol は、運用者の action 有無に関わらず、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に委任 stake を所有者へ返却する。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "Metallicus 推奨 minimum spec を満たす production-grade VPS で稼働する。実体を超える「institutional-ready」 「multi-region」「enterprise SLA」「subnet operator」等の主張はしない。現在の capacity は 事業継続性 と リスク開示 に文書化する。",
+    "new": "運用者の方針として、Metallicus 推奨 minimum spec を満たす production-grade VPS で稼働する。実体を超える「institutional-ready」 「multi-region」「enterprise SLA」「subnet operator」等の主張はしない。現在の capacity は 事業継続性 と リスク開示 に文書化する。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "観測機能 / UX 改善 / 新機能と metalgo の健全性が resource 上で競合する場合、validator プロセスを優先する。 docs/CONSTITUTION.md §2 に明文化。実運用上は、metalgo を制約する前に補助的な dashboard を degrade / 一時停止する。",
+    "new": "観測機能 / UX 改善 / 新機能と metalgo の健全性が resource 上で競合する場合、validator プロセスを優先する。 docs/CONSTITUTION.md §2 に明文化。運用の方針として、metalgo を制約する前に補助的な dashboard を degrade / 一時停止する。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "validator ホストと public web ホストは独立。web 障害は metalgo uptime に影響せず、validator 障害は public site を壊さない。両側はそれぞれ独立に観測・復旧でき、片方を触らずにもう片方を扱える — シナリオ別の動作は 事業継続性 参照。",
+    "new": "validator ホストと public web ホストは独立させる設計。web 障害は metalgo uptime に影響しない想定で、validator 障害は public site を壊さない想定。両側はそれぞれ独立に観測・復旧できる設計で、片方を触らずにもう片方を扱える — シナリオ別の動作は 事業継続性 参照。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "ホストの path、IP、SSH credential、BasicAuth hash、ntfy topic 等は docs/CONSTITUTION.md §4.1 で SECRET 分類とし、public リポジトリ / サイトコンテンツ / issue / commit message に一切出さない。public surface に 現れるのは validator の state であって、それを生む infrastructure ではない。",
+    "new": "ホストの path、IP、SSH credential、BasicAuth hash、ntfy topic 等は docs/CONSTITUTION.md §4.1 で SECRET 分類とし、public リポジトリ / サイトコンテンツ / issue / commit message に一切出してはならない。public surface に 現れるのは validator の state であって、それを生む infrastructure ではない。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "営業日 24 時間以内の問い合わせ初回応答",
+    "new": "営業日 24 時間以内の問い合わせ初回応答の目標"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "info@metal.freedom-yield.com 宛の問い合わせには、 日本の営業日(週末・日本の祝日を除く) ベースで 24 時間以内に初回応答する。 初回応答は質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれかであり、 受領通知 1 行で済ませることを target としない。 問い合わせの送信経路と推奨記載項目は 問い合わせページ に記載 — 氏名や所属の明示は **不要** で送信できる。",
+    "new": "info@metal.freedom-yield.com 宛の問い合わせには、 日本の営業日(週末・日本の祝日を除く) ベースで 24 時間以内に初回応答することを目標とする。 初回応答は質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれかであり、 受領通知 1 行で済ませることを target としない。 問い合わせの送信経路と推奨記載項目は 問い合わせページ に記載 — 氏名や所属の明示は **不要** で送信できる。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "Avalanche 派生 P-Chain protocol は、 運用者 action の有無に関わらず cycle 終了時に委任 stake を所有者へ返却する。 廃止 window 中に slashing risk はない。",
+    "new": "Avalanche 派生 P-Chain protocol は、 運用者 action の有無に関わらず、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に委任 stake を所有者へ返却する。 廃止 window 中に slashing risk はない。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "委任者が institutional の場合、 90 日 window は大半の社内 change management cadence(board 通知、 signoff、 treasury 再配分、 監査証跡)と整合する。",
+    "new": "委任者が institutional の場合、 社内の change management(board 通知、 signoff、 treasury 再配分、 監査証跡)に 90 日を超える時間が要ることもあり、 90 日は floor であって ceiling ではない。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "fee policy 変更は commitment 階の event で、 別の notice protocol を持つ(commitment #1, fee stability)。 運用者が同時に廃止も決定しない限り、 本ページの 90 日予告は trigger しない。",
+    "new": "fee policy 変更は commitment 階の event で、 別の notice protocol を持つ。 運用者が同時に廃止も決定しない限り、 本ページの 90 日予告は trigger しない。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "本ページは exit signal でもない。 執筆時点で 廃止の予定はない。 ポリシーを事前に文書化するのは、 仮に発動する場合に発動 mechanism が既知 / 検証可能であるようにするため。",
+    "new": "本ページは exit signal でもない。 執筆時点で 廃止の予定はない(廃止予告の commit も public repository にはない)。 ポリシーを事前に文書化するのは、 仮に発動する場合に発動 mechanism が既知 / 検証可能であるようにするため。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "self-stake 回収は運用者側の責任。運用者の鍵紛失が委任者の資金に影響することはありません。",
+    "new": "self-stake 回収は運用者側の責任。上記の protocol 規則のもとでは、運用者の鍵紛失が委任者の資金に影響することはありません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "BLS staker key は 3 箇所に backup され、うち 2 箇所は運用者から地理的に分離されています。3 箇所全てを失った場合は、次の期間境界で validator が恒久的に inactive になりますが、対応する self-stake は P-Chain 上で reward address に返却されます(reward address の鍵管理は staker key とは独立した別系統です)。staker key の漏洩で資金が動かされることはなく、最悪でも期間終了まで node identity の impersonation が可能になるだけです。",
+    "new": "validator の staking 鍵(staker.key と signer.key)は暗号化した off-host backup に保管し、数と場所は公開しません。全ての写しを失った場合は、次の期間境界で validator が恒久的に inactive になりますが、対応する self-stake は P-Chain 上で reward address に返却されます(reward address の鍵管理は staker key とは独立した別系統です)。staker key の漏洩で資金が動かされることはなく、最悪でも期間終了まで node identity の impersonation が可能になるだけです。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "self-stake が回収不能になる唯一のシナリオです。reward address は Metal Wallet web 版 wallet(24 語 Avalanche 派生)で、seed は staker key とは別のオフライン媒体に保管されています。両者は同じ媒体に同居しません。",
+    "new": "このセクションの中で self-stake が回収不能になりうるシナリオです。reward address は wallet の鍵です。運用者の方針として、seed は staker key とは別のオフライン媒体に保管し、両者は同じ媒体に同居させません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "Metallicus の canonical 指示に従います — validator は Foundation が mainnet 用に publish したバージョンを動かします。fork は事前に upgrade window つきで signal されるので、その window 内、もしくはやむを得ず downtime が発生する場合は window 後にアップグレードします。uptime% への影響は incident log に記録、次の cycle journal entry にも反映されます。",
+    "new": "Metallicus の canonical 指示に従います — validator は MetalBlockchain/metalgo repository で mainnet 用に publish された metalgo の release を動かします。fork が upgrade window つきで告知された場合は、その window 内、もしくはやむを得ず downtime が発生する場合は window 後にアップグレードします。uptime% への影響は incident log に記録、次の cycle journal entry にも反映されます。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "運用者の制御外。監視はしていますが、対応は他の validator と同じ — Metallicus / Metal Foundation の canonical 指示を待ち、指示通りに remediation を適用します。halt 中に運用者側で取れる特別なアクションはありません。",
+    "new": "運用者の制御外。監視はしていますが、対応は他の validator と同じ — Metallicus の canonical 指示を待ち、指示通りに remediation を適用します。halt 中に運用者側で取れる特別なアクションはありません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "Phase 1 は mainnet のみです。subnet 参加は roadmap で事前告知し、journal で経緯を説明してから tx を投入する deliberate な判断です。subnet 参加が既存 mainnet 委任に影響することはありません。",
+    "new": "Phase 1 は mainnet のみです(運用者の /api/validator.json は phase 1・mode mainnet を記録しています)。subnet 参加は roadmap で事前告知し、journal で経緯を説明してから tx を投入する deliberate な判断です。subnet 参加が既存 mainnet 委任に影響することは意図していません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "Web ホスト(web host)と validator ホスト(validator host)は完全に独立しています。web 障害は validator にゼロ影響です。障害中も、誰でも api.metalblockchain.org を直接叩けば本サイトと同じ validator state が取得できます — 具体的な RPC method / filter は 公開データ ページ参照。",
+    "new": "Web ホスト(web host)と validator ホスト(validator host)は独立する設計です。web 障害は validator に影響しない想定です。障害中も、誰でも api.metalblockchain.org を直接叩けば本サイトと同じ validator state が取得できます — 具体的な RPC method / filter は 公開データ ページ参照。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "domain 更新は失効よりかなり前に autopay で更新されます。状態は運用者の月次レビューチェックリスト項目です。validator は on-chain で存在しているので、domain は表示レイヤーに過ぎません。metal.freedom-yield.com が resolve しなくなっても、NodeID は引き続きブロックを validate し続け、public dashboard だけが見えなくなります。",
+    "new": "運用者の方針として、domain は失効よりかなり前に更新し、状態は月次レビューで確認します。validator は on-chain で存在しているので、domain は表示レイヤーに過ぎません。metal.freedom-yield.com が resolve しなくなっても、NodeID は引き続きブロックを validate し続け、public dashboard だけが見えなくなります。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "Avalanche 派生チェーン(Metal を含む)は、運用者が悪意ある行動をしても、姿を消しても、委任者の資金は安全に 設計されています。P-Chain は委任 stake を予定通り返却し、委任者の元本に害を及ぼす slashing は存在しません。 「Freedom Yield が明日消える」シナリオの最悪結果でも、1 cycle 分の報酬を取り損ねるだけ — 今の運用ペースでは 約 1 ヶ月分です。",
+    "new": "Avalanche 派生チェーン(Metal を含む)の protocol 規則のもとでは、運用者が悪意ある行動をしても、姿を消しても、委任者の資金は安全です。P-Chain は委任 stake を予定通り返却し(RewardValidatorTx)、metalgo の platformvm(v1.14.2)には slash する tx 種別がなく、委任者の元本に害を及ぼす slashing は存在しません。 「Freedom Yield が明日消える」シナリオの最悪結果でも、1 cycle 分の報酬を取り損ねるだけ — 今の運用ペースでは 約 1 ヶ月分です。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "その protocol-level の安全に加えて当方が上乗せするもの: 公開された監査トレース(incidents / journal / open data)、 3 箇所の独立 backup を持つ documented な recovery model、そして委任者に影響する判断は実行前に告知する明示的なコミット(事後告知はしない)。",
+    "new": "その protocol-level の安全に加えて当方が上乗せするもの: 公開された監査トレース(incidents / journal / open data)、 暗号化した off-host backup を持つ documented な recovery model、そして委任者に影響する判断は実行前に告知する明示的なコミット(事後告知はしない)。"
+  },
+  {
+    "page": "ja/jurisdiction",
+    "old": "運用アラート、異常検知、再登録 window の monitoring は JST で稼働しています。validator の応答 window は Asia-Pacific の business hours と大きく重なり、incident 対応のタイミング、cycle 再登録のリズムにそれが反映されます。",
+    "new": "運用者は JST で稼働しています。運用者の応答 window は Asia-Pacific の business hours と大きく重なり、incident 対応のタイミング、cycle 再登録のリズムにそれが反映されます。"
+  },
+  {
+    "page": "ja/jurisdiction",
+    "old": "本 validator はブランド identity(Freedom Yield)、public サイト、安定した連絡手段、incident log、運用コミットメントを公開しています。Metal Blockchain には匿名運用の validator も多く存在しますが、それは彼らの選択であり、我々の選択はこちらです。両方の stance とも valid で、当方は public な側を選んでいます。",
+    "new": "本 validator はブランド identity(Freedom Yield)、public サイト、安定した連絡手段、incident log、運用コミットメントを公開しています。validator は匿名で運用することもでき、それはその運用者の選択であり、我々の選択はこちらです。両方の stance とも valid で、当方は public な側を選んでいます。"
+  },
+  {
+    "page": "ja/risk-disclosure",
+    "old": "Self-stake は小規模である。委任受入容量は protocol 設計により self-stake の 5 倍に上限が設定されている。受入容量は 再登録時に運用者が self-stake を追加した分だけ拡大する。現在値は status セクションおよび 運用日誌 に公開しており、cycle 期間中は変動しない。",
+    "new": "Self-stake は小規模である。委任受入容量は protocol の規則(metalgo の platformvm の MaxValidatorWeightFactor、v1.14.2)により self-stake の 5 倍に上限が設定されている。受入容量は 再登録時に運用者が self-stake を追加した分だけ拡大する。現在値は status セクションおよび 運用日誌 に公開しており、cycle 期間中は変動しない。"
+  },
+  {
+    "page": "ja/risk-disclosure",
+    "old": "本 validator は単一の個人によって運用されている。職務分掌は無く、 on-call rotation チーム / 独立 change-approval board / 組織的な意思決定冗長性は存在しない。 Constitution および Operating Model で validator host の変更について「AI が提案、 operator が変更ごとに承認、 AI が実行して検証」という pattern を定義している (operator が自ら実行することもあり、 鍵の保管・keystore の解錠・wallet 操作は operator に残る)。 AI は operator の承認なしには動かないため、 最終承認の権限は依然として同一人物にあり、 AI assistant は独立した審査者ではない。 日本の 営業時間外の応答時間は best-effort であり、 guaranteed ではない。 renewal 時に operator が応答不可になった場合、 validator は current cycle 終了時に自然に validator set から離脱し、 委任された stake は no-slashing 仕様により 自動的に返却される (continuity ページ参照)。 つまり validator 自体は operator 不在による元本損失リスクを孕まないが、 operator の継続的応答に依存する評価者は本制約を考慮されたい。",
+    "new": "本 validator は単一の個人によって運用されている。職務分掌は無く、 on-call rotation チーム / 独立 change-approval board / 組織的な意思決定冗長性は存在しない。 Constitution および Operating Model で validator host の変更について「AI が提案、 operator が変更ごとに承認、 AI が実行して検証」という pattern を定義している (operator が自ら実行することもあり、 鍵の保管・keystore の解錠・wallet 操作は operator に残る)。 この pattern では AI は operator の承認なしには動かないため、 最終承認の権限は依然として同一人物にあり、 AI assistant は独立した審査者ではない。 日本の 営業時間外の応答時間は best-effort であり、 guaranteed ではない。 renewal 時に operator が応答不可になった場合、 validator は current cycle 終了時に自然に validator set から離脱し、 委任された stake は no-slashing 仕様により 自動的に返却される (continuity ページ参照)。 つまり validator 自体は operator 不在による元本損失リスクを孕まないが、 operator の継続的応答に依存する評価者は本制約を考慮されたい。"
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "常時 L3 / L4 DDoS 自動緩和、 IP reputation filtering、 静的 asset の edge cache、 HTTPS 終端。 IP 単位の rate limiting も本層で active。 攻撃継続時の rule 強化手順は docs/SECURITY_LAYERS.md の runbook 参照。",
+    "new": "edge provider の L3 / L4 DDoS 緩和、 IP reputation filtering、 静的 asset の edge cache、 HTTPS 終端。 IP 単位の rate limiting は本層で適用する方針。 攻撃継続時の rule 強化手順は docs/SECURITY_LAYERS.md の runbook 参照。"
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "Caddy reverse proxy が IP / endpoint 単位の quota を in-memory で enforce。 quota 超過は 429 Too Many Requests。 edge CDN forwarded IP を honour する設定。",
+    "new": "reverse proxy は IP / endpoint 単位の quota を in-memory で enforce する設定。 quota 超過は 429 Too Many Requests を返す設定。 edge CDN forwarded IP を honour する設定。"
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "web host 側 provider-managed firewall と TLS terminator が edge と application gateway の間に挟まる。 上流層で吸収しきれない攻撃には provider-side DDoS 緩和を escalation channel として利用可。",
+    "new": "設計では、web host 側 provider-managed firewall と TLS terminator を edge と application gateway の間に置き、 上流層で吸収しきれない攻撃には provider-side DDoS 緩和を escalation channel とする。"
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "標準 hardening。 validator 側で SSH と validator の peer-to-peer ポートのみを host firewall で開放、 両 host で SSH daemon に fail2ban、 SSH は公開鍵のみ(password 認証無効)。 運用者用の状態ページは operator のみに限定した edge のアクセス制御の背後。",
+    "new": "標準 hardening は両 host の方針: 各 host に必要なポートだけを host firewall で開放、 SSH daemon に総当たり対策、 SSH は公開鍵のみ(password 認証無効)。 運用者用の状態ページは operator のみに限定した edge のアクセス制御の背後。"
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "backup は off-host で暗号化保管し、 独立した複数 location に置く。 full path を公開 artifact に書くことはない。 rotation 戦略は Avalanche 由来の制約(active な validation 期間中に key 差し替えると NodeID が変わって stake 無効化)に従い、 cycle 境界に合わせる。 漏洩対応手順(ノード停止 → 該当 backup の特定と破棄 → 新 NodeID 立ち上げ → incident entry 公開)は runbook に文書化済。",
+    "new": "backup の方針は、 off-host で暗号化保管し、 独立した複数 location に置き、 full path を公開 artifact に書かないこと。 rotation 戦略は Avalanche 由来の制約(active な validation 期間中に key 差し替えると NodeID が変わって stake 無効化)に従い、 cycle 境界に合わせる。 漏洩対応手順(ノード停止 → 該当 backup の特定と破棄 → 新 NodeID 立ち上げ → incident entry 公開)は runbook に文書化済。"
+  },
+  {
+    "page": "commitments",
+    "old": "Detect: ≤ 30 minutes from event onset (= the validator-host cron polls metalgo every 5 minutes; the upper bound is six ticks).",
+    "new": "Detect: ≤ 30 minutes from event onset."
+  },
+  {
+    "page": "ja/commitments",
+    "old": "検知 (detect): 発生から 30 分以内 (= validator-host の cron が metalgo を 5 分毎に poll、 上限 6 tick)",
+    "new": "検知 (detect): 発生から 30 分以内"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Caddy serves the static site with automatic HTTPS, HSTS, and a strict Content-Security-Policy (default-src 'none' base, narrow allowlists per directive).",
+    "new": "The web server serves the static site with automatic HTTPS, HSTS, and a strict Content-Security-Policy (default-src 'none' base, narrow allowlists per directive)."
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Caddy が静的サイトを配信。自動 HTTPS・HSTS・厳格な Content-Security-Policy(default-src 'none' をベースに各 directive ごとに narrow allowlist)。",
+    "new": "Web server が静的サイトを配信。自動 HTTPS・HSTS・厳格な Content-Security-Policy(default-src 'none' をベースに各 directive ごとに narrow allowlist)。"
+  },
+  {
+    "page": "verify",
+    "old": "live (append-only)",
+    "new": "live"
+  },
+  {
+    "page": "ja/verify",
+    "old": "live (append-only)",
+    "new": "live"
+  },
+  {
+    "page": "pledge",
+    "old": "Every reviewer of every validator ends up asking the same handful of questions — uptime history, incident handling, fee stability, exit notice, who is on the other side. A shared minimum-disclosure pattern reduces friction for reviewers and creates fewer surprises during selection. Anonymous operation remains a valid choice; the Pledge is for validators who have chosen a public stance.",
+    "new": "Reviewers of validators often end up asking the same handful of questions — uptime history, incident handling, fee stability, exit notice, who is on the other side. A shared minimum-disclosure pattern reduces friction for reviewers and creates fewer surprises during selection. Anonymous operation remains a valid choice; the Pledge is for validators who have chosen a public stance."
+  },
+  {
+    "page": "ja/pledge",
+    "old": "どの validator のどの reviewer も、結局同じいくつかの質問にたどり着きます — uptime 履歴、インシデント対応、手数料の安定性、撤退通知、契約の相手は誰か。 最小開示パターンを共有することで、reviewer 側の摩擦が減り、選定時の不意打ちも減ります。匿名運用は引き続き valid な選択肢で、本 Pledge は public な姿勢を選んだ validator のためのものです。",
+    "new": "validator の reviewer は、結局同じいくつかの質問にたどり着くことが多いです — uptime 履歴、インシデント対応、手数料の安定性、撤退通知、契約の相手は誰か。 最小開示パターンを共有することで、reviewer 側の摩擦が減り、選定時の不意打ちも減ります。匿名運用は引き続き valid な選択肢で、本 Pledge は public な姿勢を選んだ validator のためのものです。"
   }
 ]

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Operator commitments — Metal Freedom Yield</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Nine explicit commitments the operator of this Metal Blockchain validator holds itself to — renewal transparency, incident disclosure, non-custodial operation, decommission notice, and more.">
+<meta name="description" content="Ten explicit commitments the operator of this Metal Blockchain validator holds itself to — renewal transparency, incident disclosure, non-custodial operation, decommission notice, and more.">
 <link rel="canonical" href="https://metal.freedom-yield.com/commitments/">
 <link rel="alternate" hreflang="en" href="https://metal.freedom-yield.com/commitments/">
 <link rel="alternate" hreflang="ja" href="https://metal.freedom-yield.com/ja/commitments/">
@@ -32,7 +32,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Metal Freedom Yield">
 <meta property="og:title" content="Operator commitments — Metal Freedom Yield">
-<meta property="og:description" content="Nine explicit commitments the operator of this Metal Blockchain validator holds itself to — renewal transparency, incident disclosure, non-custodial operation, decommission notice, and more.">
+<meta property="og:description" content="Ten explicit commitments the operator of this Metal Blockchain validator holds itself to — renewal transparency, incident disclosure, non-custodial operation, decommission notice, and more.">
 <meta property="og:url" content="https://metal.freedom-yield.com/commitments/">
 <meta property="og:image" content="https://metal.freedom-yield.com/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -41,7 +41,7 @@
 <meta property="og:locale:alternate" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Operator commitments — Metal Freedom Yield">
-<meta name="twitter:description" content="Nine explicit commitments the operator of this Metal Blockchain validator holds itself to — renewal transparency, incident disclosure, non-custodial operation, decommission notice, and more.">
+<meta name="twitter:description" content="Ten explicit commitments the operator of this Metal Blockchain validator holds itself to — renewal transparency, incident disclosure, non-custodial operation, decommission notice, and more.">
 <meta name="twitter:image" content="https://metal.freedom-yield.com/assets/og.png">
 <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
 <link rel="dns-prefetch" href="https://www.googletagmanager.com">
@@ -83,10 +83,10 @@
 <header class="page-head paper-head">
   <div class="page-head__inner page-frame">
     <h1 class="page-head__title">Operator commitments</h1>
-    <p class="page-head__lead">Nine explicit commitments — written so that breaking any of them is observable from the outside. These are not aspirational marketing statements; each is a behaviour a third party can audit by reading this site, the on-chain record, and the public repository.</p>
+    <p class="page-head__lead">Ten explicit commitments — written so that breaking any of them is observable from the outside. These are not aspirational marketing statements; each is a behaviour a third party can audit by reading this site, the on-chain record, and the public repository.</p>
 
     <dl class="page-head__meta">
-      <div class="page-head__meta-item"><dt>Last updated</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+      <div class="page-head__meta-item"><dt>Last updated</dt><dd><time datetime="2026-12-11">2026-12-11</time></dd></div>
       <div class="page-head__meta-item"><dt>Issued by</dt><dd>Metal Freedom Yield</dd></div>
     </dl>
 
@@ -107,7 +107,7 @@
 <h2 class="policy__section-title" id="the-ten-commitments">The ten commitments</h2>
 <article>
 <h3>Renewal transparency</h3>
-<p>Every monthly cycle's <code>AddPermissionlessValidatorTx</code> ID is published with an explorer link on the
+<p>Every monthly cycle is published with a link to the validator's explorer page on the
 <a href="/journal/">cycle journal</a>. Each entry includes period start / end, self-stake amount, fee, and the
 canonical explorer URL — so anyone can reconstruct the full renewal history from the public site without trusting
 any number rendered here.</p>
@@ -115,12 +115,12 @@ any number rendered here.</p>
 
 <article>
 <h3>Public incident disclosure</h3>
-<p>Every SEV-1 / SEV-2 incident is documented on the <a href="/incidents/">incidents page</a> with timeline, root
+<p>The operator commits to document every SEV-1 / SEV-2 incident on the <a href="/incidents/">incidents page</a> with timeline, root
 cause, and impact within 24 hours of resolution. The underlying JSON at <a href="/api/incidents.json"><code>/api/incidents.json</code></a>
 is the source of truth — an empty list means an empty list, not a curated one.</p>
 <p>The numeric response targets for an open incident are:</p>
 <ul>
-<li><strong>Detect</strong>: ≤ 30 minutes from event onset (= the validator-host cron polls metalgo every 5 minutes; the upper bound is six ticks).</li>
+<li><strong>Detect</strong>: ≤ 30 minutes from event onset.</li>
 <li><strong>Acknowledge</strong>: ≤ 2 hours from detection on Japan business hours, ≤ 8 hours otherwise. An acknowledgement is an explicit <code>/incidents/</code> entry plus a <code>/api/incidents.json</code> update marking the incident open.</li>
 <li><strong>Status update cadence</strong>: every 4 hours while the incident is open, until resolved.</li>
 <li><strong>Resolve or escalate to disclosure</strong>: ≤ 24 hours (= aligned with the disclosure commitment above).</li>
@@ -131,13 +131,13 @@ is the source of truth — an empty list means an empty list, not a curated one.
 <article>
 <h3>Non-custodial operation</h3>
 <p>Delegations remain in delegators' wallets at all times. The operator can never withdraw, transfer, or freeze
-delegated METAL. The Avalanche-derived P-Chain protocol returns delegated stake to its owner at cycle end
+delegated METAL. The Avalanche-derived P-Chain protocol returns delegated stake to its owner at the end time set for each delegation (the same as the validator's period end, or earlier)
 regardless of operator action or inaction.</p>
 </article>
 
 <article>
 <h3>No inflated infrastructure claims</h3>
-<p>Production-grade VPS that meets the Metallicus minimum recommendation. No "institutional-ready", "multi-region",
+<p>The operator's policy is to run on a production-grade VPS that meets the Metallicus minimum recommendation. No "institutional-ready", "multi-region",
 "enterprise SLA", or "subnet operator" claims that exceed delivered reality. Current capacity is documented in
 <a href="/continuity/">continuity</a> and <a href="/risk-disclosure/">risk disclosure</a>.</p>
 </article>
@@ -146,14 +146,13 @@ regardless of operator action or inaction.</p>
 <h3>Validator health first</h3>
 <p>When observability, UX polish, or new features would compete with <code>metalgo</code> health for resources,
 the validator process wins. Documented in <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">docs/CONSTITUTION.md</a>
-§2. In practice this means non-essential dashboards are degraded or paused before <code>metalgo</code> is ever
-constrained.</p>
+§2. In practice the operator's policy is to degrade or pause non-essential dashboards before constraining <code>metalgo</code>.</p>
 </article>
 
 <article>
 <h3>Web / validator separation</h3>
-<p>The validator host and the public web host are independent. A web outage does not affect <code>metalgo</code>
-uptime; a validator outage does not break the public site. Each side can be observed and recovered without touching
+<p>The validator host and the public web host are designed to be independent. A web outage is not expected to affect <code>metalgo</code>
+uptime; a validator outage is not expected to break the public site. Each side is meant to be observable and recoverable without touching
 the other — see <a href="/continuity/">continuity</a> for the full scenario walkthrough.</p>
 </article>
 
@@ -175,13 +174,13 @@ both of which are timestamped and externally observable.</p>
 <h3>Security-sensitive information is not publicly exposed</h3>
 <p>Host paths, IP addresses, SSH credentials, BasicAuth hashes, ntfy topics, and similar are classified SECRET
 under <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">docs/CONSTITUTION.md</a>
-§4.1 and never appear in the public repository, site content, issues, or commit messages. Public surfaces show
+§4.1 and must never appear in the public repository, site content, issues, or commit messages. Public surfaces show
 validator state, not the infrastructure that produces it.</p>
 </article>
 
 <article>
 <h3>24-hour inquiry response target on business days</h3>
-<p>Incoming inquiries to <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> receive a first
+<p>The target for incoming inquiries to <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> is a first
 response within 24 hours on Japan business days (excluding weekends and Japanese national holidays). The
 first response either substantively answers the question or sets a clear bilateral next step; a single line
 acknowledging receipt is not the target. The inquiry surface and the structured information requested are

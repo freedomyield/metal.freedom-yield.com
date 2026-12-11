@@ -338,7 +338,7 @@ expect_caught "Caddyfile api limit changed" "$(check_ratelimit_docs "$TMP/q1-m1"
 { cat "$LLMS"; printf 'There is no rate limit enforced.\n'; } >"$TMP/q1-m2.txt"
 expect_caught "'no rate limit' claim added" "$(check_ratelimit_docs "$CADDYFILE" "$TMP/q1-m2.txt" "$REPO/public/data/index.html" "$REPO/public/ja/data/index.html")"
 
-sed 's|rate limit はクライアントの IP ごとにかけています|明示的な rate limit はかけていません|' "$REPO/public/ja/data/index.html" >"$TMP/q1-m3.html"
+sed 's|rate limit はクライアントの IP ごとにかける設定です|明示的な rate limit はかけていません|' "$REPO/public/ja/data/index.html" >"$TMP/q1-m3.html"
 expect_caught "old Japanese 'no rate limit' sentence restored in the ja page" "$(check_ratelimit_docs "$CADDYFILE" "$LLMS" "$REPO/public/data/index.html" "$TMP/q1-m3.html")"
 
 # --- M1: .pub media type stated the same way in openapi.json and the data pages --

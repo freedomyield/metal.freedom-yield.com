@@ -83,10 +83,10 @@
 <header class="page-head paper-head">
   <div class="page-head__inner page-frame">
     <h1 class="page-head__title">Continuity</h1>
-    <p class="page-head__lead">Plain answers to the scenarios that should worry anyone considering a long-term delegation: operator unavailability, key loss, network events, web outages. What&#39;s recoverable, what&#39;s not, and the time it takes. Written conservatively — the actual day is rarely worse than the page says.</p>
+    <p class="page-head__lead">Plain answers to the scenarios that should worry anyone considering a long-term delegation: operator unavailability, key loss, network events, web outages. What&#39;s recoverable, what&#39;s not, and the time it takes. Events that have happened are recorded on the incidents page.</p>
 
     <dl class="page-head__meta">
-      <div class="page-head__meta-item"><dt>Last updated</dt><dd><time datetime="2026-11-30">2026-11-30</time></dd></div>
+      <div class="page-head__meta-item"><dt>Last updated</dt><dd><time datetime="2026-12-11">2026-12-11</time></dd></div>
       <div class="page-head__meta-item"><dt>Issued by</dt><dd>Metal Freedom Yield</dd></div>
     </dl>
 
@@ -111,8 +111,8 @@
 <h2 class="policy__section-title" id="tl-dr-for-delegators">TL;DR for delegators</h2>
 <ul>
 <li><strong>No slashing on Metal Blockchain.</strong> Delegated stake is never burned or seized. Worst case is foregone rewards for one cycle.</li>
-<li><strong>Delegations unlock automatically when the cycle ends.</strong> Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule. The validator's existence is not required for that.</li>
-<li><strong>Self-stake recovery is on us, not delegators.</strong> Operator key loss affects the operator's own stake only.</li>
+<li><strong>Delegations unlock automatically at the end time set for each delegation (the same as the validator's period end, or earlier).</strong> Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule — a protocol rule of metalgo's platformvm (<code>RewardValidatorTx</code>, v1.14.2). The validator's existence is not required for that.</li>
+<li><strong>Self-stake recovery is on us, not delegators.</strong> Under the same protocol rules, operator key loss affects the operator's own stake only.</li>
 <li><strong>Status is independently verifiable.</strong> If this site is down, query <a href="/data/"><code>api.metalblockchain.org</code></a> directly — same data, no middleman.</li>
 </ul>
 </section>
@@ -121,17 +121,17 @@
 <h2 class="policy__section-title" id="validator-side-scenarios">Validator-side scenarios</h2>
 <article>
 <h3>metalgo process crash or VM reboot</h3>
-<p>Handled. <code>metalgo</code> runs under systemd with <code>Restart=on-failure</code>; the host comes back from a reboot to a running validator in under 90 seconds. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number.</p>
+<p>Handled. <code>metalgo</code> runs in a Docker container with <code>restart: unless-stopped</code>; the validator is set to come back up automatically after a reboot. Uptime% on the P-Chain is each node's own measurement of how long it has seen the validator connected (<code>snow/uptime</code> in metalgo), so a one-shot restart lowers the public number only by the time the validator was disconnected.</p>
 </article>
 
 <article>
 <h3>Hardware / hosting-provider outage</h3>
-<p>The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake and accrued rewards are unaffected — the validator simply reconnects when the host comes back. Persistent failure (provider-side data loss) is recoverable from staker-key backups; see the operator section below.</p>
+<p>The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake is unaffected — the validator simply reconnects when the host comes back. Rewards for the period are earned only if its uptime stays at or above the network's reward threshold (currently 80%). The recovery plan for persistent failure (provider-side data loss) is to restore from the encrypted off-host staker-key backup; see the operator section below.</p>
 </article>
 
 <article>
 <h3>Disk fill, RAM pressure, peer count collapse</h3>
-<p>Monitored continuously. A separate alert pipeline → operator phone fires on disk &gt; 85%, RAM &gt; 90%, peer count &lt; ~50, or <code>metalgo</code> process absence. Most events are resolved before public uptime% would notice.</p>
+<p>Monitored every five minutes, by a monitor on the validator host and an external watch. A separate alert pipeline → operator phone fires on disk &gt; 85%, RAM &gt; 95%, peer count &lt; 10, or <code>metalgo</code> container absence.</p>
 </article>
 </section>
 
@@ -140,17 +140,17 @@
 <h2 class="policy__section-title" id="operator-side-scenarios">Operator-side scenarios</h2>
 <article>
 <h3>Operator is unavailable when a cycle closes</h3>
-<p>The renewal transaction is filed two days before the period end. If the operator becomes unable to file it, the validator simply expires at <code>endTime</code>. Self-stake and any unclaimed rewards return to the operator's P-Chain address. Active delegations from that cycle return to their delegators automatically — no operator action required. The validator can be re-registered later from a fresh <code>AddPermissionlessValidatorTx</code> once the operator is available again, or never. Nothing is destroyed by absence.</p>
+<p>The renewal transaction is filed right after the period ends (the recorded gaps between cycles are 7 to 44 minutes). If the operator becomes unable to file it, the validator simply expires at <code>endTime</code>. Self-stake and any unclaimed rewards return to the operator's P-Chain address. Active delegations from that cycle return to their delegators automatically — no operator action required. The validator can be re-registered later from a fresh <code>AddPermissionlessValidatorTx</code> once the operator is available again, or never. Nothing is destroyed by absence.</p>
 </article>
 
 <article>
 <h3>Staker key loss or compromise</h3>
-<p>The BLS staker key is backed up in three locations, two of which are geographically separated from the operator. Loss of all three would mean the validator becomes permanently inactive at the next period boundary — but the corresponding self-stake on the P-Chain still returns to the reward address (a separate wallet key whose security model is independent). A compromised staker key cannot move funds, only sign blocks; the worst outcome is impersonation of the node identity until period end.</p>
+<p>The validator's staking keys (<code>staker.key</code> and <code>signer.key</code>) are kept in encrypted off-host backups; the number and locations are not published. Loss of every copy would mean the validator becomes permanently inactive at the next period boundary — but the corresponding self-stake on the P-Chain still returns to the reward address (a separate wallet key whose security model is independent). A compromised staker key cannot move funds, only sign blocks; the worst outcome is impersonation of the node identity until period end.</p>
 </article>
 
 <article>
 <h3>Reward address (wallet) key loss</h3>
-<p>This is the only failure mode where self-stake could be unrecoverable. The reward address is a Metal Wallet web wallet (24-word mnemonic on the Avalanche derivation), with the seed backed up in a separate offline location from the staker keys. The two key materials never sit on the same medium.</p>
+<p>This is the failure mode in this section where self-stake could be unrecoverable. The reward address is a wallet key. The operator's policy is to keep its seed backed up offline, on a medium separate from the staker keys, so the two key materials never sit on the same medium.</p>
 </article>
 </section>
 
@@ -158,17 +158,17 @@
 <h2 class="policy__section-title" id="network-side-scenarios">Network-side scenarios</h2>
 <article>
 <h3>Metal Blockchain hard fork or upgrade</h3>
-<p>We follow Metallicus' canonical guidance — the validator runs the version the Foundation publishes for the active mainnet. Forks are signalled in advance with a coordinated upgrade window; the validator is upgraded inside that window or, if downtime is unavoidable, after it. Uptime% impact would be documented in the <a href="/incidents/">incident log</a> and reflected in the next <a href="/journal/">cycle journal</a> entry.</p>
+<p>We follow Metallicus' canonical guidance — the validator runs the metalgo release published in the MetalBlockchain/metalgo repository on GitHub for the active mainnet. When a fork is announced with an upgrade window, the validator is upgraded inside that window or, if downtime is unavoidable, after it. Uptime% impact would be documented in the <a href="/incidents/">incident log</a> and reflected in the next <a href="/journal/">cycle journal</a> entry.</p>
 </article>
 
 <article>
 <h3>P-Chain halt or consensus issue</h3>
-<p>Outside operator control. We monitor for it, but the response is the same as every other validator's: wait for canonical guidance from Metallicus / the Metal Foundation, apply the prescribed remediation. No special operator-side action is possible during the halt itself.</p>
+<p>Outside operator control. We monitor for it, but the response is the same as every other validator's: wait for canonical guidance from Metallicus, apply the prescribed remediation. No special operator-side action is possible during the halt itself.</p>
 </article>
 
 <article>
 <h3>Subnet validation joining</h3>
-<p>Phase 1 is mainnet-only. Joining a subnet is a deliberate decision that would be announced in the <a href="/about-metal/#roadmap">roadmap</a> and explained in the journal before any tx is filed. Subnet participation does not affect existing mainnet delegations.</p>
+<p>Phase 1 is mainnet-only (the operator's <a href="/api/validator.json"><code>/api/validator.json</code></a> records <code>phase</code> 1 and <code>mode</code> mainnet). Joining a subnet is a deliberate decision that would be announced in the <a href="/about-metal/#roadmap">roadmap</a> and explained in the journal before any tx is filed. Subnet participation is not intended to affect existing mainnet delegations.</p>
 </article>
 </section>
 
@@ -176,26 +176,26 @@
 <h2 class="policy__section-title" id="web-transparency-side-scenarios">Web &amp; transparency-side scenarios</h2>
 <article>
 <h3>This website is down</h3>
-<p>The web host (web host) and the validator host (validator host) are completely independent. A web outage has zero effect on the validator. During an outage, anyone can query <code>api.metalblockchain.org</code> directly for the same validator state this site displays — see the <a href="/data/">Open data</a> page for the exact RPC method and filters.</p>
+<p>The web host (web host) and the validator host (validator host) are designed to be independent. A web outage is not expected to affect the validator. During an outage, anyone can query <code>api.metalblockchain.org</code> directly for the same validator state this site displays — see the <a href="/data/">Open data</a> page for the exact RPC method and filters.</p>
 </article>
 
 <article>
 <h3>Domain expiration or DNS compromise</h3>
-<p>Domain renewal is autopay'd well in advance of expiry; status is on the operator's monthly review checklist. The validator's existence is on-chain — the domain is just a presentation layer. If <code>metal.freedom-yield.com</code> ever stops resolving, the NodeID still validates blocks; only the public dashboard goes dark.</p>
+<p>The operator's policy is to renew the domain well in advance of expiry and to check its status in a monthly review. The validator's existence is on-chain — the domain is just a presentation layer. If <code>metal.freedom-yield.com</code> ever stops resolving, the NodeID still validates blocks; only the public dashboard goes dark.</p>
 </article>
 </section>
 
 <section class="page-section" aria-labelledby="the-bottom-line">
 <h2 class="policy__section-title" id="the-bottom-line">The bottom line</h2>
 <p>
-Avalanche-derived chains (Metal included) were designed so that <strong>delegator funds are safe even when the validator
-operator behaves badly or vanishes entirely</strong>. The P-Chain returns delegated stake on schedule; there is no slashing
+Under the protocol rules of Avalanche-derived chains (Metal included), <strong>delegator funds are safe even when the validator
+operator behaves badly or vanishes entirely</strong>. The P-Chain returns delegated stake on schedule (<code>RewardValidatorTx</code>); metalgo's platformvm (v1.14.2) has no slashing transaction type, so there is no slashing
 that could harm a delegator's principal. The worst credible outcome of "Freedom Yield disappears tomorrow" is a single cycle's
 rewards foregone, which on the operating cadence we run is approximately one calendar month.
 </p>
 <p>
 What we add on top of that protocol-level safety: a public audit trail (incidents, journal, open data), a documented
-recovery model with backups in three independent locations, and the explicit commitment that decisions which would affect
+recovery model with encrypted off-host backups, and the explicit commitment that decisions which would affect
 delegators are announced before they're executed — never after.
 </p>
 </section>

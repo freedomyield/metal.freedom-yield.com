@@ -82,10 +82,10 @@
 <header class="page-head paper-head">
   <div class="page-head__inner page-frame">
     <h1 class="page-head__title">アイデンティティ検証</h1>
-    <p class="page-head__lead">Freedom Yield は、 暗号署名された運用者アイデンティティマニフェストと Merkle DAG の監査パケットを公開しています。 独立した検証者は curl / jq / ssh-keygen -Y verify だけで、 公開アーティファクトから全 claim を再現可能 — プロジェクト固有のツールは不要です。 本ページは、 その監査のための単一エントリーポイントです。</p>
+    <p class="page-head__lead">Freedom Yield は、 暗号署名された運用者アイデンティティマニフェストと Merkle DAG の監査パケットを公開しています。 独立した検証者は curl / ssh-keygen -Y verify / openssl だけで、 公開アーティファクトの署名を確かめられます — そのためのプロジェクト固有のツールは不要です。 DAG root と XPR Network の刻印の突き合わせには、 Hyperion の取得と SHA-256 の計算も要ります。 本ページは、 その監査のための単一エントリーポイントです。</p>
 
     <dl class="page-head__meta">
-      <div class="page-head__meta-item"><dt>最終更新</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+      <div class="page-head__meta-item"><dt>最終更新</dt><dd><time datetime="2026-12-11">2026-12-11</time></dd></div>
       <div class="page-head__meta-item"><dt>発行</dt><dd>Metal Freedom Yield</dd></div>
     </dl>
 
@@ -119,7 +119,7 @@ ssh-keygen -Y verify -f "$TMP/allowed" \
   -n freedom-yield/validator-identity \
   -s "$TMP/sig" &lt; "$TMP/json"
 # 期待値: Good "freedom-yield/validator-identity" signature for freedom-yield with ED25519 key SHA256:rQZNC53Jdp…</code></pre>
-  <p class="page-note">OpenSSH 8.0+ 必須 (<code>ssh-keygen -Y</code> サブコマンドは 2019-04 から)。 macOS 11+ / モダン Linux / Windows OpenSSH 8.0+ で動作。</p>
+  <p class="page-note">OpenSSH 8.1 以降が必要です (<code>ssh-keygen -Y</code> の署名と検証は 8.1 (2019-10 公開) で試験的に追加されました。<a href="https://www.openssh.com/txt/release-8.1" rel="noopener noreferrer" target="_blank">リリースノート</a>)。 上の命令は 2026-12-11 に macOS の OpenSSH 10.5 で流して確かめました。他の環境では試していません。</p>
   <p>identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。</p>
   <pre class="document__code"><code>curl -sSfO https://metal.freedom-yield.com/api/identity.json
 curl -sSfO https://metal.freedom-yield.com/api/identity.json.mldsa87.sig
@@ -130,7 +130,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
 
 <section class="page-section">
   <h2 id="part-2">ライブ アーティファクト</h2>
-  <p class="document__lead">Phase α の 5 アーティファクトは全て live、 本ドメインから配信中。 それぞれ独立に fetch 可能で、 合わせて self-describing な監査パケットを構成します。</p>
+  <p class="document__lead">下の 7 アーティファクトは全て live、 本ドメインから配信中。 それぞれ独立に fetch 可能で、 合わせて self-describing な監査パケットを構成します。</p>
 
   <article class="document__entry">
     <header class="document__entry">
@@ -153,7 +153,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>Merkle DAG snapshot</h3>
       <span class="document__tag">live</span>
     </header>
-    <p>(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して <code>dag_root_computed</code> となり、これが XPR Network に刻まれる唯一の値です(memo <code>fya&lt;S&gt;c&lt;N&gt;:</code>)。</p>
+    <p>(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して <code>dag_root_computed</code> となります。3 つの branch root と <code>dag_root_computed</code> は、1 つの tx に 4 つの memo として XPR Network に刻まれます(結合した値は memo <code>fya&lt;S&gt;c&lt;N&gt;:</code>)。</p>
     <dl class="document__facts">
       <dt>snapshot</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a></dd>
       <dt>Identity-history leaf log</dt><dd><a href="/api/identity-history.jsonl"><code>/api/identity-history.jsonl</code></a></dd>
@@ -164,9 +164,9 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
   <article class="document__entry">
     <header class="document__entry">
       <h3>Cycle audit packet</h3>
-      <span class="document__tag">live (append-only)</span>
+      <span class="document__tag">live</span>
     </header>
-    <p>append-only JSONL feed。 1 行 = 1 クローズ済 cycle、 uptime + incidents + stake 数値を join。 各 leaf 行の sha256 は Merkle DAG の observations_branch に折り込まれます。</p>
+    <p>JSONL feed。 1 行 = 1 クローズ済 cycle、 uptime + incidents + stake 数値を join。 Merkle DAG の source (<code>/api/anchor-source.json</code>) に hash が載るファイルには入っていません(2026-12-11 時点)。</p>
     <dl class="document__facts">
       <dt>feed</dt><dd><a href="/api/cycle-history.jsonl"><code>/api/cycle-history.jsonl</code></a></dd>
       <dt>スキーマ</dt><dd><a href="/api/cycle-history.schema.v1.json"><code>/api/cycle-history.schema.v1.json</code></a></dd>
@@ -178,7 +178,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>on-chain anchor receipt</h3>
       <span class="document__tag">live</span>
     </header>
-    <p>各 cycle transition で、 運用者は現在の <code>dag_root_computed</code> を XPR Network(Antelope 系のチェーン。Metallicus はこれを Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っていません)に narrow 権限 <code>metalfreedom@anchor</code> で、4 つの <code>eosio.token::transfer</code> memo — 各 branch root(<code>fya1c&lt;N&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code>)と統合 DAG root(<code>fya1c&lt;N&gt;:&lt;dag_root_computed&gt;</code>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。</p>
+    <p>各 cycle transition で、 運用者は現在の <code>dag_root_computed</code> を XPR Network(Antelope 系のチェーン。Metallicus の <a href="https://pulsevm.dev/network/endpoints" rel="noopener noreferrer" target="_blank">PulseVM のサイト</a>は、XPR→PulseVM の切り替えをリハーサルで試している途中で、PulseVM の network を A-Chain と呼んでいるとしています(2026-12-11 に確認)。まだ移っていません)に narrow 権限 <code>metalfreedom@anchor</code> で、4 つの <code>eosio.token::transfer</code> memo — 各 branch root(<code>fya1c&lt;N&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code>)と統合 DAG root(<code>fya1c&lt;N&gt;:&lt;dag_root_computed&gt;</code>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。</p>
     <dl class="document__facts">
       <dt>receipt</dt><dd><code>/api/anchor-receipt.json</code> (= 常に最新を保持; 初回 anchor は 2026-07-04 に刻印済、tx <a href="https://explorer.xprnetwork.org/transaction/0b70d2aa1d20bc5c4eca8ce7888a7ab6edb02316e927209f524114f1b647938f" rel="noopener noreferrer" target="_blank"><code>0b70d2aa…</code></a>)</dd>
       <dt>スキーマ</dt><dd><a href="/api/anchor-receipt.schema.v2.json"><code>/api/anchor-receipt.schema.v2.json</code></a></dd>
@@ -190,11 +190,11 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>on-chain anchor history (append-only 台帳)</h3>
       <span class="document__tag">live</span>
     </header>
-    <p>過去の anchor を <code>verification_status: live</code> まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の <code>dag_root_computed</code> を 3 つの branch root(identity / observations / artifacts)から再計算できます。</p>
+    <p>過去の anchor を <code>verification_status: live</code> まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の <code>dag_root_hash</code> を 3 つの branch root(identity / observations / artifacts)から再計算できます。</p>
     <dl class="document__facts">
-      <dt>ledger</dt><dd><code>/api/anchor-history.jsonl</code> (= 初回 anchor(2026-07-04 刻印、 7-PASS 検証通過後)以降 append-only で蓄積)</dd>
+      <dt>ledger</dt><dd><code>/api/anchor-history.jsonl</code> (= 初回 anchor(2026-07-04 刻印、 運営の on-chain 検証後)以降、運営の方針として append-only で蓄積)</dd>
       <dt>スキーマ</dt><dd><a href="/api/anchor-history.schema.v2.json"><code>/api/anchor-history.schema.v2.json</code></a></dd>
-      <dt>invariant</dt><dd>tx_id ユニーク · (cycle_n, event_type) ユニーク · cycle_n 非減少 · 既存行は byte-for-byte 保持 · ファイル末尾は LF</dd>
+      <dt>invariant</dt><dd>tx_id ユニーク · (cycle_number, event_type) ユニーク · cycle_number 非減少 · 既存行は byte-for-byte 保持 · ファイル末尾は LF</dd>
     </dl>
   </article>
 
@@ -203,7 +203,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>XPR Network の anchor アーカイブ</h3>
       <span class="document__tag">live</span>
     </header>
-    <p>上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metallicus は XPR Network を Metal の PulseVM へ移す予定で、移した先を Metal の A-Chain と呼んでいます。まだ移っていません。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion <code>/v2/history/get_transaction</code> の応答本文と、 その block の <code>/v1/chain/get_block</code> 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。</p>
+    <p>上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metallicus の <a href="https://pulsevm.dev/network/endpoints" rel="noopener noreferrer" target="_blank">PulseVM のサイト</a>は、XPR→PulseVM の切り替えをリハーサルで試している途中で、PulseVM の network を A-Chain と呼んでいるとしています(2026-12-11 に確認)。まだ移っていません。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion <code>/v2/history/get_transaction</code> の応答本文と、 その block の <code>/v1/chain/get_block</code> 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。</p>
     <dl class="document__facts">
       <dt>マニフェスト</dt><dd><a href="/api/legacy-a-chain/manifest.json"><code>/api/legacy-a-chain/manifest.json</code></a> — anchor 1 件につき 1 entry: <code>tx_id</code>、 <code>block_num</code>、 <code>block_id</code>、 <code>chain_id</code>、 記録ファイルの SHA-256、 保存した各応答本文の SHA-256</dd>
       <dt>記録</dt><dd><code>/api/legacy-a-chain/&lt;tx_id&gt;.json</code> — <code>history_body</code> / <code>block_body</code> に応答を文字列のまま byte-for-byte で保持</dd>
@@ -215,7 +215,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <li><code>history_body</code> と <code>block_body</code> の文字列を保存されたとおりに hash し、 記録とマニフェストの両方の <code>history_sha256</code> / <code>block_sha256</code> と一致することを確認する。</li>
       <li><code>history_body</code> を parse: <code>eosio.token::transfer</code> がちょうど 4 action、 すべての <code>trx_id</code> が <code>tx_id</code> と一致、 すべての <code>block_num</code> が台帳行と一致。 <code>block_body</code> を parse: その <code>id</code> が記録の <code>block_id</code> と一致。</li>
       <li>4 つの memo は <code>&lt;prefix&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code> / <code>&lt;prefix&gt;:&lt;dag_root&gt;</code>。 DAG root は 3 つの branch root を hex のまま連結 (id、 ob、 ar) した SHA-256 と一致し、 かつ <code>/api/anchor-history.jsonl</code> の該当行の <code>dag_root_hash</code> と一致すること。 署名した account と permission は、 その行の <code>signing_actor</code> / <code>signing_permission</code> と一致すること。</li>
-      <li>XPR Network が配信されている間は、 同じ <code>tx_id</code> を XPR Network の任意の Hyperion endpoint から取り直して比較することもできる (<code>query_time_ms</code> などの揮発 field は変わるが、 action は変わらない)。</li>
+      <li>XPR Network が配信されている間は、 同じ <code>tx_id</code> を XPR Network の Hyperion endpoint から取り直して比較することもできる (<code>query_time_ms</code> などの揮発 field は変わるが、 action は変わらない。運営は 2026-12-11 に公開の Hyperion endpoint 1 つで確かめました)。</li>
     </ol>
     <dl class="document__facts">
       <dt>スクリプトでの検証</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/scripts/verify-legacy-anchor-archive.sh" rel="noopener noreferrer" target="_blank"><code>scripts/verify-legacy-anchor-archive.sh</code></a> が全 mainnet anchor について手順 1–4 を実行する: <code>--archive-dir=</code> にダウンロードしたアーカイブ、 <code>--history=</code> に <code>/api/anchor-history.jsonl</code> のコピー。 ネットワークには接続しない。</dd>
@@ -228,7 +228,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>エビデンスマニフェスト</h3>
       <span class="document__tag">live</span>
     </header>
-    <p>全 live アーティファクト + 運用者 commitments の機械可読 index。 1 fetch + 1 parse で全 audit surface にアクセス可能。</p>
+    <p>主な live アーティファクト(署名マニフェスト・cycle 履歴・receipt・history)+ 運用者 commitments の機械可読 index。 1 fetch + 1 parse で読めます。</p>
     <dl class="document__facts">
       <dt>マニフェスト</dt><dd><a href="/api/evidence.json"><code>/api/evidence.json</code></a></dd>
       <dt>discovery</dt><dd>path を固定せず <a href="/api/evidence.json"><code>/api/evidence.json</code></a> を直接 parse してください — 各 artifact は top-level の <code>live_artifacts</code> / <code>in_preparation_artifacts</code> object にグルーピングされますが、 どちらに属するかは運用者側 tooling が実態に追いつくにつれて変わります。 上記の直接 feed link はこの影響を受けず、常に最新です。</dd>
@@ -251,18 +251,18 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     <dt>verifier recipe</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/IDENTITY_VERIFICATION.md" rel="noopener noreferrer" target="_blank"><code>docs/IDENTITY_VERIFICATION.md</code></a></dd>
     <dt>Merkle DAG spec</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/MERKLE_DAG_SPEC.md" rel="noopener noreferrer" target="_blank"><code>docs/MERKLE_DAG_SPEC.md</code></a></dd>
     <dt>test vectors</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/tree/main/tests/identity-verification-vectors" rel="noopener noreferrer" target="_blank"><code>tests/identity-verification-vectors/</code></a> (Python リファレンス実装付き 5 個の合成 vector、 shell verifier と bit-for-bit クロスチェック)</dd>
-    <dt>直近の実行レポート</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/PHASE5_REGEN_EXECUTION_2026-06-22.md" rel="noopener noreferrer" target="_blank"><code>docs/PHASE5_REGEN_EXECUTION_2026-06-22.md</code></a> (= 2026-06-22 二巡目再生成の監査 trail、 V1–V11 検証マトリクス付き)</dd>
+    <dt>実行レポート</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/PHASE5_REGEN_EXECUTION_2026-06-22.md" rel="noopener noreferrer" target="_blank"><code>docs/PHASE5_REGEN_EXECUTION_2026-06-22.md</code></a> (= 2026-06-22 二巡目再生成の監査 trail、 V1–V11 検証マトリクス付き)</dd>
   </dl>
 </section>
 
 <section class="page-section">
   <h2 id="part-4">その他の技術者向け surface</h2>
   <ul>
-    <li><a href="/ja/data/">公開データ</a> — 公開 JSON エンドポイントのカタログ (アーティファクト 1 件 = 1 row)</li>
+    <li><a href="/ja/data/">公開データ</a> — 主な公開 JSON エンドポイントのカタログ (アーティファクト 1 件 = 1 row)</li>
     <li><a href="/ja/journal/">運用日誌</a> — 人間可読のクローズ済 cycle ledger</li>
-    <li><a href="/ja/network/">ネットワーク</a> — node software / region / metalgo configuration posture</li>
+    <li><a href="/ja/network/">ネットワーク</a> — validator 全体の手数料・stake の分布と、つながっている validator の地図</li>
     <li><a href="/ja/incidents/">インシデント</a> — 運用者が維持する incident log</li>
-    <li><a href="/ja/reference-architecture/">リファレンスアーキテクチャ</a> — 完全な deployment topology</li>
+    <li><a href="/ja/reference-architecture/">リファレンスアーキテクチャ</a> — deployment の概要</li>
   </ul>
 </section>
 

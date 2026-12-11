@@ -86,7 +86,7 @@
     <p class="page-head__lead">本 validator が多層防御、 validator key の保管、 情報分類、 脆弱性報告窓口をどう設計しているかの要約。 評価者向けの synthesis であり、 根拠は public repository の &lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;CONSTITUTION&lt;/a&gt; / &lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/SECURITY_LAYERS.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;SECURITY_LAYERS&lt;/a&gt; / &lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;KEY_ROTATION&lt;/a&gt; / &lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/SECURITY.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;SECURITY&lt;/a&gt; 側にある(これらの文書が常に最終的に優越する)。</p>
 
     <dl class="page-head__meta">
-      <div class="page-head__meta-item"><dt>最終更新</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+      <div class="page-head__meta-item"><dt>最終更新</dt><dd><time datetime="2026-12-11">2026-12-11</time></dd></div>
       <div class="page-head__meta-item"><dt>発行</dt><dd>Metal Freedom Yield</dd></div>
     </dl>
 
@@ -111,10 +111,10 @@
 		<h2 class="policy__section-title" id="defense-in-depth">多層防御</h2>
 		<p>公開 web 側は外側から 4 つの層で保護される。 具体的な threshold や provider の詳細は公開せず、 運用者側 documentation 内で管理する。 ここでは評価者が typically 必要とする categorical な形だけを示す。</p>
 		<dl>
-			<dt>Edge 層(CDN)</dt><dd>常時 L3 / L4 DDoS 自動緩和、 IP reputation filtering、 静的 asset の edge cache、 HTTPS 終端。 IP 単位の rate limiting も本層で active。 攻撃継続時の rule 強化手順は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/SECURITY_LAYERS.md" target="_blank" rel="noopener noreferrer"><code>docs/SECURITY_LAYERS.md</code></a> の runbook 参照。</dd>
-			<dt>Application gateway</dt><dd>Caddy reverse proxy が IP / endpoint 単位の quota を in-memory で enforce。 quota 超過は <code>429 Too Many Requests</code>。 edge CDN forwarded IP を honour する設定。</dd>
-			<dt>Host network</dt><dd>web host 側 provider-managed firewall と TLS terminator が edge と application gateway の間に挟まる。 上流層で吸収しきれない攻撃には provider-side DDoS 緩和を escalation channel として利用可。</dd>
-			<dt>OS / SSH</dt><dd>標準 hardening。 validator 側で SSH と validator の peer-to-peer ポートのみを host firewall で開放、 両 host で SSH daemon に <code>fail2ban</code>、 SSH は公開鍵のみ(password 認証無効)。 運用者用の状態ページは operator のみに限定した edge のアクセス制御の背後。</dd>
+			<dt>Edge 層(CDN)</dt><dd>edge provider の L3 / L4 DDoS 緩和、 IP reputation filtering、 静的 asset の edge cache、 HTTPS 終端。 IP 単位の rate limiting は本層で適用する方針。 攻撃継続時の rule 強化手順は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/SECURITY_LAYERS.md" target="_blank" rel="noopener noreferrer"><code>docs/SECURITY_LAYERS.md</code></a> の runbook 参照。</dd>
+			<dt>Application gateway</dt><dd>reverse proxy は IP / endpoint 単位の quota を in-memory で enforce する設定。 quota 超過は <code>429 Too Many Requests</code> を返す設定。 edge CDN forwarded IP を honour する設定。</dd>
+			<dt>Host network</dt><dd>設計では、web host 側 provider-managed firewall と TLS terminator を edge と application gateway の間に置き、 上流層で吸収しきれない攻撃には provider-side DDoS 緩和を escalation channel とする。</dd>
+			<dt>OS / SSH</dt><dd>標準 hardening は両 host の方針: 各 host に必要なポートだけを host firewall で開放、 SSH daemon に総当たり対策、 SSH は公開鍵のみ(password 認証無効)。 運用者用の状態ページは operator のみに限定した edge のアクセス制御の背後。</dd>
 		</dl>
 		<p class="page-note">具体的な rule 数値、 ポート allowlist、 blocklist source、 認証 credential の保管 path は SECRET / CONFIDENTIAL(下記)に分類され、 本ページには意図的に出さない。</p>
 	</section>
@@ -124,10 +124,10 @@
 		<p>validator は <code>metalgo</code> で稼働し、 その staking dir 配下の 3 file が identity と signing の中核。 私有部分の repository commit は constitution で禁止(<a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">CONSTITUTION §3.3</a>)、 <code>.gitignore</code> でも該当拡張子を二重に block する。</p>
 		<dl>
 			<dt><code>staker.crt</code></dt><dd>公開 X.509 証明書。 hash が NodeID の元。 公開可、 explorer に出る。</dd>
-			<dt><code>staker.key</code></dt><dd>staking 私鍵。 host の暗号化 volume 外には絶対に出ない。 SECRET 分類(S1)。</dd>
+			<dt><code>staker.key</code></dt><dd>staking 私鍵。 host の暗号化 volume に置く。 off-host に出るのは暗号化した backup だけで、 平文は host の外に出さない。 SECRET 分類(S1)。</dd>
 			<dt><code>signer.key</code></dt><dd>BLS 署名私鍵。 <code>staker.key</code> と同じ扱い。</dd>
 		</dl>
-		<p>backup は off-host で暗号化保管し、 独立した複数 location に置く。 full path を公開 artifact に書くことはない。 rotation 戦略は Avalanche 由来の制約(active な validation 期間中に key 差し替えると NodeID が変わって stake 無効化)に従い、 cycle 境界に合わせる。 漏洩対応手順(ノード停止 → 該当 backup の特定と破棄 → 新 NodeID 立ち上げ → incident entry 公開)は runbook に文書化済。</p>
+		<p>backup の方針は、 off-host で暗号化保管し、 独立した複数 location に置き、 full path を公開 artifact に書かないこと。 rotation 戦略は Avalanche 由来の制約(active な validation 期間中に key 差し替えると NodeID が変わって stake 無効化)に従い、 cycle 境界に合わせる。 漏洩対応手順(ノード停止 → 該当 backup の特定と破棄 → 新 NodeID 立ち上げ → incident entry 公開)は runbook に文書化済。</p>
 		<p>Avalanche 派生 P-Chain には validator 側不正動作に対する slashing がない。 active 期間中に <code>staker.key</code> を盗まれた場合の最悪影響は逸失利益の window であって、 運用者 / 委任者の元本毀損ではない。</p>
 		<p class="page-note">完全な backup 手順、 on-disk path、 暗号化 tooling の specifics、 運用者 workstation 上の key 配置は SECRET 分類で、 運用者側 runbook にのみ存在する。</p>
 	</section>

@@ -1,7 +1,7 @@
 ---
 slug: subnet-readiness
 title: "Subnet readiness"
-updated: "2026-10-29"
+updated: "2026-12-11"
 summary: "This page enumerates, on eight axes, what this validator currently has, what it currently lacks, and what could be provisioned on request."
 description: "Honest scorecard of what this Metal Blockchain validator currently has, currently lacks, and could provision on request — across eight axes a subnet operator or institutional evaluator typically cares about."
 pageStyles: ["doc-policy.css", "doc-scorecard.css"]
@@ -15,7 +15,7 @@ rows:
   - { id: axis-7, state: disclosed }
   - { id: axis-8, state: bilateral }
 ---
-<p class="scorecard__intro">The format is intentionally blunt: items not yet pre-provisioned are labelled as such, and items requiring bilateral discussion are labelled as such. The intent is to give a subnet operator or an institutional evaluator a single page that reflects current state without inflation.</p>
+<p class="scorecard__intro">The format is intentionally blunt: items not yet pre-provisioned are labelled as such, and items requiring bilateral discussion are labelled as such. The intent is to give a subnet operator or an institutional evaluator a single page that reflects current state; the format aims to avoid inflation.</p>
 
 <section class="scorecard__section" aria-labelledby="scorecard-title">
 	<h2 class="scorecard__section-title" id="scorecard-title">Readiness scorecard</h2>
@@ -27,7 +27,7 @@ rows:
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Network identity &amp; status</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">active</span></td>
 				<td class="scorecard__detail">
-				<p>Active validator on Metal Blockchain primary network. Cycles since 2026-05-19, continuous to date.</p>
+				<p>Active validator on Metal Blockchain primary network. Cycles since 2026-05-19, with gaps between cycles; each cycle's uptime is at <a href="/journal/">/journal/</a> and <code>/api/uptime-cycles.json</code>.</p>
 				<dl class="scorecard__meta">
 					<dt>NodeID</dt><dd><code>NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v</code></dd>
 					<dt>Live state</dt><dd><a href="/api/validator.json"><code>/api/validator.json</code></a></dd>
@@ -39,21 +39,21 @@ rows:
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Compute headroom for additional metalgo</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">not pre-provisioned</span></td>
 				<td class="scorecard__detail">
-				<p>Subnet validation typically requires an additional <code>metalgo</code> process and dedicated CPU/RAM/disk. The current single-VPS deployment does not reserve spare capacity for a subnet. Provisioning a separate subnet-validation host is feasible with reasonable notice, but it is not pre-built. This is a deliberate honesty: small validator, no idle inventory.</p>
+				<p>Subnet validation typically requires an additional <code>metalgo</code> process and dedicated CPU/RAM/disk. The operator states that the current deployment is a single VPS that does not reserve spare capacity for a subnet. If invited, the operator would consider provisioning a separate subnet-validation host with reasonable notice; none is pre-built. This is a deliberate honesty: small validator, no idle inventory.</p>
 				<dl class="scorecard__meta">
-					<dt>Current posture</dt><dd>Single VPS sized for primary network only</dd>
-					<dt>On invitation</dt><dd>Operator can provision a dedicated subnet-validation host</dd>
+					<dt>Current posture</dt><dd>Operator-stated: single VPS sized for primary network only</dd>
+					<dt>On invitation</dt><dd>The operator would consider provisioning a dedicated subnet-validation host</dd>
 				</dl>
 				</td>
 			</tr>
 			<tr class="scorecard__row scorecard__row--{{ rows[2].state }}" id="{{ rows[2].id }}">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Jurisdiction &amp; time-zone coverage</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">ready</span></td>
+				<td class="scorecard__state"><span class="scorecard__tag">jurisdiction: Japan</span></td>
 				<td class="scorecard__detail">
-				<p>Operator jurisdiction is Japan. APAC business-hours coverage. Public surface and operational communication are fully bilingual (EN/JA), structurally parallel, updated in the same commit.</p>
+				<p>The operator states that its jurisdiction is Japan and that it covers APAC business hours. Public surface and operational communication are fully bilingual (EN/JA), structurally parallel, updated in the same commit.</p>
 				<dl class="scorecard__meta">
 					<dt>Disclosure</dt><dd><a href="{{ 'jurisdiction' | pageUrl }}">/jurisdiction/</a></dd>
-					<dt>Coverage</dt><dd>APAC time-zone primary; bilingual EN/JA surface</dd>
+					<dt>Coverage</dt><dd>Operator-stated: APAC time-zone primary; bilingual EN/JA surface</dd>
 				</dl>
 				</td>
 			</tr>
@@ -72,10 +72,10 @@ rows:
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Key custody</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">self-custodied</span></td>
 				<td class="scorecard__detail">
-				<p>Self-custodied ed25519 staking key on a single dedicated validator host. Encrypted backups maintained off-host per a documented backup policy. No third-party custody. No shared key material. The operator identity key (used for off-chain signed manifests) is a separate dedicated key, held off the validator host entirely.</p>
+				<p>The operator states that the staking key is self-custodied on a single dedicated validator host, with encrypted backups kept off-host as described in <code>docs/DISASTER_RECOVERY.md</code> and <code>docs/KEY_ROTATION.md</code>. As policy there is no third-party custody and no shared key material. The operator identity key (used for off-chain signed manifests) is a separate dedicated key, which by design is not placed on the validator host.</p>
 				<dl class="scorecard__meta">
-					<dt>Staking key</dt><dd>Self-custodied, encrypted backups off-host</dd>
-					<dt>Identity key</dt><dd>Separate dedicated ed25519, off validator host</dd>
+					<dt>Staking key</dt><dd>Operator-stated: self-custodied; encrypted backups off-host as described in the runbooks</dd>
+					<dt>Identity key</dt><dd>Separate dedicated ed25519 key; signs the published identity manifest</dd>
 					<dt>Rotation runbook</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" rel="noopener noreferrer" target="_blank"><code>docs/KEY_ROTATION.md</code></a></dd>
 				</dl>
 				</td>
@@ -84,11 +84,11 @@ rows:
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Network-grade infrastructure</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">honest disclosure</span></td>
 				<td class="scorecard__detail">
-				<p>Single-VPS deployment on a commercial host. Validator workload and public web are segregated to separate hosts, so a public-web outage does not affect validator uptime. Single-region; no multi-region failover. The recovery model is documented at <a href="{{ 'continuity' | pageUrl }}">/continuity/</a>; it is recovery, not avoidance. The full topology, push direction, and key-separation principles are laid out at <a href="{{ 'reference-architecture' | pageUrl }}">/reference-architecture/</a>.</p>
+				<p>By the operator's documented design, this is a single-VPS deployment on a commercial host, with the validator workload and the public web segregated to separate hosts; a public-web outage is not expected to affect validator uptime. Single-region; no multi-region failover. The recovery model is documented at <a href="{{ 'continuity' | pageUrl }}">/continuity/</a>; it is recovery, not avoidance. The full topology, push direction, and key-separation principles are laid out at <a href="{{ 'reference-architecture' | pageUrl }}">/reference-architecture/</a>.</p>
 				<dl class="scorecard__meta">
-					<dt>Validator workload</dt><dd>Single dedicated VPS</dd>
-					<dt>Public web</dt><dd>Separate VPS, segregated from validator uptime path</dd>
-					<dt>Multi-region failover</dt><dd>Not implemented (recovery model documented instead)</dd>
+					<dt>Validator workload</dt><dd>Single dedicated VPS (documented design)</dd>
+					<dt>Public web</dt><dd>Separate VPS by design, segregated from the validator uptime path</dd>
+					<dt>Multi-region failover</dt><dd>Not implemented; the operator documents a recovery model instead at <a href="{{ 'continuity' | pageUrl }}">/continuity/</a></dd>
 					<dt>Topology details</dt><dd><a href="{{ 'reference-architecture' | pageUrl }}">/reference-architecture/</a></dd>
 				</dl>
 				</td>
@@ -99,7 +99,7 @@ rows:
 				<td class="scorecard__detail">
 				<p>Single operator. APAC time-zone primary. Incident response procedure is documented and version-controlled. Single-person operational risk is explicitly disclosed on the risk-disclosure page; it is not minimised here.</p>
 				<dl class="scorecard__meta">
-					<dt>Operator count</dt><dd>1</dd>
+					<dt>Operator count</dt><dd>1 (single operator as stated by the operator; the public repository's commit history has one author)</dd>
 					<dt>Incident response</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a></dd>
 					<dt>Risk disclosure</dt><dd><a href="{{ 'risk-disclosure' | pageUrl }}">/risk-disclosure/</a></dd>
 				</dl>
@@ -109,9 +109,9 @@ rows:
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Subnet pilot readiness</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">bilateral on request</span></td>
 				<td class="scorecard__detail">
-				<p>If invited to a subnet pilot, the operator can stand up a dedicated subnet-validation host on reasonable notice. The specific shape of any pilot — capacity sizing, response-time SLA, subnet-specific compliance, custody framework, communication cadence — is by necessity a bilateral conversation. This page does not pre-commit to any of those; it confirms willingness and structural feasibility.</p>
+				<p>If invited to a subnet pilot, the operator would consider standing up a dedicated subnet-validation host with reasonable notice. The specific shape of any pilot — capacity sizing, response-time SLA, subnet-specific compliance, custody framework, communication cadence — is by necessity a bilateral conversation. This page does not pre-commit to any of those; it confirms willingness only.</p>
 				<dl class="scorecard__meta">
-					<dt>Capacity provisioning</dt><dd>Feasible on reasonable notice</dd>
+					<dt>Capacity provisioning</dt><dd>Would be considered, on reasonable notice</dd>
 					<dt>Pilot terms</dt><dd>Bilateral discussion</dd>
 					<dt>Inquiry</dt><dd><a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a></dd>
 				</dl>

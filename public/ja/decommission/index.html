@@ -86,7 +86,7 @@
     <p class="page-head__lead">本 validator が運営停止に至る場合、 委任者が再配分できる時間を確保するため十分に事前に公開予告する方針。 予告は本サイトと public repository の commit に同時に現れ、 両者とも外部から観測可能で timestamp 付き。 本ページはこのポリシー自体、 適用範囲、 そして「廃止に含めないもの」 を記述する。</p>
 
     <dl class="page-head__meta">
-      <div class="page-head__meta-item"><dt>最終更新</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+      <div class="page-head__meta-item"><dt>最終更新</dt><dd><time datetime="2026-12-11">2026-12-11</time></dd></div>
       <div class="page-head__meta-item"><dt>発行</dt><dd>Metal Freedom Yield</dd></div>
     </dl>
 
@@ -127,10 +127,10 @@
 <h2 class="policy__section-title" id="why-90-days">なぜ 90 日か</h2>
 <p>90 日 floor は、 typical な委任者の attention cycle に対し十分な幅となるよう選択した:</p>
 <ul>
-<li>Avalanche 派生 P-Chain protocol は、 運用者 action の有無に関わらず cycle 終了時に委任 stake を所有者へ返却する。 廃止 window 中に slashing risk はない。</li>
-<li>validator surface を月次で確認する委任者は、 validator 停止前に少なくとも 3 cycle 分予告を目にできる。</li>
+<li>Avalanche 派生 P-Chain protocol は、 運用者 action の有無に関わらず、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に委任 stake を所有者へ返却する。 廃止 window 中に slashing risk はない。</li>
+<li>validator surface を月次で確認する委任者は、 validator 停止前に約 3 cycle 分予告を目にできる。</li>
 <li>別 validator への再委任には現委任期間の終了待ち(typically 数週間)が必要。 90 日でこの window に十分余裕がある。</li>
-<li>委任者が institutional の場合、 90 日 window は大半の社内 change management cadence(board 通知、 signoff、 treasury 再配分、 監査証跡)と整合する。</li>
+<li>委任者が institutional の場合、 社内の change management(board 通知、 signoff、 treasury 再配分、 監査証跡)に 90 日を超える時間が要ることもあり、 90 日は floor であって ceiling ではない。</li>
 </ul>
 <p>Transparent Validator Pledge は「validator が大規模 / institutional 委任を host する場合はより長く」 と suggest する。 institutional 規模を host する運用者は notice をその分延長することになる。 90 日 commitment は floor であって ceiling ではない。</p>
 </section>
@@ -139,11 +139,11 @@
 <h2 class="policy__section-title" id="what-does-and-does-not-count-as-a-decommission">廃止に該当するもの / しないもの</h2>
 <p>廃止に隣接する事象がいくつかあるが、 これらは <strong>廃止ではない</strong> ため 90 日予告の trigger とならない:</p>
 <dl>
-<dt>Cycle end</dt><dd>毎月の cycle 終了は normal operation。 運用者が同じ NodeID で新 cycle を再登録、 委任者は連続サービスを受ける。 履歴は <a href="/ja/journal/">運用日誌</a>。</dd>
+<dt>Cycle end</dt><dd>毎月の cycle 終了は normal operation。 運用者が同じ NodeID で新 cycle を再登録、 記録した cycle 間の隙間(前の終わりから次の始まりまで)は 7〜44 分。 履歴は <a href="/ja/journal/">運用日誌</a>。</dd>
 <dt>インシデント由来のダウンタイム</dt><dd>SEV-1 / SEV-2 incident は <a href="/ja/incidents/">incidents</a> 下で扱う downtime event。 同じ NodeID で復旧、 廃止ではない。</dd>
 <dt>計画的 key rotation</dt><dd>新 NodeID を伴う scheduled rotation は事前文書化された continuity event。 廃止扱いではない。 手順は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" target="_blank" rel="noopener noreferrer"><code>docs/KEY_ROTATION.md</code></a>。</dd>
-<dt>Host 移行</dt><dd>同じ NodeID を維持しつつ validator host を入れ替えるのは <a href="/ja/continuity/">事業継続性</a> ページに記載の continuity event。 廃止ではない。</dd>
-<dt>Fee / self-stake 変更</dt><dd>fee policy 変更は commitment 階の event で、 別の notice protocol を持つ(commitment #1, fee stability)。 運用者が同時に廃止も決定しない限り、 本ページの 90 日予告は trigger しない。</dd>
+<dt>Host 移行</dt><dd>同じ NodeID を維持しつつ validator host を入れ替えるのは廃止ではない。</dd>
+<dt>Fee / self-stake 変更</dt><dd>fee policy 変更は commitment 階の event で、 別の notice protocol を持つ。 運用者が同時に廃止も決定しない限り、 本ページの 90 日予告は trigger しない。</dd>
 </dl>
 <p>廃止予告を trigger する唯一の条件は: <em>運用者が本 NodeID 上で本 validator の運営を停止する決定をし、 後継 cycle の計画がない場合</em>。</p>
 </section>
@@ -154,14 +154,14 @@
 <li><a href="/ja/commitments/">運用者 commitment</a> — commitment #8(unilateral commitment 本体)。</li>
 <li><a href="/ja/pledge/">Transparent Validator Pledge</a> — Article 4(本 commitment が mapping する open standard)。</li>
 <li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/TRANSPARENT_VALIDATOR_PLEDGE.md" target="_blank" rel="noopener noreferrer">docs/TRANSPARENT_VALIDATOR_PLEDGE.md</a> — Pledge 全文 + Freedom Yield specimen mapping。</li>
-<li><a href="/ja/continuity/">事業継続性</a> — 廃止と明示的に区別される隣接 event(host 移行、 incident response 等)。</li>
+<li><a href="/ja/continuity/">事業継続性</a> — 廃止に隣接するシナリオ(ハードウェア / ホスティング provider 障害、運用者の不在)と、それぞれが委任者に意味すること。</li>
 </ul>
 </section>
 
 <section class="page-section" aria-labelledby="what-this-page-is-not">
 <h2 class="policy__section-title" id="what-this-page-is-not">本ページが「ではない」もの</h2>
 <p>本ページは契約上の SLA ではない。 特定管轄の法令下の規制開示でもない。 外部から観測可能であるが、 enforce するのは運用者自身の discipline であって外部 authority ではない、 unilateral commitment。 unilateral commitment より強い保証を必要とする評価者は、 本ページを複数の input の 1 つとして扱うべきで、 唯一の input としては扱うべきでない。</p>
-<p>本ページは exit signal でもない。 執筆時点で <strong>廃止の予定はない</strong>。 ポリシーを事前に文書化するのは、 仮に発動する場合に発動 mechanism が既知 / 検証可能であるようにするため。</p>
+<p>本ページは exit signal でもない。 執筆時点で <strong>廃止の予定はない</strong>(廃止予告の commit も public repository にはない)。 ポリシーを事前に文書化するのは、 仮に発動する場合に発動 mechanism が既知 / 検証可能であるようにするため。</p>
 </section>
 
     </div>

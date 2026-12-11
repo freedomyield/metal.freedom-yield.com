@@ -22,7 +22,7 @@ Please include:
 We will acknowledge receipt within **48 hours** (business days, JST).
 You will receive a triage update within **7 days** with severity assessment
 and an indicative fix timeline.
-(coming soon — until then, plain email is acceptable for non-critical issues).
+(No encrypted reporting channel is offered at present; plain email is acceptable for non-critical issues.)
 
 ## Disclosure policy
 
@@ -72,7 +72,7 @@ Researchers who responsibly disclose verified issues will be listed here
 
 | Date | Reporter | Issue |
 |---|---|---|
-| — | — | (no reports yet) |
+| — | — | (no entries yet) |
 
 ## Related
 

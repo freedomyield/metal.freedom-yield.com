@@ -1,7 +1,8 @@
 # Field-name contracts between writers and readers
 
-Every JSON/JSONL artifact in this repo is written by one script and read by a
-different script — or by the site's browser JavaScript. Nothing in the language
+Most JSON/JSONL artifacts in this repo are written by one script and read by a
+different script — or by the site's browser JavaScript (a few, such as
+`incidents.json`, are edited by hand). Nothing in the language
 enforces that the two agree on field names: `jq` returns `null` for a key that
 was never written, JavaScript returns `undefined`, and both keep going. A wrong
 field name therefore does not fail — it produces a blank, a zero, or a default,
@@ -94,8 +95,8 @@ Stated so they are not mistaken for coverage:
   section below for why a general rule here is harder than it looks.
 - Only jq programs and JS fetch callbacks bound to a known artifact are checked.
   jq against RPC responses and unbound variables are skipped; `--coverage`
-  reports how many, including jq calls with no single-quoted program (107 in
-  this repo — `jq empty`, `jq .`, and double-quoted programs, which carry no
+  reports how many, including jq calls with no single-quoted program (the count is
+  what `--coverage` prints — `jq empty`, `jq .`, and double-quoted programs, which carry no
   analyzable reads).
 - Reads on a jq variable (`$c.start_iso`, where `. as $c` binds the input
   element) are not attributed. Only `--slurpfile`/`--argfile` variables, which
@@ -111,7 +112,11 @@ Stated so they are not mistaken for coverage:
 
 ## 2026-08-06 inventory
 
-Full sweep of every writer/reader pair in the repo: `public/api/` feeds,
+> **Note (2026-12-11).** The reader paths in the tables below are as recorded on
+> 2026-08-06. `public/assets/incidents.js` and `public/assets/main.js` no longer
+> exist; the site's browser JavaScript now lives under `site/assets/js/`.
+
+Full sweep of every writer/reader pair in the repo that the checker could bind to an artifact: `public/api/` feeds,
 `/var/lib/freedom-yield/` state files, anchor-pipeline handoff artifacts, and
 browser readers. Findings:
 
@@ -157,7 +162,7 @@ run means something. The targeted per-page test above closes the case with no
 false-positive surface; a general rule remains an open option if this class
 recurs elsewhere.
 
-Checked and found consistent: all `/var/lib/freedom-yield/` state files
+On 2026-08-06 the operator's inventory found consistent (host-internal files a reader cannot inspect): all `/var/lib/freedom-yield/` state files
 (`anomaly-state.json`, `cycle-gate-state.json`, `current-cycle-state.json`,
 `watch-prev-state.json`, `anchor-watcher-state.json`, `delegator-events.jsonl`,
 `uptime-history.jsonl`, `node-health-history.jsonl`); every anchor-pipeline
@@ -181,12 +186,12 @@ operating record honestly.
 > `scripts/operator-local/gen-identity.sh` no longer pins any publication whose
 > `deploy/publication.json` kind is `stream`, and `cycle-history.jsonl`,
 > `evidence.json`, `validator.json` and `uptime-cycles.json` are all `stream`.
-> **This section therefore applies to the manifest signed 2026-08-06**
-> (`generated_at` `2026-08-06T05:31:44Z`), which is still the one being served,
-> and thereafter only to `static` / `record` artifacts. Once the manifest is
-> re-issued — scheduled for the 2026-09-04 transition — a corrected
+> **This section therefore applied to the manifest signed 2026-08-06**
+> (`generated_at` `2026-08-06T05:31:44Z`), which was then the one being served
+> (it was re-issued on 2026-12-07; since then the section applies only to
+> `static` / `record` artifacts). Since the re-issue a corrected
 > `cycle-history.jsonl` can be regenerated and pushed on its own, because no
-> signature will be claiming anything about its bytes. The chain-of-evidence
+> signature claims anything about its bytes. The chain-of-evidence
 > diagram below stays accurate for the anchor leg regardless: the point-in-time
 > digest of every public feed still lands in
 > `anchor-source.json .artifacts_branch`, which is what the on-chain root
@@ -272,8 +277,8 @@ faithfully pin the old content again.
    reports success. Step 6 does catch that, but only after a wasted signing
    round and a longer window of published inconsistency. If the hashes differ,
    wait and re-run 2a; do not proceed on the assumption that it will settle.
-3. **Re-sign the manifest on the operator Mac** (not on any host — the identity
-   key lives only there):
+3. **Re-sign the manifest on the operator Mac** (not on any host — the operator
+   states the identity key is kept only there):
    `FY_EXPECT_CYCLE=3 OPERATOR_IDENTITY_KEY=<path> bash scripts/operator-local/gen-identity.sh`
    It re-fetches every leaf, picks up the new `cycle-history.jsonl` hash,
    recomputes `artifact_root`, re-signs, and self-verifies.
