@@ -37,7 +37,7 @@ sections:
 
 <article>
 <h3>Disk fill, RAM pressure, peer count collapse</h3>
-<p>Monitored every five minutes, by a monitor on the validator host and an external watch. A separate alert pipeline → operator phone fires on disk &gt; 85%, RAM &gt; 95%, peer count &lt; 10, or <code>metalgo</code> container absence. Most events are resolved before public uptime% would notice.</p>
+<p>Monitored every five minutes, by a monitor on the validator host and an external watch. A separate alert pipeline → operator phone fires on disk &gt; 85%, RAM &gt; 95%, peer count &lt; 10, or <code>metalgo</code> container absence.</p>
 </article>
 </section>
 
@@ -56,7 +56,7 @@ sections:
 
 <article>
 <h3>Reward address (wallet) key loss</h3>
-<p>This is the only failure mode where self-stake could be unrecoverable. The reward address is a wallet key. The operator's policy is to keep its seed backed up offline, on a medium separate from the staker keys, so the two key materials never sit on the same medium.</p>
+<p>This is the failure mode in this section where self-stake could be unrecoverable. The reward address is a wallet key. The operator's policy is to keep its seed backed up offline, on a medium separate from the staker keys, so the two key materials never sit on the same medium.</p>
 </article>
 </section>
 
