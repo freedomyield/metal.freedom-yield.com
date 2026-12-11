@@ -16,7 +16,7 @@ For both keys, specifically:
 - The signing key is **not** the validator's BLS signing key.
 - The signing key is **not** a staking key (`staker.key`).
 - The signing key is **not** any private key used by the `metalgo` process.
-- The operator identity key is generated, held, and rotated on the operator's local Mac — not on the validator host or the web host. CI never receives the private key.
+- The operator states that the operator identity key is generated, held, and rotated on the operator's local Mac — not on the validator host or the web host — and that CI never receives the private key (a statement of practice: a reader verifies the signatures and public keys, not where the key lives).
 
 A separate `<xpr-account>@anchor` key (XPRNetwork K1 / EOSIO format) lives on the operator's signing machine and signs XPR Network inscriptions only. It is linked via `linkauth` to `eosio.token::transfer` only. A compromise of the anchor key can therefore sign token transfers out of the anchor account (its balance is exposed), but cannot change permissions, deploy contracts, or sign other system actions. The signing key and the anchor key are independent; the chain of trust binds them through `identity.json`'s `operator_identity_pubkey_fingerprint` (signed by the operator identity key) and the on-chain anchor action's signer permission (`<xpr-account>@anchor`).
 
@@ -32,8 +32,8 @@ A single signature does not by itself prove control of the validator. NodeID bin
 - `/.well-known/operator-identity.pub` — current operator identity public key (its SHA-256 is committed inside the DAG's identity branch)
 - `/.well-known/operator-identity-mldsa87.pub` — current operator identity ML-DSA-87 public key (PEM)
 - `/api/anchor-source.json` — the DAG source: the three branch objects (identity / observations / artifacts) and the combined `dag_root_computed`
-- `/api/anchor-receipt.json` — receipt of the inscription anchoring `dag_root_computed` on the XPR Network (an Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet)
-- `/api/anchor-history.jsonl` — append-only log of every broadcast anchor (cycle → tx_id → dag)
+- `/api/anchor-receipt.json` — receipt of the inscription anchoring `dag_root_computed` on the XPR Network (an Antelope-family chain that Metallicus calls Metal's A-Chain (public posts by its CEO, 2023-05-26 and 2026-04-11) and plans to move onto PulseVM on Metal; that move has not happened yet)
+- `/api/anchor-history.jsonl` — append-only log of the anchors broadcast under the `fya` scheme, from cycle 3 (cycle → tx_id → dag)
 - `/api/evidence.json` — machine-readable selection-evidence manifest, documented at `docs/EVIDENCE_MANIFEST.md`
 - `/api/validator.json` — live validator state
 - The validator registration record on the public Metal explorer (`https://explorer.metalblockchain.org/`)
@@ -48,7 +48,7 @@ An automated reviewer can discover the manifest set from `/api/evidence.json`. T
 
 ## Verification procedure (seven steps)
 
-Requires **OpenSSH 8.0+** (the `-Y` subcommand was added in OpenSSH 8.0), `curl`, `jq`, and `sha256sum` or `shasum -a 256`. macOS 11+, modern Linux distros, and Windows OpenSSH 8.0+ are all supported.
+Requires **OpenSSH 8.1+** (the `-Y` subcommand was added in OpenSSH 8.1; see its [release notes](https://www.openssh.com/txt/release-8.1)), `curl`, `jq`, and `sha256sum` or `shasum -a 256`. Any platform that ships OpenSSH 8.1 or newer works; check yours with `ssh -V`.
 
 The byte-level construction rules cited below are specified once in [`MERKLE_DAG_SPEC.md`](./MERKLE_DAG_SPEC.md). This document is the recipe; the spec is the authority. If the two disagree, the spec is the source of truth and this document is a bug.
 
@@ -179,7 +179,7 @@ Look up the transaction on a public XPRNetwork explorer and assert:
 | `to` | NOT equal to `from`; the dedicated sink (config `anchor-sink`) |
 | block height / timestamp | matches the receipt fields |
 
-The `from != to` invariant is forced by the XPRNetwork `eosio.token` contract (`eosio.token.cpp` L99 `check(from != to, "cannot transfer to self")`) and is observable on every receipt. The signer permission binds the actions to `<xpr-account>@anchor`; if signed by `@active` or `@owner` instead, the receipt is not honoring the narrow-permission discipline the operator declared, and the evaluator SHOULD flag it.
+The `from != to` invariant is forced by the XPRNetwork `eosio.token` contract (it runs `check(from != to, "cannot transfer to self")`) and is observable on every receipt. The signer permission binds the actions to `<xpr-account>@anchor`; if signed by `@active` or `@owner` instead, the receipt is not honoring the narrow-permission discipline the operator declared, and the evaluator SHOULD flag it.
 
 Publishing the three branch roots on-chain alongside the DAG root lets an evaluator confirm each branch independently and recompute the DAG root (step 5) from chain data alone.
 
@@ -244,11 +244,11 @@ jq -r '.artifact_manifest | to_entries | sort_by(.key)[]
 
 ### Manifests issued before 2026-08-14
 
-This discipline is applied by the generator from 2026-08-14; a manifest takes the shape above from the operator's first re-issue on or after that date. **Measured 2026-08-14: the manifest currently served at `/api/identity.json` (`generated_at` `2026-08-06T05:31:44Z`) predates it.** It carries a `sha256` on all five of its entries, four of which are `kind: "stream"` in the registry (`evidence_json`, `validator_json`, `cycle_history_jsonl`, `uptime_cycles_json`), and it carries no `kind` and no `pin_policy` fields at all.
+This discipline is applied by the generator from 2026-08-14; a manifest takes the shape above from the operator's first re-issue on or after that date. **Measured 2026-08-14: the manifest then served at `/api/identity.json` (`generated_at` `2026-08-06T05:31:44Z`) predated it.** It carried a `sha256` on all five of its entries, four of which were `kind: "stream"` in the registry (`evidence_json`, `validator_json`, `cycle_history_jsonl`, `uptime_cycles_json`), and it carried no `kind` and no `pin_policy` fields at all. The manifest served now was re-issued after that date and carries `pin_policy` (read its `generated_at` at `/api/identity.json`).
 
 For that manifest, and any older one, a verifier should:
 
-- treat a digest mismatch on those four artifacts as **carrying no information** — it is expected at an unpredictable rate, since the feeds are rewritten by host cron on their own cadence, and a momentary *match* is equally uninformative. All four are named as such in [`deploy/publication.json`](../deploy/publication.json) under `known_kind_violations`. [`deploy/identity-pin-baseline.json`](../deploy/identity-pin-baseline.json) names three of the four (`cycle_history_jsonl.sha256` is recorded only in the registry) and records specific digests from the **2026-08-04** manifest, not from the one served today — read the `c4_status` block there before comparing values;
+- treat a digest mismatch on those four artifacts as **carrying no information** — it is expected at an unpredictable rate, since the feeds are rewritten by host cron on their own cadence, and a momentary *match* is equally uninformative. All four were named as such in [`deploy/publication.json`](../deploy/publication.json) under `known_kind_violations` (that list is empty now). [`deploy/identity-pin-baseline.json`](../deploy/identity-pin-baseline.json) names three of the four (`cycle_history_jsonl.sha256` is recorded only in the registry) and records specific digests from the **2026-08-04** manifest, not from the one served today — read the `c4_status` block there before comparing values;
 - treat a mismatch on `incidents_json` or on any `schema_sha256` as a real finding, exactly as above. One such break is already on record: an ordinary commit on 2026-08-05 edited a git-tracked schema and invalidated `cycle_history_jsonl.schema_sha256` in the manifest signed the day before. That failure mode is *not* addressed by the kind discipline — it is what `scripts/check-identity-pins.sh` exists to catch, and it is repaired by re-issuing the manifest.
 
 A manifest that carries `pin_policy` is post-discipline and every `sha256` in it is meant to hold.
@@ -259,7 +259,7 @@ If the operator identity key is rotated, the new `identity.json` reflects the ne
 
 The recommended rotation cadence is 12 months, aligned to a validation-cycle boundary. `ssh-keygen -Y verify` does **not** check `key_iat` / `key_exp`; consumers MAY enforce them as policy.
 
-The ML-DSA-87 key rotates the same way as the ed25519 key: a new `identity.json` names the new PQ public key fingerprint and the new `/.well-known/operator-identity-mldsa87.pub`. The key uses ML-DSA-87, the highest ML-DSA level and the level NSA CNSA 2.0 specifies for all classification levels (design spec §3.1). It changes only if NIST / CNSA guidance changes or a weakness in ML-DSA-87 is published, and such a change is a normal key rotation, not a schema bump. The 2026-10-15 manifest was signed with an ML-DSA-65 key; that key was replaced by the ML-DSA-87 key on 2026-10-16 and its public key and signature are no longer published (see `docs/IDENTITY_SCHEMA_CHANGELOG.md`).
+The ML-DSA-87 key rotates the same way as the ed25519 key: a new `identity.json` names the new PQ public key fingerprint and the new `/.well-known/operator-identity-mldsa87.pub`. The key uses ML-DSA-87, the highest ML-DSA level and the level NSA CNSA 2.0 specifies for all classification levels (NSA, "CNSA 2.0 FAQ", <https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/1/CSI_CNSA_2.0_FAQ_.PDF>). It changes only if NIST / CNSA guidance changes or a weakness in ML-DSA-87 is published, and such a change is a normal key rotation, not a schema bump. The 2026-10-15 manifest was signed with an ML-DSA-65 key; that key was replaced by the ML-DSA-87 key on 2026-10-16 and its public key and signature are no longer published (see `docs/IDENTITY_SCHEMA_CHANGELOG.md`).
 
 The validator's on-chain signing keys (staker / BLS) are unaffected by operator identity key rotation; they have no relationship to this manifest. The `<xpr-account>@anchor` key is independent and rotates on its own schedule.
 
@@ -273,7 +273,7 @@ The anchor does not prevent the operator from publishing a new, contradicting DA
 
 1. **Separation of concerns.** The validator's signing keys exist to sign consensus messages. Reusing them for off-chain manifest signing widens their attack surface for no on-chain benefit.
 2. **Operational safety.** Reading validator key material to produce an external signature is operationally risky. The operator identity key is intentionally kept off the validator host, the web host, and CI.
-3. **Toolchain.** BLS12-381 is not directly supported by common verification tooling. `ssh-keygen -Y verify` with ed25519 is universally available and produces a one-line, copy-pasteable verification.
+3. **Toolchain.** BLS12-381 is not directly supported by common verification tooling. `ssh-keygen -Y verify` with ed25519 is available in the standard OpenSSH `ssh-keygen` (8.1 and later) and produces a one-line, copy-pasteable verification.
 
 ## Scope limits
 

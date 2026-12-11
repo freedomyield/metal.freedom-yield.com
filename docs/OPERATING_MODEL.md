@@ -1,6 +1,6 @@
 # Freedom Yield Validator — Operating Model
 
-> **Status:** v0.4 (draft) — v0.4 (2026-10-08): roles, W6, W7, the cadence table and the responsibility matrix aligned with Constitution v0.9 §5 (manual web-host changes, scoped to this project's `caddy-static` and its own files: operator approves per change in chat, AI executes and verifies). Constitution v0.9 is a loosening amendment, **effective seven days after merge (merged 2026-10-08 10:56 JST (merge commit 6da8456) → effective 2026-10-15 10:56 JST (merge + 7 days))**; until then the AI executes no manual web-host change, and the parts below that name the 2026-10-15 10:56 JST effective date do not apply before it. v0.3 (2026-10-07): roles and W6 aligned with Constitution v0.8 §5 (CI no longer builds / starts / reloads the site Caddy on the validator host, and touches no container there; effective at merge, a tightening). v0.2 (2026-10-07): roles, W6, W7, the cadence table and the responsibility matrix aligned with Constitution v0.7 §5 (validator-host changes: operator approves per change in chat, AI executes and verifies; CI's fixed validator-host path). Effective immediately: Constitution v0.7 is a clarification approved by the operator on 2026-10-07.
+> **Status:** v0.4 (draft) — v0.4 (2026-10-08): roles, W6, W7, the cadence table and the responsibility matrix aligned with Constitution v0.9 §5 (manual web-host changes, scoped to this project's `caddy-static` and its own files: operator approves per change in chat, AI executes and verifies). Constitution v0.9 is a loosening amendment, **effective seven days after merge (merged 2026-10-08 10:56 JST (merge commit 6da8456) → effective 2026-10-15 10:56 JST (merge + 7 days))**; that date has passed (in effect since 2026-10-15 10:56 JST), so the AI may execute a manual web-host change after the operator's per-change approval. v0.3 (2026-10-07): roles and W6 aligned with Constitution v0.8 §5 (CI no longer builds / starts / reloads the site Caddy on the validator host, and touches no container there; effective at merge, a tightening). v0.2 (2026-10-07): roles, W6, W7, the cadence table and the responsibility matrix aligned with Constitution v0.7 §5 (validator-host changes: operator approves per change in chat, AI executes and verifies; CI's fixed validator-host path). Effective immediately: Constitution v0.7 is a clarification approved by the operator on 2026-10-07.
 > **Conforms to:** `docs/CONSTITUTION.md`. If this document conflicts with the Constitution, the Constitution prevails.
 
 This document describes **how** the validator is operated day to day. The Constitution describes **what is or is not permitted**; this Operating Model describes the workflows that operate within those bounds.
@@ -12,7 +12,7 @@ Like the Constitution, this document is itself public. SECRET items defined in C
 ## Roles and responsibility
 
 - **Operator** — the human accountable for the validator. Holds the staking keys, approves every infrastructure change (per change, explicitly), approves amendments, owns final judgment. The operator's own manual work is limited to keystore unlock / lock, entering passwords and passphrases, wallet-UI operations, and validator key generation / installation / destruction (W5); the operator MAY also execute any change personally.
-- **AI assistant** — may research, draft commands, produce reviewable diffs, write verification scripts, and propose plans. MAY execute a validator-host change only after the operator has explicitly approved that specific change in chat (Constitution §5, v0.7; W7), and then MUST verify it against the expected output. From the Constitution v0.9 effective date (2026-10-15 10:56 JST) the same applies to a manual web-host change within W7's web-host scope; before that date the AI executes no manual web-host change. MAY NOT approve its own work, MAY NOT treat silence, an unlock, or a general instruction as approval, MAY NOT initiate external outreach.
+- **AI assistant** — may research, draft commands, produce reviewable diffs, write verification scripts, and propose plans. MAY execute a validator-host change only after the operator has explicitly approved that specific change in chat (Constitution §5, v0.7; W7), and then MUST verify it against the expected output. Since 2026-10-15 10:56 JST (the Constitution v0.9 effective date) the same applies to a manual web-host change within W7's web-host scope. MAY NOT approve its own work, MAY NOT treat silence, an unlock, or a general instruction as approval, MAY NOT initiate external outreach.
 - **CI pipeline** — executes deploys when authorized by a repository-level gate: the web-host deploy, plus the one fixed validator-host path of W6 (deploy-path `mkdir`, host checkout fast-forward with its lossless self-heal, `public/` rsync). Never builds, starts, stops, recreates, reloads or configures any container on the validator host (Constitution v0.8 §5).
 
 The pattern across every workflow below: **AI proposes, operator approves (per change), the AI (or CI under the gate, or the operator personally) executes, AI verifies output against the prior expectation.**
@@ -25,10 +25,10 @@ The pattern across every workflow below: **AI proposes, operator approves (per c
 
 The validator host runs a periodic job set that:
 
-- Observes `metalgo` health: process up, peer count above threshold, chain tip lag within bound, disk and memory headroom above threshold.
-- Appends uptime samples to an append-only journal (never overwritten, never truncated; this is a project asset).
+- Observes `metalgo` health (process, peer count, chain-tip lag, disk and memory headroom; the thresholds stay inside the host and are not published; the daily peer-count and uptime samples are readable at `/api/uptime-recent.json`).
+- Appends uptime samples to an append-only journal (operator policy: never overwritten, never truncated; this is a project asset); the public readouts are `/api/uptime-recent.json` (the latest 90 daily samples) and `/api/uptime-cycles.json` (one row per cycle).
 - Regenerates the public `/api/*` JSON endpoints and pushes them to the web host through the unidirectional channel established under Constitution §5.
-- Delivers a daily digest to the operator's mobile channel at a fixed multi-time cadence.
+- Delivers a daily digest to the operator's mobile channel at a fixed multi-time cadence (the operator's practice; delivery cannot be observed from outside).
 
 Anomaly thresholds:
 
@@ -37,9 +37,9 @@ Anomaly thresholds:
 - Disk above the configured ceiling.
 - Validator absent from the active set.
 
-When any anomaly fires, an out-of-band push is delivered in addition to the digest.
+When any anomaly fires, an out-of-band push is delivered in addition to the digest (the operator's practice; not observable from outside).
 
-Implementing scripts live in `scripts/` in this repository; alert routing parameters live outside the repository, per Constitution §4.1 S5: each sender keeps only its own token and URL files and holds no topic: the validator host has its own, and the off-host external watch on the web host (`docs/MONITORING_OPS.md` §14) has a separate, dedicated one of its own.
+Implementing scripts live in `scripts/` in this repository; alert routing parameters live outside the repository, per Constitution §4.1 S5: each sender keeps only its own token and URL files and holds no topic: the validator host has its own, and the off-host external watch on the web host (`docs/MONITORING_OPS.md` §14) has a separate, dedicated one of its own (the operator's practice; not observable from outside). The watch's result, `/api/watch-status.json`, sits behind edge access control and is readable only by the operator.
 
 ### W2 — Weekly review (operator + AI)
 
@@ -56,7 +56,7 @@ Output: optional new entries to the monitoring log; optional threshold adjustmen
 
 A registered validation cycle has a finite duration. Renewal happens before expiry so stake does not idle.
 
-**Pre-notification cadence:** 14 / 7 / 3 / 1 day before expiry, delivered via push.
+**Pre-notification cadence:** the operator is notified 14 / 7 / 3 / 1 day before expiry via push (not observable from outside).
 
 **Renewal steps:**
 
@@ -97,12 +97,12 @@ Detailed runbook: `docs/KEY_ROTATION.md`.
 
 **Gating:** a repository-level variable enables the deploy job. When disabled, all deploy jobs skip cleanly.
 
-**Flow:** the CI pipeline (`.github/workflows/deploy.yml`) acts on the validator host along one fixed path (Constitution §5) — ensures the deploy path exists ("Ensure deploy path exists", `mkdir -p`), advances the host's repository checkout to the pushed commit with `scripts/advance-host-checkout.sh` ("Advance host checkout to origin/main": fast-forward only, after discarding `public/` deploy dirt and a lossless self-heal that reverts or removes only files byte-identical to the incoming commit), and rsyncs the deploy-built `public/` tree into it ("Rsync public/ to VPS") — and then rsyncs `public/` to the web host (the public origin). No web server is deployed to the validator host (its site Caddy was removed by operator decision of 2026-10-07, Constitution v0.8), and CI builds, starts, stops, recreates, reloads or configures no container there. The fast-forward delivers every tracked file, including the `metalgo` compose files and scripts the host's cron runs (a script change takes effect at the cron's next tick; a compose-file change takes effect only through W7). CI never touches the `metalgo` container, its data volume or keys, and never edits crontab, packages, or firewall; any such change is W7.
+**Flow:** the CI pipeline (`.github/workflows/deploy.yml`) acts on the validator host along one fixed path (Constitution §5) — ensures the deploy path exists ("Ensure deploy path exists", `mkdir -p`), advances the host's repository checkout to the pushed commit with `scripts/advance-host-checkout.sh` ("Advance host checkout to origin/main": fast-forward only, after discarding `public/` deploy dirt and a lossless self-heal that reverts or removes only files byte-identical to the incoming commit), and rsyncs the deploy-built `public/` tree into it ("Rsync public/ to VPS") — and then rsyncs `public/` to the web host (the public origin). By operator decision of 2026-10-07 (Constitution v0.8) no web server is deployed to the validator host (its site Caddy was removed), and the workflow runs no command that builds, starts, stops, recreates, reloads or configures a container there. The fast-forward delivers every tracked file, including the `metalgo` compose files and scripts the host's cron runs (a script change takes effect at the cron's next tick; a compose-file change takes effect only through W7). The workflow runs no command that touches the `metalgo` container, its data volume or keys, or edits crontab, packages, or firewall; any such change is W7.
 
 **Discipline requirements:**
 
 - Code changes affecting the cached shell (CSS, JS, service worker) MUST bump the cache version constant in the same commit. Absence of a bump is a release defect.
-- The web host's site container stays behind its nginx (loopback `127.0.0.1:8085`, the shape of `docker-compose.behind-proxy.yml`); this repository's CI deploy only rsyncs `public/` to the web host and starts no container there. A change to the site container's Caddyfile is not part of W6: it reaches the web host only as a W7 web-host change (`scripts/web-host-caddy-apply.sh`, `docs/DEPLOY_SETUP.md` §9), which validates the file in a throwaway, network-less container from the running image and reloads `caddy-static` in place.
+- The web host's site container stays behind its nginx (the shape of `docker-compose.behind-proxy.yml`); this repository's CI deploy only rsyncs `public/` to the web host and starts no container there. A change to the site container's Caddyfile is not part of W6: it reaches the web host only as a W7 web-host change (`scripts/web-host-caddy-apply.sh`, `docs/DEPLOY_SETUP.md` §9), which validates the file in a throwaway, network-less container from the running image and reloads `caddy-static` in place.
 - Post-deploy, the operator verifies: the site responds, `/api/validator.json` returns current data, a representative subpage renders without console errors. AI verifies these same checks if requested.
 
 Detailed runbook: `docs/DEPLOY_SETUP.md`.
@@ -111,7 +111,7 @@ Detailed runbook: `docs/DEPLOY_SETUP.md`.
 
 **Scope:** any change to the validator host beyond what the daily health job manages — config edits, script updates, dependency upgrades, `metalgo` version bumps, cron table edits, host-level package installs, OS updates, firewall edits.
 
-**Web-host scope (Constitution v0.9 §5; from its effective date, 2026-10-15 10:56 JST):** a manual change on the shared web host follows the same flow, limited to this project's own container `caddy-static` (commands inside it such as `caddy reload`, and a throwaway, network-less validation container from its running image) and this project's own files there (e.g. its Caddyfile and the dated backups beside it). Creating, recreating, stopping or removing `caddy-static`, any other project's container or files, and any host-wide operation (host nginx, system cron, firewall, packages) are outside it. The current procedure is `docs/DEPLOY_SETUP.md` §9. Before the effective date the AI does not execute such a change; the operator MAY execute it personally.
+**Web-host scope (Constitution v0.9 §5; in effect since 2026-10-15 10:56 JST):** a manual change on the shared web host follows the same flow, limited to this project's own container `caddy-static` (commands inside it such as `caddy reload`, and a throwaway, network-less validation container from its running image) and this project's own files there (e.g. its Caddyfile and the dated backups beside it). Creating, recreating, stopping or removing `caddy-static`, any other project's container or files, and any host-wide operation (host nginx, system cron, firewall, packages) are outside it. The current procedure is `docs/DEPLOY_SETUP.md` §9. The operator MAY also execute such a change personally.
 
 **Flow:**
 
@@ -180,7 +180,7 @@ Audit documents — the files under `docs/audits/`, and any file that records a 
 | W4 Incident response | On trigger | Operator (decisions); AI (drafts) | Alerting automated |
 | W5 Key rotation | Annual and on compromise | Operator | None |
 | W6 Web deploy | On `main` push | Operator (PR) → CI | Yes, gated |
-| W7 Validator-host change (and manual web-host change, from 2026-10-15 10:56 JST) | On need | Operator (approval per change) → AI (execution + verification) | None |
+| W7 Validator-host change (and manual web-host change) | On need | Operator (approval per change) → AI (execution + verification) | None |
 | W8 Strategic review | Per cycle | Operator + AI | Manual |
 | W9 Code discipline | Per change | Operator + AI | Some lints |
 | W10 External communication | On trigger | Operator | None |
@@ -194,7 +194,7 @@ Audit documents — the files under `docs/audits/`, and any file that records a 
 | Generate, install, or destroy a key | ✅ | ❌ | ❌ |
 | Execute a validator-host command | ✅ | ✅ (only after per-change operator approval in chat) | ✅ (W6 fixed path only) |
 | Execute the web-host deploy of `public/` (W6) | ✅ (via PR merge) | ❌ | ✅ (when gate enabled) |
-| Execute a manual web-host change (W7 web-host scope, e.g. the Caddyfile apply of `docs/DEPLOY_SETUP.md` §9) | ✅ | ✅ (only after per-change operator approval in chat, and only from the Constitution v0.9 effective date, 2026-10-15 10:56 JST) | ❌ |
+| Execute a manual web-host change (W7 web-host scope, e.g. the Caddyfile apply of `docs/DEPLOY_SETUP.md` §9) | ✅ | ✅ (only after per-change operator approval in chat) | ❌ |
 | Draft a command or diff | ✅ | ✅ | ❌ |
 | Verify output against expectation | ✅ | ✅ | ❌ |
 | Read repository state | ✅ | ✅ | ✅ |

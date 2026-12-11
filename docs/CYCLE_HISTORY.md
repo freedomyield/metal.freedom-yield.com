@@ -8,11 +8,11 @@ Live. `scripts/gen-cycle-history.sh` runs at every cycle transition, regeneratin
 
 ## Machine-readable discovery
 
-An automated reviewer can discover this feed entirely from `/api/evidence.json` (documented at `docs/EVIDENCE_MANIFEST.md`). Since the runtime feed went live on 2026-06-22, the `live_artifacts.cycle_history_jsonl` object lists, in one place: the live `cycle-history.jsonl` URL, the schema preview at `/api/cycle-history.example.jsonl`, the formal JSON Schema at `/api/cycle-history.schema.v1.json`, and the link back to this document. (The entry sat under `in_preparation_artifacts` prior to 2026-06-22 and moved to `live_artifacts` in commit `6b20b56`.)
+An automated reviewer can discover this feed entirely from `/api/evidence.json` (documented at `docs/EVIDENCE_MANIFEST.md`). Since the runtime feed went live on 2026-06-22, the `live_artifacts.cycle_history_jsonl` object lists, in one place: the live `cycle-history.jsonl` URL, the schema preview at `/api/cycle-history.example.jsonl`, the formal JSON Schema at `/api/cycle-history.schema.v1.json`, and the link back to this document. (The entry sat under `in_preparation_artifacts` prior to 2026-06-22 and moved to `live_artifacts` on that date.)
 
 ## Why JSONL, not JSON
 
-JSON wraps records in an array. JSONL writes each record on its own line, terminated by `\n`. For a strictly append-only audit log that grows by one row per closed cycle, JSONL is operationally friendlier:
+JSON wraps records in an array. JSONL writes each record on its own line, terminated by `\n`. For an audit log that grows by one row per closed cycle (the file is regenerated in full on every run; see Operational invariants), JSONL is operationally friendlier:
 
 - `tail -n 1` is the latest cycle without parsing the whole file.
 - `wc -l` counts cycles in constant time.
@@ -105,12 +105,12 @@ It is also not a complete operational log. It records closed cycles only — in-
 ## Operational invariants
 
 - One line per closed cycle. The file grows by one line per renewal.
-- Append-only conceptually, regenerated wholly in practice. The generator re-derives the file from sources on every run; the result remains byte-identical to the previous run unless an input changed.
+- Append-only conceptually, regenerated wholly in practice. The generator re-derives the file from sources on every run and is meant to give byte-identical output unless an input changed (compare the file's md5 across two runs to check).
 - Schema version is pinned at `1`. Any breaking change increments `schema_version` and is announced in the cycle journal.
 
-## Current state (2026-06-20)
+## State on 2026-06-20 (record)
 
-Cycle 2 is scheduled to end at its P-Chain-defined end time on 2026-07-04. The next renewal transaction is operator-executed and may be committed before or after that exact boundary. A delay does not extend cycle 2: the cycle's end is set by the P-Chain ledger when cycle 2 was registered, and the closed-cycle row is appended only after the cycle's end is observed on chain — separately from when (or whether) the next renewal transaction is committed. The closed-cycle audit packet therefore contains only cycle 1 during the cycle 2 active window; that is the expected steady state.
+As of 2026-06-20, cycle 2 was scheduled to end at its P-Chain-defined end time on 2026-07-04. The next renewal transaction is operator-executed and may be committed before or after that exact boundary. A delay does not extend cycle 2: the cycle's end is set by the P-Chain ledger when cycle 2 was registered, and the closed-cycle row is appended only after the cycle's end is observed on chain — separately from when (or whether) the next renewal transaction is committed. The closed-cycle audit packet therefore contained only cycle 1 during the cycle 2 active window; that was the expected steady state, and the same rule holds for every later cycle (on 2026-12-11 the packet holds cycles 1 to 7 and cycle 8 is in progress).
 
 The P-Chain ledger is authoritative for cycle boundaries and validator transactions. `scripts/gen-cycle-history.sh` is the canonical generator of the published closed-cycle JSONL from its declared source artifacts. Operator-maintained `notes` are appended to a closed row after the generator emits it; manual notes never replace generator output.
 

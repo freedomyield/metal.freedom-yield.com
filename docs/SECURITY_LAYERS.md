@@ -2,8 +2,8 @@
 
 How the public web side is protected, the gaps that exist, and the
 runbook for tightening things when an attack starts. The validator
-host is intentionally separate from the web host so that whatever
-happens to one cannot take the other down — see
+host is intentionally separate from the web host, so that one
+being down does not stop the other's processes — see
 [`../public/continuity/`](../public/continuity/index.html) for the
 delegator-facing version of that same point.
 
@@ -16,7 +16,7 @@ delegator-facing version of that same point.
 All traffic to `metal.freedom-yield.com` resolves to a edge CDN IP
 (proxy / "orange cloud" enabled). Free tier already provides:
 
-- **L3 / L4 DDoS auto-mitigation** — always on, no config
+- **L3 / L4 DDoS auto-mitigation** — the edge CDN provider documents it as automatic on all plans, with no configuration needed
 - **IP reputation filter** — known-bad scanners are challenged or dropped
 - **Automatic edge caching** for static assets — reduces origin load
 - **HTTPS termination + HTTP/3** at the edge
@@ -24,7 +24,7 @@ All traffic to `metal.freedom-yield.com` resolves to a edge CDN IP
 Free-tier configuration **operator must verify in the edge CDN dashboard**:
 
 - [ ] DNS record for `metal.freedom-yield.com` is **proxied (orange)**, not DNS-only (grey)
-- [ ] Security → **Bots → Bot Fight Mode = ON**
+- [ ] Security → **Bots → Bot Fight Mode = OFF** (kept off on purpose; see `docs/CF_POLICY.md`)
 - [ ] Security → Settings → **Security Level = Medium** (default)
 - [ ] Security → **Rate Limiting Rules** → one free rule set as below
 
@@ -43,23 +43,23 @@ Mitigation timeout: **10 seconds (free plan is fixed at 10s — Pro+
 Rationale: 50 req / 10 sec = sustained 5 rps from one IP is a clear
 abuse signal (a normal browser hits maybe ~30 assets on a cold load,
 then idles). On the free plan the 10-second mitigation seems weak,
-but in practice the rule re-arms every 10s and an offender's bursty
-script gets caught in an endless trip cycle — effectively capping
-them at 5 rps until they stop. Combined with the in-Caddy rate-limit
+but the rule re-triggers each time the offender exceeds the limit again, so a
+sustained bursty script is held to about 5 rps on average (50 requests per
+10 s — the arithmetic of the rule, not a load-tested figure). Combined with the in-Caddy rate-limit
 zones below (per-min quotas, harder to evade), the layered defenses
 are stronger than either alone.
 
 ### 2. Caddy (Docker container behind nginx)
 
 Custom Caddy build with `mholt/caddy-ratelimit` plugin (see
-`caddy/Dockerfile`). Three zones defined in `caddy/Caddyfile`:
+`caddy/Dockerfile`). Two zones defined in `caddy/Caddyfile`:
 
 | Zone | Match | Quota | Purpose |
 |---|---|---|---|
 | `global` | every request | 300 / min per IP | catches anything edge CDN lets through |
 | `api_json` | `/api/*` | 90 / min per IP | scraping defense for the JSON endpoints |
 
-Requests over quota return `429 Too Many Requests`. The plugin is
+Requests over quota return `429 Too Many Requests` (the plugin's documented behavior, `mholt/caddy-ratelimit`; the Verification checklist below tests it). The plugin is
 in-memory (single Caddy instance, no need for distributed coordination)
 and trusts `X-Forwarded-For` because `trusted_proxies static
 private_ranges` is set globally.
@@ -74,16 +74,16 @@ gone, and the operator ops dashboard on the validator host was abolished on
 Stock web host nginx in front of the Caddy container. Limited
 configurability (managed-leaning host) but currently fine because the
 heavy lifting is at the edge + inside Caddy. If a sustained attack
-gets through both, contact web host support — they have provider-side
-DDoS mitigation that activates per-customer.
+gets through both, contact web host support and ask what provider-side
+mitigation they can apply.
 
 ### 4. OS / SSH (both hosts)
 
-- **validator host (validator)**: ufw active, allows only 22/tcp and 9651/tcp
-  (80/443 removed 2026-10-07 — nothing listens there); fail2ban
-  watching sshd.
-- **web host (web)**: fail2ban active with sshd jail; ufw not used
-  (web host-side firewalling handles it).
+- **validator host (validator)**: by operator policy, a host firewall (ufw) that
+  allows only what the node needs, and fail2ban watching sshd (details are not
+  published).
+- **web host (web)**: by operator policy, fail2ban with an sshd jail, plus the
+  web host's own firewalling (details are not published).
 
 ---
 
@@ -116,14 +116,14 @@ If `metal.freedom-yield.com` slows or returns 5xx:
    - The rate-limit plugin should be returning 429 to abusers; if the
      log is full of 5xx, restart Caddy (`docker compose restart caddy`)
 
-6. **Validator is unaffected** — the validator runs on validator host, not
-   web host. Site outage has zero impact on consensus participation.
+6. **Validator runs separately** — by design the validator runs on validator host,
+   not web host, so a site outage does not take the validator process down.
 
 ---
 
 ## What's intentionally **not** done
 
-- **No WAF managed rule sets** (edge CDN paid plan only). Our
+- **By policy, no WAF managed rule sets** (edge CDN paid plan only). Our
   attack surface is tiny — pure static + a handful of JSON files.
   The free protections cover the realistic threat model.
 - **No distributed rate limit** (e.g. Redis-backed). Single Caddy
