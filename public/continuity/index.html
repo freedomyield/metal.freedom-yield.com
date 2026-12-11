@@ -107,18 +107,25 @@
     </nav>
 
     <div class="page-body policy__body">
+
+
 <section class="page-section" aria-labelledby="tl-dr-for-delegators">
-<h2 class="policy__section-title" id="tl-dr-for-delegators">TL;DR for delegators</h2>
+	<h2 class="policy__section-title" id="tl-dr-for-delegators">TL;DR for delegators</h2>
+
 <ul>
 <li><strong>No slashing on Metal Blockchain.</strong> Delegated stake is never burned or seized. Worst case is foregone rewards for one cycle.</li>
 <li><strong>Delegations unlock automatically at the end time set for each delegation (the same as the validator's period end, or earlier).</strong> Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule — a protocol rule of metalgo's platformvm (<code>RewardValidatorTx</code>, v1.14.2). The validator's existence is not required for that.</li>
 <li><strong>Self-stake recovery is on us, not delegators.</strong> Under the same protocol rules, operator key loss affects the operator's own stake only.</li>
 <li><strong>Status is independently verifiable.</strong> If this site is down, query <a href="/data/"><code>api.metalblockchain.org</code></a> directly — same data, no middleman.</li>
 </ul>
+
 </section>
 
+
+
 <section class="page-section" aria-labelledby="validator-side-scenarios">
-<h2 class="policy__section-title" id="validator-side-scenarios">Validator-side scenarios</h2>
+	<h2 class="policy__section-title" id="validator-side-scenarios">Validator-side scenarios</h2>
+
 <article>
 <h3>metalgo process crash or VM reboot</h3>
 <p>Handled. <code>metalgo</code> runs in a Docker container with <code>restart: unless-stopped</code>; the validator is set to come back up automatically after a reboot. Uptime% on the P-Chain is each node's own measurement of how long it has seen the validator connected (<code>snow/uptime</code> in metalgo), so a one-shot restart lowers the public number only by the time the validator was disconnected.</p>
@@ -133,7 +140,9 @@
 <h3>Disk fill, RAM pressure, peer count collapse</h3>
 <p>Monitored every five minutes, by a monitor on the validator host and an external watch. A separate alert pipeline → operator phone fires on disk &gt; 85%, RAM &gt; 95%, peer count &lt; 10, or <code>metalgo</code> container absence.</p>
 </article>
+
 </section>
+
 
 <section class="page-section" aria-labelledby="operator-side-scenarios">
 <div><p>Chapter II People &amp; process</p><p>Operator-side scenarios</p><p>What happens when the human in the loop disappears — and why your stake still doesn't.</p></div>
@@ -154,8 +163,10 @@
 </article>
 </section>
 
+
 <section class="page-section" aria-labelledby="network-side-scenarios">
-<h2 class="policy__section-title" id="network-side-scenarios">Network-side scenarios</h2>
+	<h2 class="policy__section-title" id="network-side-scenarios">Network-side scenarios</h2>
+
 <article>
 <h3>Metal Blockchain hard fork or upgrade</h3>
 <p>We follow Metallicus' canonical guidance — the validator runs the metalgo release published in the MetalBlockchain/metalgo repository on GitHub for the active mainnet. When a fork is announced with an upgrade window, the validator is upgraded inside that window or, if downtime is unavoidable, after it. Uptime% impact would be documented in the <a href="/incidents/">incident log</a> and reflected in the next <a href="/journal/">cycle journal</a> entry.</p>
@@ -170,10 +181,14 @@
 <h3>Subnet validation joining</h3>
 <p>Phase 1 is mainnet-only (the operator's <a href="/api/validator.json"><code>/api/validator.json</code></a> records <code>phase</code> 1 and <code>mode</code> mainnet). Joining a subnet is a deliberate decision that would be announced in the <a href="/about-metal/#roadmap">roadmap</a> and explained in the journal before any tx is filed. Subnet participation is not intended to affect existing mainnet delegations.</p>
 </article>
+
 </section>
 
+
+
 <section class="page-section" aria-labelledby="web-transparency-side-scenarios">
-<h2 class="policy__section-title" id="web-transparency-side-scenarios">Web &amp; transparency-side scenarios</h2>
+	<h2 class="policy__section-title" id="web-transparency-side-scenarios">Web &amp; transparency-side scenarios</h2>
+
 <article>
 <h3>This website is down</h3>
 <p>The web host (web host) and the validator host (validator host) are designed to be independent. A web outage is not expected to affect the validator. During an outage, anyone can query <code>api.metalblockchain.org</code> directly for the same validator state this site displays — see the <a href="/data/">Open data</a> page for the exact RPC method and filters.</p>
@@ -183,10 +198,14 @@
 <h3>Domain expiration or DNS compromise</h3>
 <p>The operator's policy is to renew the domain well in advance of expiry and to check its status in a monthly review. The validator's existence is on-chain — the domain is just a presentation layer. If <code>metal.freedom-yield.com</code> ever stops resolving, the NodeID still validates blocks; only the public dashboard goes dark.</p>
 </article>
+
 </section>
 
+
+
 <section class="page-section" aria-labelledby="the-bottom-line">
-<h2 class="policy__section-title" id="the-bottom-line">The bottom line</h2>
+	<h2 class="policy__section-title" id="the-bottom-line">The bottom line</h2>
+
 <p>
 Under the protocol rules of Avalanche-derived chains (Metal included), <strong>delegator funds are safe even when the validator
 operator behaves badly or vanishes entirely</strong>. The P-Chain returns delegated stake on schedule (<code>RewardValidatorTx</code>); metalgo's platformvm (v1.14.2) has no slashing transaction type, so there is no slashing
@@ -198,7 +217,9 @@ What we add on top of that protocol-level safety: a public audit trail (incident
 recovery model with encrypted off-host backups, and the explicit commitment that decisions which would affect
 delegators are announced before they're executed — never after.
 </p>
+
 </section>
+
 
     </div>
   </div>
