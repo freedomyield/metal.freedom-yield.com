@@ -2458,5 +2458,15 @@
     "page": "ja/reference-architecture",
     "old": "Caddy が静的サイトを配信。自動 HTTPS・HSTS・厳格な Content-Security-Policy(default-src 'none' をベースに各 directive ごとに narrow allowlist)。",
     "new": "Web server が静的サイトを配信。自動 HTTPS・HSTS・厳格な Content-Security-Policy(default-src 'none' をベースに各 directive ごとに narrow allowlist)。"
+  },
+  {
+    "page": "verify",
+    "old": "live (append-only)",
+    "new": "live"
+  },
+  {
+    "page": "ja/verify",
+    "old": "live (append-only)",
+    "new": "live"
   }
 ]
