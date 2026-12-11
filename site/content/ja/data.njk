@@ -459,7 +459,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>anchor-history.jsonl</h3>
       <span class="document__tag">GET · JSONL · append-only</span>
     </header>
-    <p><code>verification_status: live</code> に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の <code>dag_root_computed</code> を独立に再計算できます。</p>
+    <p><code>verification_status: live</code> に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の <code>dag_root_hash</code> を独立に再計算できます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-history.jsonl"><code>/api/anchor-history.jsonl</code></a></dd>
       <dt>更新</dt><dd>各 cycle transition 時に追記 — <code>scripts/append-anchor-history.sh</code> が生成; 既存行は書き換えません</dd>

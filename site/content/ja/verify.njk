@@ -37,7 +37,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
 
 <section class="page-section">
   <h2 id="part-2">ライブ アーティファクト</h2>
-  <p class="document__lead">Phase α の 5 アーティファクトは全て live、 本ドメインから配信中。 それぞれ独立に fetch 可能で、 合わせて self-describing な監査パケットを構成します。</p>
+  <p class="document__lead">下の 7 アーティファクトは全て live、 本ドメインから配信中。 それぞれ独立に fetch 可能で、 合わせて self-describing な監査パケットを構成します。</p>
 
   <article class="document__entry">
     <header class="document__entry">
@@ -60,7 +60,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>Merkle DAG snapshot</h3>
       <span class="document__tag">live</span>
     </header>
-    <p>(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して <code>dag_root_computed</code> となり、これが XPR Network に刻まれる唯一の値です(memo <code>fya&lt;S&gt;c&lt;N&gt;:</code>)。</p>
+    <p>(i) 運用者 identity-key history、(ii) サイクル観測(uptime / 手数料 / self-stake / delegator events)、(iii) 公開 artifact manifest の 3 枝 DAG。3 つの branch root が結合して <code>dag_root_computed</code> となります。3 つの branch root と <code>dag_root_computed</code> は、1 つの tx に 4 つの memo として XPR Network に刻まれます(結合した値は memo <code>fya&lt;S&gt;c&lt;N&gt;:</code>)。</p>
     <dl class="document__facts">
       <dt>snapshot</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a></dd>
       <dt>Identity-history leaf log</dt><dd><a href="/api/identity-history.jsonl"><code>/api/identity-history.jsonl</code></a></dd>
@@ -97,11 +97,11 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <h3>on-chain anchor history (append-only 台帳)</h3>
       <span class="document__tag">live</span>
     </header>
-    <p>過去の anchor を <code>verification_status: live</code> まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の <code>dag_root_computed</code> を 3 つの branch root(identity / observations / artifacts)から再計算できます。</p>
+    <p>過去の anchor を <code>verification_status: live</code> まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の <code>dag_root_hash</code> を 3 つの branch root(identity / observations / artifacts)から再計算できます。</p>
     <dl class="document__facts">
       <dt>ledger</dt><dd><code>/api/anchor-history.jsonl</code> (= 初回 anchor(2026-07-04 刻印、 7-PASS 検証通過後)以降 append-only で蓄積)</dd>
       <dt>スキーマ</dt><dd><a href="/api/anchor-history.schema.v2.json"><code>/api/anchor-history.schema.v2.json</code></a></dd>
-      <dt>invariant</dt><dd>tx_id ユニーク · (cycle_n, event_type) ユニーク · cycle_n 非減少 · 既存行は byte-for-byte 保持 · ファイル末尾は LF</dd>
+      <dt>invariant</dt><dd>tx_id ユニーク · (cycle_number, event_type) ユニーク · cycle_number 非減少 · 既存行は byte-for-byte 保持 · ファイル末尾は LF</dd>
     </dl>
   </article>
 
