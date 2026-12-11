@@ -22,7 +22,7 @@
   box-sizing: border-box;
   width: min(440px, 100vw);
   overflow-y: auto;
-  padding: 1rem 1.25rem;
+  padding: var(--space-4) var(--space-5);
   background: var(--color-bg-quiet);
   border-inline-start: 1px solid var(--color-line);
   color: var(--color-text-primary);
@@ -38,7 +38,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .source-drawer__title {
@@ -50,7 +50,7 @@
   background: none;
   border: 1px solid var(--color-line);
   border-radius: 4px;
-  padding: 0.25rem 0.75rem;
+  padding: var(--space-1) var(--space-3);
   color: var(--color-text-primary);
   font: inherit;
   cursor: pointer;
@@ -59,13 +59,13 @@
 .source-drawer__url,
 .source-drawer__observed,
 .source-drawer__failed {
-  margin: 0.75rem 0 0;
+  margin: var(--space-3) 0 0;
   overflow-wrap: anywhere;
 }
 
 .source-drawer__json {
-  margin: 1rem 0 0;
-  padding: 0.5rem 0;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-2) 0;
   overflow-x: auto;
   border-block: 1px solid var(--color-line);
   font-size: var(--text-label);
@@ -75,7 +75,7 @@
 
 .source-drawer__line {
   display: block;
-  padding-inline: 0.5rem;
+  padding-inline: var(--space-2);
 }
 
 .source-drawer__line--hit {
@@ -84,13 +84,13 @@
 }
 
 .source-drawer__heading {
-  margin: 1rem 0 0.25rem;
+  margin: var(--space-4) 0 var(--space-1);
   font-size: 0.9375rem;
 }
 
 .source-drawer__inputs {
   margin: 0;
-  padding-inline-start: 1.25rem;
+  padding-inline-start: var(--space-5);
 }
 
 .source-drawer__formula {
@@ -99,7 +99,7 @@
 
 .source-drawer__open {
   display: inline-block;
-  margin-top: 1rem;
+  margin-top: var(--space-4);
   color: var(--color-text-primary);
 }
 
