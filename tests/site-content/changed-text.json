@@ -292,22 +292,22 @@
   {
     "page": "continuity",
     "old": "Delegations unlock automatically when the cycle ends. Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule. The validator's existence is not required for that.",
-    "new": "Delegations unlock automatically at the end time set for each delegation (the same as the validator's period end, or earlier). Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule. The validator's existence is not required for that."
+    "new": "Delegations unlock automatically at the end time set for each delegation (the same as the validator's period end, or earlier). Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule — a protocol rule of metalgo's platformvm (RewardValidatorTx, v1.14.2). The validator's existence is not required for that."
   },
   {
     "page": "continuity",
     "old": "Handled. metalgo runs under systemd with Restart=on-failure; the host comes back from a reboot to a running validator in under 90 seconds. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number.",
-    "new": "Handled. metalgo runs in a Docker container with restart: unless-stopped; the host comes back from a reboot to a running validator in under 90 seconds. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number."
+    "new": "Handled. metalgo runs in a Docker container with restart: unless-stopped; the validator is set to come back up automatically after a reboot. Uptime% on the P-Chain is each node's own measurement of how long it has seen the validator connected (snow/uptime in metalgo), so a one-shot restart lowers the public number only by the time the validator was disconnected."
   },
   {
     "page": "continuity",
     "old": "The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake and accrued rewards are unaffected — the validator simply reconnects when the host comes back. Persistent failure (provider-side data loss) is recoverable from staker-key backups; see the operator section below.",
-    "new": "The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake is unaffected — the validator simply reconnects when the host comes back. Rewards for the period are earned only if its uptime stays at or above the network's reward threshold (currently 80%). Persistent failure (provider-side data loss) is recoverable from staker-key backups; see the operator section below."
+    "new": "The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake is unaffected — the validator simply reconnects when the host comes back. Rewards for the period are earned only if its uptime stays at or above the network's reward threshold (currently 80%). The recovery plan for persistent failure (provider-side data loss) is to restore from the encrypted off-host staker-key backup; see the operator section below."
   },
   {
     "page": "continuity",
     "old": "Monitored continuously. A separate alert pipeline → operator phone fires on disk > 85%, RAM > 90%, peer count < ~50, or metalgo process absence. Most events are resolved before public uptime% would notice.",
-    "new": "Monitored every five minutes, by a monitor on the validator host and an external watch. A separate alert pipeline → operator phone fires on disk > 85%, RAM > 95%, peer count < 10, or metalgo container absence. Most events are resolved before public uptime% would notice."
+    "new": "Monitored every five minutes, by a monitor on the validator host and an external watch. A separate alert pipeline → operator phone fires on disk > 85%, RAM > 95%, peer count < 10, or metalgo container absence."
   },
   {
     "page": "continuity",
@@ -317,22 +317,22 @@
   {
     "page": "ja/continuity",
     "old": "cycle 終了時に委任は自動的に解除されます。仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します。validator 本体の存在は必要条件ではありません。",
-    "new": "委任は、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に自動的に解除されます。仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します。validator 本体の存在は必要条件ではありません。"
+    "new": "委任は、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に自動的に解除されます。仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します(metalgo の platformvm の protocol 規則。RewardValidatorTx、v1.14.2)。validator 本体の存在は必要条件ではありません。"
   },
   {
     "page": "ja/continuity",
     "old": "対応済。metalgo は systemd の Restart=on-failure で起動、ホスト再起動後 90 秒以内に validator が再稼働します。P-Chain 上の uptime% が落ちるのは、十分な数の peer が一定時間以上の downtime を観測 + 合意投票が動いた場合のみなので、一発の再起動は public 数値上はほぼ見えません。",
-    "new": "対応済。metalgo は Docker の container で restart: unless-stopped を付けて動かしており、ホスト再起動後 90 秒以内に validator が再稼働します。P-Chain 上の uptime% が落ちるのは、十分な数の peer が一定時間以上の downtime を観測 + 合意投票が動いた場合のみなので、一発の再起動は public 数値上はほぼ見えません。"
+    "new": "対応済。metalgo は Docker の container で restart: unless-stopped を付けて動かしており、ホスト再起動後に validator が自動で再稼働する設定です。P-Chain 上の uptime% は、各 node が validator の接続時間を自分で観測した値(metalgo の snow/uptime)なので、一発の再起動で public 数値が下がるのは切断されていた時間の分だけです。"
   },
   {
     "page": "ja/continuity",
     "old": "validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake と累積報酬は影響を受けません — ホストが復帰すれば validator は再接続します。永続的な障害(provider 側のデータ消失)は staker key バックアップから復旧可能(下記運用者セクション参照)。",
-    "new": "validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake は影響を受けません — ホストが復帰すれば validator は再接続します。その期間の報酬は、uptime が network の報酬の閾値(今は 80%)以上なら得られます。永続的な障害(provider 側のデータ消失)は staker key バックアップから復旧可能(下記運用者セクション参照)。"
+    "new": "validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake は影響を受けません — ホストが復帰すれば validator は再接続します。その期間の報酬は、uptime が network の報酬の閾値(今は 80%)以上なら得られます。永続的な障害(provider 側のデータ消失)の復旧は、暗号化した off-host の staker key backup から戻す計画です(下記運用者セクション参照)。"
   },
   {
     "page": "ja/continuity",
     "old": "常時監視。別系統のアラートパイプライン → 運用者の端末が disk > 85% / RAM > 90% / peer 数 < ~50 / metalgo プロセス消失で発火します。多くの event は public uptime% が気付く前に解消されます。",
-    "new": "5 分ごとに監視(validator host 内の監視と外部の見張り)。別系統のアラートパイプライン → 運用者の端末が disk > 85% / RAM > 95% / peer 数 < 10 / metalgo の container 消失で発火します。多くの event は public uptime% が気付く前に解消されます。"
+    "new": "5 分ごとに監視(validator host 内の監視と外部の見張り)。別系統のアラートパイプライン → 運用者の端末が disk > 85% / RAM > 95% / peer 数 < 10 / metalgo の container 消失で発火します。"
   },
   {
     "page": "ja/continuity",
@@ -378,5 +378,320 @@
     "page": "ja/security-posture",
     "old": "staking 私鍵。 host の暗号化 volume 外には絶対に出ない。 SECRET 分類(S1)。",
     "new": "staking 私鍵。 host の暗号化 volume に置く。 off-host に出るのは暗号化した backup だけで、 平文は host の外に出さない。 SECRET 分類(S1)。"
+  },
+  {
+    "page": "commitments",
+    "old": "Every SEV-1 / SEV-2 incident is documented on the incidents page with timeline, root cause, and impact within 24 hours of resolution. The underlying JSON at /api/incidents.json is the source of truth — an empty list means an empty list, not a curated one.",
+    "new": "The operator commits to document every SEV-1 / SEV-2 incident on the incidents page with timeline, root cause, and impact within 24 hours of resolution. The underlying JSON at /api/incidents.json is the source of truth — an empty list means an empty list, not a curated one."
+  },
+  {
+    "page": "commitments",
+    "old": "Delegations remain in delegators' wallets at all times. The operator can never withdraw, transfer, or freeze delegated METAL. The Avalanche-derived P-Chain protocol returns delegated stake to its owner at cycle end regardless of operator action or inaction.",
+    "new": "Delegations remain in delegators' wallets at all times. The operator can never withdraw, transfer, or freeze delegated METAL. The Avalanche-derived P-Chain protocol returns delegated stake to its owner at the end time set for each delegation (the same as the validator's period end, or earlier) regardless of operator action or inaction."
+  },
+  {
+    "page": "commitments",
+    "old": "Production-grade VPS that meets the Metallicus minimum recommendation. No \"institutional-ready\", \"multi-region\", \"enterprise SLA\", or \"subnet operator\" claims that exceed delivered reality. Current capacity is documented in continuity and risk disclosure.",
+    "new": "The operator's policy is to run on a production-grade VPS that meets the Metallicus minimum recommendation. No \"institutional-ready\", \"multi-region\", \"enterprise SLA\", or \"subnet operator\" claims that exceed delivered reality. Current capacity is documented in continuity and risk disclosure."
+  },
+  {
+    "page": "commitments",
+    "old": "When observability, UX polish, or new features would compete with metalgo health for resources, the validator process wins. Documented in docs/CONSTITUTION.md §2. In practice this means non-essential dashboards are degraded or paused before metalgo is ever constrained.",
+    "new": "When observability, UX polish, or new features would compete with metalgo health for resources, the validator process wins. Documented in docs/CONSTITUTION.md §2. In practice the operator's policy is to degrade or pause non-essential dashboards before constraining metalgo."
+  },
+  {
+    "page": "commitments",
+    "old": "The validator host and the public web host are independent. A web outage does not affect metalgo uptime; a validator outage does not break the public site. Each side can be observed and recovered without touching the other — see continuity for the full scenario walkthrough.",
+    "new": "The validator host and the public web host are designed to be independent. A web outage is not expected to affect metalgo uptime; a validator outage is not expected to break the public site. Each side is meant to be observable and recoverable without touching the other — see continuity for the full scenario walkthrough."
+  },
+  {
+    "page": "commitments",
+    "old": "Host paths, IP addresses, SSH credentials, BasicAuth hashes, ntfy topics, and similar are classified SECRET under docs/CONSTITUTION.md §4.1 and never appear in the public repository, site content, issues, or commit messages. Public surfaces show validator state, not the infrastructure that produces it.",
+    "new": "Host paths, IP addresses, SSH credentials, BasicAuth hashes, ntfy topics, and similar are classified SECRET under docs/CONSTITUTION.md §4.1 and must never appear in the public repository, site content, issues, or commit messages. Public surfaces show validator state, not the infrastructure that produces it."
+  },
+  {
+    "page": "commitments",
+    "old": "Incoming inquiries to info@metal.freedom-yield.com receive a first response within 24 hours on Japan business days (excluding weekends and Japanese national holidays). The first response either substantively answers the question or sets a clear bilateral next step; a single line acknowledging receipt is not the target. The inquiry surface and the structured information requested are documented on the inquiry page — no name or organisation is required to send one.",
+    "new": "The target for incoming inquiries to info@metal.freedom-yield.com is a first response within 24 hours on Japan business days (excluding weekends and Japanese national holidays). The first response either substantively answers the question or sets a clear bilateral next step; a single line acknowledging receipt is not the target. The inquiry surface and the structured information requested are documented on the inquiry page — no name or organisation is required to send one."
+  },
+  {
+    "page": "decommission",
+    "old": "The Avalanche-derived P-Chain protocol returns delegated stake to its owner at cycle end regardless of operator action; there is no slashing risk during a decommission window.",
+    "new": "The Avalanche-derived P-Chain protocol returns delegated stake to its owner at the end time set for each delegation (the same as the validator's period end, or earlier) regardless of operator action; there is no slashing risk during a decommission window."
+  },
+  {
+    "page": "decommission",
+    "old": "If a delegator is institutional, the 90-day window aligns with most internal change-management cadences (board notice, signoff, treasury reallocation, audit trail).",
+    "new": "If a delegator is institutional, its internal change-management steps (board notice, signoff, treasury reallocation, audit trail) may need more than 90 days, which is why 90 days is a floor, not a ceiling."
+  },
+  {
+    "page": "decommission",
+    "old": "A fee policy change is a commitment-level event with its own notice protocol (commitment #1, fee stability). It does not trigger this page's 90-day notice unless the operator also decides to exit.",
+    "new": "A fee policy change is a commitment-level event with its own notice protocol. It does not trigger this page's 90-day notice unless the operator also decides to exit."
+  },
+  {
+    "page": "decommission",
+    "old": "The page is also not an exit signal. No decommission is planned at the time of writing. The policy is documented in advance precisely so that, if it ever activates, the activation mechanism is already known and verifiable.",
+    "new": "The page is also not an exit signal. No decommission is planned at the time of writing, and no decommission notice has been committed to the public repository. The policy is documented in advance precisely so that, if it ever activates, the activation mechanism is already known and verifiable."
+  },
+  {
+    "page": "continuity",
+    "old": "Self-stake recovery is on us, not delegators. Operator key loss affects the operator's own stake only.",
+    "new": "Self-stake recovery is on us, not delegators. Under the same protocol rules, operator key loss affects the operator's own stake only."
+  },
+  {
+    "page": "continuity",
+    "old": "The BLS staker key is backed up in three locations, two of which are geographically separated from the operator. Loss of all three would mean the validator becomes permanently inactive at the next period boundary — but the corresponding self-stake on the P-Chain still returns to the reward address (a separate wallet key whose security model is independent). A compromised staker key cannot move funds, only sign blocks; the worst outcome is impersonation of the node identity until period end.",
+    "new": "The validator's staking keys (staker.key and signer.key) are kept in encrypted off-host backups; the number and locations are not published. Loss of every copy would mean the validator becomes permanently inactive at the next period boundary — but the corresponding self-stake on the P-Chain still returns to the reward address (a separate wallet key whose security model is independent). A compromised staker key cannot move funds, only sign blocks; the worst outcome is impersonation of the node identity until period end."
+  },
+  {
+    "page": "continuity",
+    "old": "This is the only failure mode where self-stake could be unrecoverable. The reward address is a Metal Wallet web wallet (24-word mnemonic on the Avalanche derivation), with the seed backed up in a separate offline location from the staker keys. The two key materials never sit on the same medium.",
+    "new": "This is the failure mode in this section where self-stake could be unrecoverable. The reward address is a wallet key. The operator's policy is to keep its seed backed up offline, on a medium separate from the staker keys, so the two key materials never sit on the same medium."
+  },
+  {
+    "page": "continuity",
+    "old": "We follow Metallicus' canonical guidance — the validator runs the version the Foundation publishes for the active mainnet. Forks are signalled in advance with a coordinated upgrade window; the validator is upgraded inside that window or, if downtime is unavoidable, after it. Uptime% impact would be documented in the incident log and reflected in the next cycle journal entry.",
+    "new": "We follow Metallicus' canonical guidance — the validator runs the metalgo release published in the MetalBlockchain/metalgo repository on GitHub for the active mainnet. When a fork is announced with an upgrade window, the validator is upgraded inside that window or, if downtime is unavoidable, after it. Uptime% impact would be documented in the incident log and reflected in the next cycle journal entry."
+  },
+  {
+    "page": "continuity",
+    "old": "Outside operator control. We monitor for it, but the response is the same as every other validator's: wait for canonical guidance from Metallicus / the Metal Foundation, apply the prescribed remediation. No special operator-side action is possible during the halt itself.",
+    "new": "Outside operator control. We monitor for it, but the response is the same as every other validator's: wait for canonical guidance from Metallicus, apply the prescribed remediation. No special operator-side action is possible during the halt itself."
+  },
+  {
+    "page": "continuity",
+    "old": "Phase 1 is mainnet-only. Joining a subnet is a deliberate decision that would be announced in the roadmap and explained in the journal before any tx is filed. Subnet participation does not affect existing mainnet delegations.",
+    "new": "Phase 1 is mainnet-only (the operator's /api/validator.json records phase 1 and mode mainnet). Joining a subnet is a deliberate decision that would be announced in the roadmap and explained in the journal before any tx is filed. Subnet participation is not intended to affect existing mainnet delegations."
+  },
+  {
+    "page": "continuity",
+    "old": "The web host (web host) and the validator host (validator host) are completely independent. A web outage has zero effect on the validator. During an outage, anyone can query api.metalblockchain.org directly for the same validator state this site displays — see the Open data page for the exact RPC method and filters.",
+    "new": "The web host (web host) and the validator host (validator host) are designed to be independent. A web outage is not expected to affect the validator. During an outage, anyone can query api.metalblockchain.org directly for the same validator state this site displays — see the Open data page for the exact RPC method and filters."
+  },
+  {
+    "page": "continuity",
+    "old": "Domain renewal is autopay'd well in advance of expiry; status is on the operator's monthly review checklist. The validator's existence is on-chain — the domain is just a presentation layer. If metal.freedom-yield.com ever stops resolving, the NodeID still validates blocks; only the public dashboard goes dark.",
+    "new": "The operator's policy is to renew the domain well in advance of expiry and to check its status in a monthly review. The validator's existence is on-chain — the domain is just a presentation layer. If metal.freedom-yield.com ever stops resolving, the NodeID still validates blocks; only the public dashboard goes dark."
+  },
+  {
+    "page": "continuity",
+    "old": "Avalanche-derived chains (Metal included) were designed so that delegator funds are safe even when the validator operator behaves badly or vanishes entirely. The P-Chain returns delegated stake on schedule; there is no slashing that could harm a delegator's principal. The worst credible outcome of \"Freedom Yield disappears tomorrow\" is a single cycle's rewards foregone, which on the operating cadence we run is approximately one calendar month.",
+    "new": "Under the protocol rules of Avalanche-derived chains (Metal included), delegator funds are safe even when the validator operator behaves badly or vanishes entirely. The P-Chain returns delegated stake on schedule (RewardValidatorTx); metalgo's platformvm (v1.14.2) has no slashing transaction type, so there is no slashing that could harm a delegator's principal. The worst credible outcome of \"Freedom Yield disappears tomorrow\" is a single cycle's rewards foregone, which on the operating cadence we run is approximately one calendar month."
+  },
+  {
+    "page": "continuity",
+    "old": "What we add on top of that protocol-level safety: a public audit trail (incidents, journal, open data), a documented recovery model with backups in three independent locations, and the explicit commitment that decisions which would affect delegators are announced before they're executed — never after.",
+    "new": "What we add on top of that protocol-level safety: a public audit trail (incidents, journal, open data), a documented recovery model with encrypted off-host backups, and the explicit commitment that decisions which would affect delegators are announced before they're executed — never after."
+  },
+  {
+    "page": "jurisdiction",
+    "old": "Operational alerts, anomaly detection, and renewal-window monitoring run in JST. The validator's responsiveness window overlaps most Asia-Pacific business hours, which is reflected in incident-response timing and cycle-renewal cadence.",
+    "new": "The operator works in JST. The operator's responsiveness window overlaps most Asia-Pacific business hours, which is reflected in incident-response timing and cycle-renewal cadence."
+  },
+  {
+    "page": "jurisdiction",
+    "old": "This validator publishes a brand identity (Freedom Yield), a public site, a stable contact, an incident log, and operating commitments. Many Metal Blockchain validators operate anonymously; that is their choice, this is ours. Both stances are valid — we have selected the public one.",
+    "new": "This validator publishes a brand identity (Freedom Yield), a public site, a stable contact, an incident log, and operating commitments. A validator may operate anonymously; that is its choice, this is ours. Both stances are valid — we have selected the public one."
+  },
+  {
+    "page": "risk-disclosure",
+    "old": "Self-stake is small. Delegation capacity is limited to 5× self-stake by protocol design. Capacity grows only as the operator adds self-stake at renewal time. The current self-stake figure is published on the home status section and in the cycle journal; it does not change mid-cycle.",
+    "new": "Self-stake is small. Delegation capacity is limited to 5× self-stake by the protocol rules (MaxValidatorWeightFactor in metalgo's platformvm, v1.14.2). Capacity grows only as the operator adds self-stake at renewal time. The current self-stake figure is published on the home status section and in the cycle journal; it does not change mid-cycle."
+  },
+  {
+    "page": "risk-disclosure",
+    "old": "This validator is operated by a single individual. There is no segregation of duties, no on-call rotation team, no independent change-approval board, and no organisational redundancy in operational decisions. The Constitution and Operating Model define an \"AI proposes, operator approves each change, AI executes and verifies\" pattern for changes on the validator host (the operator may also execute a change personally; key custody, keystore unlocks and wallet operations stay with the operator). The AI acts only on the operator's approval, so the final-approval authority still rests with one person, and an AI assistant is not an independent reviewer. Response time outside Japan business hours is best-effort, not guaranteed. Operator unavailability at renewal time means the validator's current cycle ends and delegated stake is returned automatically (per the no-slashing property documented on the continuity page); the validator itself does not pose loss-of-principal risk from operator absence, but evaluators relying on continuous operator response should plan accordingly.",
+    "new": "This validator is operated by a single individual. There is no segregation of duties, no on-call rotation team, no independent change-approval board, and no organisational redundancy in operational decisions. The Constitution and Operating Model define an \"AI proposes, operator approves each change, AI executes and verifies\" pattern for changes on the validator host (the operator may also execute a change personally; key custody, keystore unlocks and wallet operations stay with the operator). The AI acts, under that pattern, only on the operator's approval, so the final-approval authority still rests with one person, and an AI assistant is not an independent reviewer. Response time outside Japan business hours is best-effort, not guaranteed. Operator unavailability at renewal time means the validator's current cycle ends and delegated stake is returned automatically (per the no-slashing property documented on the continuity page); the validator itself does not pose loss-of-principal risk from operator absence, but evaluators relying on continuous operator response should plan accordingly."
+  },
+  {
+    "page": "security-posture",
+    "old": "Always-on L3 / L4 DDoS auto-mitigation, IP reputation filtering, edge caching for static assets, HTTPS termination. Per-IP rate limiting active at this layer. Tightening rules exist for sustained attack — see the runbook in docs/SECURITY_LAYERS.md.",
+    "new": "The edge provider's L3 / L4 DDoS mitigation, IP reputation filtering, edge caching for static assets, HTTPS termination. The operator's policy is to apply per-IP rate limiting at this layer. Tightening rules exist for sustained attack — see the runbook in docs/SECURITY_LAYERS.md."
+  },
+  {
+    "page": "security-posture",
+    "old": "A Caddy reverse proxy enforces per-IP and per-endpoint quotas in memory. Requests over quota return 429 Too Many Requests. The plugin honours the edge-CDN-forwarded client IP.",
+    "new": "A reverse proxy is configured to enforce per-IP and per-endpoint quotas in memory. Requests over quota are configured to return 429 Too Many Requests. The configuration honours the edge-CDN-forwarded client IP."
+  },
+  {
+    "page": "security-posture",
+    "old": "The web host's own provider-managed firewall and TLS terminator sit between the edge and the application gateway. Provider-side DDoS mitigation is available as an escalation channel if the upstream layers are overwhelmed.",
+    "new": "The design places the web host's own provider-managed firewall and TLS terminator between the edge and the application gateway, with provider-side DDoS mitigation as an escalation channel if the upstream layers are overwhelmed."
+  },
+  {
+    "page": "security-posture",
+    "old": "Standard hardening: a host firewall exposing only SSH and the validator's peer-to-peer port on the validator side, fail2ban on the SSH daemon on both sides, public-key SSH only, password-based SSH disabled. The operator status page sits behind an edge access-control policy limited to the operator.",
+    "new": "Standard hardening is the policy on both hosts: a host firewall that exposes only the ports each host needs, brute-force protection on the SSH daemon, public-key SSH only, password-based SSH disabled. The operator status page sits behind an edge access-control policy limited to the operator."
+  },
+  {
+    "page": "security-posture",
+    "old": "Backups are encrypted off-host, stored in independent locations, and never described by full path in any public artifact. The rotation strategy follows the Avalanche-derived constraint that an active validation period cannot have its underlying key swapped without invalidating the NodeID; rotation therefore aligns with cycle boundaries. The compromise-response procedure (stop the node, identify and destroy implicated backups, stand up a new NodeID, publish an incident entry) is documented in the runbook.",
+    "new": "The backup policy is encrypted off-host storage in independent locations, and never describing a backup by full path in any public artifact. The rotation strategy follows the Avalanche-derived constraint that an active validation period cannot have its underlying key swapped without invalidating the NodeID; rotation therefore aligns with cycle boundaries. The compromise-response procedure (stop the node, identify and destroy implicated backups, stand up a new NodeID, publish an incident entry) is documented in the runbook."
+  },
+  {
+    "page": "ja/commitments",
+    "old": "全ての SEV-1 / SEV-2 incident は、解決から 24 時間以内に incident ページ に timeline / root cause / impact を記載する。実体は /api/incidents.json の JSON。empty list は「隠した list」ではなく、文字通り該当 event がないことを意味する。",
+    "new": "全ての SEV-1 / SEV-2 incident は、解決から 24 時間以内に incident ページ に timeline / root cause / impact を記載することを約束する。実体は /api/incidents.json の JSON。empty list は「隠した list」ではなく、文字通り該当 event がないことを意味する。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "委任 stake は常に委任者の wallet に残る。運用者が委任 METAL を引き出す・移動する・凍結することはいかなる場面でも不可能。 Avalanche 派生の P-Chain protocol は、運用者の action 有無に関わらず cycle 終了時に委任 stake を所有者へ返却する。",
+    "new": "委任 stake は常に委任者の wallet に残る。運用者が委任 METAL を引き出す・移動する・凍結することはいかなる場面でも不可能。 Avalanche 派生の P-Chain protocol は、運用者の action 有無に関わらず、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に委任 stake を所有者へ返却する。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "Metallicus 推奨 minimum spec を満たす production-grade VPS で稼働する。実体を超える「institutional-ready」 「multi-region」「enterprise SLA」「subnet operator」等の主張はしない。現在の capacity は 事業継続性 と リスク開示 に文書化する。",
+    "new": "運用者の方針として、Metallicus 推奨 minimum spec を満たす production-grade VPS で稼働する。実体を超える「institutional-ready」 「multi-region」「enterprise SLA」「subnet operator」等の主張はしない。現在の capacity は 事業継続性 と リスク開示 に文書化する。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "観測機能 / UX 改善 / 新機能と metalgo の健全性が resource 上で競合する場合、validator プロセスを優先する。 docs/CONSTITUTION.md §2 に明文化。実運用上は、metalgo を制約する前に補助的な dashboard を degrade / 一時停止する。",
+    "new": "観測機能 / UX 改善 / 新機能と metalgo の健全性が resource 上で競合する場合、validator プロセスを優先する。 docs/CONSTITUTION.md §2 に明文化。運用の方針として、metalgo を制約する前に補助的な dashboard を degrade / 一時停止する。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "validator ホストと public web ホストは独立。web 障害は metalgo uptime に影響せず、validator 障害は public site を壊さない。両側はそれぞれ独立に観測・復旧でき、片方を触らずにもう片方を扱える — シナリオ別の動作は 事業継続性 参照。",
+    "new": "validator ホストと public web ホストは独立させる設計。web 障害は metalgo uptime に影響しない想定で、validator 障害は public site を壊さない想定。両側はそれぞれ独立に観測・復旧できる設計で、片方を触らずにもう片方を扱える — シナリオ別の動作は 事業継続性 参照。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "ホストの path、IP、SSH credential、BasicAuth hash、ntfy topic 等は docs/CONSTITUTION.md §4.1 で SECRET 分類とし、public リポジトリ / サイトコンテンツ / issue / commit message に一切出さない。public surface に 現れるのは validator の state であって、それを生む infrastructure ではない。",
+    "new": "ホストの path、IP、SSH credential、BasicAuth hash、ntfy topic 等は docs/CONSTITUTION.md §4.1 で SECRET 分類とし、public リポジトリ / サイトコンテンツ / issue / commit message に一切出してはならない。public surface に 現れるのは validator の state であって、それを生む infrastructure ではない。"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "営業日 24 時間以内の問い合わせ初回応答",
+    "new": "営業日 24 時間以内の問い合わせ初回応答の目標"
+  },
+  {
+    "page": "ja/commitments",
+    "old": "info@metal.freedom-yield.com 宛の問い合わせには、 日本の営業日(週末・日本の祝日を除く) ベースで 24 時間以内に初回応答する。 初回応答は質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれかであり、 受領通知 1 行で済ませることを target としない。 問い合わせの送信経路と推奨記載項目は 問い合わせページ に記載 — 氏名や所属の明示は **不要** で送信できる。",
+    "new": "info@metal.freedom-yield.com 宛の問い合わせには、 日本の営業日(週末・日本の祝日を除く) ベースで 24 時間以内に初回応答することを目標とする。 初回応答は質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれかであり、 受領通知 1 行で済ませることを target としない。 問い合わせの送信経路と推奨記載項目は 問い合わせページ に記載 — 氏名や所属の明示は **不要** で送信できる。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "Avalanche 派生 P-Chain protocol は、 運用者 action の有無に関わらず cycle 終了時に委任 stake を所有者へ返却する。 廃止 window 中に slashing risk はない。",
+    "new": "Avalanche 派生 P-Chain protocol は、 運用者 action の有無に関わらず、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に委任 stake を所有者へ返却する。 廃止 window 中に slashing risk はない。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "委任者が institutional の場合、 90 日 window は大半の社内 change management cadence(board 通知、 signoff、 treasury 再配分、 監査証跡)と整合する。",
+    "new": "委任者が institutional の場合、 社内の change management(board 通知、 signoff、 treasury 再配分、 監査証跡)に 90 日を超える時間が要ることもあり、 90 日は floor であって ceiling ではない。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "fee policy 変更は commitment 階の event で、 別の notice protocol を持つ(commitment #1, fee stability)。 運用者が同時に廃止も決定しない限り、 本ページの 90 日予告は trigger しない。",
+    "new": "fee policy 変更は commitment 階の event で、 別の notice protocol を持つ。 運用者が同時に廃止も決定しない限り、 本ページの 90 日予告は trigger しない。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "本ページは exit signal でもない。 執筆時点で 廃止の予定はない。 ポリシーを事前に文書化するのは、 仮に発動する場合に発動 mechanism が既知 / 検証可能であるようにするため。",
+    "new": "本ページは exit signal でもない。 執筆時点で 廃止の予定はない(廃止予告の commit も public repository にはない)。 ポリシーを事前に文書化するのは、 仮に発動する場合に発動 mechanism が既知 / 検証可能であるようにするため。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "self-stake 回収は運用者側の責任。運用者の鍵紛失が委任者の資金に影響することはありません。",
+    "new": "self-stake 回収は運用者側の責任。上記の protocol 規則のもとでは、運用者の鍵紛失が委任者の資金に影響することはありません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "BLS staker key は 3 箇所に backup され、うち 2 箇所は運用者から地理的に分離されています。3 箇所全てを失った場合は、次の期間境界で validator が恒久的に inactive になりますが、対応する self-stake は P-Chain 上で reward address に返却されます(reward address の鍵管理は staker key とは独立した別系統です)。staker key の漏洩で資金が動かされることはなく、最悪でも期間終了まで node identity の impersonation が可能になるだけです。",
+    "new": "validator の staking 鍵(staker.key と signer.key)は暗号化した off-host backup に保管し、数と場所は公開しません。全ての写しを失った場合は、次の期間境界で validator が恒久的に inactive になりますが、対応する self-stake は P-Chain 上で reward address に返却されます(reward address の鍵管理は staker key とは独立した別系統です)。staker key の漏洩で資金が動かされることはなく、最悪でも期間終了まで node identity の impersonation が可能になるだけです。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "self-stake が回収不能になる唯一のシナリオです。reward address は Metal Wallet web 版 wallet(24 語 Avalanche 派生)で、seed は staker key とは別のオフライン媒体に保管されています。両者は同じ媒体に同居しません。",
+    "new": "このセクションの中で self-stake が回収不能になりうるシナリオです。reward address は wallet の鍵です。運用者の方針として、seed は staker key とは別のオフライン媒体に保管し、両者は同じ媒体に同居させません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "Metallicus の canonical 指示に従います — validator は Foundation が mainnet 用に publish したバージョンを動かします。fork は事前に upgrade window つきで signal されるので、その window 内、もしくはやむを得ず downtime が発生する場合は window 後にアップグレードします。uptime% への影響は incident log に記録、次の cycle journal entry にも反映されます。",
+    "new": "Metallicus の canonical 指示に従います — validator は MetalBlockchain/metalgo repository で mainnet 用に publish された metalgo の release を動かします。fork が upgrade window つきで告知された場合は、その window 内、もしくはやむを得ず downtime が発生する場合は window 後にアップグレードします。uptime% への影響は incident log に記録、次の cycle journal entry にも反映されます。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "運用者の制御外。監視はしていますが、対応は他の validator と同じ — Metallicus / Metal Foundation の canonical 指示を待ち、指示通りに remediation を適用します。halt 中に運用者側で取れる特別なアクションはありません。",
+    "new": "運用者の制御外。監視はしていますが、対応は他の validator と同じ — Metallicus の canonical 指示を待ち、指示通りに remediation を適用します。halt 中に運用者側で取れる特別なアクションはありません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "Phase 1 は mainnet のみです。subnet 参加は roadmap で事前告知し、journal で経緯を説明してから tx を投入する deliberate な判断です。subnet 参加が既存 mainnet 委任に影響することはありません。",
+    "new": "Phase 1 は mainnet のみです(運用者の /api/validator.json は phase 1・mode mainnet を記録しています)。subnet 参加は roadmap で事前告知し、journal で経緯を説明してから tx を投入する deliberate な判断です。subnet 参加が既存 mainnet 委任に影響することは意図していません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "Web ホスト(web host)と validator ホスト(validator host)は完全に独立しています。web 障害は validator にゼロ影響です。障害中も、誰でも api.metalblockchain.org を直接叩けば本サイトと同じ validator state が取得できます — 具体的な RPC method / filter は 公開データ ページ参照。",
+    "new": "Web ホスト(web host)と validator ホスト(validator host)は独立する設計です。web 障害は validator に影響しない想定です。障害中も、誰でも api.metalblockchain.org を直接叩けば本サイトと同じ validator state が取得できます — 具体的な RPC method / filter は 公開データ ページ参照。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "domain 更新は失効よりかなり前に autopay で更新されます。状態は運用者の月次レビューチェックリスト項目です。validator は on-chain で存在しているので、domain は表示レイヤーに過ぎません。metal.freedom-yield.com が resolve しなくなっても、NodeID は引き続きブロックを validate し続け、public dashboard だけが見えなくなります。",
+    "new": "運用者の方針として、domain は失効よりかなり前に更新し、状態は月次レビューで確認します。validator は on-chain で存在しているので、domain は表示レイヤーに過ぎません。metal.freedom-yield.com が resolve しなくなっても、NodeID は引き続きブロックを validate し続け、public dashboard だけが見えなくなります。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "Avalanche 派生チェーン(Metal を含む)は、運用者が悪意ある行動をしても、姿を消しても、委任者の資金は安全に 設計されています。P-Chain は委任 stake を予定通り返却し、委任者の元本に害を及ぼす slashing は存在しません。 「Freedom Yield が明日消える」シナリオの最悪結果でも、1 cycle 分の報酬を取り損ねるだけ — 今の運用ペースでは 約 1 ヶ月分です。",
+    "new": "Avalanche 派生チェーン(Metal を含む)の protocol 規則のもとでは、運用者が悪意ある行動をしても、姿を消しても、委任者の資金は安全です。P-Chain は委任 stake を予定通り返却し(RewardValidatorTx)、metalgo の platformvm(v1.14.2)には slash する tx 種別がなく、委任者の元本に害を及ぼす slashing は存在しません。 「Freedom Yield が明日消える」シナリオの最悪結果でも、1 cycle 分の報酬を取り損ねるだけ — 今の運用ペースでは 約 1 ヶ月分です。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "その protocol-level の安全に加えて当方が上乗せするもの: 公開された監査トレース(incidents / journal / open data)、 3 箇所の独立 backup を持つ documented な recovery model、そして委任者に影響する判断は実行前に告知する明示的なコミット(事後告知はしない)。",
+    "new": "その protocol-level の安全に加えて当方が上乗せするもの: 公開された監査トレース(incidents / journal / open data)、 暗号化した off-host backup を持つ documented な recovery model、そして委任者に影響する判断は実行前に告知する明示的なコミット(事後告知はしない)。"
+  },
+  {
+    "page": "ja/jurisdiction",
+    "old": "運用アラート、異常検知、再登録 window の monitoring は JST で稼働しています。validator の応答 window は Asia-Pacific の business hours と大きく重なり、incident 対応のタイミング、cycle 再登録のリズムにそれが反映されます。",
+    "new": "運用者は JST で稼働しています。運用者の応答 window は Asia-Pacific の business hours と大きく重なり、incident 対応のタイミング、cycle 再登録のリズムにそれが反映されます。"
+  },
+  {
+    "page": "ja/jurisdiction",
+    "old": "本 validator はブランド identity(Freedom Yield)、public サイト、安定した連絡手段、incident log、運用コミットメントを公開しています。Metal Blockchain には匿名運用の validator も多く存在しますが、それは彼らの選択であり、我々の選択はこちらです。両方の stance とも valid で、当方は public な側を選んでいます。",
+    "new": "本 validator はブランド identity(Freedom Yield)、public サイト、安定した連絡手段、incident log、運用コミットメントを公開しています。validator は匿名で運用することもでき、それはその運用者の選択であり、我々の選択はこちらです。両方の stance とも valid で、当方は public な側を選んでいます。"
+  },
+  {
+    "page": "ja/risk-disclosure",
+    "old": "Self-stake は小規模である。委任受入容量は protocol 設計により self-stake の 5 倍に上限が設定されている。受入容量は 再登録時に運用者が self-stake を追加した分だけ拡大する。現在値は status セクションおよび 運用日誌 に公開しており、cycle 期間中は変動しない。",
+    "new": "Self-stake は小規模である。委任受入容量は protocol の規則(metalgo の platformvm の MaxValidatorWeightFactor、v1.14.2)により self-stake の 5 倍に上限が設定されている。受入容量は 再登録時に運用者が self-stake を追加した分だけ拡大する。現在値は status セクションおよび 運用日誌 に公開しており、cycle 期間中は変動しない。"
+  },
+  {
+    "page": "ja/risk-disclosure",
+    "old": "本 validator は単一の個人によって運用されている。職務分掌は無く、 on-call rotation チーム / 独立 change-approval board / 組織的な意思決定冗長性は存在しない。 Constitution および Operating Model で validator host の変更について「AI が提案、 operator が変更ごとに承認、 AI が実行して検証」という pattern を定義している (operator が自ら実行することもあり、 鍵の保管・keystore の解錠・wallet 操作は operator に残る)。 AI は operator の承認なしには動かないため、 最終承認の権限は依然として同一人物にあり、 AI assistant は独立した審査者ではない。 日本の 営業時間外の応答時間は best-effort であり、 guaranteed ではない。 renewal 時に operator が応答不可になった場合、 validator は current cycle 終了時に自然に validator set から離脱し、 委任された stake は no-slashing 仕様により 自動的に返却される (continuity ページ参照)。 つまり validator 自体は operator 不在による元本損失リスクを孕まないが、 operator の継続的応答に依存する評価者は本制約を考慮されたい。",
+    "new": "本 validator は単一の個人によって運用されている。職務分掌は無く、 on-call rotation チーム / 独立 change-approval board / 組織的な意思決定冗長性は存在しない。 Constitution および Operating Model で validator host の変更について「AI が提案、 operator が変更ごとに承認、 AI が実行して検証」という pattern を定義している (operator が自ら実行することもあり、 鍵の保管・keystore の解錠・wallet 操作は operator に残る)。 この pattern では AI は operator の承認なしには動かないため、 最終承認の権限は依然として同一人物にあり、 AI assistant は独立した審査者ではない。 日本の 営業時間外の応答時間は best-effort であり、 guaranteed ではない。 renewal 時に operator が応答不可になった場合、 validator は current cycle 終了時に自然に validator set から離脱し、 委任された stake は no-slashing 仕様により 自動的に返却される (continuity ページ参照)。 つまり validator 自体は operator 不在による元本損失リスクを孕まないが、 operator の継続的応答に依存する評価者は本制約を考慮されたい。"
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "常時 L3 / L4 DDoS 自動緩和、 IP reputation filtering、 静的 asset の edge cache、 HTTPS 終端。 IP 単位の rate limiting も本層で active。 攻撃継続時の rule 強化手順は docs/SECURITY_LAYERS.md の runbook 参照。",
+    "new": "edge provider の L3 / L4 DDoS 緩和、 IP reputation filtering、 静的 asset の edge cache、 HTTPS 終端。 IP 単位の rate limiting は本層で適用する方針。 攻撃継続時の rule 強化手順は docs/SECURITY_LAYERS.md の runbook 参照。"
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "Caddy reverse proxy が IP / endpoint 単位の quota を in-memory で enforce。 quota 超過は 429 Too Many Requests。 edge CDN forwarded IP を honour する設定。",
+    "new": "reverse proxy は IP / endpoint 単位の quota を in-memory で enforce する設定。 quota 超過は 429 Too Many Requests を返す設定。 edge CDN forwarded IP を honour する設定。"
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "web host 側 provider-managed firewall と TLS terminator が edge と application gateway の間に挟まる。 上流層で吸収しきれない攻撃には provider-side DDoS 緩和を escalation channel として利用可。",
+    "new": "設計では、web host 側 provider-managed firewall と TLS terminator を edge と application gateway の間に置き、 上流層で吸収しきれない攻撃には provider-side DDoS 緩和を escalation channel とする。"
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "標準 hardening。 validator 側で SSH と validator の peer-to-peer ポートのみを host firewall で開放、 両 host で SSH daemon に fail2ban、 SSH は公開鍵のみ(password 認証無効)。 運用者用の状態ページは operator のみに限定した edge のアクセス制御の背後。",
+    "new": "標準 hardening は両 host の方針: 各 host に必要なポートだけを host firewall で開放、 SSH daemon に総当たり対策、 SSH は公開鍵のみ(password 認証無効)。 運用者用の状態ページは operator のみに限定した edge のアクセス制御の背後。"
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "backup は off-host で暗号化保管し、 独立した複数 location に置く。 full path を公開 artifact に書くことはない。 rotation 戦略は Avalanche 由来の制約(active な validation 期間中に key 差し替えると NodeID が変わって stake 無効化)に従い、 cycle 境界に合わせる。 漏洩対応手順(ノード停止 → 該当 backup の特定と破棄 → 新 NodeID 立ち上げ → incident entry 公開)は runbook に文書化済。",
+    "new": "backup の方針は、 off-host で暗号化保管し、 独立した複数 location に置き、 full path を公開 artifact に書かないこと。 rotation 戦略は Avalanche 由来の制約(active な validation 期間中に key 差し替えると NodeID が変わって stake 無効化)に従い、 cycle 境界に合わせる。 漏洩対応手順(ノード停止 → 該当 backup の特定と破棄 → 新 NodeID 立ち上げ → incident entry 公開)は runbook に文書化済。"
+  },
+  {
+    "page": "commitments",
+    "old": "Detect: ≤ 30 minutes from event onset (= the validator-host cron polls metalgo every 5 minutes; the upper bound is six ticks).",
+    "new": "Detect: ≤ 30 minutes from event onset."
+  },
+  {
+    "page": "ja/commitments",
+    "old": "検知 (detect): 発生から 30 分以内 (= validator-host の cron が metalgo を 5 分毎に poll、 上限 6 tick)",
+    "new": "検知 (detect): 発生から 30 分以内"
   }
 ]
