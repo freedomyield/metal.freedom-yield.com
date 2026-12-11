@@ -45,7 +45,7 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
 <p>Several events look adjacent to a decommission but are <strong>not</strong> a decommission and do not trigger the 90-day notice:</p>
 <dl>
-<dt>Cycle end</dt><dd>The monthly cycle ending is normal operation. The operator re-registers a new cycle on the same NodeID; delegators see continuous service. Cycle history is on the <a href="{{ 'journal' | pageUrl }}">cycle journal</a>.</dd>
+<dt>Cycle end</dt><dd>The monthly cycle ending is normal operation. The operator re-registers a new cycle on the same NodeID; the recorded gaps between one cycle's end and the next one's start are 7 to 44 minutes. Cycle history is on the <a href="{{ 'journal' | pageUrl }}">cycle journal</a>.</dd>
 <dt>Incident-driven downtime</dt><dd>A SEV-1 or SEV-2 incident is a downtime event handled under <a href="{{ 'incidents' | pageUrl }}">incidents</a>. The validator is restored on the same NodeID; this is not a decommission.</dd>
 <dt>Planned key rotation</dt><dd>A scheduled rotation that produces a new NodeID is treated as a continuity event documented in advance, not as a decommission. The runbook is at <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" target="_blank" rel="noopener noreferrer"><code>docs/KEY_ROTATION.md</code></a>.</dd>
 <dt>Host migration</dt><dd>Replacing the underlying validator host while keeping the same NodeID is not a decommission.</dd>

@@ -45,7 +45,7 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
 <p>廃止に隣接する事象がいくつかあるが、 これらは <strong>廃止ではない</strong> ため 90 日予告の trigger とならない:</p>
 <dl>
-<dt>Cycle end</dt><dd>毎月の cycle 終了は normal operation。 運用者が同じ NodeID で新 cycle を再登録、 委任者は連続サービスを受ける。 履歴は <a href="{{ 'journal' | pageUrl }}">運用日誌</a>。</dd>
+<dt>Cycle end</dt><dd>毎月の cycle 終了は normal operation。 運用者が同じ NodeID で新 cycle を再登録、 記録した cycle 間の隙間(前の終わりから次の始まりまで)は 7〜44 分。 履歴は <a href="{{ 'journal' | pageUrl }}">運用日誌</a>。</dd>
 <dt>インシデント由来のダウンタイム</dt><dd>SEV-1 / SEV-2 incident は <a href="{{ 'incidents' | pageUrl }}">incidents</a> 下で扱う downtime event。 同じ NodeID で復旧、 廃止ではない。</dd>
 <dt>計画的 key rotation</dt><dd>新 NodeID を伴う scheduled rotation は事前文書化された continuity event。 廃止扱いではない。 手順は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" target="_blank" rel="noopener noreferrer"><code>docs/KEY_ROTATION.md</code></a>。</dd>
 <dt>Host 移行</dt><dd>同じ NodeID を維持しつつ validator host を入れ替えるのは廃止ではない。</dd>
