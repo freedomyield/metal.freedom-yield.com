@@ -308,5 +308,25 @@
     "page": "ja/inquiry",
     "old": "escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は info@ と独立した自動 alert で監視されており、 incoming inquiry が本物の outage の第一報になることはない。",
     "new": "escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は info@ と独立した自動 alert で監視されており、 本物の outage の第一報は、 incoming inquiry ではなく自動 alert を主としている。"
+  },
+  {
+    "page": "sitemap",
+    "old": "Entry points reachable from the global nav of every page.",
+    "new": "Entry points reachable from the global nav or the footer of every page."
+  },
+  {
+    "page": "sitemap",
+    "old": "Open data catalogEvery public JSON / JSONL endpoint with format and refresh cadence.",
+    "new": "Open data catalogThe main public JSON / JSONL endpoints with format and refresh cadence."
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "すべての page の global nav から到達可能なエントリポイント。",
+    "new": "すべての page の global nav かフッターから到達可能なエントリポイント。"
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "公開データカタログ全公開 JSON / JSONL endpoint と format / 更新頻度。",
+    "new": "公開データカタログ主な公開 JSON / JSONL endpoint と format / 更新頻度。"
   }
 ]
