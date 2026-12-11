@@ -74,7 +74,7 @@ sections:
     <p>Rolling 90-day window of daily uptime samples. Each entry: observed-at timestamp, uptime%, peer count, bootstrap status, validator period bounds.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/uptime-recent.json"><code>/api/uptime-recent.json</code></a></dd>
-      <dt>Updated</dt><dd>Daily at 09:10 JST</dd>
+      <dt>Updated</dt><dd>Daily (the time is in <code>generated_at</code> in the file)</dd>
       <dt>Retention</dt><dd>Rolling 90 days; older entries roll into the cycles file below</dd>
     </dl>
     <details class="document__example">
@@ -89,11 +89,11 @@ sections:
       <h3>uptime-cycles.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
-    <p>Each closed validation period appears as one row: on-chain start/end timestamps, final uptime%, tx ID, and an explorer URL for independent audit. The long-horizon record that grows ~12 entries per year while the monthly-cycle plan runs.</p>
+    <p>Each closed validation period appears as one row: on-chain start/end timestamps, final uptime%, and an explorer URL (the validator's page, not a tx) for independent audit. The long-horizon record that grows ~12 entries per year while the monthly-cycle plan runs.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd>
       <dt>Updated</dt><dd>On cycle close (~once per month during the current phase)</dd>
-      <dt>Audit</dt><dd>Each row links to <a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">explorer.metalblockchain.org</a> for tx verification</dd>
+      <dt>Audit</dt><dd>Each row links to the validator's page on <a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">explorer.metalblockchain.org</a> (not a tx URL)</dd>
     </dl>
     <details class="document__example">
       <summary>Example request</summary>
@@ -107,11 +107,11 @@ sections:
       <h3>incidents.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
-    <p>Operator-maintained incident log. Each entry: id, ISO 8601 date, severity (info / minor / major / critical), title, summary, impact, and resolution. An empty array is not a hidden list — it means no operational anomalies have occurred.</p>
+    <p>Operator-maintained incident log. Each entry: id, type, detectionDate and resolutionDate (ISO 8601 dates), severity (Critical / Minor), status, title, summary, and postmortemUrl (null when there is no post-mortem). An empty array is not a hidden list — it means no operational anomalies have occurred.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/incidents.json"><code>/api/incidents.json</code></a></dd>
       <dt>Updated</dt><dd>Manually, within 24 hours of any incident</dd>
-      <dt>Schema</dt><dd>Documented inline in the file's <code>_comment</code> field</dd>
+      <dt>Schema</dt><dd>Defined in <code>/api/incidents.schema.v1.json</code> (the file's <code>_comment</code> field names it)</dd>
     </dl>
     <details class="document__example">
       <summary>Example request</summary>
@@ -202,7 +202,7 @@ sections:
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-gini-history.jsonl"><code>/api/peers-gini-history.jsonl</code></a></dd>
       <dt>Updated</dt><dd>Daily at 13:00 JST (04:00 UTC), appended only</dd>
-      <dt>Retention</dt><dd>Keep-forever. Growth: ~150 bytes/day ≈ 55 KB/year.</dd>
+      <dt>Retention</dt><dd>Keep-forever. Growth: ~130 bytes/day ≈ 47 KB/year.</dd>
     </dl>
     <details class="document__example">
       <summary>Example request</summary>
@@ -266,7 +266,7 @@ sections:
       <h3>peers-history-index.json</h3>
       <span class="document__tag">GET · JSON · index</span>
     </header>
-    <p>Index of daily full-set validator snapshots, each gzipped (~28 KB / day). Entries list <code>date</code>, <code>filename</code>, <code>size_bytes</code>. Snapshots themselves live at <code>/api/peers-history/&lt;filename&gt;</code> and contain every active validator on that day (NodeID, stake, fee, uptime, delegators list). Use this when you need the actual per-validator state on a specific historical date, not just aggregates.</p>
+    <p>Index of daily full-set validator snapshots, each gzipped (~28 KB / day). Entries list <code>date</code>, <code>filename</code>, <code>size_bytes</code>. Snapshots themselves live at <code>/api/peers-history/&lt;filename&gt;</code> and contain every active validator on that day (NodeID, stake, fee, uptime, delegator count). Use this when you need the actual per-validator state on a specific historical date, not just aggregates.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-history-index.json"><code>/api/peers-history-index.json</code></a></dd>
       <dt>Snapshot URL</dt><dd><code>/api/peers-history/peers-YYYY-MM-DD.json.gz</code></dd>
@@ -295,7 +295,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
     <p>Public iCalendar feed of upcoming validator-renewal events. Subscribe in Google Calendar, Apple Calendar, or any iCal-compatible app to receive alerts when the next cycle renews.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/calendar/schedule.ics"><code>/calendar/schedule.ics</code></a></dd>
-      <dt>Updated</dt><dd>Daily at 09:00 JST</dd>
+      <dt>Updated</dt><dd>Daily (the time is in <code>DTSTAMP</code> in the file)</dd>
       <dt>Subscribe</dt><dd>Paste the URL into your calendar app's "Add by URL" form. One-click Google subscribe is on the <a href="/#cadence">Operating cadence</a> section of the home page.</dd>
     </dl>
     <details class="document__example">
@@ -337,7 +337,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
       <h3>Metal Blockchain Explorer</h3>
       <span class="document__tag">Web · HTML</span>
     </header>
-    <p>Block / tx / validator browser. Use this to independently audit any tx referenced from <code>uptime-cycles.json</code>.</p>
+    <p>Block / tx / validator browser. Use this to check the validator pages that <code>uptime-cycles.json</code> links to.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank"><code>https://explorer.metalblockchain.org/</code></a></dd>
       <dt>Our NodeID</dt><dd><code>NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v</code></dd>

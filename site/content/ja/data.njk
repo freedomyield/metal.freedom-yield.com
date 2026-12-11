@@ -74,7 +74,7 @@ sections:
     <p>直近 90 日の日次 uptime サンプル(observed-at / uptime% / peer 数 / bootstrap / 期間境界)。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/uptime-recent.json"><code>/api/uptime-recent.json</code></a></dd>
-      <dt>更新</dt><dd>毎日 09:10 JST</dd>
+      <dt>更新</dt><dd>毎日(時刻はファイル内の <code>generated_at</code>)</dd>
       <dt>保持期間</dt><dd>rolling 90 日。それより古いものは下の cycles ファイルに集約</dd>
     </dl>
     <details class="document__example">
@@ -89,11 +89,11 @@ sections:
       <h3>uptime-cycles.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
-    <p>各 validation 期間を 1 行として記録: 期間境界の on-chain タイムスタンプ、最終 uptime%、tx ID、explorer URL(独立 audit 用)。長期積み上がる record です。</p>
+    <p>各 validation 期間を 1 行として記録: 期間境界の on-chain タイムスタンプ、最終 uptime%、explorer URL(validator のページ。tx ではありません。独立 audit 用)。長期積み上がる record です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd>
       <dt>更新</dt><dd>cycle クローズ時(現フェーズでは約月 1 回)</dd>
-      <dt>監査</dt><dd>各行に <a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">explorer.metalblockchain.org</a> 上の tx URL を含むので、誰でも tx 検証できます</dd>
+      <dt>監査</dt><dd>各行に <a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">explorer.metalblockchain.org</a> 上の validator のページの URL を含みます(tx の URL ではありません)</dd>
     </dl>
     <details class="document__example">
       <summary>リクエスト例</summary>
@@ -107,11 +107,11 @@ sections:
       <h3>incidents.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
-    <p>運用上のインシデントログ。各 entry: id / ISO 8601 date / severity (info|minor|major|critical) / title / summary / impact / resolution。空配列 = 隠してるのではなく、本当にインシデント無しという意味です。</p>
+    <p>運用上のインシデントログ。各 entry: id / type / detectionDate・resolutionDate (ISO 8601 の日付) / severity (Critical・Minor) / status / title / summary / postmortemUrl (post-mortem が無い時は null)。空配列 = 隠してるのではなく、本当にインシデント無しという意味です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/incidents.json"><code>/api/incidents.json</code></a></dd>
       <dt>更新</dt><dd>手動。インシデント発生から 24 時間以内に追記</dd>
-      <dt>スキーマ</dt><dd>ファイル内 <code>_comment</code> に記載</dd>
+      <dt>スキーマ</dt><dd><code>/api/incidents.schema.v1.json</code> に定義(ファイル内 <code>_comment</code> がこれを指しています)</dd>
     </dl>
     <details class="document__example">
       <summary>リクエスト例</summary>
@@ -202,7 +202,7 @@ sections:
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-gini-history.jsonl"><code>/api/peers-gini-history.jsonl</code></a></dd>
       <dt>更新</dt><dd>毎日 13:00 JST (04:00 UTC) に追記のみ</dd>
-      <dt>Retention</dt><dd>無期限。成長は ~150 bytes/日 ≈ 55 KB/年。</dd>
+      <dt>Retention</dt><dd>無期限。成長は ~130 bytes/日 ≈ 47 KB/年。</dd>
     </dl>
     <details class="document__example">
       <summary>リクエスト例</summary>
@@ -266,7 +266,7 @@ sections:
       <h3>peers-history-index.json</h3>
       <span class="document__tag">GET · JSON · index</span>
     </header>
-    <p>日次の validator 全 set snapshot の index(各日 gzip で ~28 KB)。エントリ: <code>date</code> / <code>filename</code> / <code>size_bytes</code>。snapshot 本体は <code>/api/peers-history/&lt;filename&gt;</code> に置かれ、その日の全 active validator(NodeID / stake / fee / uptime / delegators 一覧)を含みます。特定日の per-validator 状態が必要な時(集計値ではなく)に使います。</p>
+    <p>日次の validator 全 set snapshot の index(各日 gzip で ~28 KB)。エントリ: <code>date</code> / <code>filename</code> / <code>size_bytes</code>。snapshot 本体は <code>/api/peers-history/&lt;filename&gt;</code> に置かれ、その日の全 active validator(NodeID / stake / fee / uptime / delegators の数)を含みます。特定日の per-validator 状態が必要な時(集計値ではなく)に使います。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-history-index.json"><code>/api/peers-history-index.json</code></a></dd>
       <dt>snapshot URL</dt><dd><code>/api/peers-history/peers-YYYY-MM-DD.json.gz</code></dd>
@@ -295,7 +295,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
     <p>今後の validator-renewal イベントを公開 iCalendar feed 形式で配信。Google Calendar / Apple Calendar / 任意の iCal クライアントに subscribe すれば、次の cycle renewal 時にアラートを受け取れます。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/calendar/schedule.ics"><code>/calendar/schedule.ics</code></a></dd>
-      <dt>更新</dt><dd>毎日 09:00 JST</dd>
+      <dt>更新</dt><dd>毎日(時刻はファイル内の <code>DTSTAMP</code>)</dd>
       <dt>Subscribe</dt><dd>カレンダーアプリの「URL から追加」フォームに上記 URL を貼り付け。ワンクリック Google subscribe ボタンは TOP ページ <a href="/ja/#cadence">運用カレンダー</a> セクションにあります</dd>
     </dl>
     <details class="document__example">
@@ -337,7 +337,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
       <h3>Metal Blockchain Explorer</h3>
       <span class="document__tag">Web · HTML</span>
     </header>
-    <p>ブロック・tx・validator のブラウザ。<code>uptime-cycles.json</code> に含まれる tx の独立 audit にどうぞ。</p>
+    <p>ブロック・tx・validator のブラウザ。<code>uptime-cycles.json</code> が張っている validator のページの確認にどうぞ。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank"><code>https://explorer.metalblockchain.org/</code></a></dd>
       <dt>本ノードの NodeID</dt><dd><code>NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v</code></dd>
