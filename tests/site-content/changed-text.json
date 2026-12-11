@@ -278,5 +278,25 @@
     "page": "ja/about-metal",
     "old": "Metal Blockchain ecosystem の進化に合わせて継続的に貢献。validator 運営に終わりはなく、約束できるのは operational quality の継続だけ。",
     "new": "Metal Blockchain ecosystem の進化に合わせて継続的に貢献。validator 運営に終わりはなく、約束するのは operational quality の継続と、運営を止める場合の事前予告(廃止予告ポリシー参照)です。"
+  },
+  {
+    "page": "inquiry",
+    "old": "Send email to info@metal.freedom-yield.com. No web form. No third-party tracking. No required name or organisation. A throwaway address is fine; a question with no return identifier is fine if you do not need a reply.",
+    "new": "Send email to info@metal.freedom-yield.com. No web form. No third-party tracking in this email channel (the pages of this site load Google Analytics with IP anonymisation). No required name or organisation. A throwaway address is fine; a question with no return identifier is fine if you do not need a reply."
+  },
+  {
+    "page": "inquiry",
+    "old": "The inquiry channel is plain email. No web form, no third-party tracking, no required name or organisation, no automated logging beyond what the receiving mail server records as standard delivery metadata. The operator does not import inquiry contents into a CRM, marketing automation, or analytics system. PGP is available on request for messages that need transit confidentiality.",
+    "new": "The inquiry channel is plain email. In the channel itself: no web form, no third-party tracking, no required name or organisation, no automated logging beyond what the receiving mail server records as standard delivery metadata. The operator does not import inquiry contents into a CRM, marketing automation, or analytics system. PGP is available on request for messages that need transit confidentiality."
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "email を info@metal.freedom-yield.com 宛に送信。 Web form なし、 third-party tracking なし、 氏名・所属の必須項目なし。 throwaway address でも OK、 返信不要なら返信用 identifier 無しの質問でも OK。",
+    "new": "email を info@metal.freedom-yield.com 宛に送信。 Web form なし、 この email 経路に third-party tracking なし(本サイトの各 page は IP を匿名化した Google Analytics を読み込みます)、 氏名・所属の必須項目なし。 throwaway address でも OK、 返信不要なら返信用 identifier 無しの質問でも OK。"
+  },
+  {
+    "page": "ja/inquiry",
+    "old": "本問い合わせ経路は plain email です。 web form なし、 third-party tracking なし、 名前 / 所属の入力欄なし、 受信メールサーバの標準配送メタデータ以外の自動 logging はありません。 運用者は問い合わせ内容を CRM / marketing automation / analytics system に取り込みません。 通信中の機密性が必要な場合は PGP を request 可能です。",
+    "new": "本問い合わせ経路は plain email です。 経路そのものには web form なし、 third-party tracking なし、 名前 / 所属の入力欄なし、 受信メールサーバの標準配送メタデータ以外の自動 logging はありません。 運用者は問い合わせ内容を CRM / marketing automation / analytics system に取り込みません。 通信中の機密性が必要な場合は PGP を request 可能です。"
   }
 ]
