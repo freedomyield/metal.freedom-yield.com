@@ -74,7 +74,8 @@
 			"properties": {
 				"chain": {
 					"type": "string",
-					"const": "metal-a-chain"
+					"const": "metal-a-chain",
+					"description": "Always 'metal-a-chain', an internal identifier kept unchanged because past receipts and third-party verifiers read it; it is a label, not the name of a chain: the anchoring transaction is on the XPR Network."
 				},
 				"chain_backend": {
 					"type": "string",
@@ -87,7 +88,8 @@
 						"xpr-testnet",
 						"mainnet-a",
 						"testnet-a"
-					]
+					],
+					"description": "mainnet-a and testnet-a are internal identifiers kept unchanged because past receipts and third-party verifiers read them; the anchoring transaction is on the XPR Network (mainnet or testnet)."
 				},
 				"method": {
 					"type": "string",

@@ -95,7 +95,7 @@
 		"chain": {
 			"type": "string",
 			"const": "metal-a-chain",
-			"description": "Always 'metal-a-chain' (= the A-chain of the Metal Blockchain Primary Network)."
+			"description": "Always 'metal-a-chain', an internal identifier kept unchanged because past receipts and third-party verifiers read it; it is a label, not the name of a chain: the anchoring transaction is on the XPR Network. It does not name a chain of the Metal Blockchain Primary Network."
 		},
 		"chain_backend": {
 			"type": "string",
