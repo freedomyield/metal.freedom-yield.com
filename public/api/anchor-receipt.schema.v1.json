@@ -161,7 +161,7 @@
 								"prev_root": {
 									"type": "string",
 									"pattern": "^[a-f0-9]{64}$",
-									"description": "64-hex. The most recently accepted root_hash, fetched from the contract's `roots` table at inscription time. For the first Phase β inscription (= genesis) this is 64 zero characters '0000...0000'; the contract enforces this via the genesis check."
+									"description": "64-hex. The most recently accepted root_hash, fetched from the contract's `roots` table at inscription time. In the Phase β design, for the first inscription (= genesis) this is 64 zero characters '0000...0000', enforced by the contract's genesis check. Phase β is a design only: no such contract is deployed."
 								},
 								"leaf_hash": {
 									"type": "string",
@@ -174,7 +174,7 @@
 									"description": "Optional structured metadata (JSON-encoded), UTF-8, up to 256 bytes (= contract-enforced, matches Phase α memo limit). MAY be empty string."
 								}
 							},
-							"description": "Phase β only. The structured action payload of `<anchor-account>::inscribe` (the anchor account's contract). Six fields per scripts/operator-local/contract/anchor-contract.spec.md §2.1. Omitted in Phase α receipts."
+							"description": "Phase β only (a design only: no such contract is deployed). The structured action payload of `<anchor-account>::inscribe` (the anchor account's contract) as designed, six fields. Omitted in Phase α receipts."
 						},
 						"authorization": {
 							"type": "array",
@@ -194,7 +194,7 @@
 									}
 								}
 							},
-							"description": "Phase β only. Antelope/EOSIO-style action.authorization. For phase_beta_sc_inscribe: authorization[0] = {actor: the anchor account, permission: 'anchor'}. Omitted in Phase α receipts (the singular `permission` field is used instead)."
+							"description": "Phase β only (a design only: no receipt uses it today). Antelope/EOSIO-style action.authorization. For phase_beta_sc_inscribe: authorization[0] = {actor: the anchor account, permission: 'anchor'}. Omitted in Phase α receipts (the singular `permission` field is used instead)."
 						}
 					}
 				}
