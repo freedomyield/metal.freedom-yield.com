@@ -16,7 +16,7 @@ sections:
   - { id: part-8, heading: "Use freely, cache politely" }
 ---
 {% raw %}
-<section class="document__section">
+<section class="page-section">
 
   <h2 id="part-1">Validator state</h2>
   <p class="document__lead">Live identity, stake, uptime, and bootstrap status of the node itself.</p>
@@ -61,7 +61,7 @@ sections:
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-2">Uptime &amp; track record</h2>
   <p class="document__lead">The audit trail. Daily samples for ~90 days, plus closed-cycle history that accumulates indefinitely.</p>
 
@@ -141,7 +141,7 @@ sections:
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-3">Network</h2>
   <p class="document__lead">Public, anonymised view of the wider validator network as seen from this node.</p>
 
@@ -165,7 +165,7 @@ sections:
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-4">Network observability (time-series)</h2>
   <p class="document__lead">
     Append-only daily samples of the Metal Blockchain validator set — concentration, fee distribution,
@@ -282,7 +282,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-5">Schedule</h2>
   <p class="document__lead">Upcoming renewal events as iCalendar feeds you can subscribe to.</p>
 
@@ -306,7 +306,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-6">Upstream canonical sources</h2>
   <p class="document__lead">Everything above is derived from these. If our data ever conflicts with these, trust these.</p>
 
@@ -346,7 +346,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-7">Self-identity metadata</h2>
   <p class="document__lead">This validator's own publishable identity information.</p>
 
@@ -473,7 +473,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
   </article>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-8">Use freely, cache politely</h2>
   <p>
     All endpoints are unauthenticated. Under /api/* the server sends Access-Control-Allow-Origin: * for GET and HEAD.
@@ -483,7 +483,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     of this data, drop us a note at <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> —
     we love seeing what people do with it.
   </p>
-  <p class="document__note">
+  <p class="page-note">
     No SLA. No uptime guarantee for the endpoints themselves — only for the validator they describe.
     If an endpoint serves stale data after an extended outage, the canonical sources above are the
     ground truth.

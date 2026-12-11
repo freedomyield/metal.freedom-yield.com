@@ -16,8 +16,9 @@
 <link rel="stylesheet" href="/assets/css/site-nav.af987114.css">
 <link rel="stylesheet" href="/assets/css/page-head.7d54c65d.css">
 <link rel="stylesheet" href="/assets/css/page-toc.e3f5b30d.css">
+<link rel="stylesheet" href="/assets/css/page-body.1c6a9d2b.css">
 <script src="/assets/js/site-nav.2a08c332.js"></script>
-<link rel="stylesheet" href="/assets/css/doc-policy.965d69cd.css">
+<link rel="stylesheet" href="/assets/css/doc-policy.a2d3fbed.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -104,14 +105,14 @@
       </ol>
     </nav>
 
-    <div class="policy__body">
-<section class="policy__section" aria-labelledby="minimum-lead-time">
+    <div class="page-body policy__body">
+<section class="page-section" aria-labelledby="minimum-lead-time">
 <h2 class="policy__section-title" id="minimum-lead-time">Minimum lead time</h2>
 <p>If this operator decides to stop running the validator, a public decommission notice is committed <strong>at least 90 days</strong> before the final cycle the validator will participate in. The 90-day floor is a unilateral operator commitment, not a regulatory or contractual obligation — but the commitment is observable, because the notice would appear in two timestamped places at once (see below), and any departure from the 90-day floor would itself be visible by comparing the notice timestamp to the final cycle's <code>endTime</code>.</p>
 <p>This commitment is recorded as commitment #8 on the <a href="/commitments/">operator commitments page</a> and is mapped to Article 4 of the <a href="/pledge/">Transparent Validator Pledge</a>.</p>
 </section>
 
-<section class="policy__section" aria-labelledby="how-the-notice-would-appear">
+<section class="page-section" aria-labelledby="how-the-notice-would-appear">
 <h2 class="policy__section-title" id="how-the-notice-would-appear">How the notice would appear</h2>
 <p>A decommission notice would be published on two independent surfaces in the same window:</p>
 <dl>
@@ -121,7 +122,7 @@
 <p>Both surfaces would carry: the final cycle number the validator will complete, the target <code>endTime</code> for that cycle, the rationale at the level the operator can disclose, and the recommended action for current delegators. The notice never asks delegators to take action through this site — every reallocation step is performed in the delegator's own wallet on chain.</p>
 </section>
 
-<section class="policy__section" aria-labelledby="why-90-days">
+<section class="page-section" aria-labelledby="why-90-days">
 <h2 class="policy__section-title" id="why-90-days">Why 90 days</h2>
 <p>The 90-day floor is chosen so that the typical delegator's cycle of attention is wide enough to catch the notice:</p>
 <ul>
@@ -133,7 +134,7 @@
 <p>The Transparent Validator Pledge suggests "longer if the validator hosts large or institutional delegations" — an operator hosting a sizable institutional position would extend the notice accordingly. The 90-day commitment is a floor, not a ceiling.</p>
 </section>
 
-<section class="policy__section" aria-labelledby="what-does-and-does-not-count-as-a-decommission">
+<section class="page-section" aria-labelledby="what-does-and-does-not-count-as-a-decommission">
 <h2 class="policy__section-title" id="what-does-and-does-not-count-as-a-decommission">What does and does not count as a decommission</h2>
 <p>Several events look adjacent to a decommission but are <strong>not</strong> a decommission and do not trigger the 90-day notice:</p>
 <dl>
@@ -146,7 +147,7 @@
 <p>The single condition that triggers a decommission notice is: <em>the operator has decided to stop running this validator on this NodeID, with no successor cycle planned</em>.</p>
 </section>
 
-<section class="policy__section" aria-labelledby="where-this-commitment-lives-in-the-documentation">
+<section class="page-section" aria-labelledby="where-this-commitment-lives-in-the-documentation">
 <h2 class="policy__section-title" id="where-this-commitment-lives-in-the-documentation">Where this commitment lives in the documentation</h2>
 <ul>
 <li><a href="/commitments/">Operator commitments</a> — commitment #8 (the unilateral commitment).</li>
@@ -156,7 +157,7 @@
 </ul>
 </section>
 
-<section class="policy__section" aria-labelledby="what-this-page-is-not">
+<section class="page-section" aria-labelledby="what-this-page-is-not">
 <h2 class="policy__section-title" id="what-this-page-is-not">What this page is not</h2>
 <p>This page is not a contractual SLA. It is not a regulatory disclosure under any specific jurisdiction's law. It is a unilateral operator commitment — observable from outside, but enforced by the operator's own discipline, not by an external authority. An evaluator who needs a stronger guarantee than a unilateral commitment should treat this as one input among several, not as the only input.</p>
 <p>The page is also not an exit signal. <strong>No decommission is planned</strong> at the time of writing. The policy is documented in advance precisely so that, if it ever activates, the activation mechanism is already known and verifiable.</p>

@@ -10,7 +10,7 @@ layout: theme-paper.njk
 <article class="policy">
 {% call pageHead(title, summary, true) %}{{ paperMeta(version, pageEntry.publishedOn, updated) }}{% endcall %}
   <div class="page-layout">
-{{ pageToc(sections, true) }}    <div class="policy__body">
+{{ pageToc(sections, true) }}    <div class="page-body policy__body">
 {{ content | safe }}
     </div>
   </div>

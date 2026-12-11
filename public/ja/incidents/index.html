@@ -16,8 +16,9 @@
 <link rel="stylesheet" href="/assets/css/site-nav.af987114.css">
 <link rel="stylesheet" href="/assets/css/page-head.7d54c65d.css">
 <link rel="stylesheet" href="/assets/css/page-toc.e3f5b30d.css">
+<link rel="stylesheet" href="/assets/css/page-body.1c6a9d2b.css">
 <script src="/assets/js/site-nav.2a08c332.js"></script>
-<link rel="stylesheet" href="/assets/css/doc-policy.965d69cd.css">
+<link rel="stylesheet" href="/assets/css/doc-policy.a2d3fbed.css">
 <link rel="stylesheet" href="/assets/css/doc-changelog.6123b546.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -103,7 +104,7 @@
       </ol>
     </nav>
 
-    <div class="policy__body">
+    <div class="page-body policy__body">
       <ul class="changelog__legend" aria-label="状態の札">
         <li><span class="doc-changelog__status doc-changelog__status--investigating">調査中</span></li>
         <li><span class="doc-changelog__status doc-changelog__status--remediating">対応中</span></li>
@@ -113,7 +114,7 @@
   ソース JSON: <a href="/api/incidents.json"><code>/api/incidents.json</code></a>
 </p>
 
-<section class="policy__section" aria-labelledby="summary">
+<section class="page-section" aria-labelledby="summary">
   <h2 class="policy__section-title" id="summary">サマリ</h2>
   <dl>
     <dt>稼働開始日</dt><dd data-field="validatorSince">—</dd>
@@ -129,7 +130,7 @@
 <script type="module" src="/assets/js/site-parallax.bfeb172f.js"></script>
 
 
-<section class="policy__section" aria-labelledby="sev">
+<section class="page-section" aria-labelledby="sev">
   <h2 class="policy__section-title" id="sev">SEV 分類(対応速度の目安)</h2>
   <dl>
     <dt>重大 (Critical)</dt><dd>鍵漏洩、validator 24 時間以上ダウン、委任資金影響。15 分以内に開示</dd>
@@ -140,14 +141,14 @@
   <p>詳細手順: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" target="_blank" rel="noopener noreferrer">docs/INCIDENT_RESPONSE.md</a></p>
 </section>
 
-<section class="policy__section" aria-labelledby="log">
+<section class="page-section" aria-labelledby="log">
   <h2 class="policy__section-title" id="log">ログ</h2>
   <div data-field="incidentList">
     <p>読み込み中…</p>
   </div>
 </section>
 
-<section class="policy__section" aria-labelledby="reporting">
+<section class="page-section" aria-labelledby="reporting">
   <h2 class="policy__section-title" id="reporting">インシデント報告 / 脆弱性報告</h2>
   <p>
     当方が見落とした異常を発見された方は、発生時刻と観測内容を <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> までお知らせください。

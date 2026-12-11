@@ -1,0 +1,28 @@
+/* 紙の型の本文の共通の部品（文書・規程・台帳・変更の履歴。型の本文の div に .page-body が付く）。
+   節・注・本文の中の code は、ここだけで決める（2026-12-11。前は doc-document.css・doc-policy.css・doc-ledger.css に別々に書いていた）。 */
+.page-section {
+  padding-block: 2.25rem 0.5rem;
+  border-block-start: 1px solid var(--color-line);
+  scroll-margin-block-start: 1.5rem;
+}
+.page-section:first-of-type { border-block-start: 0; padding-block-start: 0; }
+
+.page-body h2 { scroll-margin-block-start: 1.5rem; }
+
+/* 本文に添える注: 左に細い罫、墨の薄い字 */
+.page-note {
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--color-accent-text);
+  color: var(--color-text-secondary);
+}
+
+.page-body code {
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+  background: var(--color-bg-quiet);
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .page-section { break-inside: avoid-page; }
+}

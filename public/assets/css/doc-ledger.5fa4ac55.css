@@ -69,7 +69,6 @@
 .ledger__meta dt { color: var(--color-text-secondary); }
 .ledger__meta dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .ledger__meta a { text-decoration-line: underline; text-decoration-thickness: from-font; text-underline-offset: 0.2em; }
-.ledger__body code { padding: 0.1em 0.35em; border-radius: 3px; background: var(--color-bg-quiet); overflow-wrap: anywhere; }
 
 /* 状態の札: 言葉が意味を持つ。線の形でも分ける */
 .ledger__badge { display: inline-block; padding: 0.05rem 0.5rem; border: 1px solid var(--color-accent-text); border-radius: 999px; font-size: var(--text-label); color: var(--color-accent-text); }

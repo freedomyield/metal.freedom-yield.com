@@ -16,8 +16,9 @@
 <link rel="stylesheet" href="/assets/css/site-nav.af987114.css">
 <link rel="stylesheet" href="/assets/css/page-head.7d54c65d.css">
 <link rel="stylesheet" href="/assets/css/page-toc.e3f5b30d.css">
+<link rel="stylesheet" href="/assets/css/page-body.1c6a9d2b.css">
 <script src="/assets/js/site-nav.2a08c332.js"></script>
-<link rel="stylesheet" href="/assets/css/doc-document.14fa5e6b.css">
+<link rel="stylesheet" href="/assets/css/doc-document.a0d4bf08.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -105,9 +106,9 @@
       </ul>
     </nav>
 
-    <div class="document__body">
+    <div class="page-body document__body">
 
-<section class="document__section">
+<section class="page-section">
 
   <h2 id="part-1">Validator 状態</h2>
   <p class="document__lead">ノード本体の identity・stake・uptime・bootstrap 状態をライブで返します。</p>
@@ -152,7 +153,7 @@
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-2">Uptime &amp; 実績</h2>
   <p class="document__lead">監査トレース。直近 90 日分の日次サンプル + 期間終了済 cycle の累積履歴(年間 ~12 件で増えます)。</p>
 
@@ -232,7 +233,7 @@
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-3">Network</h2>
   <p class="document__lead">本ノードのピアセット内の peer validator の公開・匿名化されたビュー。</p>
 
@@ -256,7 +257,7 @@
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-4">Network observability (時系列)</h2>
   <p class="document__lead">
     Metal Blockchain validator set の集中度・手数料分布・出入りを、append-only で日次サンプリング。
@@ -373,7 +374,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-5">Schedule</h2>
   <p class="document__lead">今後の renewal イベントを iCalendar feed で subscribe できます。</p>
 
@@ -397,7 +398,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-6">上流 canonical sources</h2>
   <p class="document__lead">本サイト上の全データはこちらに由来します。万一 conflict した場合はこちらが正です。</p>
 
@@ -437,7 +438,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
 
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-7">自 validator のアイデンティティメタデータ</h2>
   <p class="document__lead">本 validator 自身の公開アイデンティティ情報。</p>
 
@@ -564,7 +565,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
   </article>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-8">自由に使ってください、ただし行儀よく</h2>
   <p>
     すべてのエンドポイントは認証なしです。/api/* では GET と HEAD に Access-Control-Allow-Origin: * を返します。
@@ -572,7 +573,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     クライアント側で適切な TTL(15 分以上推奨)を設定して、忙しい日に origin を叩きすぎないようご配慮ください。
     このデータを使って何か作ったら、ぜひ <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> まで一声お願いします。
   </p>
-  <p class="document__note">
+  <p class="page-note">
     SLA はありません。エンドポイント側の uptime 保証はしていません(描いている validator 本体の uptime のみ保証)。
     万一エンドポイントが長時間 stale なデータを返した場合は、上記の canonical sources が真実です。
   </p>

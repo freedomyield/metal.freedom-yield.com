@@ -12,7 +12,7 @@ sections:
   - { id: part-4, heading: "Other engineer-facing surfaces" }
 ---
 {% raw %}
-<section class="document__section">
+<section class="page-section">
 
   <h2 id="part-1">Quick start (60 seconds)</h2>
   <p>Confirms that the live identity manifest is signed by the operator's published public key:</p>
@@ -26,7 +26,7 @@ ssh-keygen -Y verify -f "$TMP/allowed" \
   -n freedom-yield/validator-identity \
   -s "$TMP/sig" &lt; "$TMP/json"
 # Expect: Good "freedom-yield/validator-identity" signature for freedom-yield with ED25519 key SHA256:rQZNC53Jdp…</code></pre>
-  <p class="document__note">Requires OpenSSH 8.0+ (<code>ssh-keygen -Y</code> was added in 2019-04). macOS 11+, modern Linux, and Windows OpenSSH 8.0+ are all supported.</p>
+  <p class="page-note">Requires OpenSSH 8.0+ (<code>ssh-keygen -Y</code> was added in 2019-04). macOS 11+, modern Linux, and Windows OpenSSH 8.0+ are all supported.</p>
   <p>identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87.</p>
   <pre class="document__code"><code>curl -sSfO https://metal.freedom-yield.com/api/identity.json
 curl -sSfO https://metal.freedom-yield.com/api/identity.json.mldsa87.sig
@@ -35,7 +35,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
 # Expect: Signature Verified Successfully</code></pre>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-2">Live artifacts</h2>
   <p class="document__lead">All five Phase α artifacts are live and served from this domain. Each is independently fetchable; together they form a self-describing audit packet.</p>
 
@@ -146,7 +146,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
 {% endraw %}
 {% set bandPhoto = photos.byName["checking-together"] %}{% set bandColumn = true %}{% include "photo-band.njk" %}
 {% raw %}
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-3">Full verifier procedure (seven steps)</h2>
   <p>The complete recipe — fetch artifacts → signature → fingerprint cross-check → three branch roots → DAG-root recompute → source/receipt equality → on-chain four-memo cross-check — is published in the repository as a reproducible runbook.</p>
   <dl class="document__facts">
@@ -157,7 +157,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
   </dl>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-4">Other engineer-facing surfaces</h2>
   <ul>
     <li><a href="/data/">Open data</a> — full catalog of public JSON endpoints with one row per artifact</li>

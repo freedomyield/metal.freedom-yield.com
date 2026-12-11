@@ -13,13 +13,13 @@ sections:
   - { id: where-this-commitment-lives-in-the-documentation, heading: "本 commitment が documentation のどこに存在するか" }
   - { id: what-this-page-is-not, heading: "本ページが「ではない」もの" }
 ---
-<section class="policy__section" aria-labelledby="{{ sections[0].id }}">
+<section class="page-section" aria-labelledby="{{ sections[0].id }}">
 <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
 <p>本運用者が validator 運営を停止すると決定した場合、 validator が参加する最終 cycle の <strong>少なくとも 90 日前</strong> までに公開廃止予告を commit する。 90 日 floor は運用者の unilateral commitment であり、 規制 / 契約義務ではない。 ただしこの commitment は観測可能である: 予告は timestamp 付きの 2 surface に同時に現れ(下記参照)、 90 日 floor からの逸脱は予告 timestamp と最終 cycle の <code>endTime</code> を比較すれば外部から visible になる。</p>
 <p>本 commitment は <a href="{{ 'commitments' | pageUrl }}">運用者 commitment ページ</a> の #8 として記録し、 <a href="{{ 'pledge' | pageUrl }}">Transparent Validator Pledge</a> Article 4 に mapping する。</p>
 </section>
 
-<section class="policy__section" aria-labelledby="{{ sections[1].id }}">
+<section class="page-section" aria-labelledby="{{ sections[1].id }}">
 <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
 <p>廃止予告は同じ window 内で独立な 2 surface に公開される:</p>
 <dl>
@@ -29,7 +29,7 @@ sections:
 <p>両 surface には以下が記載される: validator が完走する最終 cycle 番号、 同 cycle の target <code>endTime</code>、 運用者として開示可能な範囲の rationale、 現委任者に推奨される action。 予告は委任者に本サイト上での action を求めない — 再配分の各 step は委任者の wallet 内で on-chain に実行される。</p>
 </section>
 
-<section class="policy__section" aria-labelledby="{{ sections[2].id }}">
+<section class="page-section" aria-labelledby="{{ sections[2].id }}">
 <h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
 <p>90 日 floor は、 typical な委任者の attention cycle に対し十分な幅となるよう選択した:</p>
 <ul>
@@ -41,7 +41,7 @@ sections:
 <p>Transparent Validator Pledge は「validator が大規模 / institutional 委任を host する場合はより長く」 と suggest する。 institutional 規模を host する運用者は notice をその分延長することになる。 90 日 commitment は floor であって ceiling ではない。</p>
 </section>
 
-<section class="policy__section" aria-labelledby="{{ sections[3].id }}">
+<section class="page-section" aria-labelledby="{{ sections[3].id }}">
 <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
 <p>廃止に隣接する事象がいくつかあるが、 これらは <strong>廃止ではない</strong> ため 90 日予告の trigger とならない:</p>
 <dl>
@@ -54,7 +54,7 @@ sections:
 <p>廃止予告を trigger する唯一の条件は: <em>運用者が本 NodeID 上で本 validator の運営を停止する決定をし、 後継 cycle の計画がない場合</em>。</p>
 </section>
 
-<section class="policy__section" aria-labelledby="{{ sections[4].id }}">
+<section class="page-section" aria-labelledby="{{ sections[4].id }}">
 <h2 class="policy__section-title" id="{{ sections[4].id }}">{{ sections[4].heading }}</h2>
 <ul>
 <li><a href="{{ 'commitments' | pageUrl }}">運用者 commitment</a> — commitment #8(unilateral commitment 本体)。</li>
@@ -64,7 +64,7 @@ sections:
 </ul>
 </section>
 
-<section class="policy__section" aria-labelledby="{{ sections[5].id }}">
+<section class="page-section" aria-labelledby="{{ sections[5].id }}">
 <h2 class="policy__section-title" id="{{ sections[5].id }}">{{ sections[5].heading }}</h2>
 <p>本ページは契約上の SLA ではない。 特定管轄の法令下の規制開示でもない。 外部から観測可能であるが、 enforce するのは運用者自身の discipline であって外部 authority ではない、 unilateral commitment。 unilateral commitment より強い保証を必要とする評価者は、 本ページを複数の input の 1 つとして扱うべきで、 唯一の input としては扱うべきでない。</p>
 <p>本ページは exit signal でもない。 執筆時点で <strong>廃止の予定はない</strong>。 ポリシーを事前に文書化するのは、 仮に発動する場合に発動 mechanism が既知 / 検証可能であるようにするため。</p>

@@ -16,7 +16,7 @@ sections:
   - { id: what-this-page-is-not, heading: "本ページが「ではない」もの" }
   - { id: third-party-dependencies, heading: "third-party 依存" }
 ---
-<section class="policy__section" aria-labelledby="two-host-topology">
+<section class="page-section" aria-labelledby="two-host-topology">
 		<h2 class="policy__section-title" id="two-host-topology">2 ホストトポロジ</h2>
 		<p>本運用は 2 つの分離された商用 VPS インスタンス上で稼働しています。それぞれ役割・到達性プロファイル・障害時の影響範囲が異なります。</p>
 		<details open>
@@ -38,7 +38,7 @@ sections:
 		<p>2 つのホストはサイジングが異なります。Validator host は単一ネットワークの <code>metalgo</code> ワークロード + 十分なマージン用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="why-two-hosts">
+	<section class="page-section" aria-labelledby="why-two-hosts">
 		<h2 class="policy__section-title" id="why-two-hosts">なぜ 2 ホストに分けたのか</h2>
 		<p>この分離は本構成における最も重大なアーキテクチャ判断であり、機能追加よりも先に存在します。理由は 3 つ:</p>
 		<ol>
@@ -48,7 +48,7 @@ sections:
 		</ol>
 	</section>
 
-	<section class="policy__section" aria-labelledby="validator-host-role">
+	<section class="page-section" aria-labelledby="validator-host-role">
 		<h2 class="policy__section-title" id="validator-host-role">Validator host の役割</h2>
 		<ul>
 			<li><code>metalgo</code> が P2P ポートに bind。Staking key はローカルに保管され、他プロセスから読まれることはない。</li>
@@ -67,7 +67,7 @@ sections:
 		</ul>
 	</section>
 
-	<section class="policy__section" aria-labelledby="web-host-role">
+	<section class="page-section" aria-labelledby="web-host-role">
 		<h2 class="policy__section-title" id="web-host-role">Web host の役割</h2>
 		<ul>
 			<li>Caddy が静的サイトを配信。自動 HTTPS・HSTS・厳格な <code>Content-Security-Policy</code>(<code>default-src 'none'</code> をベースに各 directive ごとに narrow allowlist)。</li>
@@ -77,7 +77,7 @@ sections:
 		</ul>
 	</section>
 
-	<section class="policy__section" aria-labelledby="one-way-data-flow">
+	<section class="page-section" aria-labelledby="one-way-data-flow">
 		<h2 class="policy__section-title" id="one-way-data-flow">片方向のデータフロー</h2>
 		<p>全てのデータは validator host から web host に流れます。Web host から validator host への read access はありません。Push チャネルは以下を使用:</p>
 		<ul>
@@ -89,7 +89,7 @@ sections:
 		<p>Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。横移動は不可能です。</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="key-separation">
+	<section class="page-section" aria-labelledby="key-separation">
 		<h2 class="policy__section-title" id="key-separation">鍵の分離</h2>
 		<p>3 種類の鍵カテゴリ、 それぞれ別の場所で別の理由で保管:</p>
 		<dl>
@@ -100,7 +100,7 @@ sections:
 		<p>Validator の signing key を off-chain 署名や外部認証に再利用することはありません。これは絶対遵守 — 運用上の署名対象ごとに、 その用途専用の鍵を用意します。</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="monitoring-alerting-persistence">
+	<section class="page-section" aria-labelledby="monitoring-alerting-persistence">
 		<h2 class="policy__section-title" id="monitoring-alerting-persistence">監視・アラート・永続化</h2>
 		<ul>
 			<li>Cron ベースのスケジュールチェックを短い間隔で実施。失敗は operator にモバイル push 通知。</li>
@@ -110,12 +110,12 @@ sections:
 		</ul>
 	</section>
 
-	<section class="policy__section" aria-labelledby="what-this-page-is-not">
+	<section class="page-section" aria-labelledby="what-this-page-is-not">
 		<h2 class="policy__section-title" id="what-this-page-is-not">本ページが「ではない」もの</h2>
 		<p>本ページはコピー&ペースト可能なデプロイガイド、 完全な config ダンプ、 他運用者に同じプロバイダや同じ仕様を採用するよう推奨する文書、 すべての runbook の網羅記述、 のいずれでもありません。 構造上のリファレンス — 原則・トポロジ・ホスト間 invariant — を示すものです。 具体的なプロバイダ・IP・ホスト名・ポート・パス・認証情報は本サーフェスには意図的に載せていません。 類似パターンを採用する運用者は、 fresh な脅威モデルに基づき独自に判断してください。</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="third-party-dependencies">
+	<section class="page-section" aria-labelledby="third-party-dependencies">
 		<h2 class="policy__section-title" id="third-party-dependencies">third-party 依存</h2>
 		<p>本番運用は以下の外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。</p>
 		<table>

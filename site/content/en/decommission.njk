@@ -13,13 +13,13 @@ sections:
   - { id: where-this-commitment-lives-in-the-documentation, heading: "Where this commitment lives in the documentation" }
   - { id: what-this-page-is-not, heading: "What this page is not" }
 ---
-<section class="policy__section" aria-labelledby="{{ sections[0].id }}">
+<section class="page-section" aria-labelledby="{{ sections[0].id }}">
 <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
 <p>If this operator decides to stop running the validator, a public decommission notice is committed <strong>at least 90 days</strong> before the final cycle the validator will participate in. The 90-day floor is a unilateral operator commitment, not a regulatory or contractual obligation — but the commitment is observable, because the notice would appear in two timestamped places at once (see below), and any departure from the 90-day floor would itself be visible by comparing the notice timestamp to the final cycle's <code>endTime</code>.</p>
 <p>This commitment is recorded as commitment #8 on the <a href="{{ 'commitments' | pageUrl }}">operator commitments page</a> and is mapped to Article 4 of the <a href="{{ 'pledge' | pageUrl }}">Transparent Validator Pledge</a>.</p>
 </section>
 
-<section class="policy__section" aria-labelledby="{{ sections[1].id }}">
+<section class="page-section" aria-labelledby="{{ sections[1].id }}">
 <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
 <p>A decommission notice would be published on two independent surfaces in the same window:</p>
 <dl>
@@ -29,7 +29,7 @@ sections:
 <p>Both surfaces would carry: the final cycle number the validator will complete, the target <code>endTime</code> for that cycle, the rationale at the level the operator can disclose, and the recommended action for current delegators. The notice never asks delegators to take action through this site — every reallocation step is performed in the delegator's own wallet on chain.</p>
 </section>
 
-<section class="policy__section" aria-labelledby="{{ sections[2].id }}">
+<section class="page-section" aria-labelledby="{{ sections[2].id }}">
 <h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
 <p>The 90-day floor is chosen so that the typical delegator's cycle of attention is wide enough to catch the notice:</p>
 <ul>
@@ -41,7 +41,7 @@ sections:
 <p>The Transparent Validator Pledge suggests "longer if the validator hosts large or institutional delegations" — an operator hosting a sizable institutional position would extend the notice accordingly. The 90-day commitment is a floor, not a ceiling.</p>
 </section>
 
-<section class="policy__section" aria-labelledby="{{ sections[3].id }}">
+<section class="page-section" aria-labelledby="{{ sections[3].id }}">
 <h2 class="policy__section-title" id="{{ sections[3].id }}">{{ sections[3].heading }}</h2>
 <p>Several events look adjacent to a decommission but are <strong>not</strong> a decommission and do not trigger the 90-day notice:</p>
 <dl>
@@ -54,7 +54,7 @@ sections:
 <p>The single condition that triggers a decommission notice is: <em>the operator has decided to stop running this validator on this NodeID, with no successor cycle planned</em>.</p>
 </section>
 
-<section class="policy__section" aria-labelledby="{{ sections[4].id }}">
+<section class="page-section" aria-labelledby="{{ sections[4].id }}">
 <h2 class="policy__section-title" id="{{ sections[4].id }}">{{ sections[4].heading }}</h2>
 <ul>
 <li><a href="{{ 'commitments' | pageUrl }}">Operator commitments</a> — commitment #8 (the unilateral commitment).</li>
@@ -64,7 +64,7 @@ sections:
 </ul>
 </section>
 
-<section class="policy__section" aria-labelledby="{{ sections[5].id }}">
+<section class="page-section" aria-labelledby="{{ sections[5].id }}">
 <h2 class="policy__section-title" id="{{ sections[5].id }}">{{ sections[5].heading }}</h2>
 <p>This page is not a contractual SLA. It is not a regulatory disclosure under any specific jurisdiction's law. It is a unilateral operator commitment — observable from outside, but enforced by the operator's own discipline, not by an external authority. An evaluator who needs a stronger guarantee than a unilateral commitment should treat this as one input among several, not as the only input.</p>
 <p>The page is also not an exit signal. <strong>No decommission is planned</strong> at the time of writing. The policy is documented in advance precisely so that, if it ever activates, the activation mechanism is already known and verifiable.</p>

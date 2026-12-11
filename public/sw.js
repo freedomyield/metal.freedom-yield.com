@@ -6,7 +6,7 @@
 // Range header is not touched at all.
 "use strict";
 
-const CACHE_VERSION = "80fb02072b95";
+const CACHE_VERSION = "0c73992fc6aa";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -17,15 +17,16 @@ const SHELL_ASSETS = [
 	"/assets/css/base.cdbc8f7d.css",
 	"/assets/css/day-strip.f9d60ece.css",
 	"/assets/css/doc-changelog.6123b546.css",
-	"/assets/css/doc-document.14fa5e6b.css",
+	"/assets/css/doc-document.a0d4bf08.css",
 	"/assets/css/doc-hub.568d1181.css",
-	"/assets/css/doc-ledger.e5fda170.css",
-	"/assets/css/doc-policy.965d69cd.css",
+	"/assets/css/doc-ledger.5fa4ac55.css",
+	"/assets/css/doc-policy.a2d3fbed.css",
 	"/assets/css/doc-scorecard.b468b189.css",
 	"/assets/css/home-art-anchor.46c18d55.css",
 	"/assets/css/home-art-record.cf43eec0.css",
 	"/assets/css/journal.c9132564.css",
 	"/assets/css/live-status.dc63c4e5.css",
+	"/assets/css/page-body.1c6a9d2b.css",
 	"/assets/css/page-delegate.997f775c.css",
 	"/assets/css/page-head.7d54c65d.css",
 	"/assets/css/page-home.5b29fc28.css",

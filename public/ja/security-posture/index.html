@@ -16,8 +16,9 @@
 <link rel="stylesheet" href="/assets/css/site-nav.af987114.css">
 <link rel="stylesheet" href="/assets/css/page-head.7d54c65d.css">
 <link rel="stylesheet" href="/assets/css/page-toc.e3f5b30d.css">
+<link rel="stylesheet" href="/assets/css/page-body.1c6a9d2b.css">
 <script src="/assets/js/site-nav.2a08c332.js"></script>
-<link rel="stylesheet" href="/assets/css/doc-policy.965d69cd.css">
+<link rel="stylesheet" href="/assets/css/doc-policy.a2d3fbed.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -104,8 +105,8 @@
       </ol>
     </nav>
 
-    <div class="policy__body">
-<section class="policy__section" aria-labelledby="defense-in-depth">
+    <div class="page-body policy__body">
+<section class="page-section" aria-labelledby="defense-in-depth">
 		<h2 class="policy__section-title" id="defense-in-depth">多層防御</h2>
 		<p>公開 web 側は外側から 4 つの層で保護される。 具体的な threshold や provider の詳細は公開せず、 運用者側 documentation 内で管理する。 ここでは評価者が typically 必要とする categorical な形だけを示す。</p>
 		<dl>
@@ -114,10 +115,10 @@
 			<dt>Host network</dt><dd>web host 側 provider-managed firewall と TLS terminator が edge と application gateway の間に挟まる。 上流層で吸収しきれない攻撃には provider-side DDoS 緩和を escalation channel として利用可。</dd>
 			<dt>OS / SSH</dt><dd>標準 hardening。 validator 側で SSH と validator の peer-to-peer ポートのみを host firewall で開放、 両 host で SSH daemon に <code>fail2ban</code>、 SSH は公開鍵のみ(password 認証無効)。 運用者用の状態ページは operator のみに限定した edge のアクセス制御の背後。</dd>
 		</dl>
-		<p class="policy__note">具体的な rule 数値、 ポート allowlist、 blocklist source、 認証 credential の保管 path は SECRET / CONFIDENTIAL(下記)に分類され、 本ページには意図的に出さない。</p>
+		<p class="page-note">具体的な rule 数値、 ポート allowlist、 blocklist source、 認証 credential の保管 path は SECRET / CONFIDENTIAL(下記)に分類され、 本ページには意図的に出さない。</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="validator-key-handling">
+	<section class="page-section" aria-labelledby="validator-key-handling">
 		<h2 class="policy__section-title" id="validator-key-handling">Validator key の取り扱い</h2>
 		<p>validator は <code>metalgo</code> で稼働し、 その staking dir 配下の 3 file が identity と signing の中核。 私有部分の repository commit は constitution で禁止(<a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">CONSTITUTION §3.3</a>)、 <code>.gitignore</code> でも該当拡張子を二重に block する。</p>
 		<dl>
@@ -127,7 +128,7 @@
 		</dl>
 		<p>backup は off-host で暗号化保管し、 独立した複数 location に置く。 full path を公開 artifact に書くことはない。 rotation 戦略は Avalanche 由来の制約(active な validation 期間中に key 差し替えると NodeID が変わって stake 無効化)に従い、 cycle 境界に合わせる。 漏洩対応手順(ノード停止 → 該当 backup の特定と破棄 → 新 NodeID 立ち上げ → incident entry 公開)は runbook に文書化済。</p>
 		<p>Avalanche 派生 P-Chain には validator 側不正動作に対する slashing がない。 active 期間中に <code>staker.key</code> を盗まれた場合の最悪影響は逸失利益の window であって、 運用者 / 委任者の元本毀損ではない。</p>
-		<p class="policy__note">完全な backup 手順、 on-disk path、 暗号化 tooling の specifics、 運用者 workstation 上の key 配置は SECRET 分類で、 運用者側 runbook にのみ存在する。</p>
+		<p class="page-note">完全な backup 手順、 on-disk path、 暗号化 tooling の specifics、 運用者 workstation 上の key 配置は SECRET 分類で、 運用者側 runbook にのみ存在する。</p>
 	</section>
 
 	<div class="policy__interlude">
@@ -136,7 +137,7 @@
 		<p>何を公開し、何を伏せるか。 そのルールを決める原理。</p>
 	</div>
 
-	<section class="policy__section" aria-labelledby="information-classification">
+	<section class="page-section" aria-labelledby="information-classification">
 		<h2 class="policy__section-title" id="information-classification">情報分類</h2>
 		<p>本 validator に紐づく item は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">Constitution §4</a> 定義の 3 階層のいずれかに必ず属する。 分類不明瞭な item は、 より制限的な扱いを適用する(decision rule)。</p>
 		<dl>
@@ -147,7 +148,7 @@
 		<p>decision rule、 階層別の完全な item list、 reclassification 手続きは Constitution に詳述。 実務上もっとも重要な rule は上記の「迷ったら制限的扱い」 のみ。</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="vulnerability-reporting">
+	<section class="page-section" aria-labelledby="vulnerability-reporting">
 		<h2 class="policy__section-title" id="vulnerability-reporting">脆弱性報告</h2>
 		<p>repo の top-level <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer"><code>SECURITY.md</code></a> に報告 channel と coordinated disclosure policy を記載:</p>
 		<dl>
@@ -159,13 +160,13 @@
 		<p>In scope: 本 repo の code / 構成、 production deploy、 本 site に NodeID 掲載済の validator 自体。 Out of scope: 上流 <code>metalgo</code>(<a href="https://github.com/MetalBlockchain/metalgo/security" rel="noopener noreferrer" target="_blank">MetalBlockchain/metalgo</a> に直接報告)、 edge / host provider の問題(各 vendor 直接)、 単純 traffic flood DoS(edge 層で吸収)、 影響実証なしの best practice 提案。</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="what-this-page-is-not">
+	<section class="page-section" aria-labelledby="what-this-page-is-not">
 		<h2 class="policy__section-title" id="what-this-page-is-not">本ページが「ではない」もの</h2>
 		<p>本ページは運用者の自己適用 discipline を要約したもの。 SOC 2 attestation でも、 何らかの規制 framework 下の certification でも、 契約上のセキュリティ保証でもない。 運用者は規制 accreditation を主張しない。 公開する verifiable artifact を、 評価者が自身の framework に入力する材料として提供するに留まる。</p>
 		<p>本ページは exhaustive でもない。 具体的な defense threshold、 完全な運用者側手順、 CONFIDENTIAL infrastructure 詳細は意図的に公開 web から外す。 個別のより深い詳細が bilateral に必要な評価者は <a href="/ja/inquiry/">問い合わせ surface</a> から連絡可能 — 該当 item は分類に応じた confidentiality 姿勢で議論する。</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="related">
+	<section class="page-section" aria-labelledby="related">
 		<h2 class="policy__section-title" id="related">関連</h2>
 		<ul>
 			<li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">docs/CONSTITUTION.md</a> — 最上位文書。 SECRET / CONFIDENTIAL / PUBLIC 完全 table を含む。</li>

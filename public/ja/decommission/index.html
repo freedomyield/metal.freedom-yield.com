@@ -16,8 +16,9 @@
 <link rel="stylesheet" href="/assets/css/site-nav.af987114.css">
 <link rel="stylesheet" href="/assets/css/page-head.7d54c65d.css">
 <link rel="stylesheet" href="/assets/css/page-toc.e3f5b30d.css">
+<link rel="stylesheet" href="/assets/css/page-body.1c6a9d2b.css">
 <script src="/assets/js/site-nav.2a08c332.js"></script>
-<link rel="stylesheet" href="/assets/css/doc-policy.965d69cd.css">
+<link rel="stylesheet" href="/assets/css/doc-policy.a2d3fbed.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -104,14 +105,14 @@
       </ol>
     </nav>
 
-    <div class="policy__body">
-<section class="policy__section" aria-labelledby="minimum-lead-time">
+    <div class="page-body policy__body">
+<section class="page-section" aria-labelledby="minimum-lead-time">
 <h2 class="policy__section-title" id="minimum-lead-time">最低 lead time</h2>
 <p>本運用者が validator 運営を停止すると決定した場合、 validator が参加する最終 cycle の <strong>少なくとも 90 日前</strong> までに公開廃止予告を commit する。 90 日 floor は運用者の unilateral commitment であり、 規制 / 契約義務ではない。 ただしこの commitment は観測可能である: 予告は timestamp 付きの 2 surface に同時に現れ(下記参照)、 90 日 floor からの逸脱は予告 timestamp と最終 cycle の <code>endTime</code> を比較すれば外部から visible になる。</p>
 <p>本 commitment は <a href="/ja/commitments/">運用者 commitment ページ</a> の #8 として記録し、 <a href="/ja/pledge/">Transparent Validator Pledge</a> Article 4 に mapping する。</p>
 </section>
 
-<section class="policy__section" aria-labelledby="how-the-notice-would-appear">
+<section class="page-section" aria-labelledby="how-the-notice-would-appear">
 <h2 class="policy__section-title" id="how-the-notice-would-appear">予告の現れ方</h2>
 <p>廃止予告は同じ window 内で独立な 2 surface に公開される:</p>
 <dl>
@@ -121,7 +122,7 @@
 <p>両 surface には以下が記載される: validator が完走する最終 cycle 番号、 同 cycle の target <code>endTime</code>、 運用者として開示可能な範囲の rationale、 現委任者に推奨される action。 予告は委任者に本サイト上での action を求めない — 再配分の各 step は委任者の wallet 内で on-chain に実行される。</p>
 </section>
 
-<section class="policy__section" aria-labelledby="why-90-days">
+<section class="page-section" aria-labelledby="why-90-days">
 <h2 class="policy__section-title" id="why-90-days">なぜ 90 日か</h2>
 <p>90 日 floor は、 typical な委任者の attention cycle に対し十分な幅となるよう選択した:</p>
 <ul>
@@ -133,7 +134,7 @@
 <p>Transparent Validator Pledge は「validator が大規模 / institutional 委任を host する場合はより長く」 と suggest する。 institutional 規模を host する運用者は notice をその分延長することになる。 90 日 commitment は floor であって ceiling ではない。</p>
 </section>
 
-<section class="policy__section" aria-labelledby="what-does-and-does-not-count-as-a-decommission">
+<section class="page-section" aria-labelledby="what-does-and-does-not-count-as-a-decommission">
 <h2 class="policy__section-title" id="what-does-and-does-not-count-as-a-decommission">廃止に該当するもの / しないもの</h2>
 <p>廃止に隣接する事象がいくつかあるが、 これらは <strong>廃止ではない</strong> ため 90 日予告の trigger とならない:</p>
 <dl>
@@ -146,7 +147,7 @@
 <p>廃止予告を trigger する唯一の条件は: <em>運用者が本 NodeID 上で本 validator の運営を停止する決定をし、 後継 cycle の計画がない場合</em>。</p>
 </section>
 
-<section class="policy__section" aria-labelledby="where-this-commitment-lives-in-the-documentation">
+<section class="page-section" aria-labelledby="where-this-commitment-lives-in-the-documentation">
 <h2 class="policy__section-title" id="where-this-commitment-lives-in-the-documentation">本 commitment が documentation のどこに存在するか</h2>
 <ul>
 <li><a href="/ja/commitments/">運用者 commitment</a> — commitment #8(unilateral commitment 本体)。</li>
@@ -156,7 +157,7 @@
 </ul>
 </section>
 
-<section class="policy__section" aria-labelledby="what-this-page-is-not">
+<section class="page-section" aria-labelledby="what-this-page-is-not">
 <h2 class="policy__section-title" id="what-this-page-is-not">本ページが「ではない」もの</h2>
 <p>本ページは契約上の SLA ではない。 特定管轄の法令下の規制開示でもない。 外部から観測可能であるが、 enforce するのは運用者自身の discipline であって外部 authority ではない、 unilateral commitment。 unilateral commitment より強い保証を必要とする評価者は、 本ページを複数の input の 1 つとして扱うべきで、 唯一の input としては扱うべきでない。</p>
 <p>本ページは exit signal でもない。 執筆時点で <strong>廃止の予定はない</strong>。 ポリシーを事前に文書化するのは、 仮に発動する場合に発動 mechanism が既知 / 検証可能であるようにするため。</p>

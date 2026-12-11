@@ -9,7 +9,7 @@ layout: theme-paper.njk
 <article class="changelog">
 {% call pageHead(title, summary, true) %}{{ paperMeta(version, pageEntry.publishedOn, updated) }}{% endcall %}
   <div class="page-layout">
-{{ pageToc(sections, true) }}    <div class="policy__body">
+{{ pageToc(sections, true) }}    <div class="page-body policy__body">
       <ul class="changelog__legend" aria-label="{{ 'changelog.legendLabel' | t }}">
 {% for status in ['investigating', 'remediating', 'resolved'] %}        <li><span class="doc-changelog__status doc-changelog__status--{{ status }}">{{ ('incidents.status.' + status) | t }}</span></li>
 {% endfor %}      </ul>

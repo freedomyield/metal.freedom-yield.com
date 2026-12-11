@@ -16,8 +16,9 @@
 <link rel="stylesheet" href="/assets/css/site-nav.af987114.css">
 <link rel="stylesheet" href="/assets/css/page-head.7d54c65d.css">
 <link rel="stylesheet" href="/assets/css/page-toc.e3f5b30d.css">
+<link rel="stylesheet" href="/assets/css/page-body.1c6a9d2b.css">
 <script src="/assets/js/site-nav.2a08c332.js"></script>
-<link rel="stylesheet" href="/assets/css/doc-document.14fa5e6b.css">
+<link rel="stylesheet" href="/assets/css/doc-document.a0d4bf08.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -101,9 +102,9 @@
       </ul>
     </nav>
 
-    <div class="document__body">
+    <div class="page-body document__body">
 
-<section class="document__section">
+<section class="page-section">
 
   <h2 id="part-1">クイックスタート (60 秒)</h2>
   <p>ライブのアイデンティティマニフェストが、 公開された運用者公開鍵で署名されていることを確認します:</p>
@@ -117,7 +118,7 @@ ssh-keygen -Y verify -f "$TMP/allowed" \
   -n freedom-yield/validator-identity \
   -s "$TMP/sig" &lt; "$TMP/json"
 # 期待値: Good "freedom-yield/validator-identity" signature for freedom-yield with ED25519 key SHA256:rQZNC53Jdp…</code></pre>
-  <p class="document__note">OpenSSH 8.0+ 必須 (<code>ssh-keygen -Y</code> サブコマンドは 2019-04 から)。 macOS 11+ / モダン Linux / Windows OpenSSH 8.0+ で動作。</p>
+  <p class="page-note">OpenSSH 8.0+ 必須 (<code>ssh-keygen -Y</code> サブコマンドは 2019-04 から)。 macOS 11+ / モダン Linux / Windows OpenSSH 8.0+ で動作。</p>
   <p>identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。</p>
   <pre class="document__code"><code>curl -sSfO https://metal.freedom-yield.com/api/identity.json
 curl -sSfO https://metal.freedom-yield.com/api/identity.json.mldsa87.sig
@@ -126,7 +127,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
 # 期待値: Signature Verified Successfully</code></pre>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-2">ライブ アーティファクト</h2>
   <p class="document__lead">Phase α の 5 アーティファクトは全て live、 本ドメインから配信中。 それぞれ独立に fetch 可能で、 合わせて self-describing な監査パケットを構成します。</p>
 
@@ -242,7 +243,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
 <script type="module" src="/assets/js/site-parallax.bfeb172f.js"></script>
 
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-3">完全検証手順 (7 step)</h2>
   <p>artifact 取得 → signature → fingerprint cross-check → 3 branch root → DAG-root 再計算 → source/receipt 一致 → on-chain 4-memo cross-check の完全な recipe は、 リポジトリに再現可能な runbook として公開されています。</p>
   <dl class="document__facts">
@@ -253,7 +254,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
   </dl>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-4">その他の技術者向け surface</h2>
   <ul>
     <li><a href="/ja/data/">公開データ</a> — 公開 JSON エンドポイントのカタログ (アーティファクト 1 件 = 1 row)</li>

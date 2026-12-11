@@ -9,7 +9,7 @@ layout: theme-paper.njk
 <article class="document">
 {% call pageHead(title, summary, true) %}{{ paperMeta(null, null, updated) }}{% endcall %}
   <div class="page-layout">
-{{ pageToc(sections, false) }}    <div class="document__body">
+{{ pageToc(sections, false) }}    <div class="page-body document__body">
 {{ content | safe }}
     </div>
   </div>

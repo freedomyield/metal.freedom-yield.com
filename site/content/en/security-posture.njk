@@ -13,7 +13,7 @@ sections:
   - { id: what-this-page-is-not, heading: "What this page is not" }
   - { id: related, heading: "Related" }
 ---
-<section class="policy__section" aria-labelledby="defense-in-depth">
+<section class="page-section" aria-labelledby="defense-in-depth">
 		<h2 class="policy__section-title" id="defense-in-depth">Defense in depth</h2>
 		<p>The public web side is protected in four categorical layers, outermost first. Specific tunings, thresholds, and provider details are kept off the public web and managed in operator-side documentation; what follows is the categorical shape an evaluator typically needs.</p>
 		<dl>
@@ -22,10 +22,10 @@ sections:
 			<dt>Host network</dt><dd>The web host's own provider-managed firewall and TLS terminator sit between the edge and the application gateway. Provider-side DDoS mitigation is available as an escalation channel if the upstream layers are overwhelmed.</dd>
 			<dt>OS / SSH</dt><dd>Standard hardening: a host firewall exposing only SSH and the validator's peer-to-peer port on the validator side, <code>fail2ban</code> on the SSH daemon on both sides, public-key SSH only, password-based SSH disabled. The operator status page sits behind an edge access-control policy limited to the operator.</dd>
 		</dl>
-		<p class="policy__note">Concrete rule numbers, port allowlists, blocklist sources, and authentication credential storage paths are classified SECRET or CONFIDENTIAL (see below) and intentionally not exposed on this page.</p>
+		<p class="page-note">Concrete rule numbers, port allowlists, blocklist sources, and authentication credential storage paths are classified SECRET or CONFIDENTIAL (see below) and intentionally not exposed on this page.</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="validator-key-handling">
+	<section class="page-section" aria-labelledby="validator-key-handling">
 		<h2 class="policy__section-title" id="validator-key-handling">Validator key handling</h2>
 		<p>The validator runs <code>metalgo</code>; three files in its staking directory drive identity and signing. The constitution forbids ever committing the private parts to the repository in any form (<a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">CONSTITUTION §3.3</a>), and the <code>.gitignore</code> blocks the relevant extensions as a second line of defense.</p>
 		<dl>
@@ -35,7 +35,7 @@ sections:
 		</dl>
 		<p>Backups are encrypted off-host, stored in independent locations, and never described by full path in any public artifact. The rotation strategy follows the Avalanche-derived constraint that an active validation period cannot have its underlying key swapped without invalidating the NodeID; rotation therefore aligns with cycle boundaries. The compromise-response procedure (stop the node, identify and destroy implicated backups, stand up a new NodeID, publish an incident entry) is documented in the runbook.</p>
 		<p>The Avalanche-derived P-Chain has no slashing for validator misbehaviour — the worst-case impact of a stolen <code>staker.key</code> during an active period is a window of foregone rewards, not principal loss for the operator or delegators.</p>
-		<p class="policy__note">Full backup procedure, on-disk paths, encryption tooling specifics, and operator workstation key locations are classified SECRET and live in the operator-side runbook only.</p>
+		<p class="page-note">Full backup procedure, on-disk paths, encryption tooling specifics, and operator workstation key locations are classified SECRET and live in the operator-side runbook only.</p>
 	</section>
 
 	<div class="policy__interlude">
@@ -44,7 +44,7 @@ sections:
 		<p>What we publish, what we withhold, and the rule that decides.</p>
 	</div>
 
-	<section class="policy__section" aria-labelledby="information-classification">
+	<section class="page-section" aria-labelledby="information-classification">
 		<h2 class="policy__section-title" id="information-classification">Information classification</h2>
 		<p>Every item connected to this validator falls into one of three tiers defined in <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">Constitution §4</a>. When an item's tier is unclear, the more restrictive treatment is applied.</p>
 		<dl>
@@ -55,7 +55,7 @@ sections:
 		<p>The decision rule, the complete item list per tier, and the reclassification process are in the Constitution; the rule that matters most in practice is the one above — when in doubt, treat the item as more restrictive.</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="vulnerability-reporting">
+	<section class="page-section" aria-labelledby="vulnerability-reporting">
 		<h2 class="policy__section-title" id="vulnerability-reporting">Vulnerability reporting</h2>
 		<p>The repository carries a top-level <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer"><code>SECURITY.md</code></a> describing the reporting channel and coordinated disclosure policy:</p>
 		<dl>
@@ -67,13 +67,13 @@ sections:
 		<p>In scope: this repository's code and configuration, the production deployment, and the validator itself once its NodeID is on the site. Out of scope: upstream <code>metalgo</code> (report directly to <a href="https://github.com/MetalBlockchain/metalgo/security" rel="noopener noreferrer" target="_blank">MetalBlockchain/metalgo</a>), edge or host provider issues (report to those vendors), simple traffic-flood DoS (mitigated at the edge), and best-practice suggestions without demonstrable impact.</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="what-this-page-is-not">
+	<section class="page-section" aria-labelledby="what-this-page-is-not">
 		<h2 class="policy__section-title" id="what-this-page-is-not">What this page is not</h2>
 		<p>This page is a summary of operator-applied discipline. It is not a SOC 2 attestation, a certification under any compliance regime, or a contractual security warranty. The operator does not claim regulatory accreditation; the operator publishes verifiable artifacts that an independent evaluator can use as input to their own framework.</p>
 		<p>The page is also not exhaustive. Specific defense thresholds, complete operator-side procedures, and CONFIDENTIAL infrastructure detail are intentionally absent from the public web. An evaluator who needs deeper detail bilaterally can use the <a href="/inquiry/">inquiry surface</a>; appropriate items will be discussed under a confidentiality posture matching their classification.</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="related">
+	<section class="page-section" aria-labelledby="related">
 		<h2 class="policy__section-title" id="related">Related</h2>
 		<ul>
 			<li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">docs/CONSTITUTION.md</a> — supreme reference, including the full SECRET / CONFIDENTIAL / PUBLIC tables.</li>

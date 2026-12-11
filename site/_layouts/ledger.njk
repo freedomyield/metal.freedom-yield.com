@@ -10,7 +10,7 @@ layout: theme-paper.njk
 <article class="ledger">
 {% call pageHead(title, summary, true) %}{{ paperMeta(null, pageEntry.publishedOn, updated) }}{% endcall %}
   <div class="page-layout">
-{{ pageToc(sections, true) }}    <div class="ledger__body">
+{{ pageToc(sections, true) }}    <div class="page-body ledger__body">
 {{ content | safe }}
     </div>
   </div>

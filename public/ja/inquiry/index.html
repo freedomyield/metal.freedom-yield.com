@@ -16,8 +16,9 @@
 <link rel="stylesheet" href="/assets/css/site-nav.af987114.css">
 <link rel="stylesheet" href="/assets/css/page-head.7d54c65d.css">
 <link rel="stylesheet" href="/assets/css/page-toc.e3f5b30d.css">
+<link rel="stylesheet" href="/assets/css/page-body.1c6a9d2b.css">
 <script src="/assets/js/site-nav.2a08c332.js"></script>
-<link rel="stylesheet" href="/assets/css/doc-document.14fa5e6b.css">
+<link rel="stylesheet" href="/assets/css/doc-document.a0d4bf08.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -104,23 +105,23 @@
       </ul>
     </nav>
 
-    <div class="document__body">
+    <div class="page-body document__body">
 
-<section class="document__section">
+<section class="page-section">
 
   <h2 id="part-1">送信手段</h2>
   <p>email を <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> 宛に送信。 Web form なし、 third-party tracking なし、 氏名・所属の必須項目なし。 throwaway address でも OK、 返信不要なら返信用 identifier 無しの質問でも OK。</p>
-  <p class="document__note">公開鍵暗号 mail は歓迎しますが必須ではありません。 PGP key が必要なら 1 行目に request すれば、 運用者が現在の key fingerprint と ID を返信します。</p>
+  <p class="page-note">公開鍵暗号 mail は歓迎しますが必須ではありません。 PGP key が必要なら 1 行目に request すれば、 運用者が現在の key fingerprint と ID を返信します。</p>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-2">応答 target</h2>
   <p>運用者は <strong>日本の営業日(週末・日本の祝日を除く)ベースで 24 時間以内の初回応答</strong> を target とします。 これは運用者の <a href="/ja/commitments/">unilateral commitments</a> の 1 つ(commitment #10)です。</p>
   <p>初回応答は質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれか。 「受領しました、 後で返します」 1 行で済ませることを target としません。 簡単な質問には答えそのものが返り、 運用者が今日時点で context を持たない質問には次の 2 ステップが返ります。</p>
-  <p class="document__note">SLA ではありません。 24 時間 target は goodwill commitment であり contractual 義務ではありません。 validator 自身に対する incident-response 義務が問い合わせ応答より優先します。</p>
+  <p class="page-note">SLA ではありません。 24 時間 target は goodwill commitment であり contractual 義務ではありません。 validator 自身に対する incident-response 義務が問い合わせ応答より優先します。</p>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-3">時間 sensitive な事項の速い経路</h2>
   <p><strong>観測可能な validator state</strong> に関する事項(= uptime tick の欠落、 C → P 転送の遅延、 想定外の delegation、 explorer 上の anomaly 等)については、 運用者に連絡せずに済む最速 signal channel が既にあります:</p>
   <ul>
@@ -128,10 +129,10 @@
     <li><a href="/ja/journal/">/ja/journal/</a> では、稼働履歴、validation transaction、explorer 参照を含む cycle 単位の運用記録を公開しています。<a href="/api/validator.json"><code>/api/validator.json</code></a> は現在の validator 状態を machine-readable 形式で提供します。</li>
   </ul>
   <p><strong>再現可能な public anomaly だが validator outage ではない</strong>事項(= 公開 artifact の schema 違反、 documentation の defect、 clean machine で再現しない verification recipe 等)については、 <a href="https://github.com/freedomyield/metal.freedom-yield.com/issues" rel="noopener noreferrer" target="_blank">GitHub issue</a> を開くほうが email より bandwidth が高い ── public に残り、 comment が累積し、 運用者の応答も同じく public に観測される。</p>
-  <p class="document__note">escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は <code>info@</code> と独立した自動 alert で監視されており、 incoming inquiry が本物の outage の第一報になることはない。</p>
+  <p class="page-note">escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は <code>info@</code> と独立した自動 alert で監視されており、 incoming inquiry が本物の outage の第一報になることはない。</p>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-4">本 surface の適切な質問</h2>
   <p>運用者が本 validator surface で意味のある回答ができる質問:</p>
   <ul>
@@ -144,7 +145,7 @@
   </ul>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-5">初回メッセージに含めると有用な情報</h2>
   <p>以下のいずれかが初回 message に含まれていると、 運用者が清算質問を投げ返さず完全な初回応答を返せます:</p>
   <dl class="document__facts">
@@ -153,15 +154,15 @@
     <dt>そちらの制約条件</dt><dd>管轄、 規制フレームワーク、 タイムゾーン、 意思決定タイムライン。 開示可能な範囲のみ。 出せないものは省略してください。</dd>
     <dt>返信方法</dt><dd>返信先アドレス、 PGP encrypted 必須か、 初回往復後に別チャネルに移すか。</dd>
   </dl>
-  <p class="document__note">いずれも必須ではありません。 1 行の質問でも OK。</p>
+  <p class="page-note">いずれも必須ではありません。 1 行の質問でも OK。</p>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-6">本ページが「ではない」もの</h2>
   <p>本ページは sales channel、 marketing intake、 採用窓口、 on-chain record の代替、 のいずれでもありません。 明らかに自動化された問い合わせ、 bulk message、 本 validator 運用と無関係なものは応答なく drop されます。 運用者は retail outreach をしない(<a href="/ja/commitments/">commitment #7</a>)立場で、 retail-style channel からの inbound も同じ扱いです。</p>
 </section>
 
-<section class="document__section">
+<section class="page-section">
   <h2 id="part-7">問い合わせデータの取扱い</h2>
   <p>本問い合わせ経路は plain email です。 web form なし、 third-party tracking なし、 名前 / 所属の入力欄なし、 受信メールサーバの標準配送メタデータ以外の自動 logging はありません。 運用者は問い合わせ内容を CRM / marketing automation / analytics system に取り込みません。 通信中の機密性が必要な場合は PGP を request 可能です。</p>
   <p>受信メッセージは bilateral 対話が active な期間 + 合理的なアーカイブ期間 (= 運用者の通常 mail retention、 contractual SLA 不適用なので公表 retention policy としていない) 運用者の mail store に保管されます。 送信者からの削除要求は初回要請時に reasonable に honor します。 運用者は派生的なビジネス用途のためにメッセージを保持しません。</p>

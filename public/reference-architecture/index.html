@@ -16,8 +16,9 @@
 <link rel="stylesheet" href="/assets/css/site-nav.af987114.css">
 <link rel="stylesheet" href="/assets/css/page-head.7d54c65d.css">
 <link rel="stylesheet" href="/assets/css/page-toc.e3f5b30d.css">
+<link rel="stylesheet" href="/assets/css/page-body.1c6a9d2b.css">
 <script src="/assets/js/site-nav.2a08c332.js"></script>
-<link rel="stylesheet" href="/assets/css/doc-policy.965d69cd.css">
+<link rel="stylesheet" href="/assets/css/doc-policy.a2d3fbed.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -107,8 +108,8 @@
       </ol>
     </nav>
 
-    <div class="policy__body">
-<section class="policy__section" aria-labelledby="two-host-topology">
+    <div class="page-body policy__body">
+<section class="page-section" aria-labelledby="two-host-topology">
 		<h2 class="policy__section-title" id="two-host-topology">Two-host topology</h2>
 		<p>The operation runs on two segregated commercial VPS instances. They have different roles, different reachability profiles, and different failure consequences.</p>
 		<details open>
@@ -130,7 +131,7 @@
 		<p>The two hosts are sized differently. The validator host is sized for a single-network <code>metalgo</code> workload with comfortable margin. The web host is sized for static serving plus the small JSON files that the validator host writes to it.</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="why-two-hosts">
+	<section class="page-section" aria-labelledby="why-two-hosts">
 		<h2 class="policy__section-title" id="why-two-hosts">Why two hosts</h2>
 		<p>The split is the single most consequential architectural decision in this setup, and it predates any feature work. Three reasons:</p>
 		<ol>
@@ -140,7 +141,7 @@
 		</ol>
 	</section>
 
-	<section class="policy__section" aria-labelledby="validator-host-role">
+	<section class="page-section" aria-labelledby="validator-host-role">
 		<h2 class="policy__section-title" id="validator-host-role">Validator host role</h2>
 		<ul>
 			<li><code>metalgo</code> binding to peer-to-peer port; staking keys held locally and never read by any other process.</li>
@@ -159,7 +160,7 @@
 		</ul>
 	</section>
 
-	<section class="policy__section" aria-labelledby="web-host-role">
+	<section class="page-section" aria-labelledby="web-host-role">
 		<h2 class="policy__section-title" id="web-host-role">Web host role</h2>
 		<ul>
 			<li>Caddy serves the static site with automatic HTTPS, HSTS, and a strict <code>Content-Security-Policy</code> (<code>default-src 'none'</code> base, narrow allowlists per directive).</li>
@@ -169,7 +170,7 @@
 		</ul>
 	</section>
 
-	<section class="policy__section" aria-labelledby="one-way-data-flow">
+	<section class="page-section" aria-labelledby="one-way-data-flow">
 		<h2 class="policy__section-title" id="one-way-data-flow">One-way data flow</h2>
 		<p>All data flows from the validator host to the web host. The web host has no read access to the validator host. The push channel uses:</p>
 		<ul>
@@ -181,7 +182,7 @@
 		<p>If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. They cannot pivot.</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="key-separation">
+	<section class="page-section" aria-labelledby="key-separation">
 		<h2 class="policy__section-title" id="key-separation">Key separation</h2>
 		<p>Three distinct key categories, each held in a different place for a different reason:</p>
 		<dl>
@@ -192,7 +193,7 @@
 		<p>The validator's signing keys are never reused for off-chain signing or external authentication. This is a hard rule: every operational signing concern uses a key dedicated to that concern.</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="monitoring-alerting-persistence">
+	<section class="page-section" aria-labelledby="monitoring-alerting-persistence">
 		<h2 class="policy__section-title" id="monitoring-alerting-persistence">Monitoring, alerting, persistence</h2>
 		<ul>
 			<li>Cron-based scheduled checks at small intervals; failures are pushed to the operator via mobile push notification.</li>
@@ -202,12 +203,12 @@
 		</ul>
 	</section>
 
-	<section class="policy__section" aria-labelledby="what-this-page-is-not">
+	<section class="page-section" aria-labelledby="what-this-page-is-not">
 		<h2 class="policy__section-title" id="what-this-page-is-not">What this page is not</h2>
 		<p>This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, ports, paths, and credentials are intentionally absent from this surface; an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model.</p>
 	</section>
 
-	<section class="policy__section" aria-labelledby="third-party-dependencies">
+	<section class="page-section" aria-labelledby="third-party-dependencies">
 		<h2 class="policy__section-title" id="third-party-dependencies">Third-party dependencies</h2>
 		<p>Production operation relies on the external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material.</p>
 		<table>
