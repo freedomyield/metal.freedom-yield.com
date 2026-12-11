@@ -55,7 +55,7 @@ observations_root = SHA-256( jq -cS '.observations_branch' ) → 64 hex, lowerca
 artifacts_root    = SHA-256( jq -cS '.artifacts_branch'    ) → 64 hex, lowercase
 ```
 
-Each branch root is the lowercase hex SHA-256 digest of that branch's canonical bytes (§2). This is the exact computation performed by `scripts/gen-anchor-source.sh:469-471` (producer) and re-verified by `scripts/sign-anchor-event.sh:176-178` (signer, belt-and-suspenders).
+Each branch root is the lowercase hex SHA-256 digest of that branch's canonical bytes (§2). This is the exact computation performed by `scripts/gen-anchor-source.sh` (`ID_ROOT`, `OB_ROOT`, `AR_ROOT`; producer) and re-verified by `scripts/sign-anchor-event.sh` (`IDENTITY_ROOT`, `OBSERVATIONS_ROOT`, `ARTIFACTS_ROOT`) (signer, belt-and-suspenders).
 
 ### Branch object contents (informative)
 
@@ -72,7 +72,7 @@ dag_root_computed = SHA-256( ascii(identity_root) || ascii(observations_root) ||
                   → hex-encoded (64 chars, lowercase)
 ```
 
-**The three inputs are concatenated as their 64-character lowercase-hex ASCII strings** (not as raw 32-byte digests), producing a 192-byte ASCII buffer, hashed once with SHA-256. This differs from the retired model, which concatenated raw digest bytes. Reference: `gen-anchor-source.sh:472` (`sha256_str "${ID_ROOT}${OB_ROOT}${AR_ROOT}"`).
+**The three inputs are concatenated as their 64-character lowercase-hex ASCII strings** (not as raw 32-byte digests), producing a 192-byte ASCII buffer, hashed once with SHA-256. This differs from the retired model, which concatenated raw digest bytes. Reference: `gen-anchor-source.sh`, variable `DAG_ROOT` (`sha256_str "${ID_ROOT}${OB_ROOT}${AR_ROOT}"`).
 
 This single `dag_root_computed` is the value:
 
@@ -107,7 +107,7 @@ action 3 memo = PREFIX + "-ar:" + artifacts_root       (fya<schema>c<cycle>-ar:<
 action 4 memo = PREFIX + ":"    + dag_root_computed     (fya<schema>c<cycle>:<64hex>)
 ```
 
-Publishing the three branch roots alongside the DAG root lets a verifier confirm each branch independently and recompute the DAG root from on-chain data alone. Each memo stays well under the 256-byte `eosio.token` memo limit (asserted ≤ 200 at `sign-anchor-event.sh:242`).
+Publishing the three branch roots alongside the DAG root lets a verifier confirm each branch independently and recompute the DAG root from on-chain data alone. Each memo stays well under the 256-byte `eosio.token` memo limit (asserted ≤ 200 in `sign-anchor-event.sh`, error `memo too long`).
 
 **Memo prefix history:** the prefix was `fyid1:` (single memo, 2-branch) in the retired model, pivoted to the `fya<schema>c<cycle>` family on 2026-07-01 — both to carry the 3-branch structure and to isolate our inscriptions from an accidental mainnet tx (`fyid1v1c2-test-single`) that polluted the old namespace. A breaking change to the DAG construction increments `schema`, so the memo family self-describes its format version.
 
