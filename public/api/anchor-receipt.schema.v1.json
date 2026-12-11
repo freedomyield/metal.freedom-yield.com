@@ -109,7 +109,7 @@
 						"to": {
 							"type": "string",
 							"pattern": "^[a-z1-5.]{1,12}$",
-							"description": "Phase α only. Destination XPR account. MUST NOT equal 'from' — the XPRNetwork eosio.token contract rejects self-transfer at the contract level ('cannot transfer to self', eosio.token.cpp L99). The destination is a separate sink account distinct from the anchor account; the specific sink name is operator-chosen (see docs/MERKLE_DAG_SPEC.md §6). Omitted in Phase β receipts."
+							"description": "Phase α only. Destination XPR account. MUST NOT equal 'from' — the eosio.token contract rejects self-transfer at the contract level ('cannot transfer to self', as in the public eosio.contracts source, eosio.token.cpp). The destination is a separate sink account distinct from the anchor account; the specific sink name is operator-chosen (see docs/MERKLE_DAG_SPEC.md §6). Omitted in Phase β receipts."
 						},
 						"quantity": {
 							"type": "string",
