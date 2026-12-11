@@ -2488,5 +2488,15 @@
     "page": "ja/selection-evidence",
     "old": "/api/cycle-history.jsonl は live です。 各行が 1 つのクローズ済 cycle で、 /api/uptime-cycles.json と /api/incidents.json を join し、 読者が line-by-line で audit packet を stream 処理できる形式 — 現在何 cycle 分クローズ済みかは、 このページではなく feed 自体(curl -s .../cycle-history.jsonl | wc -l)が真です。 schema は /api/cycle-history.example.jsonl、 生成スクリプトは scripts/gen-cycle-history.sh、 フォーマットと消費方法は docs/CYCLE_HISTORY.md に記載。 各 cycle close 時点で operator host 上の cron(metal-cycle-history、 5 分 tick)が新 leaf 行を append、 その cycle 観測は anchor 時に gen-anchor-source.sh によって /api/anchor-source.json の observations_branch に集約されます。",
     "new": "/api/cycle-history.jsonl は live です。 各行が 1 つのクローズ済 cycle で、 /api/uptime-cycles.json と /api/incidents.json を join し、 読者が line-by-line で audit packet を stream 処理できる形式 — 現在何 cycle 分クローズ済みかは、 このページではなく feed 自体(curl -s .../cycle-history.jsonl | wc -l)が真です。 schema は /api/cycle-history.example.jsonl、 生成スクリプトは scripts/gen-cycle-history.sh、 フォーマットと消費方法は docs/CYCLE_HISTORY.md に記載。 各 cycle close 時点で新 leaf 行が増えます(生成スクリプトは実行のたびにファイル全体を書き直します)。 その cycle 観測は anchor 時に gen-anchor-source.sh によって /api/anchor-source.json の observations_branch に集約されます。"
+  },
+  {
+    "page": "data",
+    "old": "Daily at 13:00 JST (04:00 UTC), appended only",
+    "new": "Daily at 13:00 JST (04:00 UTC): one new line at the end, and the file is re-published whole"
+  },
+  {
+    "page": "ja/data",
+    "old": "毎日 13:00 JST (04:00 UTC) に追記のみ",
+    "new": "毎日 13:00 JST (04:00 UTC)。末尾に新しい行が 1 行増え、ファイルは毎回まるごと書き直されます"
   }
 ]
