@@ -488,5 +488,15 @@
     "page": "ja/subnet-readiness",
     "old": "Metal Blockchain primary network の active validator。2026-05-19 以降の cycle を継続中。",
     "new": "Metal Blockchain primary network の active validator。2026-05-19 以降の cycle を重ねています。 cycle の間に隙間があり、 各 cycle の uptime は /ja/journal/ と /api/uptime-cycles.json にあります。"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Full catalog",
+    "new": "Catalog"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "全カタログ",
+    "new": "カタログ"
   }
 ]
