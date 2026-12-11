@@ -68,7 +68,7 @@ sections:
 	<section class="page-section" aria-labelledby="web-host-role">
 		<h2 class="policy__section-title" id="web-host-role">Web host の役割</h2>
 		<ul>
-			<li>Caddy が静的サイトを配信。自動 HTTPS・HSTS・厳格な <code>Content-Security-Policy</code>(<code>default-src 'none'</code> をベースに各 directive ごとに narrow allowlist)。</li>
+			<li>Web server が静的サイトを配信。自動 HTTPS・HSTS・厳格な <code>Content-Security-Policy</code>(<code>default-src 'none'</code> をベースに各 directive ごとに narrow allowlist)。</li>
 			<li>Web host は静的ファイルを配信 — 面積は意図的に最小化。</li>
 			<li><code>/api/*</code> の runtime JSON は validator host から push され、固定の schema と example は CI が配信します。設計上、Web host は validator key 材料を持たず、 validator data を自前で生成しません。</li>
 			<li>GitHub Actions が SSH + rsync で site shell の変更を反映。Deploy の rsync は <code>--delete</code> を使うため、 runtime 生成の API feed が消されないよう個別ファイルの exclude list を維持しています。</li>

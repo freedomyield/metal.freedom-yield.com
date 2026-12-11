@@ -162,7 +162,7 @@
 	<section class="page-section" aria-labelledby="web-host-role">
 		<h2 class="policy__section-title" id="web-host-role">Web host role</h2>
 		<ul>
-			<li>Caddy serves the static site with automatic HTTPS, HSTS, and a strict <code>Content-Security-Policy</code> (<code>default-src 'none'</code> base, narrow allowlists per directive).</li>
+			<li>The web server serves the static site with automatic HTTPS, HSTS, and a strict <code>Content-Security-Policy</code> (<code>default-src 'none'</code> base, narrow allowlists per directive).</li>
 			<li>The web host serves static files; the surface is intentionally tiny.</li>
 			<li>Runtime JSON under <code>/api/*</code> is pushed from the validator host; the fixed schemas and examples are delivered by CI. By design, the web host holds no validator key material and does not generate validator data itself.</li>
 			<li>GitHub Actions ships site-shell changes via SSH + rsync. The deploy rsync uses <code>--delete</code> with an explicit per-file exclude list for runtime-generated API feeds, so cron-pushed data is not wiped on deploys.</li>

@@ -2448,5 +2448,15 @@
     "page": "ja/commitments",
     "old": "検知 (detect): 発生から 30 分以内 (= validator-host の cron が metalgo を 5 分毎に poll、 上限 6 tick)",
     "new": "検知 (detect): 発生から 30 分以内"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Caddy serves the static site with automatic HTTPS, HSTS, and a strict Content-Security-Policy (default-src 'none' base, narrow allowlists per directive).",
+    "new": "The web server serves the static site with automatic HTTPS, HSTS, and a strict Content-Security-Policy (default-src 'none' base, narrow allowlists per directive)."
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Caddy が静的サイトを配信。自動 HTTPS・HSTS・厳格な Content-Security-Policy(default-src 'none' をベースに各 directive ごとに narrow allowlist)。",
+    "new": "Web server が静的サイトを配信。自動 HTTPS・HSTS・厳格な Content-Security-Policy(default-src 'none' をベースに各 directive ごとに narrow allowlist)。"
   }
 ]
