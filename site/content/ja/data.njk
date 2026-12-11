@@ -443,7 +443,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     <p>直近の on-chain anchor を指す常に最新の監査用 index。 4 つの <code>eosio.token::transfer</code> memo(各 branch root + 統合 DAG root)と、 それらが broadcast された transaction を記録します。 cycle transition ごとに rotate — 全履歴は下記 <code>anchor-history.jsonl</code> を参照してください。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-receipt.json"><code>/api/anchor-receipt.json</code></a></dd>
-      <dt>更新</dt><dd>各 cycle transition 時 — <code>scripts/gen-anchor-receipt.sh</code> が 7-gate on-chain 検証後に生成</dd>
+      <dt>更新</dt><dd>各 cycle transition 時 — <code>scripts/gen-anchor-receipt.sh</code> が運営の on-chain 検証後に生成(receipt に <code>verification_status</code> と <code>verified_at</code> が入ります)</dd>
       <dt>例示</dt><dd><a href="/api/anchor-receipt.v2.example.json"><code>/api/anchor-receipt.v2.example.json</code></a></dd>
       <dt>Formal schema</dt><dd><a href="/api/anchor-receipt.schema.v2.json"><code>/api/anchor-receipt.schema.v2.json</code></a> — <code>schema_version 2</code>(HC-single four-action pack); v1 は 2026-07-01 以前の consumer 向けに引き続き reachable</dd>
     </dl>

@@ -99,7 +99,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     </header>
     <p>Append-only JSONL ledger covering every anchor that has reached <code>verification_status: live</code>. Independent of the always-latest receipt above: <code>anchor-receipt.json</code> rotates per cycle, <code>anchor-history.jsonl</code> accumulates. A verifier walks the ledger to retrace every prior anchoring back to the genesis cycle, then recomputes each line's <code>dag_root_hash</code> from its three branch roots (identity / observations / artifacts).</p>
     <dl class="document__facts">
-      <dt>Ledger</dt><dd><code>/api/anchor-history.jsonl</code> (= append-only from the first anchor, inscribed 2026-07-04, after the seven-PASS verification chain)</dd>
+      <dt>Ledger</dt><dd><code>/api/anchor-history.jsonl</code> (= append-only by the operator's policy from the first anchor, inscribed 2026-07-04, after the operator's on-chain verification)</dd>
       <dt>Schema</dt><dd><a href="/api/anchor-history.schema.v2.json"><code>/api/anchor-history.schema.v2.json</code></a></dd>
       <dt>Invariants</dt><dd>tx_id unique · (cycle_number, event_type) unique · cycle_number non-decreasing · existing lines byte-for-byte preserved · file terminates with LF</dd>
     </dl>
@@ -164,7 +164,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     <li><a href="/journal/">Cycle journal</a> — human-readable closed-cycle ledger</li>
     <li><a href="/network/">Network</a> — the validator set's fee and stake distribution, and a map of connected validators</li>
     <li><a href="/incidents/">Incidents</a> — operator-maintained incident log</li>
-    <li><a href="/reference-architecture/">Reference architecture</a> — full deployment topology</li>
+    <li><a href="/reference-architecture/">Reference architecture</a> — deployment overview</li>
   </ul>
 </section>
 {% endraw %}

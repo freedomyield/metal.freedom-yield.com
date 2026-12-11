@@ -443,7 +443,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     <p>The always-latest audit-side index of the most recent on-chain anchor: the four <code>eosio.token::transfer</code> memos (one per branch root, plus the combined DAG root) and the transaction they were broadcast in. Rotates at every cycle transition — see <code>anchor-history.jsonl</code> below for the full ledger.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-receipt.json"><code>/api/anchor-receipt.json</code></a></dd>
-      <dt>Updated</dt><dd>At each cycle transition — written by <code>scripts/gen-anchor-receipt.sh</code> after a 7-gate on-chain verification</dd>
+      <dt>Updated</dt><dd>At each cycle transition — written by <code>scripts/gen-anchor-receipt.sh</code> after the operator's on-chain verification (the receipt records <code>verification_status</code> and <code>verified_at</code>)</dd>
       <dt>Example</dt><dd><a href="/api/anchor-receipt.v2.example.json"><code>/api/anchor-receipt.v2.example.json</code></a></dd>
       <dt>Formal schema</dt><dd><a href="/api/anchor-receipt.schema.v2.json"><code>/api/anchor-receipt.schema.v2.json</code></a> — <code>schema_version 2</code> (HC-single four-action pack); v1 stays reachable for pre-2026-07-01 consumers</dd>
     </dl>
