@@ -3,7 +3,7 @@
 .policy__body { counter-reset: policy-section; }
 
 .policy__lead {
-  margin-block-end: 3rem;
+  margin-block-end: var(--space-12);
   color: var(--color-text-secondary);
 }
 
@@ -22,7 +22,7 @@
 
 /* 本文の条（第 N 条）: 罫で区切った帳簿の形。番号は本文の字のまま */
 .policy__articles {
-  margin: 0 0 1.5rem;
+  margin: 0 0 var(--space-6);
   padding: 0;
   list-style: none;
   border-block-start: 1px solid var(--color-line);
@@ -44,8 +44,8 @@
 
 /* 章の間（interlude）: 暗い板にはせず、紙の上の罫 2 本で章を区切る。1 行目が章、2 行目が題、3 行目が一言 */
 .policy__interlude {
-  margin-block: 4rem 1rem;
-  padding-block: 1.5rem;
+  margin-block: var(--space-16) var(--space-4);
+  padding-block: var(--space-6);
   border-block: 1px solid var(--color-line);
 }
 .policy__interlude p { margin: 0; }
@@ -55,7 +55,7 @@
   font-variant-numeric: tabular-nums;
 }
 .policy__interlude p:nth-child(2) {
-  margin-block: 0.25rem;
+  margin-block: var(--space-1);
   font-size: var(--text-section-title);
   font-weight: 300;
 }
@@ -63,14 +63,14 @@
 
 /* 条（clause）: 罫と余白だけで区切る */
 .policy__clause {
-  padding-block: 0.75rem;
+  padding-block: var(--space-3);
   border-block-end: 1px solid var(--color-line);
 }
 .policy__clause:last-child { border-block-end: 0; }
 
 /* 定義の並び（dl）: 語を左、説明を右に置く帳簿の形。狭い画面では縦に積む */
 .policy__body dl {
-  margin: 0 0 1.5rem;
+  margin: 0 0 var(--space-6);
   border-block-start: 1px solid var(--color-line);
 }
 .policy__body dt {
@@ -80,14 +80,14 @@
 }
 .policy__body dd {
   margin: 0;
-  padding-block: 0.25rem 0.9rem;
+  padding-block: var(--space-1) 0.9rem;
   border-block-end: 1px solid var(--color-line);
 }
 @media (width >= 60rem) {
   .policy__body dl {
     display: grid;
     grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
-    column-gap: 2rem;
+    column-gap: var(--space-8);
   }
   .policy__body dt,
   .policy__body dd { padding-block: 0.9rem; border-block-end: 1px solid var(--color-line); }
@@ -97,7 +97,7 @@
 .policy__body table {
   display: block;
   max-inline-size: 100%;
-  margin-block: 0 1.5rem;
+  margin-block: 0 var(--space-6);
   overflow-x: auto;
   border-collapse: collapse;
   font-size: var(--text-body);
@@ -120,13 +120,13 @@
 
 /* 折りたたみ: 開く時だけ罫で囲む */
 .policy__body details {
-  margin-block: 0 1.5rem;
+  margin-block: 0 var(--space-6);
   border: 1px solid var(--color-line);
   border-radius: 4px;
   background: var(--color-bg-quiet);
 }
 .policy__body summary {
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   min-block-size: 2.75rem;
   box-sizing: border-box;
   cursor: pointer;
@@ -141,7 +141,7 @@
 /* 図（pre）: 等幅で、はみ出したら横に流す */
 .policy__body pre {
   margin: 0;
-  padding: 1rem;
+  padding: var(--space-4);
   overflow-x: auto;
   font-family: var(--font-mono);
   font-size: var(--text-label);
