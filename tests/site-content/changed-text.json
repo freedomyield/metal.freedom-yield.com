@@ -1692,7 +1692,7 @@
   {
     "page": "verify",
     "old": "At each cycle transition, the operator inscribes the current dag_root_computed on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription.",
-    "new": "At each cycle transition, the operator inscribes the current dag_root_computed on the XPR Network (an Antelope-family chain; Metallicus's PulseVM site says an XPR→PulseVM cutover is being tested in rehearsals and calls its PulseVM network A-Chain (read 2026-12-11); the move has not happened yet) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription."
+    "new": "At each cycle transition, the operator inscribes the current dag_root_computed on the XPR Network (an Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal; its PulseVM site says an XPR→PulseVM cutover is being tested in rehearsals (read 2026-12-11); that move has not happened yet) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription."
   },
   {
     "page": "verify",
@@ -1702,7 +1702,7 @@
   {
     "page": "verify",
     "old": "The anchors above are transfer memos, i.e. transaction history rather than chain state. The Metal A-Chain is expected to move from the XPR Network onto PulseVM, and history from before such a move is not guaranteed to stay online. So every mainnet anchor on the legacy chain is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the legacy chain is served, and it is checkable offline.",
-    "new": "The anchors above are transfer memos, i.e. transaction history rather than chain state. Metallicus's PulseVM site says an XPR→PulseVM cutover is being tested in rehearsals and calls its PulseVM network A-Chain (read 2026-12-11); that move has not happened yet, and history from before it is not guaranteed to stay online. So every mainnet anchor on the XPR Network is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the XPR Network is served, and it is checkable offline."
+    "new": "The anchors above are transfer memos, i.e. transaction history rather than chain state. Metallicus calls the XPR Network Metal's A-Chain and plans to move it onto PulseVM on Metal; its PulseVM site says an XPR→PulseVM cutover is being tested in rehearsals (read 2026-12-11); that move has not happened yet, and history from before it is not guaranteed to stay online. So every mainnet anchor on the XPR Network is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the XPR Network is served, and it is checkable offline."
   },
   {
     "page": "verify",
@@ -1727,7 +1727,7 @@
   {
     "page": "ja/verify",
     "old": "各 cycle transition で、 運用者は現在の dag_root_computed を Metal A-chain (Antelope/EOSIO 系のチェーンで、XPR Network の endpoint から到達可能) に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。",
-    "new": "各 cycle transition で、 運用者は現在の dag_root_computed を XPR Network(Antelope 系のチェーン。Metallicus の PulseVM のサイトは、XPR→PulseVM の切り替えをリハーサルで試している途中で、PulseVM の network を A-Chain と呼んでいるとしています(2026-12-11 に確認)。まだ移っていません)に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。"
+    "new": "各 cycle transition で、 運用者は現在の dag_root_computed を XPR Network(Antelope 系のチェーン。Metallicus はこれを Metal の A-Chain と呼び、Metal の PulseVM へ移す予定です。PulseVM のサイトは、XPR→PulseVM の切り替えをリハーサルで試している途中だとしています(2026-12-11 に確認)。まだ移っていません)に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。"
   },
   {
     "page": "ja/verify",
@@ -1737,7 +1737,7 @@
   {
     "page": "ja/verify",
     "old": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metal A-Chain は XPR Network から PulseVM へ移行する見込みで、 移行前の履歴が配信され続ける保証はありません。 そのため旧 chain 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 旧 chain が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。",
-    "new": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metallicus の PulseVM のサイトは、XPR→PulseVM の切り替えをリハーサルで試している途中で、PulseVM の network を A-Chain と呼んでいるとしています(2026-12-11 に確認)。まだ移っていません。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。"
+    "new": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metallicus は XPR Network を Metal の A-Chain と呼び、Metal の PulseVM へ移す予定です。PulseVM のサイトは、XPR→PulseVM の切り替えをリハーサルで試している途中だとしています(2026-12-11 に確認)。まだ移っていません。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。"
   },
   {
     "page": "ja/verify",
