@@ -1,7 +1,7 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "https://metal.freedom-yield.com/api/anchor-history.schema.v1.json",
-	"title": "Freedom Yield Metal — A-chain Anchor History v1 (RETIRED — superseded by anchor-history.schema.v2.json)",
+	"title": "Freedom Yield Metal — Anchor History v1 (RETIRED — superseded by anchor-history.schema.v2.json)",
 	"x-retired": true,
 	"x-retired-at": "2026-07-01",
 	"x-superseded-by": "https://metal.freedom-yield.com/api/anchor-history.schema.v2.json",
@@ -99,7 +99,7 @@
 		},
 		"chain_backend": {
 			"type": "string",
-			"description": "Protocol-family label mirrored from anchor-receipt.anchor.chain_backend — not an execution engine. For metal-a-chain this is 'antelope'; the lines published for the cycle 3 and cycle 4 anchors carry 'pulsevm', a forward-looking label naming an announced future execution engine rather than the family observed serving the chain. This ledger is append-only, so those lines keep the value they were published with."
+			"description": "Protocol-family label mirrored from anchor-receipt.anchor.chain_backend — not an execution engine. For anchors on the XPR Network this is 'antelope'; the lines published for the cycle 3 and cycle 4 anchors carry 'pulsevm', a forward-looking label naming an announced future execution engine rather than the family observed serving the chain. This ledger is append-only, so those lines keep the value they were published with."
 		},
 		"method": {
 			"type": "string",
@@ -114,7 +114,7 @@
 		"block_num": {
 			"type": "integer",
 			"minimum": 1,
-			"description": "Block number at which the inscribing tx was included on A-chain mainnet."
+			"description": "Block number at which the inscribing tx was included on the XPR Network."
 		},
 		"block_time": {
 			"type": "string",

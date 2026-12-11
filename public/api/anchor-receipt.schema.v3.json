@@ -1,8 +1,8 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "https://metal.freedom-yield.com/api/anchor-receipt.schema.v3.json",
-	"title": "Freedom Yield Metal — A-chain Anchor Receipt v3 (HC-single 4-action pack, chain-discriminated)",
-	"description": "v3 = v2 plus REQUIRED chain discrimination: anchor.chain_id, anchor.block_id and anchor.chain_profile. Introduced 2026-09-30 to prepare for the announced migration of the Metal A-Chain from the XPR Network (Antelope) to PulseVM, after which a tx_id or block_num alone no longer says which chain it belongs to. The on-chain shape (4 eosio.token::transfer memos in one transaction) and every v2 field are unchanged; only schema_version (3) and the three required fields differ. A v3 receipt can describe a legacy-chain anchor (chain_id 384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0, chain_profile 'xpr-mainnet'). The generator (scripts/gen-anchor-receipt.sh) writes v2 by default while the default XPR profile is selected, and v3 on request or whenever a non-default chain profile is selected. v2 (/api/anchor-receipt.schema.v2.json) stays published and valid for receipts that declare schema_version 2.",
+	"title": "Freedom Yield Metal — Anchor Receipt v3 (HC-single 4-action pack, chain-discriminated)",
+	"description": "v3 = v2 plus REQUIRED chain discrimination: anchor.chain_id, anchor.block_id and anchor.chain_profile. Introduced 2026-09-30 to prepare for a possible move of the anchors from the XPR Network (Antelope) to a PulseVM-based chain that Metallicus calls the A-Chain and plans to run on the Metal Blockchain (that move has not happened), after which a tx_id or block_num alone would no longer say which chain it belongs to. The on-chain shape (4 eosio.token::transfer memos in one transaction) and every v2 field are unchanged; only schema_version (3) and the three required fields differ. A v3 receipt can describe a legacy-chain anchor (chain_id 384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0, chain_profile 'xpr-mainnet'). The generator (scripts/gen-anchor-receipt.sh) writes v2 by default while the default XPR profile is selected, and v3 on request or whenever a non-default chain profile is selected. v2 (/api/anchor-receipt.schema.v2.json) stays published and valid for receipts that declare schema_version 2.",
 	"x-issued-at": "2026-09-30T00:00:00Z",
 	"x-stability": "additive-only-within-v3",
 	"x-supersedes": "https://metal.freedom-yield.com/api/anchor-receipt.schema.v2.json",
@@ -78,7 +78,7 @@
 				},
 				"chain_backend": {
 					"type": "string",
-					"description": "Names the protocol family observed serving the inscribing transaction — NOT an execution engine. For metal-a-chain this is 'antelope' (Antelope/EOSIO history interfaces — Hyperion /v2/history, /v1/history/get_transaction — plus the Antelope action model this receipt's own verify gates assert). Receipts published for the cycle 3 and cycle 4 anchors carry 'pulsevm' instead: a forward-looking label naming an announced future execution engine rather than the family observed serving the chain. Family and engine are different axes, so a later engine change does not by itself make 'antelope' false."
+					"description": "Names the protocol family observed serving the inscribing transaction — NOT an execution engine. For anchors on the XPR Network this is 'antelope' (Antelope/EOSIO history interfaces — Hyperion /v2/history, /v1/history/get_transaction — plus the Antelope action model this receipt's own verify gates assert). Receipts published for the cycle 3 and cycle 4 anchors carry 'pulsevm' instead: a forward-looking label naming an announced future execution engine rather than the family observed serving the chain. Family and engine are different axes, so a later engine change does not by itself make 'antelope' false."
 				},
 				"network": {
 					"type": "string",
@@ -170,7 +170,7 @@
 				"chain_id": {
 					"type": "string",
 					"pattern": "^[a-f0-9]{64}$",
-					"description": "chain_id of the A-Chain the inscribing transaction is on, taken from the reviewed chain profile (config/a-chain-profiles.json) the generator ran under and reconciled with FYD_<ROLE>_CHAIN_ID. The history base that resolved the tx is bound to this chain_id by that profile's allowlist. Receipts from before this field existed are on the legacy XPR Network chain (mainnet 384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0). REQUIRED in v3."
+					"description": "chain_id of the chain the inscribing transaction is on (today the XPR Network), taken from the reviewed chain profile (config/a-chain-profiles.json) the generator ran under and reconciled with FYD_<ROLE>_CHAIN_ID. The history base that resolved the tx is bound to this chain_id by that profile's allowlist. Receipts from before this field existed are on the legacy XPR Network chain (mainnet 384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0). REQUIRED in v3."
 				},
 				"block_id": {
 					"type": "string",
