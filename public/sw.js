@@ -6,7 +6,7 @@
 // Range header is not touched at all.
 "use strict";
 
-const CACHE_VERSION = "d953a4f621da";
+const CACHE_VERSION = "a5afe0d91276";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -16,7 +16,7 @@ const SHELL_ASSETS = [
 	"/assets/apple-touch-icon.png",
 	"/assets/css/base.c5acf158.css",
 	"/assets/css/day-strip.a1c62f79.css",
-	"/assets/css/doc-changelog.27840843.css",
+	"/assets/css/doc-changelog.98c894cd.css",
 	"/assets/css/doc-document.3afff847.css",
 	"/assets/css/doc-hub.5c5febf9.css",
 	"/assets/css/doc-ledger.e7cc2340.css",
@@ -24,18 +24,18 @@ const SHELL_ASSETS = [
 	"/assets/css/doc-scorecard.884752e5.css",
 	"/assets/css/home-art-anchor.46c18d55.css",
 	"/assets/css/home-art-record.1856536a.css",
-	"/assets/css/journal.aca3dcb0.css",
+	"/assets/css/journal.5e21bb20.css",
 	"/assets/css/live-status.815719ba.css",
 	"/assets/css/page-body.5781ca8d.css",
 	"/assets/css/page-delegate.94728733.css",
-	"/assets/css/page-head.ab718007.css",
+	"/assets/css/page-head.a64684f0.css",
 	"/assets/css/page-home.3539d346.css",
 	"/assets/css/page-journal.bbcec25d.css",
 	"/assets/css/page-network.22ea3de6.css",
 	"/assets/css/page-toc.ec07b4d1.css",
 	"/assets/css/reward-calculator.0237d712.css",
-	"/assets/css/site-nav.4891166f.css",
-	"/assets/css/source-drawer.194e8e42.css",
+	"/assets/css/site-nav.bd0927de.css",
+	"/assets/css/source-drawer.93e42a89.css",
 	"/assets/css/theme-instrument.8f7a0674.css",
 	"/assets/css/theme-paper.6d404400.css",
 	"/assets/css/tokens.8ac5d0dc.css",

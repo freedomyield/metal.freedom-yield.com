@@ -130,7 +130,7 @@
     display: flex;
     min-block-size: 3.5rem;
     color: var(--color-text-primary);
-    font-size: 1.25rem;   /* 5.1a: 開いた項目は 20px の太字・1 行 56px */
+    font-size: var(--text-lead);   /* 5.1a: 開いた項目は太字・1 行 56px（文字は --text-lead） */
     font-weight: var(--weight-button);
   }
   .site-nav__lang { padding: var(--space-2) 0 0; border-inline-start: 0; border-block-start: 1px solid var(--color-line); gap: var(--space-4); }
