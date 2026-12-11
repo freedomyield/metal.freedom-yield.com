@@ -46,7 +46,7 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
 <article>
 <h3>Operator is unavailable when a cycle closes</h3>
-<p>The renewal transaction is filed two days before the period end. If the operator becomes unable to file it, the validator simply expires at <code>endTime</code>. Self-stake and any unclaimed rewards return to the operator's P-Chain address. Active delegations from that cycle return to their delegators automatically — no operator action required. The validator can be re-registered later from a fresh <code>AddPermissionlessValidatorTx</code> once the operator is available again, or never. Nothing is destroyed by absence.</p>
+<p>The renewal transaction is filed right after the period ends (the recorded gaps between cycles are 7 to 44 minutes). If the operator becomes unable to file it, the validator simply expires at <code>endTime</code>. Self-stake and any unclaimed rewards return to the operator's P-Chain address. Active delegations from that cycle return to their delegators automatically — no operator action required. The validator can be re-registered later from a fresh <code>AddPermissionlessValidatorTx</code> once the operator is available again, or never. Nothing is destroyed by absence.</p>
 </article>
 
 <article>

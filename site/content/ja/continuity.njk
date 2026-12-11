@@ -46,7 +46,7 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[2].id }}">{{ sections[2].heading }}</h2>
 <article>
 <h3>cycle クローズ時に運用者が不在</h3>
-<p>再登録 tx は期間終了の 2 日前に投入する運用です。運用者が tx を投入できなくなれば、validator は <code>endTime</code> で素直に失効します。self-stake と未請求報酬は運用者の P-Chain アドレスに戻ります。その cycle にあった委任は自動的に各委任者に返却されます — 運用者のアクション不要。validator は運用者が動けるようになってから新規 <code>AddPermissionlessValidatorTx</code> で再登録するか、もしくは二度と再登録しないかは自由です。不在によって何かが破壊されることはありません。</p>
+<p>再登録 tx は期間が終わった直後に投入する運用です(記録した cycle 間の隙間は 7〜44 分)。運用者が tx を投入できなくなれば、validator は <code>endTime</code> で素直に失効します。self-stake と未請求報酬は運用者の P-Chain アドレスに戻ります。その cycle にあった委任は自動的に各委任者に返却されます — 運用者のアクション不要。validator は運用者が動けるようになってから新規 <code>AddPermissionlessValidatorTx</code> で再登録するか、もしくは二度と再登録しないかは自由です。不在によって何かが破壊されることはありません。</p>
 </article>
 
 <article>
