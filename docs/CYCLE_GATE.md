@@ -135,7 +135,7 @@ scripts/cycle-gate.sh --side-effect=<type>
 | --- | --- | --- |
 | `cycle-artifact-write` | Write to a cycle-recording artifact. **Always green** — recording a *closed* cycle is backward-looking and can never be premature. Gating it caused the 2026-07-04 transition deadlock (design-stocktake trouble #2); ungated since. Kept as a declared type for the distinct log marker. | `gen-cycle-history.sh`, `uptime-history.sh` (Job B), `node-info.sh`, `gen-evidence.sh`, `gen-renewal-ics.sh` |
 | `cycle-aware-notify` | Validator-presence-based notification (ntfy). Signature-gated: deferred while the on-chain cycle differs from the approved one, so transition-window noise is suppressed until the operator acknowledges the new cycle. | `check-anomalies.sh`, `daily-status.sh` |
-| `broadcast` | A-chain inscription (IRREV). Signature-gated. **No current consumer** — the v1 consumer (`post-anchor-event.sh`) was retired; the v2 pipeline does not consult the gate (its safety layer is `bin/safe-broadcast`). The type is retained defensively: any future automation declaring `--side-effect=broadcast` inherits fail-closed gating. | (none) |
+| `broadcast` | XPR Network anchor inscription (IRREV). Signature-gated. **No current consumer** — the v1 consumer (`post-anchor-event.sh`) was retired; the v2 pipeline does not consult the gate (its safety layer is `bin/safe-broadcast`). The type is retained defensively: any future automation declaring `--side-effect=broadcast` inherits fail-closed gating. | (none) |
 | `observe` | Read-only observation. Always green; lets call-sites declare intent uniformly. | (declared only) |
 
 Exit codes:
@@ -1649,8 +1649,8 @@ the values to pass on a given day are in the day-of value sheet above):
 
 10. **Mac — archive the new anchor's legacy-chain record.** Added
    2026-09-30. Anchors are `eosio.token` transfer memos — history, not chain
-   state — and after the A-Chain moves to PulseVM the old chain's history
-   may stop being served (`docs/A_CHAIN_PULSEVM_CUTOVER.md`). While it is
+   state — and if the XPR Network moves to PulseVM (planned by Metallicus; not
+   happened as of 2026-12-11) the old chain's history may stop being served (`docs/A_CHAIN_PULSEVM_CUTOVER.md`). While it is
    still served, store today's anchor's raw history and block responses in
    the published, git-tracked archive `public/api/legacy-a-chain/`:
    ```sh
@@ -1933,7 +1933,7 @@ Not covered here (covered elsewhere):
 
 - identity.json signature verification against a real key — covered by the
   operator-Mac `gen-identity.sh` self-verify at signing time.
-- A-chain broadcast — covered by the anchor pipeline's own testnet-first
+- XPR Network anchor broadcast — covered by the anchor pipeline's own testnet-first
   rehearsals and `gen-anchor-receipt.sh` 7-gate verification.
 
 ## Constitution alignment

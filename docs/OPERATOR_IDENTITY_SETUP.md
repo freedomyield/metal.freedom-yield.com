@@ -25,7 +25,7 @@ Placeholders: `<anchor-account>` stands for the value in the local config file `
 > operator of a cycle transition, and the operator drives signing from
 > the Mac. The on-chain shape is an HC-single **4-action pack** in one
 > `eosio.token::transfer` transaction on the XPR Network (an
-> Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet):
+> Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal — that move has not happened yet):
 > three per-branch memos (`fya<S>c<N>-id:<hex>`,
 > `-ob:<hex>`, `-ar:<hex>`) plus a summary memo
 > `fya<S>c<N>:<dag_root_computed_hex>` — e.g. the cycle-3 summary
@@ -211,7 +211,7 @@ Expected tail (your `fingerprint` and `artifact_root` will differ):
 ```
 
 Under the v2 pipeline the value inscribed on the XPR Network (an
-Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet) is
+Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal — that move has not happened yet) is
 `anchor-source.json.dag_root_computed` (the 3-branch DAG root), signed
 on the operator's local Mac via
 `scripts/sign-anchor-event.sh` — NOT via the deleted
@@ -553,7 +553,7 @@ no `OBSOLETE` line appears at all and the checker exits 6 and pushes on four
 
 > This section is operationally distinct from the Phase 5 operator
 > identity ed25519 setup above: different chain (the XPR Network, an
-> Antelope-family chain that Metallicus calls Metal's A-Chain),
+> Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal — that move has not happened yet),
 > different key family (EOSIO K1 secp256k1 +
 > WebAuth P-256), different tooling (`proton-cli` / webauth.com). The
 > `<anchor-account>` XPR account is the on-chain anchor for the Merkle DAG
