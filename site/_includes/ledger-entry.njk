@@ -1,0 +1,25 @@
+{# selection-evidence の台帳の部品（骨組みはここだけ。文はページに残す）。
+   使い方: {% from "ledger-entry.njk" import ledgerEntry, ledgerChapter %}
+     {% call ledgerEntry(見出し, 札) %}本文（p・dl）{% endcall %}
+     {{ ledgerChapter(章の番号, 章の語, 題, 一文) }} #}
+{% macro ledgerEntry(title, tag) %}
+<article class="ledger__entry">
+  <header class="ledger__entry-head">
+    <h3>{{ title }}</h3>
+    <span class="ledger__tag">{{ tag }}</span>
+  </header>
+{% if caller %}{{ caller() }}{% endif %}
+</article>
+{% endmacro %}
+
+{% macro ledgerChapter(number, word, title, lede) %}
+<div class="ledger__chapter" aria-hidden="true">
+  <div class="ledger__chapter-overline">
+    <span>{{ number | safe }}</span>
+    <span class="ledger__chapter-rule" aria-hidden="true"></span>
+    <span>{{ word | safe }}</span>
+  </div>
+  <div class="ledger__chapter-title">{{ title | safe }}</div>
+  <p class="ledger__chapter-lede">{{ lede | safe }}</p>
+</div>
+{% endmacro %}
