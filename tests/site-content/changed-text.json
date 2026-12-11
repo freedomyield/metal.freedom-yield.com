@@ -100,16 +100,6 @@
     "new": "identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。"
   },
   {
-    "page": "data",
-    "old": "Operator identity key-signed manifest bound to the declared Metal NodeID. Signed by a dedicated ed25519 operator identity key independent of the validator's BLS / staking keys. The accompanying detached signature is verified with ssh-keygen -Y verify using namespace freedom-yield/validator-identity. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later.",
-    "new": "Operator identity key-signed manifest bound to the declared Metal NodeID. Signed by a dedicated ed25519 operator identity key independent of the validator's BLS / staking keys. The accompanying detached signature is verified with ssh-keygen -Y verify using namespace freedom-yield/validator-identity. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87."
-  },
-  {
-    "page": "ja/data",
-    "old": "運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。signing key は validator の BLS / staking key と独立。検証は ssh-keygen -Y verify を namespace freedom-yield/validator-identity で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。",
-    "new": "運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。signing key は validator の BLS / staking key と独立。検証は ssh-keygen -Y verify を namespace freedom-yield/validator-identity で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。"
-  },
-  {
     "page": "about-metal",
     "old": "Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed (~3,000 METAL per cycle). Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record.",
     "new": "Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed. Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record."
@@ -181,23 +171,8 @@
   },
   {
     "page": "ja/verify",
-    "old": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metal A-Chain は XPR Network から PulseVM へ移行する見込みで、 移行前の履歴が配信され続ける保証はありません。 そのため旧 chain 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 旧 chain が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。",
-    "new": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metallicus は XPR Network を Metal の PulseVM へ移す予定で、移した先を Metal の A-Chain と呼んでいます。まだ移っていません。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。"
-  },
-  {
-    "page": "ja/verify",
     "old": "旧 chain を使わずに anchor 1 件を検証する手順:",
     "new": "XPR Network を使わずに anchor 1 件を検証する手順:"
-  },
-  {
-    "page": "ja/verify",
-    "old": "旧 chain が配信されている間は、 同じ tx_id を XPR Network の任意の Hyperion endpoint から取り直して比較することもできる (query_time_ms などの揮発 field は変わるが、 action は変わらない)。",
-    "new": "XPR Network が配信されている間は、 同じ tx_id を XPR Network の任意の Hyperion endpoint から取り直して比較することもできる (query_time_ms などの揮発 field は変わるが、 action は変わらない)。"
-  },
-  {
-    "page": "ja/verify",
-    "old": "各 cycle transition で、 運用者は現在の dag_root_computed を Metal A-chain (Antelope/EOSIO 系のチェーンで、XPR Network の endpoint から到達可能) に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。",
-    "new": "各 cycle transition で、 運用者は現在の dag_root_computed を XPR Network(Antelope 系のチェーン。Metallicus はこれを Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っていません)に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。"
   },
   {
     "page": "verify",
@@ -206,28 +181,13 @@
   },
   {
     "page": "verify",
-    "old": "At each cycle transition, the operator inscribes the current dag_root_computed on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription.",
-    "new": "At each cycle transition, the operator inscribes the current dag_root_computed on the XPR Network (an Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal, which has not happened yet) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription."
-  },
-  {
-    "page": "verify",
     "old": "Legacy A-Chain anchor archive (XPR Network)",
     "new": "XPR Network anchor archive"
   },
   {
     "page": "verify",
-    "old": "The anchors above are transfer memos, i.e. transaction history rather than chain state. The Metal A-Chain is expected to move from the XPR Network onto PulseVM, and history from before such a move is not guaranteed to stay online. So every mainnet anchor on the legacy chain is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the legacy chain is served, and it is checkable offline.",
-    "new": "The anchors above are transfer memos, i.e. transaction history rather than chain state. Metallicus plans to move the XPR Network onto PulseVM on Metal and calls the result Metal's A-Chain; that move has not happened yet, and history from before it is not guaranteed to stay online. So every mainnet anchor on the XPR Network is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the XPR Network is served, and it is checkable offline."
-  },
-  {
-    "page": "verify",
     "old": "To verify one anchor without the legacy chain:",
     "new": "To verify one anchor without the XPR Network:"
-  },
-  {
-    "page": "verify",
-    "old": "While the legacy chain is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not).",
-    "new": "While the XPR Network is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not)."
   },
   {
     "page": "data",
@@ -251,11 +211,6 @@
   },
   {
     "page": "data",
-    "old": "Operator-maintained incident log. Each entry: id, ISO 8601 date, severity (info / minor / major / critical), title, summary, impact, and resolution. An empty array is not a hidden list — it means no operational anomalies have occurred.",
-    "new": "Operator-maintained incident log. Each entry: id, type, detectionDate and resolutionDate (ISO 8601 dates), severity (Critical / Minor), status, title, summary, and postmortemUrl (null when there is no post-mortem). An empty array is not a hidden list — it means no operational anomalies have occurred."
-  },
-  {
-    "page": "data",
     "old": "Documented inline in the file's _comment field",
     "new": "Defined in /api/incidents.schema.v1.json (the file's _comment field names it)"
   },
@@ -263,11 +218,6 @@
     "page": "data",
     "old": "The world map on the home page #network section",
     "new": "The world map on the Network page"
-  },
-  {
-    "page": "data",
-    "old": "Append-only daily samples of the Metal Blockchain validator set — concentration, fee distribution, and turnover. Derived from platform.getCurrentValidators on this node's local metalgo, so the source is the same authoritative RPC the chain itself uses. These series start in May 2026 and grow indefinitely; preview files trim to the last 24–30 entries for chart rendering, history files keep every sample.",
-    "new": "Append-only daily samples (a few days are missing) of the Metal Blockchain validator set — concentration, fee distribution, and turnover. Derived from platform.getCurrentValidators on this node's local metalgo, so the source is the same authoritative RPC the chain itself uses. These series start in May 2026 and grow indefinitely; preview files trim to the last 24–30 entries for chart rendering, history files keep every sample."
   },
   {
     "page": "data",
@@ -331,11 +281,6 @@
   },
   {
     "page": "ja/data",
-    "old": "運用上のインシデントログ。各 entry: id / ISO 8601 date / severity (info|minor|major|critical) / title / summary / impact / resolution。空配列 = 隠してるのではなく、本当にインシデント無しという意味です。",
-    "new": "運用上のインシデントログ。各 entry: id / type / detectionDate・resolutionDate (ISO 8601 の日付) / severity (Critical・Minor) / status / title / summary / postmortemUrl (post-mortem が無い時は null)。空配列 = 隠してるのではなく、本当にインシデント無しという意味です。"
-  },
-  {
-    "page": "ja/data",
     "old": "ファイル内 _comment に記載",
     "new": "/api/incidents.schema.v1.json に定義(ファイル内 _comment がこれを指しています)"
   },
@@ -343,11 +288,6 @@
     "page": "ja/data",
     "old": "TOP ページ #network セクションの world map",
     "new": "ネットワーク ページの world map"
-  },
-  {
-    "page": "ja/data",
-    "old": "Metal Blockchain validator set の集中度・手数料分布・出入りを、append-only で日次サンプリング。 本ノードの local metalgo から platform.getCurrentValidators を叩いて生成しているので、 出典はチェーン本体が使うものと同じ authoritative RPC です。シリーズは 2026-05 起点、以後無期限に蓄積。 preview ファイルは描画用に最新 24〜30 件、history ファイルは全件を保持します。",
-    "new": "Metal Blockchain validator set の集中度・手数料分布・出入りを、append-only で日次サンプリング(欠けた日が少しあります)。 本ノードの local metalgo から platform.getCurrentValidators を叩いて生成しているので、 出典はチェーン本体が使うものと同じ authoritative RPC です。シリーズは 2026-05 起点、以後無期限に蓄積。 preview ファイルは描画用に最新 24〜30 件、history ファイルは全件を保持します。"
   },
   {
     "page": "ja/data",
@@ -468,5 +408,315 @@
     "page": "ja/verify",
     "old": "ネットワーク — node software / region / metalgo configuration posture",
     "new": "ネットワーク — validator 全体の手数料・stake の分布と、つながっている validator の地図"
+  },
+  {
+    "page": "data",
+    "old": "Live validator identity, stake, uptime%, and P/X/C-Chain bootstrap status. The single source of truth that the home page status card reads from.",
+    "new": "Live validator identity, stake, uptime%, and P/X/C-Chain bootstrap status. The home page reads its validator status from this file together with other feeds (uptime-cycles.json, uptime-recent.json, peers.json and others)."
+  },
+  {
+    "page": "data",
+    "old": "On cycle close (~once per month during the current phase)",
+    "new": "A new row appears when a cycle closes (~once per month during the current phase); the file is also rewritten between closes (see its Last-Modified header)"
+  },
+  {
+    "page": "data",
+    "old": "Operator-maintained incident log. Each entry: id, ISO 8601 date, severity (info / minor / major / critical), title, summary, impact, and resolution. An empty array is not a hidden list — it means no operational anomalies have occurred.",
+    "new": "Operator-maintained incident log. Each entry: id, type, detectionDate and resolutionDate (ISO 8601 dates), severity (Critical / Minor), status, title, summary, and postmortemUrl (null when there is no post-mortem). An empty array means the operator knows of no operational anomalies to record."
+  },
+  {
+    "page": "data",
+    "old": "Manually, within 24 hours of any incident",
+    "new": "Manually; the operator's target is to add an entry within 24 hours of an incident (entries carry dates only, so the actual delay is not recorded)"
+  },
+  {
+    "page": "data",
+    "old": "GET · JSONL · append-only",
+    "new": "GET · JSONL"
+  },
+  {
+    "page": "data",
+    "old": "At each cycle close (~once per month) — regenerated deterministically from uptime-cycles.json + incidents.json by scripts/gen-cycle-history.sh",
+    "new": "A new line appears when a cycle closes (~once per month); the file is also rewritten between closes (see its Last-Modified header) from uptime-cycles.json + incidents.json by scripts/gen-cycle-history.sh"
+  },
+  {
+    "page": "data",
+    "old": "Append-only daily samples of the Metal Blockchain validator set — concentration, fee distribution, and turnover. Derived from platform.getCurrentValidators on this node's local metalgo, so the source is the same authoritative RPC the chain itself uses. These series start in May 2026 and grow indefinitely; preview files trim to the last 24–30 entries for chart rendering, history files keep every sample.",
+    "new": "Append-only daily samples (a few days are missing) of the Metal Blockchain validator set — concentration, fee distribution, and turnover. Generated by the operator's node, which calls platform.getCurrentValidators (the validator count matched the explorer's validator list when read on 2026-12-11). These series start in May 2026 and grow indefinitely; preview files trim to the last 24–30 entries for chart rendering, history files keep every sample."
+  },
+  {
+    "page": "data",
+    "old": "Last 24 daily samples of validator-set concentration. Each entry: ts, gini (stake Gini coefficient, 0 = perfectly even, 1 = single-validator monopoly), top10_share (fraction of total stake held by top 10 validators), metallicus_share (fraction held by validators identifiable as Metallicus-operated), validator_count (number of active validators that day).",
+    "new": "Last 24 daily samples of validator-set concentration. Each entry: ts, gini (stake Gini coefficient, 0 = perfectly even, 1 = single-validator monopoly), top10_share (fraction of total stake held by top 10 validators), metallicus_share (fraction held by validators the operator classifies as Metallicus-operated; the classification is the operator's own and its list is not published here), validator_count (number of active validators that day)."
+  },
+  {
+    "page": "data",
+    "old": "Append-only mirror of the full fee-market history. Same schema as fee-market.json entries. Use for fee compression / dispersion analysis over long windows — especially relevant after ACP-176 (Fortuna, 2026-05) introduced validator-configurable gas-target preferences.",
+    "new": "Append-only mirror of the full fee-market history. Same schema as fee-market.json entries. Use for fee compression / dispersion analysis over long windows — especially relevant where ACP-176 (implemented behind Avalanche's Fortuna upgrade flag) lets validators set gas-target preferences; this page does not state when it became active on Metal."
+  },
+  {
+    "page": "data",
+    "old": "Most recent diff of the active-validator set: NodeIDs that joined since the previous snapshot, NodeIDs that departed, and (where known to this node's directory) the operator name + self-stake for joiners. Use to watch validator turnover without diffing two full snapshots yourself.",
+    "new": "Most recent diff of the active-validator set: NodeIDs that joined since the previous snapshot, NodeIDs that departed, and (where known to this node's directory) the operator name + self-stake for joiners (on 2026-12-11 both lists were empty, so those joiner fields have not been observed). Use to watch validator turnover without diffing two full snapshots yourself."
+  },
+  {
+    "page": "data",
+    "old": "{ generated_at, had_previous_snapshot, new_count, departed_count, new: [{node_id, name?, self_stake_metal}], departed: [{node_id}] }",
+    "new": "{ generated_at, had_previous_snapshot, new_count, departed_count, new: [{node_id, name?, self_stake_metal}], departed: [{node_id}] } (the shape inside new and departed is as designed; it was not observed on 2026-12-11, when both arrays were empty)"
+  },
+  {
+    "page": "data",
+    "old": "Metallicus / Metal Foundation",
+    "new": "Not stated by the endpoint. metalblockchain.org describes Metallicus as the core developer of Metal Blockchain (read 2026-12-11)"
+  },
+  {
+    "page": "data",
+    "old": "platform.getCurrentValidators filtered by our NodeID",
+    "new": "platform.getCurrentValidators filtered by our NodeID (as in the example below; the example was not re-run on 2026-12-11)"
+  },
+  {
+    "page": "data",
+    "old": "Operator identity key-signed manifest bound to the declared Metal NodeID. Signed by a dedicated ed25519 operator identity key independent of the validator's BLS / staking keys. The accompanying detached signature is verified with ssh-keygen -Y verify using namespace freedom-yield/validator-identity. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later.",
+    "new": "Operator identity key-signed manifest bound to the declared Metal NodeID. The operator states that it signs with a dedicated ed25519 identity key kept independent of the validator's BLS / staking keys (from outside, only the public-key fingerprint can be checked, and it differs from the NodeID; the independence itself cannot). The accompanying detached signature is verified with ssh-keygen -Y verify using namespace freedom-yield/validator-identity. identity.json also carries an ML-DSA-87 (FIPS 204) signature. Verify it with OpenSSL 3.5 or later. The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87."
+  },
+  {
+    "page": "data",
+    "old": "GET · JSONL · append-only",
+    "new": "GET · JSONL · append-only (policy)"
+  },
+  {
+    "page": "data",
+    "old": "Appended only on operator identity-key rotation — not on a fixed schedule",
+    "new": "By the operator's policy, a line is appended only on identity-key rotation — not on a fixed schedule (the file has 1 line as of 2026-12-11)"
+  },
+  {
+    "page": "data",
+    "old": "At each cycle transition — written by scripts/gen-anchor-receipt.sh after a 7-gate on-chain verification",
+    "new": "At each cycle transition — written by scripts/gen-anchor-receipt.sh after the operator's on-chain verification (the receipt records verification_status and verified_at)"
+  },
+  {
+    "page": "data",
+    "old": "Appended at each cycle transition — written by scripts/append-anchor-history.sh; existing lines are never rewritten",
+    "new": "Appended at each cycle transition — written by scripts/append-anchor-history.sh; by the operator's policy, existing lines are not rewritten"
+  },
+  {
+    "page": "data",
+    "old": "All endpoints are unauthenticated. Under /api/* the server sends Access-Control-Allow-Origin: * for GET and HEAD. Requests are rate-limited per client IP (for /api/*: 90 requests per minute; over the limit the server answers HTTP 429), so please be polite — set a sensible TTL on your client (15+ minutes is fine for most use cases) so a busy day doesn't accidentally hammer the origin. If you build something on top of this data, drop us a note at info@metal.freedom-yield.com — we love seeing what people do with it.",
+    "new": "All endpoints are unauthenticated. Under /api/* the server sends Access-Control-Allow-Origin: * for GET and HEAD. The server is configured to rate-limit requests per client IP (configured for /api/*: 90 requests per minute, with HTTP 429 over the limit; not re-tested from outside), so please be polite — set a sensible TTL on your client (15+ minutes is fine for most use cases) so a busy day doesn't accidentally hammer the origin. If you build something on top of this data, drop us a note at info@metal.freedom-yield.com — we love seeing what people do with it."
+  },
+  {
+    "page": "ja/data",
+    "old": "NodeID・self-stake・uptime%・P/X/C-Chain bootstrap 状態。トップページの status カードはここから読んでいます。",
+    "new": "NodeID・self-stake・uptime%・P/X/C-Chain bootstrap 状態。トップページの稼働の表示は、このファイルと他の feed(uptime-cycles.json・uptime-recent.json・peers.json など)から読んでいます。"
+  },
+  {
+    "page": "ja/data",
+    "old": "cycle クローズ時(現フェーズでは約月 1 回)",
+    "new": "cycle がクローズした時に行が増えます(現フェーズでは約月 1 回)。クローズの間にもファイルは書き直されます(Last-Modified ヘッダを参照)"
+  },
+  {
+    "page": "ja/data",
+    "old": "運用上のインシデントログ。各 entry: id / ISO 8601 date / severity (info|minor|major|critical) / title / summary / impact / resolution。空配列 = 隠してるのではなく、本当にインシデント無しという意味です。",
+    "new": "運用上のインシデントログ。各 entry: id / type / detectionDate・resolutionDate (ISO 8601 の日付) / severity (Critical・Minor) / status / title / summary / postmortemUrl (post-mortem が無い時は null)。空配列は、運営が記録すべき運用上の異常を把握していないという意味です。"
+  },
+  {
+    "page": "ja/data",
+    "old": "手動。インシデント発生から 24 時間以内に追記",
+    "new": "手動。運営の目標はインシデント発生から 24 時間以内の追記です(entry は日付だけを持つので、実際の遅れは記録されません)"
+  },
+  {
+    "page": "ja/data",
+    "old": "GET · JSONL · append-only",
+    "new": "GET · JSONL"
+  },
+  {
+    "page": "ja/data",
+    "old": "各 cycle close 時(~月次) — uptime-cycles.json + incidents.json から scripts/gen-cycle-history.sh が決定的に再生成",
+    "new": "cycle がクローズした時に行が増えます(~月次)。クローズの間にもファイルは書き直されます(Last-Modified ヘッダを参照) — uptime-cycles.json + incidents.json から scripts/gen-cycle-history.sh が再生成"
+  },
+  {
+    "page": "ja/data",
+    "old": "Metal Blockchain validator set の集中度・手数料分布・出入りを、append-only で日次サンプリング。 本ノードの local metalgo から platform.getCurrentValidators を叩いて生成しているので、 出典はチェーン本体が使うものと同じ authoritative RPC です。シリーズは 2026-05 起点、以後無期限に蓄積。 preview ファイルは描画用に最新 24〜30 件、history ファイルは全件を保持します。",
+    "new": "Metal Blockchain validator set の集中度・手数料分布・出入りを、append-only で日次サンプリング(欠けた日が少しあります)。 運営のノードが platform.getCurrentValidators を呼んで生成しています(2026-12-11 に読んだ時、validator 数は explorer の validator 一覧と一致しました)。 シリーズは 2026-05 起点、以後無期限に蓄積。 preview ファイルは描画用に最新 24〜30 件、history ファイルは全件を保持します。"
+  },
+  {
+    "page": "ja/data",
+    "old": "validator-set 集中度の直近 24 日次サンプル。各エントリ: ts、gini (stake の Gini 係数、0 = 完全平等、1 = 単一独占)、top10_share (上位 10 validator の stake 占有率)、metallicus_share (Metallicus 系として識別された validator の占有率)、validator_count (その日の active validator 数)。",
+    "new": "validator-set 集中度の直近 24 日次サンプル。各エントリ: ts、gini (stake の Gini 係数、0 = 完全平等、1 = 単一独占)、top10_share (上位 10 validator の stake 占有率)、metallicus_share (運営が Metallicus 系と分類した validator の占有率。分類は運営独自で、一覧はここでは公開していません)、validator_count (その日の active validator 数)。"
+  },
+  {
+    "page": "ja/data",
+    "old": "fee-market history の全件 append-only ミラー。schema は fee-market.json エントリと同じ。fee の compression / dispersion を長期窓で分析するのに使います。特に ACP-176 (Fortuna, 2026-05) 以降 validator が gas-target を config できるようになったので、validator collective behavior と fee 動向の関係分析が初めて意味を持ちます。",
+    "new": "fee-market history の全件 append-only ミラー。schema は fee-market.json エントリと同じ。fee の compression / dispersion を長期窓で分析するのに使います。特に ACP-176(Avalanche の Fortuna upgrade フラグの後ろで実装)が有効な chain では validator が gas-target を config できるので、validator collective behavior と fee 動向の関係分析が意味を持ちます。Metal でいつ有効になったかは、このページでは述べていません。"
+  },
+  {
+    "page": "ja/data",
+    "old": "active validator set の最新 diff: 前回 snapshot 以降に参加した NodeID、離脱した NodeID、(本ノードの directory に既知の場合のみ)参加 validator の運用者名 + 自己 stake。validator turnover を 2 つの full snapshot を自分で diff せずに watch できます。",
+    "new": "active validator set の最新 diff: 前回 snapshot 以降に参加した NodeID、離脱した NodeID、(本ノードの directory に既知の場合のみ)参加 validator の運用者名 + 自己 stake(2026-12-11 の時点では両方の一覧が空で、これらの項目は観測できていません)。validator turnover を 2 つの full snapshot を自分で diff せずに watch できます。"
+  },
+  {
+    "page": "ja/data",
+    "old": "{ generated_at, had_previous_snapshot, new_count, departed_count, new: [{node_id, name?, self_stake_metal}], departed: [{node_id}] }",
+    "new": "{ generated_at, had_previous_snapshot, new_count, departed_count, new: [{node_id, name?, self_stake_metal}], departed: [{node_id}] } (new・departed の中の形は設計どおりで、両方の配列が空だった 2026-12-11 には観測していません)"
+  },
+  {
+    "page": "ja/data",
+    "old": "Metallicus / Metal Foundation",
+    "new": "endpoint 自身は運営者を示していません。metalblockchain.org は Metallicus を Metal Blockchain の core developer としています(2026-12-11 に確認)"
+  },
+  {
+    "page": "ja/data",
+    "old": "platform.getCurrentValidators を NodeID でフィルタ",
+    "new": "platform.getCurrentValidators を NodeID でフィルタ(下の例のとおり。例は 2026-12-11 には流し直していません)"
+  },
+  {
+    "page": "ja/data",
+    "old": "運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。signing key は validator の BLS / staking key と独立。検証は ssh-keygen -Y verify を namespace freedom-yield/validator-identity で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。",
+    "new": "運用者専用 ed25519 identity key で署名された operator identity manifest(宣言された Metal NodeID に紐付け)。運営は、専用の ed25519 identity key で署名し、validator の BLS / staking key とは独立させている、としています(外から確かめられるのは公開鍵の指紋が NodeID と異なる点までで、独立そのものは確かめられません)。検証は ssh-keygen -Y verify を namespace freedom-yield/validator-identity で実行。identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。"
+  },
+  {
+    "page": "ja/data",
+    "old": "GET · JSONL · append-only",
+    "new": "GET · JSONL · append-only (policy)"
+  },
+  {
+    "page": "ja/data",
+    "old": "運用者 identity key のローテーション時のみ追記 — 固定スケジュールなし",
+    "new": "運営の方針として、identity key のローテーション時のみ追記 — 固定スケジュールなし(2026-12-11 時点で 1 行)"
+  },
+  {
+    "page": "ja/data",
+    "old": "各 cycle transition 時 — scripts/gen-anchor-receipt.sh が 7-gate on-chain 検証後に生成",
+    "new": "各 cycle transition 時 — scripts/gen-anchor-receipt.sh が運営の on-chain 検証後に生成(receipt に verification_status と verified_at が入ります)"
+  },
+  {
+    "page": "ja/data",
+    "old": "各 cycle transition 時に追記 — scripts/append-anchor-history.sh が生成; 既存行は書き換えません",
+    "new": "各 cycle transition 時に追記 — scripts/append-anchor-history.sh が生成; 運営の方針として、既存行は書き換えません"
+  },
+  {
+    "page": "ja/data",
+    "old": "すべてのエンドポイントは認証なしです。/api/* では GET と HEAD に Access-Control-Allow-Origin: * を返します。 rate limit はクライアントの IP ごとにかけています(/api/* は 1 分 90 回まで。超えると HTTP 429)。 クライアント側で適切な TTL(15 分以上推奨)を設定して、忙しい日に origin を叩きすぎないようご配慮ください。 このデータを使って何か作ったら、ぜひ info@metal.freedom-yield.com まで一声お願いします。",
+    "new": "すべてのエンドポイントは認証なしです。/api/* では GET と HEAD に Access-Control-Allow-Origin: * を返します。 rate limit はクライアントの IP ごとにかける設定です(/api/* は 1 分 90 回まで、超えると HTTP 429 を返す設定。外からは試していません)。 クライアント側で適切な TTL(15 分以上推奨)を設定して、忙しい日に origin を叩きすぎないようご配慮ください。 このデータを使って何か作ったら、ぜひ info@metal.freedom-yield.com まで一声お願いします。"
+  },
+  {
+    "page": "verify",
+    "old": "Requires OpenSSH 8.0+ (ssh-keygen -Y was added in 2019-04). macOS 11+, modern Linux, and Windows OpenSSH 8.0+ are all supported.",
+    "new": "Requires OpenSSH 8.1 or newer (ssh-keygen -Y signing and verification were added, as experimental, in 8.1, released 2019-10; see the release notes). The command above was run with OpenSSH 10.5 on macOS on 2026-12-11; other platforms were not tested."
+  },
+  {
+    "page": "verify",
+    "old": "Append-only JSONL feed. One line per closed validation cycle, joining uptime + incidents + stake numbers for that cycle. Each leaf line's sha256 is folded into the observations_branch of the Merkle DAG.",
+    "new": "JSONL feed. One line per closed validation cycle, joining uptime + incidents + stake numbers for that cycle. It is not one of the files whose hashes are listed in the Merkle DAG source (/api/anchor-source.json, as of 2026-12-11)."
+  },
+  {
+    "page": "verify",
+    "old": "At each cycle transition, the operator inscribes the current dag_root_computed on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription.",
+    "new": "At each cycle transition, the operator inscribes the current dag_root_computed on the XPR Network (an Antelope-family chain; Metallicus's PulseVM site says an XPR→PulseVM cutover is being tested in rehearsals and calls its PulseVM network A-Chain (read 2026-12-11); the move has not happened yet) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription."
+  },
+  {
+    "page": "verify",
+    "old": "/api/anchor-history.jsonl (= append-only from the first anchor, inscribed 2026-07-04, after the seven-PASS verification chain)",
+    "new": "/api/anchor-history.jsonl (= append-only by the operator's policy from the first anchor, inscribed 2026-07-04, after the operator's on-chain verification)"
+  },
+  {
+    "page": "verify",
+    "old": "The anchors above are transfer memos, i.e. transaction history rather than chain state. The Metal A-Chain is expected to move from the XPR Network onto PulseVM, and history from before such a move is not guaranteed to stay online. So every mainnet anchor on the legacy chain is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the legacy chain is served, and it is checkable offline.",
+    "new": "The anchors above are transfer memos, i.e. transaction history rather than chain state. Metallicus's PulseVM site says an XPR→PulseVM cutover is being tested in rehearsals and calls its PulseVM network A-Chain (read 2026-12-11); that move has not happened yet, and history from before it is not guaranteed to stay online. So every mainnet anchor on the XPR Network is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the XPR Network is served, and it is checkable offline."
+  },
+  {
+    "page": "verify",
+    "old": "While the legacy chain is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not).",
+    "new": "While the XPR Network is still served, the same tx_id can also be re-fetched live from an XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not; the operator checked this against one public Hyperion endpoint on 2026-12-11)."
+  },
+  {
+    "page": "verify",
+    "old": "Reference architecture — full deployment topology",
+    "new": "Reference architecture — deployment overview"
+  },
+  {
+    "page": "ja/verify",
+    "old": "OpenSSH 8.0+ 必須 (ssh-keygen -Y サブコマンドは 2019-04 から)。 macOS 11+ / モダン Linux / Windows OpenSSH 8.0+ で動作。",
+    "new": "OpenSSH 8.1 以降が必要です (ssh-keygen -Y の署名と検証は 8.1 (2019-10 公開) で試験的に追加されました。リリースノート)。 上の命令は 2026-12-11 に macOS の OpenSSH 10.5 で流して確かめました。他の環境では試していません。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "append-only JSONL feed。 1 行 = 1 クローズ済 cycle、 uptime + incidents + stake 数値を join。 各 leaf 行の sha256 は Merkle DAG の observations_branch に折り込まれます。",
+    "new": "JSONL feed。 1 行 = 1 クローズ済 cycle、 uptime + incidents + stake 数値を join。 Merkle DAG の source (/api/anchor-source.json) に hash が載るファイルには入っていません(2026-12-11 時点)。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "各 cycle transition で、 運用者は現在の dag_root_computed を Metal A-chain (Antelope/EOSIO 系のチェーンで、XPR Network の endpoint から到達可能) に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。",
+    "new": "各 cycle transition で、 運用者は現在の dag_root_computed を XPR Network(Antelope 系のチェーン。Metallicus の PulseVM のサイトは、XPR→PulseVM の切り替えをリハーサルで試している途中で、PulseVM の network を A-Chain と呼んでいるとしています(2026-12-11 に確認)。まだ移っていません)に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "/api/anchor-history.jsonl (= 初回 anchor(2026-07-04 刻印、 7-PASS 検証通過後)以降 append-only で蓄積)",
+    "new": "/api/anchor-history.jsonl (= 初回 anchor(2026-07-04 刻印、 運営の on-chain 検証後)以降、運営の方針として append-only で蓄積)"
+  },
+  {
+    "page": "ja/verify",
+    "old": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metal A-Chain は XPR Network から PulseVM へ移行する見込みで、 移行前の履歴が配信され続ける保証はありません。 そのため旧 chain 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 旧 chain が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。",
+    "new": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metallicus の PulseVM のサイトは、XPR→PulseVM の切り替えをリハーサルで試している途中で、PulseVM の network を A-Chain と呼んでいるとしています(2026-12-11 に確認)。まだ移っていません。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "旧 chain が配信されている間は、 同じ tx_id を XPR Network の任意の Hyperion endpoint から取り直して比較することもできる (query_time_ms などの揮発 field は変わるが、 action は変わらない)。",
+    "new": "XPR Network が配信されている間は、 同じ tx_id を XPR Network の Hyperion endpoint から取り直して比較することもできる (query_time_ms などの揮発 field は変わるが、 action は変わらない。運営は 2026-12-11 に公開の Hyperion endpoint 1 つで確かめました)。"
+  },
+  {
+    "page": "ja/verify",
+    "old": "リファレンスアーキテクチャ — 完全な deployment topology",
+    "new": "リファレンスアーキテクチャ — deployment の概要"
+  },
+  {
+    "page": "incidents",
+    "old": "Key compromise, validator down ≥ 24 h, delegator fund impact. Disclosed within 15 minutes.",
+    "new": "Key compromise, validator down ≥ 24 h, delegator fund impact. Disclosure target: within 15 minutes."
+  },
+  {
+    "page": "incidents",
+    "old": "Site down, metalgo down ≥ 4 h, uptime score < 80%. Disclosed within 30 minutes.",
+    "new": "Site down, metalgo down ≥ 4 h, uptime score < 80%. Disclosure target: within 30 minutes."
+  },
+  {
+    "page": "incidents",
+    "old": "TLS expiry warning, deploy failures, transient performance degradation. Disclosed within 2 hours.",
+    "new": "TLS expiry warning, deploy failures, transient performance degradation. Disclosure target: within 2 hours."
+  },
+  {
+    "page": "incidents",
+    "old": "Configuration change, planned maintenance, single-page rendering issue. Disclosed by next business day.",
+    "new": "Configuration change, planned maintenance, single-page rendering issue. Disclosure target: by next business day."
+  },
+  {
+    "page": "incidents",
+    "old": "Full procedure: docs/INCIDENT_RESPONSE.md.",
+    "new": "Full procedure: docs/INCIDENT_RESPONSE.md. The times above are the operator's targets, not measured results (entries record dates only)."
+  },
+  {
+    "page": "ja/incidents",
+    "old": "鍵漏洩、validator 24 時間以上ダウン、委任資金影響。15 分以内に開示",
+    "new": "鍵漏洩、validator 24 時間以上ダウン、委任資金影響。開示の目標は 15 分以内"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "サイト完全停止、metalgo 4 時間以上ダウン、uptime 80% 割れ。30 分以内に開示",
+    "new": "サイト完全停止、metalgo 4 時間以上ダウン、uptime 80% 割れ。開示の目標は 30 分以内"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "TLS 期限警告、デプロイ連続失敗、一時的性能劣化。2 時間以内に開示",
+    "new": "TLS 期限警告、デプロイ連続失敗、一時的性能劣化。開示の目標は 2 時間以内"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "設定変更、計画メンテナンス、単一ページ不具合。翌営業日までに開示",
+    "new": "設定変更、計画メンテナンス、単一ページ不具合。開示の目標は翌営業日まで"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "詳細手順: docs/INCIDENT_RESPONSE.md",
+    "new": "詳細手順: docs/INCIDENT_RESPONSE.md。上の時間は運営の目標で、実測の結果ではありません(entry は日付だけを持ちます)。"
   }
 ]
