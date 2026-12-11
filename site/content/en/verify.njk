@@ -2,7 +2,7 @@
 slug: verify
 title: "Identity verification"
 updated: "2026-10-29"
-summary: "Freedom Yield publishes a cryptographically signed operator identity manifest and a Merkle-DAG audit packet. An independent verifier can reproduce every claim from public artifacts with curl, jq, and ssh-keygen -Y verify — no project-specific tooling required. This page is the single entry point for that audit."
+summary: "Freedom Yield publishes a cryptographically signed operator identity manifest and a Merkle-DAG audit packet. An independent verifier can check the signatures on the public artifacts with curl, ssh-keygen -Y verify, and openssl — no project-specific tooling required for that. Matching the DAG root with the inscription on the XPR Network also takes a Hyperion fetch and a SHA-256 computation. This page is the single entry point for that audit."
 description: "Engineer entry point for verifying Freedom Yield's Phase α identity manifest, cycle audit packet, and the runtime feeds an auditor needs."
 pageStyles: ["doc-document.css"]
 sections:

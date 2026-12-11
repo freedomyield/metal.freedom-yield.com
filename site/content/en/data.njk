@@ -46,7 +46,7 @@ sections:
       <h3>evidence.json</h3>
       <span class="document__tag">GET · JSON</span>
     </header>
-    <p>Machine-readable evidence manifest — combines live validator state with static project commitments and the list of public pages. Designed to be consumed by institutional reviewers performing automated due diligence.</p>
+    <p>Machine-readable evidence manifest — combines live validator state with static project commitments and the list of public pages. Anyone can read it as plain JSON with a script.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/evidence.json"><code>/api/evidence.json</code></a></dd>
       <dt>Updated</dt><dd>Daily — written by <code>scripts/gen-evidence.sh</code> from <code>validator.json</code> + static project config</dd>
@@ -168,7 +168,7 @@ sections:
 <section class="page-section">
   <h2 id="part-4">Network observability (time-series)</h2>
   <p class="document__lead">
-    Append-only daily samples of the Metal Blockchain validator set — concentration, fee distribution,
+    Append-only daily samples (a few days are missing) of the Metal Blockchain validator set — concentration, fee distribution,
     and turnover. Derived from <code>platform.getCurrentValidators</code> on this node's local <code>metalgo</code>,
     so the source is the same authoritative RPC the chain itself uses. These series start in May 2026 and grow
     indefinitely; preview files trim to the last 24–30 entries for chart rendering, history files keep every sample.
@@ -316,7 +316,7 @@ curl -s "https://metal.freedom-yield.com/api/peers-history/peers-${YDAY}.json.gz
       <h3>Metal Blockchain P-Chain RPC</h3>
       <span class="document__tag">POST · JSON-RPC</span>
     </header>
-    <p>The authoritative source for validator set, stake, uptime, and delegation data. Our <code>validator.json</code> reads from here every 5 minutes.</p>
+    <p>The authoritative source for validator set, stake, uptime, and delegation data. Our <code>validator.json</code> is refreshed every 5 minutes: stake comes from our local <code>metalgo</code>, uptime from here (cached for up to 30 minutes).</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="https://api.metalblockchain.org/ext/bc/P" rel="noopener noreferrer" target="_blank"><code>https://api.metalblockchain.org/ext/bc/P</code></a></dd>
       <dt>Maintained by</dt><dd>Metallicus / Metal Foundation</dd>
