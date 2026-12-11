@@ -83,8 +83,8 @@
 #                                                  against the anchor-source's
 #                                                  observations_branch.cycle_number_observed
 #
-# scripts/cycle-transition.sh:610-622 states that meaning switch in the
-# printed plan, deliberately.
+# scripts/cycle-transition.sh states that meaning switch ("Meaning switch
+# from unit 5") in the printed plan, deliberately.
 #
 # THIS SCRIPT TAKES THE REHEARSAL'S MEANING (M), because the thing it is
 # validating is the exact command the operator is about to type.
@@ -1157,7 +1157,7 @@ fi
 #   (1) $TESTNET_CHAIN_RPC (env XPR_TESTNET_CHAIN_RPC) — what check 9's curl
 #       above posts /v1/chain/get_account to.
 #   (2) $TESTNET_HYPERION_RPC (env XPR_TESTNET_RPC, default
-#       https://test.proton.eosusa.io) — scripts/run-testnet-rehearsal.sh:174
+#       https://test.proton.eosusa.io) — scripts/run-testnet-rehearsal.sh
 #       passes this to gen-anchor-receipt.sh --rpc= at its step 9/10, which
 #       performs the rehearsal's 7-gate confirmation-receipt verification.
 #       Pointed at a clone, the "this tx was confirmed on-chain" evidence the
