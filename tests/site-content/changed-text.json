@@ -547,7 +547,7 @@
   {
     "page": "reference-architecture",
     "old": "Production operation relies on the external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material.",
-    "new": "Production operation relies on the main external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material."
+    "new": "Production operation relies on the main external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of the validator's staking and identity keys."
   },
   {
     "page": "reference-architecture",
@@ -702,7 +702,7 @@
   {
     "page": "ja/reference-architecture",
     "old": "本番運用は以下の外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。",
-    "new": "本番運用は以下の主な外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。"
+    "new": "本番運用は以下の主な外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も validator の staking 鍵と identity 鍵の custody を持たない設計です。"
   },
   {
     "page": "ja/reference-architecture",
