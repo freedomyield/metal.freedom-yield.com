@@ -14,6 +14,7 @@ sections:
   - { id: materials-classification, heading: "資料分類索引" }
   - { id: control-matrix, heading: "コントロール + エビデンス対応表" }
 ---
+{% from "ledger-entry.njk" import ledgerEntry, ledgerChapter %}
 <p class="ledger__intro">各行は、 在る場合は、 主張を裏付ける検証可能な成果物へのリンクで構成されています。関連する一次資料を一箇所に集約することで、内部評価のコストを下げることが目的です。本ページは索引で、 文脈の説明・比較・主張は最小限にとどめます (identity の項目には説明の文を含みます)。</p>
 
 	<div class="ledger__summary" role="group" aria-label="Evidence stats">
@@ -39,84 +40,56 @@ sections:
 		<h2 class="ledger__section-title" id="{{ sections[0].id }}-title">{{ sections[0].heading }}</h2>
 		<p class="ledger__lead">14 項目。各項目は第三者が直接読める成果物を指しています。</p>
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>Active mainnet validator</h3>
-				<span class="ledger__tag">on-chain</span>
-			</header>
+		{% call ledgerEntry("Active mainnet validator", "on-chain") %}
 			<p>Metal Blockchain mainnet 上で登録・stake 済みかつ稼働中。</p>
 			<dl class="ledger__meta">
 				<dt>NodeID</dt><dd><code>NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v</code></dd>
 				<dt>Explorer</dt><dd><a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">explorer.metalblockchain.org</a></dd>
 				<dt>ライブ状態</dt><dd><a href="/api/validator.json"><code>/api/validator.json</code></a></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>Uptime 履歴</h3>
-				<span class="ledger__tag">audit trail</span>
-			</header>
+		{% call ledgerEntry("Uptime 履歴", "audit trail") %}
 			<p>クローズ済 cycle 単位の台帳と、それを裏付ける機械可読の履歴データ。</p>
 			<dl class="ledger__meta">
 				<dt>台帳</dt><dd><a href="{{ 'journal' | pageUrl }}">/ja/journal/</a>(運用日誌)</dd>
 				<dt>データ</dt><dd><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>インシデント透明性</h3>
-				<span class="ledger__tag">audit trail</span>
-			</header>
+		{% call ledgerEntry("インシデント透明性", "audit trail") %}
 			<p>運用者が維持しているインシデントログ。空配列は隠している配列ではなく、本当に空という意味です。</p>
 			<dl class="ledger__meta">
 				<dt>ページ</dt><dd><a href="{{ 'incidents' | pageUrl }}">/ja/incidents/</a></dd>
 				<dt>データ</dt><dd><a href="/api/incidents.json"><code>/api/incidents.json</code></a></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>運用継続性</h3>
-				<span class="ledger__tag">schedule</span>
-			</header>
+		{% call ledgerEntry("運用継続性", "schedule") %}
 			<p>renewal のリズムと、それを記録する cycle 履歴。今後の renewal イベントを配信する公開の iCalendar feed を <code>/calendar/schedule.ics</code> で公開しています。公開サイト上では下記の cycle 履歴もリンクします。</p>
 			<dl class="ledger__meta">
 				<dt>Cycle 履歴</dt><dd><a href="{{ 'journal' | pageUrl }}">/ja/journal/</a></dd>
 				<dt>事業継続モデル</dt><dd><a href="{{ 'continuity' | pageUrl }}">/ja/continuity/</a></dd>
 				<dt>renewal calendar</dt><dd><code>/calendar/schedule.ics</code>(公開の iCalendar feed)</dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>管轄に関する開示</h3>
-				<span class="ledger__tag">disclosure</span>
-			</header>
+		{% call ledgerEntry("管轄に関する開示", "disclosure") %}
 			<p>運用者の管轄、タイムゾーンカバー、バイリンガル対応面の開示。</p>
 			<dl class="ledger__meta">
 				<dt>ページ</dt><dd><a href="{{ 'jurisdiction' | pageUrl }}">/jurisdiction/</a></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>非保管型ポスチャと運用コミットメント</h3>
-				<span class="ledger__tag">disclosure</span>
-			</header>
+		{% call ledgerEntry("非保管型ポスチャと運用コミットメント", "disclosure") %}
 			<p>運用者の明示的コミットメントと対応するリスク開示。2 つのページは併読を前提に書かれています。</p>
 			<dl class="ledger__meta">
 				<dt>コミットメント</dt><dd><a href="{{ 'commitments' | pageUrl }}">/commitments/</a></dd>
 				<dt>リスク開示</dt><dd><a href="{{ 'risk-disclosure' | pageUrl }}">/risk-disclosure/</a></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>運用ドキュメント</h3>
-				<span class="ledger__tag">public repo</span>
-			</header>
+		{% call ledgerEntry("運用ドキュメント", "public repo") %}
 			<p>Constitution・operating model・runbook は公開リポジトリにあります。</p>
 			<dl class="ledger__meta">
 				<dt>Constitution</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" rel="noopener noreferrer" target="_blank"><code>docs/CONSTITUTION.md</code></a></dd>
@@ -125,13 +98,9 @@ sections:
 				<dt>Key rotation</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" rel="noopener noreferrer" target="_blank"><code>docs/KEY_ROTATION.md</code></a></dd>
 				<dt>Disaster recovery</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/DISASTER_RECOVERY.md" rel="noopener noreferrer" target="_blank"><code>docs/DISASTER_RECOVERY.md</code></a></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>機械可読データ</h3>
-				<span class="ledger__tag">JSON</span>
-			</header>
+		{% call ledgerEntry("機械可読データ", "JSON") %}
 			<p>ライブ状態ファイル、エビデンスマニフェスト、公開エンドポイントのカタログ、各 runtime 契約の正式 JSON Schema。</p>
 			<dl class="ledger__meta">
 				<dt>ライブ validator 状態</dt><dd><a href="/api/validator.json"><code>/api/validator.json</code></a></dd>
@@ -141,58 +110,38 @@ sections:
 				<dt>スキーマ versioning</dt><dd>運用者の方針: v1 契約は version 内で安定に保つ。 breaking change は新 URL <code>*.schema.v2.json</code> で公開し、 v1 URL は v2 公開後最低 18 ヶ月間 reachable に保つ。</dd>
 				<dt>カタログ</dt><dd><a href="{{ 'data' | pageUrl }}">/ja/data/</a></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>Subnet 適性スコアカード</h3>
-				<span class="ledger__tag">disclosure</span>
-			</header>
+		{% call ledgerEntry("Subnet 適性スコアカード", "disclosure") %}
 			<p>現状の運用が「何を持っており、何を持たず、要請があれば何を準備できるか」を 8 軸で率直に開示するスコアカード。計算リソース余剰・鍵保管・KYC ポスチャ・運用カバー・subnet pilot 受入適性等を含みます。</p>
 			<dl class="ledger__meta">
 				<dt>ページ</dt><dd><a href="{{ 'subnet-readiness' | pageUrl }}">/ja/subnet-readiness/</a></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>Subnet pilot 受入意思</h3>
-				<span class="ledger__tag">pull-only</span>
-			</header>
+		{% call ledgerEntry("Subnet pilot 受入意思", "pull-only") %}
 			<p>運用者が bilateral subnet-pilot 協議に開かれていることを passive に表明する surface。 入札ではない、 売り込みではない、 特定 subnet operator への事前 positioning でもない。 適性スコアカードを cross-reference して「何があるか」、 リスク開示で「何が honest に動かないか」を別々に示します。</p>
 			<dl class="ledger__meta">
 				<dt>ページ</dt><dd><a href="{{ 'subnet-pilot' | pageUrl }}">/ja/subnet-pilot/</a></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>問い合わせ surface(24 時間応答 target)</h3>
-				<span class="ledger__tag">disclosure</span>
-			</header>
+		{% call ledgerEntry("問い合わせ surface(24 時間応答 target)", "disclosure") %}
 			<p>運用者の問い合わせ surface と日本営業日 24 時間以内の初回応答 target。 氏名・所属の明示不要、 web form なし、 third-party tracking なし。 unilateral <a href="{{ 'commitments' | pageUrl }}">commitments</a> の 1 つ(commitment #10)として位置付け。</p>
 			<dl class="ledger__meta">
 				<dt>ページ</dt><dd><a href="{{ 'inquiry' | pageUrl }}">/ja/inquiry/</a></dd>
 				<dt>Commitment</dt><dd>#10 — 日本営業日 24 時間以内の応答</dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>リファレンスアーキテクチャ</h3>
-				<span class="ledger__tag">topology</span>
-			</header>
+		{% call ledgerEntry("リファレンスアーキテクチャ", "topology") %}
 			<p>運用者が文書化した設計: 2 ホストトポロジ、 forced-command wrapper + allowlist による片方向データフロー、 3 鍵分離(staking / operator identity / push)。 運用判断の背景にある原則と、 ホスト別の runbook を一箇所からたどれます。</p>
 			<dl class="ledger__meta">
 				<dt>ページ</dt><dd><a href="{{ 'reference-architecture' | pageUrl }}">/ja/reference-architecture/</a></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>Cycle 単位 audit packet</h3>
-				<span class="ledger__tag">live</span>
-			</header>
+		{% call ledgerEntry("Cycle 単位 audit packet", "live") %}
 			<p><code>/api/cycle-history.jsonl</code> は live です。 各行が 1 つのクローズ済 cycle で、 <code>/api/uptime-cycles.json</code> と <code>/api/incidents.json</code> を join し、 読者が line-by-line で audit packet を stream 処理できる形式 — 現在何 cycle 分クローズ済みかは、 このページではなく feed 自体(<code>curl -s .../cycle-history.jsonl | wc -l</code>)が真です。 schema は <a href="/api/cycle-history.example.jsonl"><code>/api/cycle-history.example.jsonl</code></a>、 生成スクリプトは <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/scripts/gen-cycle-history.sh" rel="noopener noreferrer" target="_blank"><code>scripts/gen-cycle-history.sh</code></a>、 フォーマットと消費方法は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CYCLE_HISTORY.md" rel="noopener noreferrer" target="_blank"><code>docs/CYCLE_HISTORY.md</code></a> に記載。 各 cycle close 時点で新 leaf 行を append、 その cycle 観測は anchor 時に <code>gen-anchor-source.sh</code> によって <code>/api/anchor-source.json</code> の <code>observations_branch</code> に集約されます。</p>
 			<dl class="ledger__meta">
 				<dt>状態</dt><dd><span class="ledger__badge ledger__badge--live">Live</span> — runtime JSONL は配信中、 cycle close ごとに行数が 1 増加、 現在の総数は live feed が真</dd>
@@ -201,13 +150,9 @@ sections:
 				<dt>cross-reference</dt><dd><a href="/api/anchor-source.json"><code>/api/anchor-source.json</code></a> の <code>.observations_branch</code>(サイクル番号 / 手数料 / self-stake / delegator events)に折り込まれます。 feed のファイル自体は <code>.artifacts_branch.public_api_files_hashed</code> の hash の一覧には入っていません</dd>
 				<dt>機械可読 discovery</dt><dd><a href="/api/evidence.json"><code>/api/evidence.json</code></a> → <code>.live_artifacts.cycle_history_jsonl</code></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
-		<article class="ledger__entry">
-			<header class="ledger__entry-head">
-				<h3>アイデンティティ署名(Phase α Merkle DAG anchor)</h3>
-				<span class="ledger__tag">live(manifest)· live(anchor)</span>
-			</header>
+		{% call ledgerEntry("アイデンティティ署名(Phase α Merkle DAG anchor)", "live(manifest)· live(anchor)") %}
 			<p>署名付きアイデンティティマニフェストは、 validator の <code>staker.key</code> および BLS <code>signer.key</code> とは独立した運用者専用 identity key(ed25519)で生成されます。 検証には namespace <code>freedom-yield/validator-identity</code> の OpenSSH signature を使い、 2 つ目の署名として ML-DSA-87 (<code>identity.json.mldsa87.sig</code>) も持ちます。 設計上、 validator の signing key はこの過程で使用しません。</p>
 			<p>identity モデルは 3 枝の Merkle DAG です: <code>identity_branch</code>(= 運用者 identity key の履歴)、 <code>observations_branch</code>(= cycle 番号 / 手数料 / self-stake / delegator events)、 <code>artifacts_branch</code>(= 公開 artifact manifest)。 3 つの branch root は <code>dag_root_computed</code> として 1 つに結合され、 <a href="{{ 'verify' | pageUrl }}">刻印のアカウント</a>の限定権限 <code>@anchor</code> によって XPR Network(Antelope 系のチェーン)に 4 つの <code>eosio.token::transfer</code> memo — 各 branch(<code>fya1c&lt;N&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code>)と統合 root(<code>fya1c&lt;N&gt;:&lt;dag_root_computed&gt;</code>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした(記録: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/OPERATOR_IDENTITY_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/OPERATOR_IDENTITY_SETUP.md</code></a>)。</p>
 			<p>verifier 手順は 7 step recipe です(artifact 取得 → signature → fingerprint → 3 branch root → DAG-root 再計算 → source/receipt 一致 → on-chain 4-memo cross-check)。 独立した参照実装が 2 種あります: portable shell 関数(<code>gen-identity.sh</code> 内)と Python 参照(<code>tests/identity-verification-vectors/</code> 下)、 両者の一致は repo の test script <code>tests/identity-verification-vectors/verify-shell-equivalence.sh</code> で確かめます。 合成テストベクトル 5 件を公開しているので、 監査者は第三言語で verifier を独自実装して照合できます。</p>
@@ -232,18 +177,10 @@ sections:
 				<dt>運用者 pubkey</dt><dd><a href="/.well-known/operator-identity.pub"><code>/.well-known/operator-identity.pub</code></a></dd>
 				<dt>機械可読 discovery</dt><dd><a href="/api/evidence.json"><code>/api/evidence.json</code></a> → <code>.live_artifacts.identity_manifest</code></dd>
 			</dl>
-		</article>
+		{% endcall %}
 
 	</section>
-	<div class="ledger__chapter" aria-hidden="true">
-			<div class="ledger__chapter-overline">
-				<span>第 II 章</span>
-				<span class="ledger__chapter-rule" aria-hidden="true"></span>
-				<span>Scope &amp; boundaries</span>
-			</div>
-			<div class="ledger__chapter-title">事業範囲と責務境界</div>
-			<p class="ledger__chapter-lede">何を提供し、 何を提供しない。 責務はどこまでか。</p>
-		</div>
+	{{ ledgerChapter("第 II 章", "Scope &amp; boundaries", "事業範囲と責務境界", "何を提供し、 何を提供しない。 責務はどこまでか。") }}
 
 	<section class="ledger__section" id="{{ sections[1].id }}" aria-labelledby="{{ sections[1].id }}-title">
 		<h2 class="ledger__section-title" id="{{ sections[1].id }}-title">{{ sections[1].heading }}</h2>
@@ -272,15 +209,7 @@ sections:
 			<dt>参照 — Commitments</dt><dd><a href="{{ 'commitments' | pageUrl }}">/ja/commitments/</a> — #4 (誇張インフラ主張をしない) および #9 (security-sensitive 情報は公開しない) を含む</dd>
 		</dl>
 	</section>
-	<div class="ledger__chapter" aria-hidden="true">
-			<div class="ledger__chapter-overline">
-				<span>第 III 章</span>
-				<span class="ledger__chapter-rule" aria-hidden="true"></span>
-				<span>Operational targets</span>
-			</div>
-			<div class="ledger__chapter-title">数値目標と依存</div>
-			<p class="ledger__chapter-lede">公開された一方的 commitment と外部依存の整理。</p>
-		</div>
+	{{ ledgerChapter("第 III 章", "Operational targets", "数値目標と依存", "公開された一方的 commitment と外部依存の整理。") }}
 
 	<section class="ledger__section" id="{{ sections[3].id }}" aria-labelledby="{{ sections[3].id }}-title">
 		<h2 class="ledger__section-title" id="{{ sections[3].id }}-title">{{ sections[3].heading }}</h2>
@@ -304,15 +233,7 @@ sections:
 			<dt>データ custody</dt><dd>運用者の方針として、 delegator 資金、 validator の staking・signing 材料、 operator identity key は third-party に保管させない方針です(CI の deploy 用の認証情報など、 他の認証情報はこの文の対象外)。 <a href="{{ 'commitments' | pageUrl }}">/ja/commitments/</a> #3 (非保管型運用) を参照。</dd>
 		</dl>
 	</section>
-	<div class="ledger__chapter" aria-hidden="true">
-			<div class="ledger__chapter-overline">
-				<span>第 IV 章</span>
-				<span class="ledger__chapter-rule" aria-hidden="true"></span>
-				<span>Disclosure</span>
-			</div>
-			<div class="ledger__chapter-title">Materials &amp; controls</div>
-			<p class="ledger__chapter-lede">何が、どこで公開されているか。そして claim を支える control 群。</p>
-		</div>
+	{{ ledgerChapter("第 IV 章", "Disclosure", "Materials &amp; controls", "何が、どこで公開されているか。そして claim を支える control 群。") }}
 
 	<section class="ledger__section" id="{{ sections[5].id }}" aria-labelledby="{{ sections[5].id }}-title">
 		<h2 class="ledger__section-title" id="{{ sections[5].id }}-title">{{ sections[5].heading }}</h2>
