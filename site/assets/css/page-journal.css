@@ -1,6 +1,6 @@
 /* 運用の記録のページの並べ方。色は tokens.css の変数だけ。部品の見た目は journal.css・day-strip.css・home-art-record.css（cycle の棒）。 */
 .journal-page {
-	padding: clamp(2rem, 6vw, 5rem) var(--gutter) 4rem;
+	padding: var(--page-head-top) var(--gutter) 4rem;
 	max-inline-size: var(--page-wrap);
 	margin-inline: auto;
 }

@@ -9,6 +9,8 @@
 }
 
 .delegate-hero { padding-block-end: 0; }
+.delegate-hero,
+.notfound { padding-block-start: var(--page-head-top); }
 
 .delegate-hero__lead,
 .notfound__lead {

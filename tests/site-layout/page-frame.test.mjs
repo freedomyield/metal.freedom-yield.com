@@ -42,6 +42,24 @@ test("every inner page frame takes its width from --page-wrap", () => {
   }
 });
 
+// 4) 中のページの h1 の上の余白は var(--page-head-top) の 1 つだけ（2026-12-11 経営者「ページによって、メインタイトルの位置が違う」）
+const HEAD_TOP = {
+  "doc-document.css": ".document__head-inner",
+  "doc-hub.css": ".hub__head-inner",
+  "doc-policy.css": ".policy__head-inner",
+  "page-network.css": ".network",
+  "page-journal.css": ".journal-page",
+  "page-delegate.css": ".delegate-hero",
+};
+test("every inner page sets the space above its title from --page-head-top", () => {
+  assert.match(read("tokens.css"), /--page-head-top:\s*clamp\(/);
+  for (const [file, selector] of Object.entries(HEAD_TOP)) {
+    const own = blocks(read(file)).filter((b) => b.selector.split(",").map((s) => s.trim()).includes(selector));
+    const top = own.filter((b) => /padding(-block-start)?:\s*var\(--page-head-top\)/.test(b.body));
+    assert.ok(top.length > 0, `${file} ${selector} does not use --page-head-top`);
+  }
+});
+
 test("no heading on an inner page is set lighter than the heading weight", () => {
   for (const file of PAGE_FILES) {
     for (const b of blocks(read(file))) {

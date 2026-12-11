@@ -3,7 +3,7 @@
 .policy__head-inner {
   max-inline-size: var(--page-wrap);
   margin-inline: auto;
-  padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter) 2rem;
+  padding: var(--page-head-top) var(--gutter) 2rem;
 }
 
 .policy__title {

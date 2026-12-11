@@ -66,6 +66,8 @@
   --gutter: clamp(20px, 4.4vw, 64px);
   /* 中のページの中身の最大の幅。全てのページの左の端は、これと --gutter で決まる（2026-12-09 経営者「揃えて」） */
   --page-wrap: 72rem;
+  /* 中のページの h1 の上の余白。全てのページのメインタイトルの高さは、これで揃える（2026-12-11 経営者「ページによって、メインタイトルの位置が違う」） */
+  --page-head-top: clamp(2.5rem, 6vw, 4.5rem);
 }
 
 /* record light: kept as it is until design 6.5 is rewritten (D4). The palette gate reads this set */
