@@ -157,9 +157,25 @@ test("10: /stake/* のどれかが無い → 数は null・層を描かない", 
   assert.equal(build(feeds).stakeLayers, null);
 });
 
+test("1: 稼働率の出所の決め方は安全な側（外の観測と確かめられた時だけ false・値が無ければ null）", () => {
+  const cases = [
+    [{ network: 99.5, source: "external-median", sampleSize: 1 }, false],
+    [{ network: 99.5, source: "self-reported", sampleSize: 0 }, true],
+    [{ network: 99.5, source: "external-median", sampleSize: 0 }, true],
+    [{ network: 99.5 }, true],
+    [{ network: null, source: "self-reported", sampleSize: 0 }, null],
+  ];
+  for (const [uptime, expected] of cases) {
+    const feeds = freshFeeds();
+    feeds.validator.uptime = uptime;
+    assert.equal(build(feeds).uptimeSelfReported, expected, JSON.stringify(uptime));
+  }
+  assert.equal(build({}).uptimeSelfReported, null);
+});
+
 test("全ての JSON が無い時も投げず、全ての数が null", () => {
   const model = build({});
-  for (const key of ["uptimePct", "days", "dayTicks", "cycleBars", "cycleCount", "outage", "outageWeek", "validatorCount",
+  for (const key of ["uptimePct", "uptimeSelfReported", "days", "dayTicks", "cycleBars", "cycleCount", "outage", "outageWeek", "validatorCount",
     "validatorField", "anchors", "anchorTree", "anchorChain", "stake", "stakeLayers", "feePct"]) {
     assert.equal(model[key], null, key);
   }

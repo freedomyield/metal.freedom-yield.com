@@ -43,6 +43,7 @@ function makeDoc() {
     values: [new FakeEl(), new FakeEl()],
     source: [new FakeEl({ homeSource: "" }), new FakeEl({ homeSource: "" })],
     json: [new FakeEl({ homeJson: "/uptime/network" }), new FakeEl({ homeJson: "/no/such" })],
+    uptimeCaption: [new FakeEl()],
   };
   const keyOf = (selector) => Object.keys(HOME_SELECTORS).find((key) => HOME_SELECTORS[key] === selector);
   return {
@@ -73,7 +74,7 @@ function makeParts(order) {
   return { parts, artParts, calls, named: (name) => calls.filter((call) => call.name === name) };
 }
 
-async function mount({ missing = [], lang = "en", isNarrow = false } = {}) {
+async function mount({ missing = [], lang = "en", isNarrow = false, uptime = null } = {}) {
   const doc = makeDoc();
   const order = [];
   const fakes = makeParts(order);
@@ -81,7 +82,9 @@ async function mount({ missing = [], lang = "en", isNarrow = false } = {}) {
     order.push(`fetch:${name}`);
     if (missing.includes(name)) return Promise.reject(new Error(`feed ${name}: HTTP 503`));
     if (!Object.hasOwn(FEEDS, name)) return Promise.reject(new Error(`unexpected feed ${name}`));
-    return Promise.resolve(structuredClone(FEEDS[name]));
+    const feed = structuredClone(FEEDS[name]);
+    if (name === "validator" && uptime !== null) Object.assign(feed.uptime, uptime);
+    return Promise.resolve(feed);
   };
   await mountHomePage(doc, { lang, parts: fakes.parts, artParts: fakes.artParts, fetchFeedImpl, nowUnixImpl: () => NOW_UNIX, isNarrow });
   return { doc, order, ...fakes };
@@ -98,6 +101,14 @@ test("全ての絵の部品を、その要素とその model で 1 回ずつ呼�
     assert.equal(doc.status(art).textContent, UNTOUCHED, `${art} status`);
   }
   assert.deepEqual(named("renderCycleTable")[0].args, [doc.single.cycleTable, model.cycleBars.cycles]);
+});
+
+test("hero の説明: 自分の申告（標本 0）の時だけ申告の文に、外の観測の時は型の文のまま", async () => {
+  const typeText = UNTOUCHED;
+  const self = await mount({ lang: "ja", uptime: { source: "self-reported", sampleSize: 0 } });
+  assert.equal(self.doc.lists.uptimeCaption[0].textContent, t("home.hero.captionSelfReported", "ja"));
+  const external = await mount({ lang: "ja", uptime: { source: "external-median", sampleSize: 1 } });
+  assert.equal(external.doc.lists.uptimeCaption[0].textContent, typeText);
 });
 
 test("動きの部品は取得より先に付ける・状態の 1 行を付ける", async () => {
