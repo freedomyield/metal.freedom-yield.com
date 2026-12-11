@@ -273,7 +273,7 @@ The anchor does not prevent the operator from publishing a new, contradicting DA
 
 1. **Separation of concerns.** The validator's signing keys exist to sign consensus messages. Reusing them for off-chain manifest signing widens their attack surface for no on-chain benefit.
 2. **Operational safety.** Reading validator key material to produce an external signature is operationally risky. The operator identity key is intentionally kept off the validator host, the web host, and CI.
-3. **Toolchain.** BLS12-381 is not directly supported by common verification tooling. `ssh-keygen -Y verify` with ed25519 is universally available and produces a one-line, copy-pasteable verification.
+3. **Toolchain.** BLS12-381 is not directly supported by common verification tooling. `ssh-keygen -Y verify` with ed25519 is available in the standard OpenSSH `ssh-keygen` (8.0 and later) and produces a one-line, copy-pasteable verification.
 
 ## Scope limits
 
