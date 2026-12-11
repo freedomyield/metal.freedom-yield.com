@@ -37,7 +37,7 @@ sections:
     <li><a href="/ja/journal/">/ja/journal/</a> では、稼働履歴、validation transaction、explorer 参照を含む cycle 単位の運用記録を公開しています。<a href="/api/validator.json"><code>/api/validator.json</code></a> は現在の validator 状態を machine-readable 形式で提供します。</li>
   </ul>
   <p><strong>再現可能な public anomaly だが validator outage ではない</strong>事項(= 公開 artifact の schema 違反、 documentation の defect、 clean machine で再現しない verification recipe 等)については、 <a href="https://github.com/freedomyield/metal.freedom-yield.com/issues" rel="noopener noreferrer" target="_blank">GitHub issue</a> を開くほうが email より bandwidth が高い ── public に残り、 comment が累積し、 運用者の応答も同じく public に観測される。</p>
-  <p class="page-note">escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は <code>info@</code> と独立した自動 alert で監視されており、 incoming inquiry が本物の outage の第一報になることはない。</p>
+  <p class="page-note">escalation は意図的に single-tier。 on-call rota も pager tier も secondary contact も無い。 validator-host integrity は <code>info@</code> と独立した自動 alert で監視されており、 本物の outage の第一報は、 incoming inquiry ではなく自動 alert を主としている。</p>
 </section>
 
 <section class="page-section">
