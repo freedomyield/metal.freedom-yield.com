@@ -1,6 +1,6 @@
 # Evidence manifest (`/api/evidence.json`)
 
-A daily machine-readable summary of the validator's identity, current operational state, and the set of public artefacts a reviewer can audit. The manifest is the single JSON document a due-diligence tool can fetch to discover everything else.
+A daily machine-readable summary of the validator's identity, current operational state, and the set of public artefacts a reviewer can audit. The manifest is the single JSON document a due-diligence tool can fetch to discover the public pages and the main audit artefacts (the full endpoint catalogue is `/data/`).
 
 ## Status
 
@@ -40,6 +40,8 @@ The `public_pages` object lists the discovery surface for an automated reviewer.
 - `selection_evidence`
 - `subnet_readiness`
 - `reference_architecture`
+- `subnet_pilot`
+- `inquiry`
 - `pledge`
 - `data_catalog`
 
@@ -117,7 +119,7 @@ It is also not a frozen artefact. The `public_pages` map and the `operator_commi
 
 ## Operational invariants
 
-- Daily cadence. The manifest is the slowest-moving public JSON the validator emits.
+- Daily cadence. The manifest is regenerated every day (`generated_at` changes daily); its content changes slowly.
 - `schema_version` is pinned at `1`. Breaking changes increment it and are announced in the cycle journal.
 - `stale_input_warning: true` is itself authoritative — a consumer should treat a stale manifest as informational only and not act on the fields that depend on validator state.
 - Atomic writes: the file as served is always either the previous valid manifest or the new one, never a partial document.
