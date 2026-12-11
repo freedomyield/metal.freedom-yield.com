@@ -228,5 +228,265 @@
     "page": "verify",
     "old": "While the legacy chain is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not).",
     "new": "While the XPR Network is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not)."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host (APAC region) │ │ Web host (Japan region) │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘",
+    "new": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host │ │ Web host │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "The split is the single most consequential architectural decision in this setup, and it predates any feature work. Three reasons:",
+    "new": "The split is one of the main architectural decisions in this setup. Three reasons:"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. They cannot pivot.",
+    "new": "If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. The design limits the push key to those writes."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, ports, paths, and credentials are intentionally absent from this surface; an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model.",
+    "new": "This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, paths, and credentials are intentionally absent from this surface (the diagram shows only the service ports); an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Production operation relies on the external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material.",
+    "new": "Production operation relies on the main external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of operator key material."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Block + transaction lookup for cross-verification (anchor receipts, AddValidator transactions)",
+    "new": "Block + transaction lookup for cross-verification of AddValidator transactions (anchor receipts are cross-checked on an XPR Network explorer instead)"
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Anchor-receipt cross-check links break for visitors; raw on-chain data remains queryable via any other explorer instance or direct RPC",
+    "new": "Cross-check links for AddValidator transactions break for visitors; raw on-chain data remains queryable via any other explorer instance or direct RPC"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host (APAC region) │ │ Web host (Japan region) │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘",
+    "new": "┌────────────────────────────────┐ ┌───────────────────────────────┐ │ Validator host │ │ Web host │ │ │ │ │ │ metalgo (Metal mainnet) │ │ Caddy (HTTPS, CSP) │ │ cron-based monitoring │ │ Static public site │ │ retry-with-backoff push │ │ /api/*.json from validator │ │ │ │ │ │ inbound: 9651 (peers only) │ │ inbound: 80/443 (public) │ │ outbound: → web host (push) │ │ inbound: 22 (operator only) │ └────────────────┬───────────────┘ └────────────────▲──────────────┘ │ │ │ one-way push (forced-command wrapper) │ └─────────────────────────────────────────┘"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "この分離は本構成における最も重大なアーキテクチャ判断であり、機能追加よりも先に存在します。理由は 3 つ:",
+    "new": "この分離は本構成における主要なアーキテクチャ判断の 1 つです。理由は 3 つ:"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。横移動は不可能です。",
+    "new": "Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。この設計は、 push key で行える操作をそれらの書き込みに限ります。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "本ページはコピー&ペースト可能なデプロイガイド、 完全な config ダンプ、 他運用者に同じプロバイダや同じ仕様を採用するよう推奨する文書、 すべての runbook の網羅記述、 のいずれでもありません。 構造上のリファレンス — 原則・トポロジ・ホスト間 invariant — を示すものです。 具体的なプロバイダ・IP・ホスト名・ポート・パス・認証情報は本サーフェスには意図的に載せていません。 類似パターンを採用する運用者は、 fresh な脅威モデルに基づき独自に判断してください。",
+    "new": "本ページはコピー&ペースト可能なデプロイガイド、 完全な config ダンプ、 他運用者に同じプロバイダや同じ仕様を採用するよう推奨する文書、 すべての runbook の網羅記述、 のいずれでもありません。 構造上のリファレンス — 原則・トポロジ・ホスト間 invariant — を示すものです。 具体的なプロバイダ・IP・ホスト名・パス・認証情報は本サーフェスには意図的に載せていません (図に載せているのはサービスのポートだけです)。 類似パターンを採用する運用者は、 fresh な脅威モデルに基づき独自に判断してください。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "本番運用は以下の外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。",
+    "new": "本番運用は以下の主な外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "cross-verification のための block + transaction 参照 (anchor receipt、 AddValidator transaction)",
+    "new": "AddValidator transaction の cross-verification のための block + transaction 参照 (anchor receipt の cross-check は代わりに XPR Network の explorer で行います)"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "訪問者にとって anchor-receipt の cross-check リンクが切れる。 on-chain raw データ自体は他 explorer や直接 RPC 経由で参照可能",
+    "new": "訪問者にとって AddValidator transaction の cross-check リンクが切れる。 on-chain raw データ自体は他 explorer や直接 RPC 経由で参照可能"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "The live state file, the evidence manifest, the full catalog of public endpoints, and formal JSON Schemas for each runtime contract.",
+    "new": "The live state file, the evidence manifest, the catalog of public endpoints, and formal JSON Schemas for each runtime contract."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Folded into /api/anchor-source.json .observations_branch (cycle number / uptime / fee / self-stake / delegator events) and hashed in .artifacts_branch.public_api_files_hashed",
+    "new": "Folded into /api/anchor-source.json .observations_branch (cycle number / fee / self-stake / delegator events); the feed file itself is not among the files hashed in .artifacts_branch.public_api_files_hashed"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "A signed identity manifest is produced by a dedicated operator identity key (ed25519), independent of the validator's staker.key and BLS signer.key. Verification uses OpenSSH signatures with namespace freedom-yield/validator-identity. The validator's signing keys are not used for this process.",
+    "new": "A signed identity manifest is produced by a dedicated operator identity key (ed25519), independent of the validator's staker.key and BLS signer.key. Verification uses OpenSSH signatures with namespace freedom-yield/validator-identity plus a second ML-DSA-87 signature (identity.json.mldsa87.sig). The validator's signing keys are not used for this process."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "The identity model is a three-branch Merkle DAG: identity_branch (= operator identity-key history), observations_branch (= per-cycle uptime / fee / self-stake / delegator events), and artifacts_branch (= the published-artifact manifest). The three branch roots combine into a single dag_root_computed that is inscribed on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) by a narrow @anchor permission of the anchor account, across four eosio.token::transfer memos — one per branch (fya1c<N>-id: / -ob: / -ar:) plus the combined root (fya1c<N>:<dag_root_computed>). The prior P-Chain memo design (retired 2026-06-20) was incompatible with current Metal mainnet Durango protocol rules.",
+    "new": "The identity model is a three-branch Merkle DAG: identity_branch (= operator identity-key history), observations_branch (= per-cycle number / fee / self-stake / delegator events), and artifacts_branch (= the published-artifact manifest). The three branch roots combine into a single dag_root_computed that is inscribed on the XPR Network (an Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal, which has not happened yet) by a narrow @anchor permission of the anchor account, across four eosio.token::transfer memos — one per branch (fya1c<N>-id: / -ob: / -ar:) plus the combined root (fya1c<N>:<dag_root_computed>). The prior P-Chain memo design (retired 2026-06-20) was incompatible with current Metal mainnet Durango protocol rules."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Snapshot + rotation cadence. identity.json is a signed snapshot of operator state at the moment of issue, not a heartbeat. Anchor receipts at cycle transitions reaffirm the same commitment until the operator publishes an updated manifest. The intended update triggers are: (1) annual rotation of the ed25519 operator identity key (next: 2027-06-22), (2) addition of a new artifact to the bound set, (3) material policy change. A dag_root_computed that does not change across multiple cycles is by design — it means the operator has not asserted any new commitment in that window. Industry analogues: Certificate Transparency log (= append-only, root extends with new entries), DNSSEC zone signing (= periodic re-sign with documented cadence), long-lived OpenSSH keys with rotation policy. There is no Metal-ecosystem-standard pattern for validator identity binding; this surface is novel.",
+    "new": "Snapshot + rotation cadence. identity.json is a signed snapshot of operator state at the moment of issue, not a heartbeat. Anchor receipts at cycle transitions reaffirm the same identity commitment until the operator publishes an updated manifest. The intended update triggers are: (1) annual rotation of the ed25519 operator identity key (next: 2027-06-22), (2) addition of a new artifact to the bound set, (3) material policy change. The dag_root_computed changes at each cycle, because the observations branch grows with each cycle. Industry analogues: Certificate Transparency log (= append-only, root extends with new entries), DNSSEC zone signing (= periodic re-sign with documented cadence), long-lived OpenSSH keys with rotation policy. There is no Metal-ecosystem-standard pattern for validator identity binding; this surface is novel."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "/api/identity.schema.v1.json + example",
+    "new": "/api/identity.schema.v2.json + /api/identity.schema.v1.json + example"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "/api/identity.json + /api/identity.json.sig",
+    "new": "/api/identity.json + /api/identity.json.sig + /api/identity.json.mldsa87.sig"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Single-purpose commits in the public source repository. Each commit explains the why.",
+    "new": "Commits in the public source repository after the 2026-10-29 initial public history are single-purpose, and each explains the why."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "/commitments/ — ten items, each one with the form (commitment, rationale, what it does not imply).",
+    "new": "/commitments/ — ten items, each with a short explanation."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "/journal/ — cycle-by-cycle history with on-chain transaction links.",
+    "new": "/journal/ — cycle-by-cycle history; each cycle's validator page on the explorer is linked from /api/uptime-cycles.json."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Drill reports + post-mortems",
+    "new": "Drill reports"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Format follows docs/INCIDENT_RESPONSE.md §5 post-mortem template; first drill not yet completed",
+    "new": "Drill reports: format follows docs/INCIDENT_RESPONSE.md §5 post-mortem template; first drill not yet completed. Post-mortems that exist are referenced in /api/incidents.json (postmortemUrl)."
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Specific provider names, IPs, host paths, ports",
+    "new": "Specific provider names, IPs, host paths"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Abstracted in reference architecture; concrete values are not on a public surface",
+    "new": "Abstracted in reference architecture; its diagram shows only the service ports"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "Single-purpose public commits + pre-commit secret scan",
+    "new": "Public commits (single-purpose since the 2026-10-29 initial public history) + pre-commit secret scan"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "ライブ状態ファイル、エビデンスマニフェスト、公開エンドポイントの全カタログ、各 runtime 契約の正式 JSON Schema。",
+    "new": "ライブ状態ファイル、エビデンスマニフェスト、公開エンドポイントのカタログ、各 runtime 契約の正式 JSON Schema。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/api/anchor-source.json の .observations_branch(サイクル番号 / uptime / 手数料 / self-stake / delegator events)に折り込まれ、.artifacts_branch.public_api_files_hashed で hash されます",
+    "new": "/api/anchor-source.json の .observations_branch(サイクル番号 / 手数料 / self-stake / delegator events)に折り込まれます。 feed のファイル自体は .artifacts_branch.public_api_files_hashed の hash の一覧には入っていません"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "署名付きアイデンティティマニフェストは、 validator の staker.key および BLS signer.key とは独立した運用者専用 identity key(ed25519)で生成されます。 検証には namespace freedom-yield/validator-identity の OpenSSH signature を使います。 validator の signing key はこの過程で一切使用しません。",
+    "new": "署名付きアイデンティティマニフェストは、 validator の staker.key および BLS signer.key とは独立した運用者専用 identity key(ed25519)で生成されます。 検証には namespace freedom-yield/validator-identity の OpenSSH signature を使い、 2 つ目の署名として ML-DSA-87 (identity.json.mldsa87.sig) も持ちます。 validator の signing key はこの過程で一切使用しません。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "identity モデルは 3 枝の Merkle DAG です: identity_branch(= 運用者 identity key の履歴)、 observations_branch(= cycle 毎の uptime / 手数料 / self-stake / delegator events)、 artifacts_branch(= 公開 artifact manifest)。 3 つの branch root は dag_root_computed として 1 つに結合され、 刻印のアカウントの限定権限 @anchor によって Metal A-chain(Antelope/EOSIO 系のチェーンで、XPR Network の endpoint から到達可能)に 4 つの eosio.token::transfer memo — 各 branch(fya1c<N>-id: / -ob: / -ar:)と統合 root(fya1c<N>:<dag_root_computed>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした。",
+    "new": "identity モデルは 3 枝の Merkle DAG です: identity_branch(= 運用者 identity key の履歴)、 observations_branch(= cycle 番号 / 手数料 / self-stake / delegator events)、 artifacts_branch(= 公開 artifact manifest)。 3 つの branch root は dag_root_computed として 1 つに結合され、 刻印のアカウントの限定権限 @anchor によって XPR Network(Antelope 系のチェーン。Metallicus はこれを Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っていません)に 4 つの eosio.token::transfer memo — 各 branch(fya1c<N>-id: / -ob: / -ar:)と統合 root(fya1c<N>:<dag_root_computed>)— として刻まれます。 旧 P-Chain memo 方式(2026-06-20 撤回)は現行 Metal mainnet Durango の protocol rule と非互換でした。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "snapshot + rotation cadence の方針。 identity.json は発行時点の運用者状態の署名済 snapshot であり、 heartbeat ではありません。 cycle transition 時の anchor receipt は同じ commitment を reaffirm し、 運用者が更新版 manifest を公開するまで同じ dag_root_computed を刻み続けます。 更新トリガは: (1) ed25519 運用者 identity key の年次 rotation(次回 2027-06-22)、 (2) bound set への新 artifact 追加、 (3) 重要 policy 変更、 の 3 点です。 複数 cycle にわたって dag_root_computed が変化しないのは設計通りで、 「該当期間に運用者は新たな commitment を主張していない」ことを意味します。 業界類似事例: Certificate Transparency log(= append-only、 root は新エントリで拡張)、 DNSSEC zone signing(= 定期 re-sign + 公開 cadence)、 long-lived OpenSSH 鍵 + rotation policy。 Metal エコシステム内で validator identity binding の標準 pattern は未定であり、 本面は novel です。",
+    "new": "snapshot + rotation cadence の方針。 identity.json は発行時点の運用者状態の署名済 snapshot であり、 heartbeat ではありません。 cycle transition 時の anchor receipt は同じ identity の commitment を reaffirm し、 運用者が更新版 manifest を公開するまで同じ identity manifest を指し続けます。 更新トリガは: (1) ed25519 運用者 identity key の年次 rotation(次回 2027-06-22)、 (2) bound set への新 artifact 追加、 (3) 重要 policy 変更、 の 3 点です。 dag_root_computed は cycle ごとに変わります (observations の枝が cycle ごとに増えるため)。 業界類似事例: Certificate Transparency log(= append-only、 root は新エントリで拡張)、 DNSSEC zone signing(= 定期 re-sign + 公開 cadence)、 long-lived OpenSSH 鍵 + rotation policy。 Metal エコシステム内で validator identity binding の標準 pattern は未定であり、 本面は novel です。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/api/identity.schema.v1.json + example",
+    "new": "/api/identity.schema.v2.json + /api/identity.schema.v1.json + example"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/api/identity.json + /api/identity.json.sig",
+    "new": "/api/identity.json + /api/identity.json.sig + /api/identity.json.mldsa87.sig"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "公開リポジトリの単一目的 commit。 各 commit は「なぜ」を説明します。",
+    "new": "公開リポジトリの commit のうち、 2026-10-29 の初期の公開履歴より後のものは単一目的で、 「なぜ」を説明しています。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/ja/commitments/ — 10 項目、 各項目は (commitment / 根拠 / それが意味しないもの) の構成。",
+    "new": "/ja/commitments/ — 10 項目、 各項目に短い説明が付きます。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "/ja/journal/ — on-chain transaction リンク付きの cycle 履歴。",
+    "new": "/ja/journal/ — cycle ごとの履歴。 各 cycle の explorer 上の validator のページへのリンクは /api/uptime-cycles.json にあります。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "Drill 報告書 + post-mortem",
+    "new": "Drill 報告書"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "フォーマットは docs/INCIDENT_RESPONSE.md §5 post-mortem テンプレート準拠。 初回 drill はまだ未実施",
+    "new": "Drill 報告書: フォーマットは docs/INCIDENT_RESPONSE.md §5 post-mortem テンプレート準拠。 初回 drill はまだ未実施。 在る post-mortem は /api/incidents.json の postmortemUrl が指します。"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "具体的なプロバイダ名・IP・ホストパス・port",
+    "new": "具体的なプロバイダ名・IP・ホストパス"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "リファレンスアーキテクチャでは抽象化、 具体値は公開 surface に載せません",
+    "new": "リファレンスアーキテクチャでは抽象化、 図に載せているのはサービスの port だけです"
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "単一目的の公開 commit + pre-commit secret scan",
+    "new": "公開 commit (2026-10-29 の初期の公開履歴より後は単一目的) + pre-commit secret scan"
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "Continuous mainnet cycles since 2026-05-19, with the audit trail at /journal/ + /api/uptime-cycles.json.",
+    "new": "Mainnet cycles since 2026-05-19, with gaps between cycles; the audit trail is at /journal/ + /api/uptime-cycles.json."
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "9 unilateral commitments, 7 honest risk disclosures, public incident log, machine-readable evidence manifest at /api/evidence.json.",
+    "new": "10 unilateral commitments, 8 honest risk disclosures, public incident log, machine-readable evidence manifest at /api/evidence.json."
+  },
+  {
+    "page": "subnet-pilot",
+    "old": "/selection-evidence/ — twelve-row evidence index",
+    "new": "/selection-evidence/ — fourteen-row evidence index"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "2026-05-19 以降 mainnet cycle 継続中、 audit trail は /ja/journal/ + /api/uptime-cycles.json",
+    "new": "2026-05-19 以降 mainnet cycle を重ねています (cycle の間に隙間があります)、 audit trail は /ja/journal/ + /api/uptime-cycles.json"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "9 個の unilateral commitments、 7 個の honest リスク開示、 公開 incident log、 機械可読 evidence manifest at /api/evidence.json",
+    "new": "10 個の unilateral commitments、 8 個の honest リスク開示、 公開 incident log、 機械可読 evidence manifest at /api/evidence.json"
+  },
+  {
+    "page": "ja/subnet-pilot",
+    "old": "/ja/selection-evidence/ — 12 row evidence 索引",
+    "new": "/ja/selection-evidence/ — 14 row evidence 索引"
+  },
+  {
+    "page": "subnet-readiness",
+    "old": "Active validator on Metal Blockchain primary network. Cycles since 2026-05-19, continuous to date.",
+    "new": "Active validator on Metal Blockchain primary network. Cycles since 2026-05-19, with gaps between cycles; each cycle's uptime is at /journal/ and /api/uptime-cycles.json."
+  },
+  {
+    "page": "ja/subnet-readiness",
+    "old": "Metal Blockchain primary network の active validator。2026-05-19 以降の cycle を継続中。",
+    "new": "Metal Blockchain primary network の active validator。2026-05-19 以降の cycle を重ねています。 cycle の間に隙間があり、 各 cycle の uptime は /ja/journal/ と /api/uptime-cycles.json にあります。"
   }
 ]
