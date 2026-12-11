@@ -37,7 +37,7 @@ sections:
 
 <article>
 <h3>disk 満杯 / RAM 圧迫 / peer 数崩壊</h3>
-<p>常時監視。別系統のアラートパイプライン → 運用者の端末が disk &gt; 85% / RAM &gt; 90% / peer 数 &lt; ~50 / <code>metalgo</code> プロセス消失で発火します。多くの event は public uptime% が気付く前に解消されます。</p>
+<p>5 分ごとに監視(validator host 内の監視と外部の見張り)。別系統のアラートパイプライン → 運用者の端末が disk &gt; 85% / RAM &gt; 95% / peer 数 &lt; 10 / <code>metalgo</code> の container 消失で発火します。多くの event は public uptime% が気付く前に解消されます。</p>
 </article>
 </section>
 

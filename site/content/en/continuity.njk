@@ -37,7 +37,7 @@ sections:
 
 <article>
 <h3>Disk fill, RAM pressure, peer count collapse</h3>
-<p>Monitored continuously. A separate alert pipeline → operator phone fires on disk &gt; 85%, RAM &gt; 90%, peer count &lt; ~50, or <code>metalgo</code> process absence. Most events are resolved before public uptime% would notice.</p>
+<p>Monitored every five minutes, by a monitor on the validator host and an external watch. A separate alert pipeline → operator phone fires on disk &gt; 85%, RAM &gt; 95%, peer count &lt; 10, or <code>metalgo</code> container absence. Most events are resolved before public uptime% would notice.</p>
 </article>
 </section>
 
