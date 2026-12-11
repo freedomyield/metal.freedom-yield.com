@@ -277,7 +277,7 @@
 					"type": "number",
 					"minimum": 0,
 					"maximum": 100,
-					"description": "Uptime percent observed during the anchored period (from prev anchor to now). Observation, not commitment."
+					"description": "Uptime percent of the most recent daily uptime sample at generation time: a one-day value, not an average over the period since the previous anchor. Observation, not commitment."
 				},
 				"period_incident_count_observed": {
 					"type": "integer",
