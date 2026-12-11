@@ -228,5 +228,155 @@
     "page": "verify",
     "old": "While the legacy chain is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not).",
     "new": "While the XPR Network is still served, the same tx_id can also be re-fetched live from any XPR Network Hyperion endpoint and compared (volatile fields such as query_time_ms differ; the actions do not)."
+  },
+  {
+    "page": "pledge",
+    "old": "Article 3 — Fee stability: /commitments/ (§ Fee policy) + /api/validator.json",
+    "new": "Article 3 — Fee stability: /api/validator.json (delegationFee)"
+  },
+  {
+    "page": "ja/pledge",
+    "old": "第 3 条 — 手数料の安定性: /ja/commitments/(手数料方針セクション)+ /api/validator.json",
+    "new": "第 3 条 — 手数料の安定性: /api/validator.json(delegationFee)"
+  },
+  {
+    "page": "commitments",
+    "old": "Every monthly cycle's AddPermissionlessValidatorTx ID is published with an explorer link on the cycle journal. Each entry includes period start / end, self-stake amount, fee, and the canonical explorer URL — so anyone can reconstruct the full renewal history from the public site without trusting any number rendered here.",
+    "new": "Every monthly cycle is published with a link to the validator's explorer page on the cycle journal. Each entry includes period start / end, self-stake amount, fee, and the canonical explorer URL — so anyone can reconstruct the full renewal history from the public site without trusting any number rendered here."
+  },
+  {
+    "page": "ja/commitments",
+    "old": "毎月の cycle 毎に発行される AddPermissionlessValidatorTx の ID は、explorer link 付きで 運用日誌 に公開する。各 entry には期間 start / end、self-stake 額、手数料、canonical な explorer URL を含む。これにより、本サイト上の表示値を信用せずとも、第三者が公開情報のみから再登録の全履歴を再構成できる。",
+    "new": "毎月の cycle は、validator の explorer ページへの link 付きで 運用日誌 に公開する。各 entry には期間 start / end、self-stake 額、手数料、canonical な explorer URL を含む。これにより、本サイト上の表示値を信用せずとも、第三者が公開情報のみから再登録の全履歴を再構成できる。"
+  },
+  {
+    "page": "decommission",
+    "old": "A delegator who checks the validator surface monthly will see the notice for at least three cycles before the validator stops.",
+    "new": "A delegator who checks the validator surface monthly will see the notice for about three cycles before the validator stops."
+  },
+  {
+    "page": "decommission",
+    "old": "The monthly cycle ending is normal operation. The operator re-registers a new cycle on the same NodeID; delegators see continuous service. Cycle history is on the cycle journal.",
+    "new": "The monthly cycle ending is normal operation. The operator re-registers a new cycle on the same NodeID; the recorded gaps between one cycle's end and the next one's start are 7 to 44 minutes. Cycle history is on the cycle journal."
+  },
+  {
+    "page": "decommission",
+    "old": "Replacing the underlying validator host while keeping the same NodeID is a continuity event documented on continuity. Not a decommission.",
+    "new": "Replacing the underlying validator host while keeping the same NodeID is not a decommission."
+  },
+  {
+    "page": "decommission",
+    "old": "Continuity — adjacent events (host migration, incident response) that are explicitly distinguished from a decommission.",
+    "new": "Continuity — scenarios adjacent to a decommission (hardware or hosting-provider outage, operator unavailability) and what each means for delegators."
+  },
+  {
+    "page": "ja/decommission",
+    "old": "validator surface を月次で確認する委任者は、 validator 停止前に少なくとも 3 cycle 分予告を目にできる。",
+    "new": "validator surface を月次で確認する委任者は、 validator 停止前に約 3 cycle 分予告を目にできる。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "毎月の cycle 終了は normal operation。 運用者が同じ NodeID で新 cycle を再登録、 委任者は連続サービスを受ける。 履歴は 運用日誌。",
+    "new": "毎月の cycle 終了は normal operation。 運用者が同じ NodeID で新 cycle を再登録、 記録した cycle 間の隙間(前の終わりから次の始まりまで)は 7〜44 分。 履歴は 運用日誌。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "同じ NodeID を維持しつつ validator host を入れ替えるのは 事業継続性 ページに記載の continuity event。 廃止ではない。",
+    "new": "同じ NodeID を維持しつつ validator host を入れ替えるのは廃止ではない。"
+  },
+  {
+    "page": "ja/decommission",
+    "old": "事業継続性 — 廃止と明示的に区別される隣接 event(host 移行、 incident response 等)。",
+    "new": "事業継続性 — 廃止に隣接するシナリオ(ハードウェア / ホスティング provider 障害、運用者の不在)と、それぞれが委任者に意味すること。"
+  },
+  {
+    "page": "continuity",
+    "old": "Delegations unlock automatically when the cycle ends. Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule. The validator's existence is not required for that.",
+    "new": "Delegations unlock automatically at the end time set for each delegation (the same as the validator's period end, or earlier). Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule. The validator's existence is not required for that."
+  },
+  {
+    "page": "continuity",
+    "old": "Handled. metalgo runs under systemd with Restart=on-failure; the host comes back from a reboot to a running validator in under 90 seconds. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number.",
+    "new": "Handled. metalgo runs in a Docker container with restart: unless-stopped; the host comes back from a reboot to a running validator in under 90 seconds. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number."
+  },
+  {
+    "page": "continuity",
+    "old": "The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake and accrued rewards are unaffected — the validator simply reconnects when the host comes back. Persistent failure (provider-side data loss) is recoverable from staker-key backups; see the operator section below.",
+    "new": "The validator runs on a validator host production-grade VPS instance. A regional validator host outage of more than a few minutes would show up as a measurable uptime% dip. Self-stake is unaffected — the validator simply reconnects when the host comes back. Rewards for the period are earned only if its uptime stays at or above the network's reward threshold (currently 80%). Persistent failure (provider-side data loss) is recoverable from staker-key backups; see the operator section below."
+  },
+  {
+    "page": "continuity",
+    "old": "Monitored continuously. A separate alert pipeline → operator phone fires on disk > 85%, RAM > 90%, peer count < ~50, or metalgo process absence. Most events are resolved before public uptime% would notice.",
+    "new": "Monitored every five minutes, by a monitor on the validator host and an external watch. A separate alert pipeline → operator phone fires on disk > 85%, RAM > 95%, peer count < 10, or metalgo container absence. Most events are resolved before public uptime% would notice."
+  },
+  {
+    "page": "continuity",
+    "old": "The renewal transaction is filed two days before the period end. If the operator becomes unable to file it, the validator simply expires at endTime. Self-stake and any unclaimed rewards return to the operator's P-Chain address. Active delegations from that cycle return to their delegators automatically — no operator action required. The validator can be re-registered later from a fresh AddPermissionlessValidatorTx once the operator is available again, or never. Nothing is destroyed by absence.",
+    "new": "The renewal transaction is filed right after the period ends (the recorded gaps between cycles are 7 to 44 minutes). If the operator becomes unable to file it, the validator simply expires at endTime. Self-stake and any unclaimed rewards return to the operator's P-Chain address. Active delegations from that cycle return to their delegators automatically — no operator action required. The validator can be re-registered later from a fresh AddPermissionlessValidatorTx once the operator is available again, or never. Nothing is destroyed by absence."
+  },
+  {
+    "page": "ja/continuity",
+    "old": "cycle 終了時に委任は自動的に解除されます。仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します。validator 本体の存在は必要条件ではありません。",
+    "new": "委任は、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に自動的に解除されます。仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します。validator 本体の存在は必要条件ではありません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "対応済。metalgo は systemd の Restart=on-failure で起動、ホスト再起動後 90 秒以内に validator が再稼働します。P-Chain 上の uptime% が落ちるのは、十分な数の peer が一定時間以上の downtime を観測 + 合意投票が動いた場合のみなので、一発の再起動は public 数値上はほぼ見えません。",
+    "new": "対応済。metalgo は Docker の container で restart: unless-stopped を付けて動かしており、ホスト再起動後 90 秒以内に validator が再稼働します。P-Chain 上の uptime% が落ちるのは、十分な数の peer が一定時間以上の downtime を観測 + 合意投票が動いた場合のみなので、一発の再起動は public 数値上はほぼ見えません。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake と累積報酬は影響を受けません — ホストが復帰すれば validator は再接続します。永続的な障害(provider 側のデータ消失)は staker key バックアップから復旧可能(下記運用者セクション参照)。",
+    "new": "validator は validator host production-grade VPS で稼働しています。数分以上の validator host リージョン障害は uptime% に観測可能な凹みとして現れます。self-stake は影響を受けません — ホストが復帰すれば validator は再接続します。その期間の報酬は、uptime が network の報酬の閾値(今は 80%)以上なら得られます。永続的な障害(provider 側のデータ消失)は staker key バックアップから復旧可能(下記運用者セクション参照)。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "常時監視。別系統のアラートパイプライン → 運用者の端末が disk > 85% / RAM > 90% / peer 数 < ~50 / metalgo プロセス消失で発火します。多くの event は public uptime% が気付く前に解消されます。",
+    "new": "5 分ごとに監視(validator host 内の監視と外部の見張り)。別系統のアラートパイプライン → 運用者の端末が disk > 85% / RAM > 95% / peer 数 < 10 / metalgo の container 消失で発火します。多くの event は public uptime% が気付く前に解消されます。"
+  },
+  {
+    "page": "ja/continuity",
+    "old": "再登録 tx は期間終了の 2 日前に投入する運用です。運用者が tx を投入できなくなれば、validator は endTime で素直に失効します。self-stake と未請求報酬は運用者の P-Chain アドレスに戻ります。その cycle にあった委任は自動的に各委任者に返却されます — 運用者のアクション不要。validator は運用者が動けるようになってから新規 AddPermissionlessValidatorTx で再登録するか、もしくは二度と再登録しないかは自由です。不在によって何かが破壊されることはありません。",
+    "new": "再登録 tx は期間が終わった直後に投入する運用です(記録した cycle 間の隙間は 7〜44 分)。運用者が tx を投入できなくなれば、validator は endTime で素直に失効します。self-stake と未請求報酬は運用者の P-Chain アドレスに戻ります。その cycle にあった委任は自動的に各委任者に返却されます — 運用者のアクション不要。validator は運用者が動けるようになってから新規 AddPermissionlessValidatorTx で再登録するか、もしくは二度と再登録しないかは自由です。不在によって何かが破壊されることはありません。"
+  },
+  {
+    "page": "risk-disclosure",
+    "old": "Few large delegators can concentrate received stake. A single large delegator leaving at cycle end materially changes the validator's economics. This is a fact of being a small validator and is not mitigated by any operator action available within the current scale.",
+    "new": "Received stake can be concentrated in one or a few delegators (the current count is delegatorCount in /api/validator.json). A single large delegator leaving when its delegation ends materially changes the validator's economics. This is a fact of being a small validator and is not mitigated by any operator action available within the current scale."
+  },
+  {
+    "page": "risk-disclosure",
+    "old": "The public site at metal.freedom-yield.com can be unreachable while metalgo keeps producing consensus signals. Conversely, the site can be up while the validator has degraded. Always verify validator state on chain via the explorer or /api/validator.json.",
+    "new": "The public site at metal.freedom-yield.com can be unreachable while metalgo keeps producing consensus signals. Conversely, the site can be up while the validator has degraded. Always verify validator state on chain via the explorer or the public RPC (api.metalblockchain.org); /api/validator.json is the operator's published copy."
+  },
+  {
+    "page": "risk-disclosure",
+    "old": "Validating a subnet typically requires additional metalgo process(es) and dedicated capacity. This validator's current infrastructure does not automatically cover subnet validation; that would be a separate undertaking, announced in advance per commitment §8 if and when undertaken.",
+    "new": "Validating a subnet typically requires additional metalgo process(es) and dedicated capacity. This validator's current infrastructure does not automatically cover subnet validation; that would be a separate undertaking, announced in advance, as described under Subnet validation joining on continuity, if and when undertaken."
+  },
+  {
+    "page": "ja/risk-disclosure",
+    "old": "少数の大口委任者が受入 stake を集中させる可能性がある。cycle 末に大口委任者 1 件が抜けるだけで本 validator の経済構造は 大きく変動する。これは小規模 validator である事実の帰結であり、現スケールにおいて運用者が取り得る mitigation は存在しない。",
+    "new": "受入 stake は 1 件または少数の委任者に集中しうる(今の件数は /api/validator.json の delegatorCount)。委任の終了で大口委任者 1 件が抜けるだけで本 validator の経済構造は 大きく変動する。これは小規模 validator である事実の帰結であり、現スケールにおいて運用者が取り得る mitigation は存在しない。"
+  },
+  {
+    "page": "ja/risk-disclosure",
+    "old": "metal.freedom-yield.com が到達不能でも metalgo は consensus signal を発信し続ける場合がある。 逆にサイトが見えていても validator が degrade している場合がある。validator の状態確認は必ず explorer または /api/validator.json で on-chain に確認すること。",
+    "new": "metal.freedom-yield.com が到達不能でも metalgo は consensus signal を発信し続ける場合がある。 逆にサイトが見えていても validator が degrade している場合がある。validator の状態確認は必ず explorer または 公開 RPC(api.metalblockchain.org)で on-chain に確認すること。/api/validator.json は運用者が公開する写しである。"
+  },
+  {
+    "page": "ja/risk-disclosure",
+    "old": "subnet validation は通常、metalgo プロセスを追加で要し、専用 capacity も必要となる。本 validator の 現行インフラは subnet validation を自動的にカバーしない。subnet 参加は別個の取り組みであり、実施する場合は commitment §8 に従い事前に公示する。",
+    "new": "subnet validation は通常、metalgo プロセスを追加で要し、専用 capacity も必要となる。本 validator の 現行インフラは subnet validation を自動的にカバーしない。subnet 参加は別個の取り組みであり、実施する場合は 事業継続性ページの「subnet への validation 参加」に書いた通り事前に公示する。"
+  },
+  {
+    "page": "security-posture",
+    "old": "Private staking key. Never leaves the host's encrypted volume. Classified SECRET (S1).",
+    "new": "Private staking key. Kept on the host's encrypted volume; only an encrypted backup is stored off-host, never the plain key. Classified SECRET (S1)."
+  },
+  {
+    "page": "ja/security-posture",
+    "old": "staking 私鍵。 host の暗号化 volume 外には絶対に出ない。 SECRET 分類(S1)。",
+    "new": "staking 私鍵。 host の暗号化 volume に置く。 off-host に出るのは暗号化した backup だけで、 平文は host の外に出さない。 SECRET 分類(S1)。"
   }
 ]
