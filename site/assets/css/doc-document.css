@@ -43,7 +43,7 @@
   text-decoration: none;
 }
 .document__link:hover { border-color: var(--color-accent-text); }
-.document__link-label { display: block; font-weight: 500; color: var(--color-accent-text); }
+.document__link-label { display: block; font-weight: var(--weight-medium); color: var(--color-accent-text); }
 .document__link-note { display: block; font-size: var(--text-label); color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .document__body a.document__link[target="_blank"]::after { content: none; }
 

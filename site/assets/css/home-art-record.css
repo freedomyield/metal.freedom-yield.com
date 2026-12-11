@@ -18,7 +18,7 @@
 .art-day-ticks__tick--cycle { stroke: var(--color-text-primary); stroke-width: 2.5; }
 .art-day-ticks__tick--gap { stroke: var(--color-text-primary); stroke-width: 2; }
 .art-day-ticks__base { stroke: var(--color-text-secondary); stroke-width: 1; }
-.art-day-ticks__cycle { fill: var(--color-text-primary); font-family: var(--font-sans); font-size: 15px; font-weight: 600; }
+.art-day-ticks__cycle { fill: var(--color-text-primary); font-family: var(--font-sans); font-size: 15px; font-weight: var(--weight-strong); }
 .art-day-ticks__reveal { transform-box: fill-box; transform-origin: 0 50%; }
 
 /* ---- 3. cycle の棒 ---- */
@@ -28,7 +28,7 @@
 .art-cycle-bars__rule { stroke: var(--color-text-secondary); stroke-width: 1; }
 .art-cycle-bars__axis,
 .art-cycle-bars__cycle { fill: var(--color-text-secondary); font-family: var(--font-sans); font-size: 15px; }
-.art-cycle-bars__value { fill: var(--color-text-primary); font-family: var(--font-sans); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.art-cycle-bars__value { fill: var(--color-text-primary); font-family: var(--font-sans); font-size: 17px; font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; }
 .art-cycle-bars__value--low { font-size: 22px; }
 
 /* ---- 4. 届かなかった網 ---- */
@@ -127,4 +127,4 @@
   transform: translate(-50%, calc(-100% - 0.5rem));
 }
 .chart-tip[hidden] { display: none; }
-.chart-tip__value { color: var(--color-text-primary); font-weight: 600; }
+.chart-tip__value { color: var(--color-text-primary); font-weight: var(--weight-strong); }
