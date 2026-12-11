@@ -328,7 +328,7 @@
     <p>Append-only line-delimited JSON mirror of the full Gini / top-10 / Metallicus share / validator count history. One JSON object per line. Use this for long-window analyses or charting beyond the 24-entry preview. Same schema as <code>peers-gini.json</code> entries.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/peers-gini-history.jsonl"><code>/api/peers-gini-history.jsonl</code></a></dd>
-      <dt>Updated</dt><dd>Daily at 13:00 JST (04:00 UTC), appended only</dd>
+      <dt>Updated</dt><dd>Daily at 13:00 JST (04:00 UTC): one new line at the end, and the file is re-published whole</dd>
       <dt>Retention</dt><dd>Keep-forever. Growth: ~130 bytes/day ≈ 47 KB/year.</dd>
     </dl>
     <details class="document__example">
@@ -372,7 +372,7 @@
     <p>Append-only mirror of the full fee-market history. Same schema as <code>fee-market.json</code> entries. Use for fee compression / dispersion analysis over long windows — especially relevant where <a href="https://build.avax.network/docs/acps/176-dynamic-evm-gas-limit-and-price-discovery-updates" rel="noopener noreferrer" target="_blank">ACP-176</a> (implemented behind Avalanche's Fortuna upgrade flag) lets validators set gas-target preferences; this page does not state when it became active on Metal.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/fee-market-history.jsonl"><code>/api/fee-market-history.jsonl</code></a></dd>
-      <dt>Updated</dt><dd>Daily at 13:00 JST (04:00 UTC), appended only</dd>
+      <dt>Updated</dt><dd>Daily at 13:00 JST (04:00 UTC): one new line at the end, and the file is re-published whole</dd>
       <dt>Retention</dt><dd>Keep-forever. Growth: ~180 bytes/day ≈ 65 KB/year.</dd>
     </dl>
   
