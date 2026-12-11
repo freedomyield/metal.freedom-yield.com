@@ -70,6 +70,34 @@ test("only the shared page head writes an h1 on an inner page", async () => {
   for (const file of files) assert.doesNotMatch(readFileSync(file, "utf8"), /<h1\b/, file);
 });
 
+// 5) 頭の下から本文の最初の物までは --page-body-top、節の見出し（h2）の下は --section-title-gap（base.css の h2 だけ）。
+//    ページの CSS は h2・節の題の字の大きさ・行の高さ・下の余白を書かない（ハブのまとまりの題と機械の帯の題は別の部品）。
+const BODY_TOP = {
+  "page-toc.css": ".page-layout",
+  "doc-hub.css": ".hub__body",
+  "page-network.css": ".network",
+  "page-journal.css": ".journal-page__body",
+  "page-delegate.css": ".delegate-terms",
+};
+test("every inner page starts its body --page-body-top under the head", () => {
+  for (const [file, selector] of Object.entries(BODY_TOP)) {
+    const own = blocks(read(file)).filter((b) => b.selector.split(",").map((x) => x.trim()).includes(selector));
+    assert.ok(own.some((b) => /padding(-block-start)?:\s*var\(--page-body-top\)/.test(b.body)), `${file} ${selector}`);
+  }
+});
+
+test("only base.css sets the section heading size and the space under it", () => {
+  assert.match(read("base.css"), /\nh2 \{ margin-block-end: var\(--section-title-gap\); font-size: var\(--text-lead\); \}/);
+  const OWN_PARTS = new Set([".hub__group-title", ".hub__machine-title"]);
+  for (const file of PAGE_FILES) {
+    for (const b of blocks(read(file))) {
+      const selectors = b.selector.split(",").map((x) => x.trim());
+      if (!selectors.some((x) => /(\bh2\b|section-title|section__title)/.test(x)) || selectors.every((x) => OWN_PARTS.has(x))) continue;
+      assert.doesNotMatch(b.body, /font-size|line-height|margin-block-end|margin-bottom|margin:/, `${file} ${b.selector}`);
+    }
+  }
+});
+
 test("no heading on an inner page is set lighter than the heading weight", () => {
   for (const file of PAGE_FILES) {
     for (const b of blocks(read(file))) {
@@ -82,7 +110,7 @@ test("no heading on an inner page is set lighter than the heading weight", () =>
 test("base.css keeps three heading steps", () => {
   const base = read("base.css");
   assert.match(base, /\nh1 \{ font-size: var\(--text-section-title\); \}/);
-  assert.match(base, /\nh2 \{ font-size: var\(--text-lead\); \}/);
+  assert.match(base, /\nh2 \{ margin-block-end: var\(--section-title-gap\); font-size: var\(--text-lead\); \}/);
   assert.match(base, /\nh3, h4, h5, h6 \{ font-size: var\(--text-body\); \}/);
 });
 

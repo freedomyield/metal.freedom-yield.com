@@ -4,7 +4,7 @@
 .hub__body {
   max-inline-size: var(--page-wrap);
   margin-inline: auto;
-  padding: clamp(2rem, 4vw, 3rem) var(--gutter) clamp(2.5rem, 5vw, 4rem);
+  padding: var(--page-body-top) var(--gutter) clamp(2.5rem, 5vw, 4rem);
 }
 
 /* 広い画面で 2 列。狭い画面（30rem に満たない幅）では 1 列に畳まれる */

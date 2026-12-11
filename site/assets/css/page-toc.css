@@ -6,7 +6,7 @@
   gap: 2rem 4rem;
   max-inline-size: var(--page-wrap);
   margin-inline: auto;
-  padding: 3rem var(--gutter) 5rem;
+  padding: var(--page-body-top) var(--gutter) 5rem;
 }
 
 @media (width >= 60rem) {

@@ -60,7 +60,7 @@
 .scorecard__legend-item--bilateral .scorecard__mark::before { content: "\25C7"; }
 .scorecard__legend-item--open .scorecard__mark::before { content: "\25CB"; }
 
-.scorecard__section-title { font-size: var(--text-lead); font-weight: var(--weight-heading); margin-block: 2.5rem 0.75rem; }
+.scorecard__section-title { margin-block-start: 2.5rem; }
 .scorecard__lead { color: var(--color-text-secondary); max-inline-size: var(--measure); }
 
 .scorecard__table {

@@ -72,6 +72,10 @@
   --page-title-gap: 1rem;
   /* 中のページの頭の下の余白（リード文・頭書きの下から頭の終わりまで） */
   --page-head-bottom: 2rem;
+  /* 頭の下の終わりから本文の最初の物までの余白（全ての中のページで同じ） */
+  --page-body-top: 3rem;
+  /* 節の見出し（h2）の下の余白。全ページで同じ（base.css の h2 だけが使う） */
+  --section-title-gap: 1rem;
 }
 
 /* record light: kept as it is until design 6.5 is rewritten (D4). The palette gate reads this set */

@@ -6,6 +6,7 @@
   margin-inline: auto;
   padding: var(--gutter);
 }
+.delegate-terms { padding-block-start: var(--page-body-top); }
 
 .delegate-terms__list {
   display: grid;

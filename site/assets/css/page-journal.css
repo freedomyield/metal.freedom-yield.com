@@ -2,7 +2,7 @@
 .journal-page__body {
 	max-inline-size: var(--page-wrap);
 	margin-inline: auto;
-	padding: 0 var(--gutter) 4rem;
+	padding: var(--page-body-top) var(--gutter) 4rem;
 }
 
 /* 記録のまとめ: 表の見出しの並びで、値を大きく・名を小さく。 */
@@ -22,10 +22,7 @@
 .journal-facts dd code { font-size: var(--text-body); }
 .journal-facts dd code { font-size: var(--text-body); }
 
-.journal-section__title { font-size: var(--text-lead); margin-block-end: 1rem; }
-
 /* 毎日の記録: 帯の上に、選んだ日の読み出し 1 行（設計書 6.5「帯の上の 1 か所」）。札と凡例は帯の下。 */
-.journal-strip { margin-block-start: clamp(3rem, 8vw, 6rem); }
 .journal-strip__serious { margin: 0 0 1rem; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .journal-strip__readout {
 	margin: 0 0 0.75rem;

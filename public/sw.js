@@ -6,7 +6,7 @@
 // Range header is not touched at all.
 "use strict";
 
-const CACHE_VERSION = "1f710af23588";
+const CACHE_VERSION = "80fb02072b95";
 const SHELL_CACHE = "shell-" + CACHE_VERSION;
 const DATA_CACHE = "data-" + CACHE_VERSION;
 
@@ -14,30 +14,30 @@ const SHELL_ASSETS = [
 	"/",
 	"/about-metal/",
 	"/assets/apple-touch-icon.png",
-	"/assets/css/base.3901b64f.css",
+	"/assets/css/base.cdbc8f7d.css",
 	"/assets/css/day-strip.f9d60ece.css",
 	"/assets/css/doc-changelog.6123b546.css",
-	"/assets/css/doc-document.561add6a.css",
-	"/assets/css/doc-hub.e306ead7.css",
-	"/assets/css/doc-ledger.25ddd038.css",
-	"/assets/css/doc-policy.775ed06b.css",
-	"/assets/css/doc-scorecard.8885f205.css",
+	"/assets/css/doc-document.14fa5e6b.css",
+	"/assets/css/doc-hub.568d1181.css",
+	"/assets/css/doc-ledger.e5fda170.css",
+	"/assets/css/doc-policy.965d69cd.css",
+	"/assets/css/doc-scorecard.b468b189.css",
 	"/assets/css/home-art-anchor.46c18d55.css",
 	"/assets/css/home-art-record.cf43eec0.css",
 	"/assets/css/journal.c9132564.css",
 	"/assets/css/live-status.dc63c4e5.css",
-	"/assets/css/page-delegate.b7a41c85.css",
+	"/assets/css/page-delegate.997f775c.css",
 	"/assets/css/page-head.7d54c65d.css",
 	"/assets/css/page-home.5b29fc28.css",
-	"/assets/css/page-journal.29faa13f.css",
-	"/assets/css/page-network.ede8549c.css",
-	"/assets/css/page-toc.99c9559f.css",
+	"/assets/css/page-journal.30298bc3.css",
+	"/assets/css/page-network.653d722a.css",
+	"/assets/css/page-toc.e3f5b30d.css",
 	"/assets/css/reward-calculator.0237d712.css",
 	"/assets/css/site-nav.af987114.css",
 	"/assets/css/source-drawer.db945b07.css",
 	"/assets/css/theme-instrument.8f7a0674.css",
 	"/assets/css/theme-paper.6d404400.css",
-	"/assets/css/tokens.33ec0006.css",
+	"/assets/css/tokens.7f8f1fae.css",
 	"/assets/icon-192.png",
 	"/assets/icon-512.png",
 	"/assets/js/art-anchor-chain.5369e436.js",

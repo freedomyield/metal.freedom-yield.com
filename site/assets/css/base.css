@@ -33,7 +33,7 @@ h1, h2, h3, h4, h5, h6 {
 /* 見出しの段は 3 つだけ: ページの題（h1）・節（h2）・小見出し（h3 以下）。太さは全て --weight-heading。
    ホームの節の題は自分の class（.home-section__title）で大きく出す */
 h1 { font-size: var(--text-section-title); }
-h2 { font-size: var(--text-lead); }
+h2 { margin-block-end: var(--section-title-gap); font-size: var(--text-lead); }
 h3, h4, h5, h6 { font-size: var(--text-body); }
 
 p, li, dd, blockquote { max-inline-size: var(--measure); }
@@ -77,6 +77,8 @@ img, svg, canvas { max-inline-size: 100%; }
   .photo-band { height: min(56svh, 26rem); }
   .photo-band--column { height: auto; margin-block: 1.75rem; border-radius: 1rem; }
 }
+/* 本文の最初に置いた写真は、頭の下の余白（--page-body-top）だけで離す */
+.photo-band--column:first-child { margin-block-start: 0; }
 
 .figure {
   font-variant-numeric: tabular-nums;

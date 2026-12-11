@@ -5,7 +5,7 @@
   gap: calc(var(--gutter) * 1.25);
   max-inline-size: var(--page-wrap);
   margin-inline: auto;
-  padding: 0 var(--gutter) var(--gutter);
+  padding: var(--page-body-top) var(--gutter) var(--gutter);
 }
 
 .network__facts {

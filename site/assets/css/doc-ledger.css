@@ -30,7 +30,6 @@
   border-block-start: 1px solid var(--color-line);
   scroll-margin-block-start: 1.5rem;
 }
-.ledger__section-title { font-size: var(--text-lead); font-weight: var(--weight-heading); margin-block: 0 0.75rem; }
 .ledger__lead { color: var(--color-text-secondary); max-inline-size: var(--measure); }
 
 /* 章の札: 飾り。画像は持たず、罫と文字だけ */
