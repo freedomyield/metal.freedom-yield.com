@@ -181,7 +181,7 @@ against the real key. Common causes:
 
 - Missing `jq`, `shasum`, `xxd` — install via Homebrew.
 - Network egress blocked to `metal.freedom-yield.com` — fix DNS / VPN.
-- `ssh-keygen` older than 8.0 — Apple Silicon Macs ship 9.x by default;
+- `ssh-keygen` older than 8.1 (the release that added `-Y sign`/`-Y verify`; see https://www.openssh.com/txt/release-8.1) — Apple Silicon Macs ship 9.x by default;
   bash 3.2 on `/bin/bash` is fine.
 
 ## Step 3 — Run `gen-identity.sh` with the real key
