@@ -1,0 +1,9 @@
+{# 方針のページの条項 1 つの骨組み（risk-disclosure の policy__clause）。見出し（h3）の語を引数、本文の p を caller() で渡す。
+   使い方: {% from "policy-clause.njk" import policyClause with context %}
+     {% call policyClause("1. 見出しの語") %}<p>本文</p>{% endcall %} #}
+{% macro policyClause(heading) %}
+		<article class="policy__clause">
+			<h3>{{ heading }}</h3>
+{{ caller() }}
+		</article>
+{% endmacro %}
