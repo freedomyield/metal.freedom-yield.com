@@ -18,7 +18,7 @@ For both keys, specifically:
 - The signing key is **not** any private key used by the `metalgo` process.
 - The operator identity key is generated, held, and rotated on the operator's local Mac — not on the validator host or the web host. CI never receives the private key.
 
-A separate `<xpr-account>@anchor` key (XPRNetwork K1 / EOSIO format) lives on the operator's signing machine and signs A-chain inscriptions only. It is linked via `linkauth` to `eosio.token::transfer` only. A compromise of the anchor key can therefore sign token transfers out of the anchor account (its balance is exposed), but cannot change permissions, deploy contracts, or sign other system actions. The signing key and the anchor key are independent; the chain of trust binds them through `identity.json`'s `operator_identity_pubkey_fingerprint` (signed by the operator identity key) and the on-chain anchor action's signer permission (`<xpr-account>@anchor`).
+A separate `<xpr-account>@anchor` key (XPRNetwork K1 / EOSIO format) lives on the operator's signing machine and signs XPR Network inscriptions only. It is linked via `linkauth` to `eosio.token::transfer` only. A compromise of the anchor key can therefore sign token transfers out of the anchor account (its balance is exposed), but cannot change permissions, deploy contracts, or sign other system actions. The signing key and the anchor key are independent; the chain of trust binds them through `identity.json`'s `operator_identity_pubkey_fingerprint` (signed by the operator identity key) and the on-chain anchor action's signer permission (`<xpr-account>@anchor`).
 
 This separation is intentional. Each key has one job; reuse for off-chain manifest signing or for unrelated on-chain actions is excluded by design.
 
@@ -32,7 +32,7 @@ A single signature does not by itself prove control of the validator. NodeID bin
 - `/.well-known/operator-identity.pub` — current operator identity public key (its SHA-256 is committed inside the DAG's identity branch)
 - `/.well-known/operator-identity-mldsa87.pub` — current operator identity ML-DSA-87 public key (PEM)
 - `/api/anchor-source.json` — the DAG source: the three branch objects (identity / observations / artifacts) and the combined `dag_root_computed`
-- `/api/anchor-receipt.json` — Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) inscription receipt anchoring `dag_root_computed`
+- `/api/anchor-receipt.json` — receipt of the inscription anchoring `dag_root_computed` on the XPR Network (an Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet)
 - `/api/anchor-history.jsonl` — append-only log of every broadcast anchor (cycle → tx_id → dag)
 - `/api/evidence.json` — machine-readable selection-evidence manifest, documented at `docs/EVIDENCE_MANIFEST.md`
 - `/api/validator.json` — live validator state
@@ -230,7 +230,7 @@ Do the same for `schema_sha256` / `schema_url`. A payload's schema is a separate
 
 An entry without `sha256` asserts exactly two things: the artifact is published at that URL, and the operator classifies it as a moving stream. It asserts nothing about the bytes served there at any moment. **Do not compute a digest of a `kind: "stream"` artifact and compare it to anything in this manifest — there is nothing to compare it to.**
 
-Point-in-time digests of the stream artifacts do exist, and they are stronger evidence than a manifest pin would be, because they are timestamped by a blockchain rather than by the operator: `anchor-source.json` `.artifacts_branch.public_api_files_hashed[]` captures the digest of each public artifact at the instant the anchor was composed, and that branch is folded into `dag_root_computed`, which step 7 above finds inscribed on Metal A-chain. A stream's bytes at anchor time are therefore verifiable against the chain; a stream's bytes *right now* are, correctly, claimed by nobody.
+Point-in-time digests of the stream artifacts do exist, and they are stronger evidence than a manifest pin would be, because they are timestamped by a blockchain rather than by the operator: `anchor-source.json` `.artifacts_branch.public_api_files_hashed[]` captures the digest of each public artifact at the instant the anchor was composed, and that branch is folded into `dag_root_computed`, which step 7 above finds inscribed on the XPR Network. A stream's bytes at anchor time are therefore verifiable against the chain; a stream's bytes *right now* are, correctly, claimed by nobody.
 
 ### Recomputing `artifact_root`
 
@@ -265,7 +265,7 @@ The validator's on-chain signing keys (staker / BLS) are unaffected by operator 
 
 ## Why a DAG anchor rather than just a signed manifest
 
-A signed manifest alone proves only that the operator wrote the manifest at the moment of signing. It does not prove the manifest existed at any specific earlier time, and a malicious operator could silently re-sign a different history later. The DAG anchor adds an **independent existence-time proof**: once `dag_root_computed` is committed to Metal A-chain at a block with a known timestamp, the operator cannot later modify any branch source without producing a different DAG root that contradicts the on-chain memos.
+A signed manifest alone proves only that the operator wrote the manifest at the moment of signing. It does not prove the manifest existed at any specific earlier time, and a malicious operator could silently re-sign a different history later. The DAG anchor adds an **independent existence-time proof**: once `dag_root_computed` is committed to the XPR Network at a block with a known timestamp, the operator cannot later modify any branch source without producing a different DAG root that contradicts the on-chain memos.
 
 The anchor does not prevent the operator from publishing a new, contradicting DAG later; it commits the operator to a specific state at a specific time, and lets evaluators detect contradictions trivially (the prior on-chain memos still point at a different root).
 

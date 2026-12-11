@@ -2,11 +2,11 @@
 
 > **Status:** canonical spec for the on-chain identity/observation/artifact commitment.
 > **Audience:** verifier (= evaluator / automated reviewer), implementer of the anchor pipeline, schema reviewer.
-> **Authority:** this document is the canonical byte-level spec for the DAG root and its A-chain binding. Operator-facing recipe steps live in `docs/IDENTITY_VERIFICATION.md`; the byte-level rules stay here.
+> **Authority:** this document is the canonical byte-level spec for the DAG root and its XPR Network binding. Operator-facing recipe steps live in `docs/IDENTITY_VERIFICATION.md`; the byte-level rules stay here.
 >
 > **Supersedes the retired 2-branch `fyid1:` model.** Earlier revisions of this file defined a two-branch Merkle DAG (`identity` ‖ `cycles`) rooted at `dag_root_hash`, inscribed as `fyid1:<hex>`. That model is **retired** — it is no longer computed or inscribed. The single on-chain commitment is now the 3-branch `dag_root_computed` described below, inscribed with the `fya<schema>c<cycle>` memo family. See `docs/IDENTITY_SCHEMA_CHANGELOG.md`.
 
-This document defines the **three-branch DAG** rooted at `dag_root_computed`, the value anchored on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) via a set of `eosio.token::transfer` memos of the form `fya<schema>c<cycle>:<dag_root_computed 64hex>`.
+This document defines the **three-branch DAG** rooted at `dag_root_computed`, the value anchored on the XPR Network (an Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet) via a set of `eosio.token::transfer` memos of the form `fya<schema>c<cycle>:<dag_root_computed 64hex>`.
 
 The DAG commits the operator to three parallel facts as of a given validation cycle: **who the operator is** (identity branch), **what was observed on-chain that cycle** (observations branch), and **which artifacts are published** (artifacts branch).
 
@@ -77,8 +77,8 @@ dag_root_computed = SHA-256( ascii(identity_root) || ascii(observations_root) ||
 This single `dag_root_computed` is the value:
 
 - Stored as `dag_root_computed` in `/api/anchor-source.json`.
-- Inscribed on Metal A-chain as the memo of the fourth anchor action (§6): `fya<schema>c<cycle>:<dag_root_computed>`.
-- Republished in `/api/anchor-receipt.json` as `dag_root_hash`, together with the A-chain `tx_id`, block height, and timestamp.
+- Inscribed on the XPR Network as the memo of the fourth anchor action (§6): `fya<schema>c<cycle>:<dag_root_computed>`.
+- Republished in `/api/anchor-receipt.json` as `dag_root_hash`, together with the XPR Network `tx_id`, block height, and timestamp.
 
 ## 5. Determinism and append-only discipline
 
@@ -88,9 +88,9 @@ The branches are recomputed each cycle from live sources; `dag_root_computed` is
 - Each artifact's served body MUST match the `sha256` recorded in `artifacts_branch` at anchor time.
 - Because branch roots are canonical (`jq -cS`), reordering keys or reformatting `anchor-source.json` in transit does **not** change any root — only the logical JSON values matter.
 
-## 6. A-chain anchor binding
+## 6. XPR Network anchor binding
 
-The anchor is a set of **four** `eosio.token::transfer` actions on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints), signed by the narrow `<xpr-account>@anchor` permission (config `xpr-account`), each a transfer of a small amount (default `0.0001 XPR`, config `xpr-quantity`) from `<xpr-account>` to a **dedicated sink account distinct from `<xpr-account>`** (config `anchor-sink`). Self-transfer (`from == to`) is rejected by `eosio.token` (`check(from != to, "cannot transfer to self")`), so a second account is required. The four memos carry the binding.
+The anchor is a set of **four** `eosio.token::transfer` actions on the XPR Network (an Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet), signed by the narrow `<xpr-account>@anchor` permission (config `xpr-account`), each a transfer of a small amount (default `0.0001 XPR`, config `xpr-quantity`) from `<xpr-account>` to a **dedicated sink account distinct from `<xpr-account>`** (config `anchor-sink`). Self-transfer (`from == to`) is rejected by `eosio.token` (`check(from != to, "cannot transfer to self")`), so a second account is required. The four memos carry the binding.
 
 Let `schema` = `anchor-source.json .schema_version` (= 1) and `cycle` = `anchor-source.json .observations_branch.cycle_number_observed`. The memo prefix is:
 
@@ -124,7 +124,7 @@ Verifier check, given an `/api/anchor-receipt.json`:
 | Path | Role | Shape |
 |---|---|---|
 | `/api/anchor-source.json` | DAG source + root | One JSON object: `schema_version`, the three branch objects (`identity_branch`, `observations_branch`, `artifacts_branch`), and `dag_root_computed`. The authoritative input for §3–§4. |
-| `/api/anchor-receipt.json` | A-chain inscribe receipt | One JSON object: `dag_root_hash` (= the on-chain `dag_root_computed`), `tx_id`, block height / timestamp, the four memos verbatim, signing account + permission. |
+| `/api/anchor-receipt.json` | XPR Network inscribe receipt | One JSON object: `dag_root_hash` (= the on-chain `dag_root_computed`), `tx_id`, block height / timestamp, the four memos verbatim, signing account + permission. |
 | `/api/anchor-history.jsonl` | Append-only anchor log | One line per broadcast anchor (cycle → tx_id → dag). |
 | `/api/identity.json` | Signed identity manifest | One JSON object, signed by ed25519 (`ssh-keygen -Y sign`). **Does not carry the DAG root** (the `dag_root_hash` field was retired; the on-chain root lives in `anchor-source.json`/`anchor-receipt.json`). |
 | `/api/identity-history.jsonl` | `identity_history_root` source | JSONL, one line per identity key entry, byte-for-byte append-only. |

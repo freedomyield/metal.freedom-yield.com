@@ -1,8 +1,8 @@
-# Anchor account (proton A-chain) key rotation runbook
+# Anchor account (XPR Network) key rotation runbook
 
 Placeholders: `<anchor-account>` / `<anchor-sink>` (and `<rehearsal-anchor-account>` / `<rehearsal-anchor-sink>` on testnet) stand for the values in the local config files `${FY_CONFIG_DIR:-/etc/freedom-yield}/xpr-account` and `anchor-sink`; read them from there.
 
-`<anchor-account>` / `<rehearsal-anchor-account>` など **proton (Metal A-chain) account の permission 公開鍵**を
+`<anchor-account>` / `<rehearsal-anchor-account>` など **proton (XPR Network) account の permission 公開鍵**を
 `updateauth` で差し替える手順。metalgo の staking 鍵 (`staker.key`/`signer.key`) の
 ローテーションは別物 — それは [`KEY_ROTATION.md`](KEY_ROTATION.md) を参照。
 

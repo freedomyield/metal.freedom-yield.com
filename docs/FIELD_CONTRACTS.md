@@ -209,7 +209,7 @@ public/api/anchor-source.json  .artifacts_branch.public_api_files_hashed[]
       ↓ folded into
   .dag_root_computed = 063f753e…
       ↓ inscribed as dag_root_hash on the last anchor-history line
-  Metal A-chain tx 32529f4a… block 396269445
+  XPR Network tx 32529f4a… block 396269445
 ```
 
 `scripts/gen-cycle-history.sh` already refuses to run when the cycle gate is

@@ -19,8 +19,8 @@ Placeholders: `<anchor-account>` / `<anchor-sink>` (and `<rehearsal-anchor-sink>
 **Not yet delivered (= depends on other Claude sessions or operator decisions):**
 
 - Live runtime `/api/identity.json` carrying a real `dag_root_hash` (gated on C1 extending `gen-identity.sh`)
-- Live runtime `/api/anchor-receipt.json` carrying a real A-chain transaction id (gated on C3's signer + permission setup AND on the first inscription event at cycle 3 start)
-- A-chain `<anchor-account>@anchor` permission deployed on XPR mainnet (gated on C3 + operator)
+- Live runtime `/api/anchor-receipt.json` carrying a real XPR Network transaction id (gated on C3's signer + permission setup AND on the first inscription event at cycle 3 start)
+- XPR Network `<anchor-account>@anchor` permission deployed on XPR mainnet (gated on C3 + operator)
 - Sink-account name for Phase α `eosio.token::transfer` `to` field (gated on operator judgment per [`project_phase_alpha_coordination_log`](<operator-memory>/project_phase_alpha_coordination_log.md) judgment #1)
 
 ## What an auditor can do today
@@ -110,7 +110,7 @@ The following can only be verified after Phase α activates (= first inscription
 - The existence of `/api/anchor-receipt.json` with a real XPRNetwork `tx_id`.
 - The on-chain inscription's `memo == "fyid1:<dag_root_hash>"` invariant on a public XPRNetwork explorer.
 - The `<anchor-account>@anchor` permission's actual deployed scope (= `linkauth` to `eosio.token::transfer` only; a compromised anchor key can sign transfers out of the anchor account, but cannot change permissions, deploy contracts, or sign other system actions).
-- The choice of sink account for Phase α `eosio.token::transfer` `to` (= confirmed as `<anchor-sink>` on Metal A-chain mainnet, 2026-06-22; testnet rehearsal sink is `<rehearsal-anchor-sink>`).
+- The choice of sink account for Phase α `eosio.token::transfer` `to` (= confirmed as `<anchor-sink>` on XPR Network mainnet, 2026-06-22; testnet rehearsal sink is `<rehearsal-anchor-sink>`).
 
 The auditor MAY register these as open items to re-check after activation.
 

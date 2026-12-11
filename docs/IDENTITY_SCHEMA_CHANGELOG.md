@@ -7,6 +7,26 @@ schema v1 and the rationale for any future major version bump. It is
 not a chain-anchored attestation and not equivalent to an external
 append-only log: see the retention note below.
 
+## 2026-12-11 — the anchors are on the XPR Network, not on "Metal A-chain"
+
+### Summary
+
+No schema change. Wording only. Entries below, written from 2026-06 to
+2026-12, say the DAG root is inscribed on "Metal A-chain". That was not
+true when it was written and is not true now. Measured on 2026-12-11,
+Metal mainnet and the Tahoe testnet run only the avm, evm and platform
+VMs and have no chain under the alias A. Every anchor sits on the XPR
+Network (chain_id `384da888…`), a standalone Antelope chain. Metallicus
+calls that chain Metal's A-Chain and plans to move it onto PulseVM on
+Metal (pulsevm PR #129, still open); its cutover runbook keeps history
+from before the move as an XPR archive, so past anchors stay XPR Network
+anchors either way. The entries below are kept as written, as a record;
+read "Metal A-chain" in them as "the XPR Network". The schema value
+`metal-a-chain` and the `/api/legacy-a-chain/` path are unchanged,
+because past receipts and third-party verify steps read them. The
+public pages, `llms.txt`, the OpenAPI description, the Constitution
+(v0.11) and the reader-facing docs now name the XPR Network.
+
 ## 2026-12-08 — schema v2: `verification_pq.algorithm` accepts all three FIPS 204 levels
 
 ### Summary

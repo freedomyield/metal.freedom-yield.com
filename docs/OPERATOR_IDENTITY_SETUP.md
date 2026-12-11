@@ -7,7 +7,7 @@ Placeholders: `<anchor-account>` stands for the value in the local config file `
 > The downstream **chain anchor** was redesigned 2026-06-20 / 21:
 > the prior "P-Chain memo at Phase 6" model was retired (forbidden by
 > Metal mainnet Durango protocol rules) and replaced by the **Phase α
-> A-chain Merkle DAG anchor** documented in
+> XPR Network Merkle DAG anchor** documented in
 > [`MERKLE_DAG_SPEC.md`](./MERKLE_DAG_SPEC.md). Section **B** of this
 > document covers the validator-host deploy of the Phase α anchor key;
 > [`PHASE_ALPHA_TESTNET_DRY_RUN.md`](./PHASE_ALPHA_TESTNET_DRY_RUN.md)
@@ -24,8 +24,8 @@ Placeholders: `<anchor-account>` stands for the value in the local config file `
 > `scripts/install-anchor-watch-alert-only.sh`): it notifies the
 > operator of a cycle transition, and the operator drives signing from
 > the Mac. The on-chain shape is an HC-single **4-action pack** in one
-> `eosio.token::transfer` transaction on Metal A-chain (an
-> Antelope/EOSIO-family chain, reached at XPR Network endpoints):
+> `eosio.token::transfer` transaction on the XPR Network (an
+> Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet):
 > three per-branch memos (`fya<S>c<N>-id:<hex>`,
 > `-ob:<hex>`, `-ar:<hex>`) plus a summary memo
 > `fya<S>c<N>:<dag_root_computed_hex>` — e.g. the cycle-3 summary
@@ -141,7 +141,7 @@ anchor memo" was designed to commit to a different hash of the same
 key (SHA-256 of the published `.pub` bytes) on the Metal P-Chain.
 That design was retired 2026-06-20 — Metal mainnet Durango forbids
 non-empty memos on AddPermissionlessValidatorTx. The replacement is
-the Phase α A-chain Merkle DAG anchor (= the v2 HC-single 4-action pack
+the Phase α XPR Network Merkle DAG anchor (= the v2 HC-single 4-action pack
 with summary memo `fya<S>c<N>:<dag_root_computed>` on
 `eosio.token::transfer` signed by `<anchor-account>@anchor`; the retired
 `fyid1:<dag_root_hash>` single-action shape it replaced is described in
@@ -207,11 +207,11 @@ Expected tail (your `fingerprint` and `artifact_root` will differ):
   identity_branch_root: <64-hex>   (= identity-history.jsonl Merkle root)
   cycles_branch_root:   <64-hex>   (= cycle-history.jsonl Merkle root)
   dag_root_hash:        <64-hex>   (= SHA-256(raw(id_root)||raw(cy_root)))
-  anchor summary memo:  fya<S>c<N>:<dag_root_computed>  (v2 A-chain inscription; historical fyid1: shape retired — see banner)
+  anchor summary memo:  fya<S>c<N>:<dag_root_computed>  (v2 XPR Network inscription; historical fyid1: shape retired — see banner)
 ```
 
-Under the v2 pipeline the value inscribed on Metal A-chain (an
-Antelope/EOSIO-family chain, reached at XPR Network endpoints) is
+Under the v2 pipeline the value inscribed on the XPR Network (an
+Antelope-family chain that Metallicus calls Metal's A-Chain and plans to move onto PulseVM on Metal; that move has not happened yet) is
 `anchor-source.json.dag_root_computed` (the 3-branch DAG root), signed
 on the operator's local Mac via
 `scripts/sign-anchor-event.sh` — NOT via the deleted
@@ -309,7 +309,7 @@ feat(identity): Phase 5 — publish signed operator identity manifest
 Adds the operator identity manifest produced by gen-identity.sh:
 
   - public/api/identity.json — operator identity + artifact_manifest +
-    artifact_root (Merkle root over <N> leaves). Phase α A-chain
+    artifact_root (Merkle root over <N> leaves). Phase α XPR Network
     inscription is performed separately by the v2 pipeline: composed on
     the validator host, signed on the operator Mac via
     scripts/sign-anchor-event.sh (the value inscribed is
@@ -549,11 +549,11 @@ no `OBSOLETE` line appears at all and the checker exits 6 and pushes on four
 
 ---
 
-# A-chain anchor account — permission setup (Phase α)
+# XPR Network anchor account — permission setup (Phase α)
 
 > This section is operationally distinct from the Phase 5 operator
-> identity ed25519 setup above: different chain (Metal A-chain, an
-> Antelope/EOSIO-family chain reached at XPR Network endpoints),
+> identity ed25519 setup above: different chain (the XPR Network, an
+> Antelope-family chain that Metallicus calls Metal's A-Chain),
 > different key family (EOSIO K1 secp256k1 +
 > WebAuth P-256), different tooling (`proton-cli` / webauth.com). The
 > `<anchor-account>` XPR account is the on-chain anchor for the Merkle DAG

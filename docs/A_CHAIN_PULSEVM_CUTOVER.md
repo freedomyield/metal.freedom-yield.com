@@ -1,7 +1,7 @@
 # A-Chain → PulseVM cutover runbook
 
 Written 2026-09-30, when the operator decided to prepare the anchor path for the
-Metal A-Chain's move from the XPR Network onto PulseVM (see
+planned move of the XPR Network onto PulseVM on Metal, which Metallicus calls Metal's A-Chain (as of 2026-12-11 the move has not happened: Metal mainnet and the Tahoe testnet run no such chain; see
 the operator's 2026-09-30 decision record, not published). **Nothing in this file is active today.** The default chain profiles are
 the current XPR network; every PulseVM value in `config/a-chain-profiles.json` is
 `null`, and every path that would need one refuses (fails closed) until it is
