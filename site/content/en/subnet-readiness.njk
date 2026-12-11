@@ -48,12 +48,12 @@ rows:
 			</tr>
 			<tr class="scorecard__row scorecard__row--{{ rows[2].state }}" id="{{ rows[2].id }}">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Jurisdiction &amp; time-zone coverage</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">ready</span></td>
+				<td class="scorecard__state"><span class="scorecard__tag">jurisdiction: Japan</span></td>
 				<td class="scorecard__detail">
-				<p>Operator jurisdiction is Japan. APAC business-hours coverage. Public surface and operational communication are fully bilingual (EN/JA), structurally parallel, updated in the same commit.</p>
+				<p>The operator states that its jurisdiction is Japan and that it covers APAC business hours. Public surface and operational communication are fully bilingual (EN/JA), structurally parallel, updated in the same commit.</p>
 				<dl class="scorecard__meta">
 					<dt>Disclosure</dt><dd><a href="{{ 'jurisdiction' | pageUrl }}">/jurisdiction/</a></dd>
-					<dt>Coverage</dt><dd>APAC time-zone primary; bilingual EN/JA surface</dd>
+					<dt>Coverage</dt><dd>Operator-stated: APAC time-zone primary; bilingual EN/JA surface</dd>
 				</dl>
 				</td>
 			</tr>
@@ -88,7 +88,7 @@ rows:
 				<dl class="scorecard__meta">
 					<dt>Validator workload</dt><dd>Single dedicated VPS</dd>
 					<dt>Public web</dt><dd>Separate VPS, segregated from validator uptime path</dd>
-					<dt>Multi-region failover</dt><dd>Not implemented (recovery model documented instead)</dd>
+					<dt>Multi-region failover</dt><dd>Not implemented; the operator documents a recovery model instead at <a href="{{ 'continuity' | pageUrl }}">/continuity/</a></dd>
 					<dt>Topology details</dt><dd><a href="{{ 'reference-architecture' | pageUrl }}">/reference-architecture/</a></dd>
 				</dl>
 				</td>
@@ -99,7 +99,7 @@ rows:
 				<td class="scorecard__detail">
 				<p>Single operator. APAC time-zone primary. Incident response procedure is documented and version-controlled. Single-person operational risk is explicitly disclosed on the risk-disclosure page; it is not minimised here.</p>
 				<dl class="scorecard__meta">
-					<dt>Operator count</dt><dd>1</dd>
+					<dt>Operator count</dt><dd>1 (single operator as stated by the operator; the public repository's commit history has one author)</dd>
 					<dt>Incident response</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a></dd>
 					<dt>Risk disclosure</dt><dd><a href="{{ 'risk-disclosure' | pageUrl }}">/risk-disclosure/</a></dd>
 				</dl>

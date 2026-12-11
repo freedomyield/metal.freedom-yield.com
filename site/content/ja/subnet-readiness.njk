@@ -48,12 +48,12 @@ rows:
 			</tr>
 			<tr class="scorecard__row scorecard__row--{{ rows[2].state }}" id="{{ rows[2].id }}">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">管轄とタイムゾーンカバー</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">対応済</span></td>
+				<td class="scorecard__state"><span class="scorecard__tag">管轄: 日本</span></td>
 				<td class="scorecard__detail">
-				<p>運用者の管轄は日本。APAC ビジネスアワーをカバー。公開サイトおよび運用コミュニケーションは EN/JA 完全バイリンガルで、構造的に並行し、同一 commit で更新します。</p>
+				<p>運用者は、管轄は日本で、APAC ビジネスアワーをカバーすると表明しています。公開サイトおよび運用コミュニケーションは EN/JA 完全バイリンガルで、構造的に並行し、同一 commit で更新します。</p>
 				<dl class="scorecard__meta">
 					<dt>開示</dt><dd><a href="{{ 'jurisdiction' | pageUrl }}">/jurisdiction/</a></dd>
-					<dt>カバー</dt><dd>APAC タイムゾーン中心、EN/JA バイリンガル surface</dd>
+					<dt>カバー</dt><dd>運用者の表明: APAC タイムゾーン中心、EN/JA バイリンガル surface</dd>
 				</dl>
 				</td>
 			</tr>
@@ -88,7 +88,7 @@ rows:
 				<dl class="scorecard__meta">
 					<dt>Validator ワークロード</dt><dd>専用単一 VPS</dd>
 					<dt>公開 web</dt><dd>別 VPS、validator uptime 経路から分離</dd>
-					<dt>マルチリージョン failover</dt><dd>未実装(復旧モデルで代替記載)</dd>
+					<dt>マルチリージョン failover</dt><dd>未実装(運用者は代わりに復旧モデルを <a href="{{ 'continuity' | pageUrl }}">/ja/continuity/</a> に記載)</dd>
 					<dt>トポロジ詳細</dt><dd><a href="{{ 'reference-architecture' | pageUrl }}">/ja/reference-architecture/</a></dd>
 				</dl>
 				</td>
@@ -99,7 +99,7 @@ rows:
 				<td class="scorecard__detail">
 				<p>単独運用者。APAC タイムゾーン中心。インシデント対応手順は文書化されバージョン管理されています。単独運用者リスクはリスク開示ページで明示的に開示しており、本ページで軽視しません。</p>
 				<dl class="scorecard__meta">
-					<dt>運用者人数</dt><dd>1</dd>
+					<dt>運用者人数</dt><dd>1(運用者による単独運用の表明。公開 repo の commit 履歴の著者は 1 人)</dd>
 					<dt>インシデント対応</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a></dd>
 					<dt>リスク開示</dt><dd><a href="{{ 'risk-disclosure' | pageUrl }}">/risk-disclosure/</a></dd>
 				</dl>
