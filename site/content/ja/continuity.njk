@@ -17,7 +17,7 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
 <ul>
 <li><strong>Metal Blockchain には slashing がありません。</strong>委任 stake が焼失したり没収されたりすることはありません。最悪でも 1 cycle 分の報酬が得られないだけです。</li>
-<li><strong>cycle 終了時に委任は自動的に解除されます。</strong>仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します。validator 本体の存在は必要条件ではありません。</li>
+<li><strong>委任は、委任ごとに決めた終了時刻(validator の期間の終わりと同じか、それより前)に自動的に解除されます。</strong>仮に今日、こちら側のインフラが全部消えても、P-Chain は委任 METAL を予定通り委任者に返却します。validator 本体の存在は必要条件ではありません。</li>
 <li><strong>self-stake 回収は運用者側の責任。</strong>運用者の鍵紛失が委任者の資金に影響することはありません。</li>
 <li><strong>状態は誰でも独立検証可能。</strong>このサイトが落ちていても、<a href="{{ 'data' | pageUrl }}"><code>api.metalblockchain.org</code></a> に直接問い合わせれば同じデータが取れます。中間者なし。</li>
 </ul>

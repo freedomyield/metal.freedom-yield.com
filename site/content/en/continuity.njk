@@ -17,7 +17,7 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[0].id }}">{{ sections[0].heading }}</h2>
 <ul>
 <li><strong>No slashing on Metal Blockchain.</strong> Delegated stake is never burned or seized. Worst case is foregone rewards for one cycle.</li>
-<li><strong>Delegations unlock automatically when the cycle ends.</strong> Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule. The validator's existence is not required for that.</li>
+<li><strong>Delegations unlock automatically at the end time set for each delegation (the same as the validator's period end, or earlier).</strong> Even if every piece of infrastructure on our side disappeared today, the P-Chain returns delegated METAL to delegators on schedule. The validator's existence is not required for that.</li>
 <li><strong>Self-stake recovery is on us, not delegators.</strong> Operator key loss affects the operator's own stake only.</li>
 <li><strong>Status is independently verifiable.</strong> If this site is down, query <a href="{{ 'data' | pageUrl }}"><code>api.metalblockchain.org</code></a> directly — same data, no middleman.</li>
 </ul>
