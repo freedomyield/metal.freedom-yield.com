@@ -50,7 +50,7 @@ make site-down      # stop
 ### Run a Tahoe testnet node (metalgo)
 
 ```sh
-make node-up        # pull image + start, bootstraps in ~30s-2min
+make node-up        # pull image + start
 make node-status    # query NodeID + bootstrap, refresh public/api/validator.json
 make node-logs      # tail metalgo logs
 make node-down      # stop (data volume kept)

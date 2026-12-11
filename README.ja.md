@@ -48,7 +48,7 @@ make site-down      # 停止
 ### Tahoe testnet ノード起動 (metalgo)
 
 ```sh
-make node-up        # image を pull して起動、bootstrap に ~30s-2min
+make node-up        # image を pull して起動
 make node-status    # NodeID + bootstrap を取得、public/api/validator.json を更新
 make node-logs      # metalgo ログ追従
 make node-down      # 停止 (data volume は維持)

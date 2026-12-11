@@ -43,9 +43,9 @@ Mitigation timeout: **10 seconds (free plan is fixed at 10s — Pro+
 Rationale: 50 req / 10 sec = sustained 5 rps from one IP is a clear
 abuse signal (a normal browser hits maybe ~30 assets on a cold load,
 then idles). On the free plan the 10-second mitigation seems weak,
-but in practice the rule re-arms every 10s and an offender's bursty
-script gets caught in an endless trip cycle — effectively capping
-them at 5 rps until they stop. Combined with the in-Caddy rate-limit
+but the rule re-triggers each time the offender exceeds the limit again, so a
+sustained bursty script is held to about 5 rps on average (50 requests per
+10 s — the arithmetic of the rule, not a load-tested figure). Combined with the in-Caddy rate-limit
 zones below (per-min quotas, harder to evade), the layered defenses
 are stronger than either alone.
 
@@ -74,8 +74,8 @@ gone, and the operator ops dashboard on the validator host was abolished on
 Stock web host nginx in front of the Caddy container. Limited
 configurability (managed-leaning host) but currently fine because the
 heavy lifting is at the edge + inside Caddy. If a sustained attack
-gets through both, contact web host support — they have provider-side
-DDoS mitigation that activates per-customer.
+gets through both, contact web host support and ask what provider-side
+mitigation they can apply.
 
 ### 4. OS / SSH (both hosts)
 

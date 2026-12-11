@@ -105,7 +105,7 @@ It is also not a complete operational log. It records closed cycles only — in-
 ## Operational invariants
 
 - One line per closed cycle. The file grows by one line per renewal.
-- Append-only conceptually, regenerated wholly in practice. The generator re-derives the file from sources on every run; the result remains byte-identical to the previous run unless an input changed.
+- Append-only conceptually, regenerated wholly in practice. The generator re-derives the file from sources on every run and is meant to give byte-identical output unless an input changed (compare the file's md5 across two runs to check).
 - Schema version is pinned at `1`. Any breaking change increments `schema_version` and is announced in the cycle journal.
 
 ## State on 2026-06-20 (record)

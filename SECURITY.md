@@ -72,7 +72,7 @@ Researchers who responsibly disclose verified issues will be listed here
 
 | Date | Reporter | Issue |
 |---|---|---|
-| — | — | (no reports yet) |
+| — | — | (no entries yet) |
 
 ## Related
 

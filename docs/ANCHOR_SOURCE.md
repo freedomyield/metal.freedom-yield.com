@@ -4,7 +4,7 @@ The canonical, machine-readable source that composes every XPR Network anchor Fr
 
 ## Status
 
-Live. The broadcast pipeline (`scripts/sign-anchor-event.sh`) has anchored on XPR Network mainnet at the cycle transitions from cycle 3 (2026-07-04) on; the runtime `anchor-source.json` reflects the latest anchor's signed pre-image (read `cycle_number_observed` in it). Companion schema at `public/api/anchor-source.schema.v1.json`; placeholder-filled reference at `public/api/anchor-source.example.json`; design memo `project_merkle_dag_identity_anchor_design_20260701` (operator memory).
+Live. The broadcast pipeline (`scripts/sign-anchor-event.sh`) has anchored on XPR Network mainnet at the cycle transitions from cycle 3 (2026-07-04) on; the runtime `anchor-source.json` reflects the latest anchor's signed pre-image (read `cycle_number_observed` in it). Companion schema at `public/api/anchor-source.schema.v1.json`; placeholder-filled reference at `public/api/anchor-source.example.json`.
 
 ## Publish and distribution (= git-deploy)
 
