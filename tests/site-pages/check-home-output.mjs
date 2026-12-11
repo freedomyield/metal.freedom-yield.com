@@ -49,6 +49,8 @@ for (const [lang, file] of [["en", "index.html"], ["ja", "ja/index.html"]]) {
     check(JSON.stringify(srcsetUrls) === JSON.stringify(photo.variants.map((v) => `${paths.photosUrl}${v.file}`)), `${file}: srcset of ${name}`);
     check(attributeOf(tag, "alt") === (lang === "ja" ? photo.altJa : photo.altEn), `${file}: alt of ${name}`);
   });
+  const captionTag = html.match(/<p[^>]*data-home-uptime-caption[^>]*>([^<]*)<\/p>/);
+  check(captionTag !== null && !/external|外の/i.test(captionTag[1]), `${file}: first uptime caption names an external observation`);
   check(!html.includes("{n}") && !html.includes("{date}"), `${file}: placeholder left in HTML`);
   check(!/\sstyle=/.test(html) && !/<style[\s>]/.test(html), `${file}: inline style`);
   check(![...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>/g)].length, `${file}: inline script`);

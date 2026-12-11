@@ -86,6 +86,7 @@ async function mount({ missing = [], lang = "en", isNarrow = false, uptime = nul
     if (name === "validator" && uptime !== null) Object.assign(feed.uptime, uptime);
     return Promise.resolve(feed);
   };
+  doc.lists.uptimeCaption[0].textContent = t("home.hero.captionSelfReported", lang); // build が最初に書く文
   await mountHomePage(doc, { lang, parts: fakes.parts, artParts: fakes.artParts, fetchFeedImpl, nowUnixImpl: () => NOW_UNIX, isNarrow });
   return { doc, order, ...fakes };
 }
@@ -103,12 +104,20 @@ test("全ての絵の部品を、その要素とその model で 1 回ずつ呼�
   assert.deepEqual(named("renderCycleTable")[0].args, [doc.single.cycleTable, model.cycleBars.cycles]);
 });
 
-test("hero の説明: 自分の申告（標本 0）の時だけ申告の文に、外の観測の時は型の文のまま", async () => {
-  const typeText = UNTOUCHED;
-  const self = await mount({ lang: "ja", uptime: { source: "self-reported", sampleSize: 0 } });
-  assert.equal(self.doc.lists.uptimeCaption[0].textContent, t("home.hero.captionSelfReported", "ja"));
-  const external = await mount({ lang: "ja", uptime: { source: "external-median", sampleSize: 1 } });
-  assert.equal(external.doc.lists.uptimeCaption[0].textContent, typeText);
+test("hero の説明: 外の観測と確かめられた時だけ外の観測の文に替わり、それ以外は申告の文のまま", async () => {
+  const captionOf = (run) => run.doc.lists.uptimeCaption[0].textContent;
+  for (const lang of ["ja", "en"]) {
+    const selfText = t("home.hero.captionSelfReported", lang);
+    const external = await mount({ lang, uptime: { network: 99.5, source: "external-median", sampleSize: 1 } });
+    assert.equal(captionOf(external), t("home.hero.caption", lang), `${lang} external`);
+    const self = await mount({ lang, uptime: { network: 99.5, source: "self-reported", sampleSize: 0 } });
+    assert.equal(captionOf(self), selfText, `${lang} self`);
+    const empty = await mount({ lang, uptime: { network: null, source: "self-reported", sampleSize: 0 } });
+    assert.equal(captionOf(empty), selfText, `${lang} null`);
+    assert.doesNotMatch(captionOf(empty), /external|外の/i, `${lang} null names no external observation`);
+    const failed = await mount({ lang, missing: ["validator"] });
+    assert.equal(captionOf(failed), selfText, `${lang} feed failed`);
+  }
 });
 
 test("動きの部品は取得より先に付ける・状態の 1 行を付ける", async () => {
