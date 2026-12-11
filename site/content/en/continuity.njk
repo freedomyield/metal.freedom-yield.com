@@ -27,7 +27,7 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
 <article>
 <h3>metalgo process crash or VM reboot</h3>
-<p>Handled. <code>metalgo</code> runs under systemd with <code>Restart=on-failure</code>; the host comes back from a reboot to a running validator in under 90 seconds. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number.</p>
+<p>Handled. <code>metalgo</code> runs in a Docker container with <code>restart: unless-stopped</code>; the host comes back from a reboot to a running validator in under 90 seconds. Uptime% on the P-Chain only ticks down if downtime is reported by enough peers across more than a few minutes of consensus voting, so a one-shot restart is typically invisible in the public number.</p>
 </article>
 
 <article>

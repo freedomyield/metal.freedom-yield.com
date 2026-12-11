@@ -27,7 +27,7 @@ sections:
 <h2 class="policy__section-title" id="{{ sections[1].id }}">{{ sections[1].heading }}</h2>
 <article>
 <h3>metalgo プロセスのクラッシュ / VM 再起動</h3>
-<p>対応済。<code>metalgo</code> は systemd の <code>Restart=on-failure</code> で起動、ホスト再起動後 90 秒以内に validator が再稼働します。P-Chain 上の uptime% が落ちるのは、十分な数の peer が一定時間以上の downtime を観測 + 合意投票が動いた場合のみなので、一発の再起動は public 数値上はほぼ見えません。</p>
+<p>対応済。<code>metalgo</code> は Docker の container で <code>restart: unless-stopped</code> を付けて動かしており、ホスト再起動後 90 秒以内に validator が再稼働します。P-Chain 上の uptime% が落ちるのは、十分な数の peer が一定時間以上の downtime を観測 + 合意投票が動いた場合のみなので、一発の再起動は public 数値上はほぼ見えません。</p>
 </article>
 
 <article>
