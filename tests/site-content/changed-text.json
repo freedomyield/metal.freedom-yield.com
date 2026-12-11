@@ -238,5 +238,15 @@
     "page": "ja/about-metal",
     "old": "両チェーンは Metallicus が運営し、相互接続もされています。",
     "new": "2 つのチェーンは Metallicus が作った別々のネットワークで、それぞれ自前の validator・Block Producer が動かしています。Metallicus は XPR Network を Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っておらず、Metal 本番に A-Chain は今ありません。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Avalanche family chains have no slashing. The worst case for downtime is \"no rewards for the staking period.\" Both self-stake and delegated stake are returned at end time, regardless of uptime. The delegator risk is opportunity cost, not loss of principal.",
+    "new": "Avalanche family chains have no slashing. The worst case for downtime is \"no rewards for the staking period.\" Both self-stake and delegated stake are returned at end time, regardless of uptime. Your METAL is returned at end time; the market price of METAL can still move, which is a separate risk (see the Delegate page FAQ)."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "Avalanche family にはスラッシング(stake 没収)がない。ダウンタイム時の最悪は「報酬ゼロ」。自己 stake も委任 stake も end time に必ず返却(uptime 関係なく)。delegator のリスクは「機会費用」のみ。",
+    "new": "Avalanche family にはスラッシング(stake 没収)がない。ダウンタイム時の最悪は「報酬ゼロ」。自己 stake も委任 stake も end time に必ず返却(uptime 関係なく)。METAL の枚数は end time に戻りますが、METAL の市場価格の変動は別のリスクです(委任のページの FAQ のとおり)。"
   }
 ]
