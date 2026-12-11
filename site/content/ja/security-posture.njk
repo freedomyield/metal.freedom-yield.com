@@ -13,8 +13,8 @@ sections:
   - { id: what-this-page-is-not, heading: "本ページが「ではない」もの" }
   - { id: related, heading: "関連" }
 ---
-<section class="page-section" aria-labelledby="defense-in-depth">
-		<h2 class="policy__section-title" id="defense-in-depth">多層防御</h2>
+{% from "page-section.njk" import pageSection with context %}
+{% call pageSection("defense-in-depth", "多層防御") %}
 		<p>公開 web 側は外側から 4 つの層で保護される。 具体的な threshold や provider の詳細は公開せず、 運用者側 documentation 内で管理する。 ここでは評価者が typically 必要とする categorical な形だけを示す。</p>
 		<dl>
 			<dt>Edge 層(CDN)</dt><dd>edge provider の L3 / L4 DDoS 緩和、 IP reputation filtering、 静的 asset の edge cache、 HTTPS 終端。 IP 単位の rate limiting は本層で適用する方針。 攻撃継続時の rule 強化手順は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/SECURITY_LAYERS.md" target="_blank" rel="noopener noreferrer"><code>docs/SECURITY_LAYERS.md</code></a> の runbook 参照。</dd>
@@ -23,10 +23,9 @@ sections:
 			<dt>OS / SSH</dt><dd>標準 hardening は両 host の方針: 各 host に必要なポートだけを host firewall で開放、 SSH daemon に総当たり対策、 SSH は公開鍵のみ(password 認証無効)。 運用者用の状態ページは operator のみに限定した edge のアクセス制御の背後。</dd>
 		</dl>
 		<p class="page-note">具体的な rule 数値、 ポート allowlist、 blocklist source、 認証 credential の保管 path は SECRET / CONFIDENTIAL(下記)に分類され、 本ページには意図的に出さない。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="validator-key-handling">
-		<h2 class="policy__section-title" id="validator-key-handling">Validator key の取り扱い</h2>
+	{% call pageSection("validator-key-handling", "Validator key の取り扱い") %}
 		<p>validator は <code>metalgo</code> で稼働し、 その staking dir 配下の 3 file が identity と signing の中核。 私有部分の repository commit は constitution で禁止(<a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">CONSTITUTION §3.3</a>)、 <code>.gitignore</code> でも該当拡張子を二重に block する。</p>
 		<dl>
 			<dt><code>staker.crt</code></dt><dd>公開 X.509 証明書。 hash が NodeID の元。 公開可、 explorer に出る。</dd>
@@ -36,7 +35,7 @@ sections:
 		<p>backup の方針は、 off-host で暗号化保管し、 独立した複数 location に置き、 full path を公開 artifact に書かないこと。 rotation 戦略は Avalanche 由来の制約(active な validation 期間中に key 差し替えると NodeID が変わって stake 無効化)に従い、 cycle 境界に合わせる。 漏洩対応手順(ノード停止 → 該当 backup の特定と破棄 → 新 NodeID 立ち上げ → incident entry 公開)は runbook に文書化済。</p>
 		<p>Avalanche 派生 P-Chain には validator 側不正動作に対する slashing がない。 active 期間中に <code>staker.key</code> を盗まれた場合の最悪影響は逸失利益の window であって、 運用者 / 委任者の元本毀損ではない。</p>
 		<p class="page-note">完全な backup 手順、 on-disk path、 暗号化 tooling の specifics、 運用者 workstation 上の key 配置は SECRET 分類で、 運用者側 runbook にのみ存在する。</p>
-	</section>
+	{% endcall %}
 
 	<div class="policy__interlude">
 		<p>第 II 章 Disclosure rules</p>
@@ -44,8 +43,7 @@ sections:
 		<p>何を公開し、何を伏せるか。 そのルールを決める原理。</p>
 	</div>
 
-	<section class="page-section" aria-labelledby="information-classification">
-		<h2 class="policy__section-title" id="information-classification">情報分類</h2>
+	{% call pageSection("information-classification", "情報分類") %}
 		<p>本 validator に紐づく item は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">Constitution §4</a> 定義の 3 階層のいずれかに必ず属する。 分類不明瞭な item は、 より制限的な扱いを適用する(decision rule)。</p>
 		<dl>
 			<dt>SECRET</dt><dd>開示により validator の攻撃可能性 / 可操作性が変わる item: validator 私鍵、 全 wallet seed と passphrase、 運用者 dashboard credential、 SSH credential と key path、 具体的 host IP / hostname、 ntfy topic 識別子、 third-party API token 等。 公開 surface に一切現れない。</dd>
@@ -53,10 +51,9 @@ sections:
 			<dt>PUBLIC</dt><dd>brand 名、 NodeID と Proof of Possession、 self-stake 額、 fee、 委任者数、 cycle 関連 tx ID、 管轄(国レベル)、 公開 site endpoint、 categorical な architecture 言及(two-host 分離、 自動 deploy、 監視 discipline)。</dd>
 		</dl>
 		<p>decision rule、 階層別の完全な item list、 reclassification 手続きは Constitution に詳述。 実務上もっとも重要な rule は上記の「迷ったら制限的扱い」 のみ。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="vulnerability-reporting">
-		<h2 class="policy__section-title" id="vulnerability-reporting">脆弱性報告</h2>
+	{% call pageSection("vulnerability-reporting", "脆弱性報告") %}
 		<p>repo の top-level <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer"><code>SECURITY.md</code></a> に報告 channel と coordinated disclosure policy を記載:</p>
 		<dl>
 			<dt>Channel</dt><dd><a href="mailto:bp@freedom-yield.com">bp@freedom-yield.com</a> 宛 email。 公開 GitHub issue は明示的に脆弱性報告の channel ではない。</dd>
@@ -65,16 +62,14 @@ sections:
 			<dt>Disclosure model</dt><dd>default 90 日 embargo の coordinated disclosure。 上流調整が必要な場合は相互合意で延長可。</dd>
 		</dl>
 		<p>In scope: 本 repo の code / 構成、 production deploy、 本 site に NodeID 掲載済の validator 自体。 Out of scope: 上流 <code>metalgo</code>(<a href="https://github.com/MetalBlockchain/metalgo/security" rel="noopener noreferrer" target="_blank">MetalBlockchain/metalgo</a> に直接報告)、 edge / host provider の問題(各 vendor 直接)、 単純 traffic flood DoS(edge 層で吸収)、 影響実証なしの best practice 提案。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="what-this-page-is-not">
-		<h2 class="policy__section-title" id="what-this-page-is-not">本ページが「ではない」もの</h2>
+	{% call pageSection("what-this-page-is-not", "本ページが「ではない」もの") %}
 		<p>本ページは運用者の自己適用 discipline を要約したもの。 SOC 2 attestation でも、 何らかの規制 framework 下の certification でも、 契約上のセキュリティ保証でもない。 運用者は規制 accreditation を主張しない。 公開する verifiable artifact を、 評価者が自身の framework に入力する材料として提供するに留まる。</p>
 		<p>本ページは exhaustive でもない。 具体的な defense threshold、 完全な運用者側手順、 CONFIDENTIAL infrastructure 詳細は意図的に公開 web から外す。 個別のより深い詳細が bilateral に必要な評価者は <a href="/ja/inquiry/">問い合わせ surface</a> から連絡可能 — 該当 item は分類に応じた confidentiality 姿勢で議論する。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="related">
-		<h2 class="policy__section-title" id="related">関連</h2>
+	{% call pageSection("related", "関連") %}
 		<ul>
 			<li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" target="_blank" rel="noopener noreferrer">docs/CONSTITUTION.md</a> — 最上位文書。 SECRET / CONFIDENTIAL / PUBLIC 完全 table を含む。</li>
 			<li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/SECURITY_LAYERS.md" target="_blank" rel="noopener noreferrer">docs/SECURITY_LAYERS.md</a> — 4 層 defense、 攻撃時 runbook、 検証 checklist。</li>
@@ -83,4 +78,4 @@ sections:
 			<li><a href="/ja/commitments/">運用者 commitment</a> — セキュリティ機微情報の非公開 commitment(#9)を含む。</li>
 			<li><a href="/ja/risk-disclosure/">リスク開示</a> — 運用者が <em>主張しない</em> こと、 合理的評価者が知るべき limit。</li>
 		</ul>
-	</section>
+	{% endcall %}

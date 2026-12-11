@@ -13,23 +13,21 @@ sections:
   - { id: how-to-engage, heading: "engage 方法" }
   - { id: reference, heading: "参考 artifact" }
 ---
-<section class="page-section" aria-labelledby="the-statement">
-		<h2 class="policy__section-title" id="the-statement">意思表明</h2>
+{% from "page-section.njk" import pageSection with context %}
+{% call pageSection("the-statement", "意思表明") %}
 		<p>Freedom Yield は候補 validator を評価する subnet operator との <strong>bilateral 協議に開かれています</strong>。 想定する engagement は静粛で相互的 — subnet operator が initiate、 こちら運用者が応答、 双方が「進める価値があるか」を判断できるだけの素材を交換。 公開アナウンスは一切想定していません。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="what-this-page-is-not">
-		<h2 class="policy__section-title" id="what-this-page-is-not">本ページが「ではない」もの</h2>
+	{% call pageSection("what-this-page-is-not", "本ページが「ではない」もの") %}
 		<ul>
 			<li><strong>特定 subnet への入札ではない</strong>。 運用者の現在の方針は、 target subnet を抱えず、 validator posture を特定 subnet 向けに最適化しないことです。</li>
 			<li><strong>売り込みではない</strong>。 運用者の方針は、 retail outreach をしないこと(<a href="/ja/commitments/">commitment #7</a>)、 Metallicus や subnet operator に自己紹介で接触しないことです。 本トピックでの運用者の立場は、 本ページに書く方針です。</li>
 			<li><strong>marketing surface ではない</strong>。 subnet operator がこのページに到達しないなら、 それで構いません。 signal は既に評価作業をしている人向けです。</li>
 			<li><strong>事前 positioning ではない</strong>。 capability と limitation は <a href="/ja/subnet-readiness/">scorecard で honest に開示済み</a> で、 bilateral 協議の有無に関わらず同じ scorecard を見ることになります。</li>
 		</ul>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="what-we-would-bring">
-		<h2 class="policy__section-title" id="what-we-would-bring">提供可能なもの</h2>
+	{% call pageSection("what-we-would-bring", "提供可能なもの") %}
 		<p>実体的な readiness profile は 8 軸の <a href="/ja/subnet-readiness/">scorecard</a> 参照。 subnet operator が短時間でスキャンする際の headline pick:</p>
 		<dl>
 			<dt>Primary network active validator</dt><dd>2026-05-19 以降 mainnet cycle を重ねています (cycle の間に隙間があります)、 audit trail は <a href="/ja/journal/">/ja/journal/</a> + <a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd>
@@ -37,10 +35,9 @@ sections:
 			<dt>APAC タイムゾーン(運用者の表明)</dt><dd>運用者は、 拠点は日本(<a href="/ja/jurisdiction/">/ja/jurisdiction/</a>)で、 APAC ビジネスアワーに対応すると表明しています。 EN/JA バイリンガル surface</dd>
 			<dt>透明な運用ポスチャ</dt><dd>10 個の unilateral <a href="/ja/commitments/">commitments</a>、 8 個の honest <a href="/ja/risk-disclosure/">リスク開示</a>、 公開 incident log、 機械可読 evidence manifest at <a href="/api/evidence.json"><code>/api/evidence.json</code></a></dd>
 		</dl>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="what-we-would-need">
-		<h2 class="policy__section-title" id="what-we-would-need">協議で詰める必要があるもの</h2>
+	{% call pageSection("what-we-would-need", "協議で詰める必要があるもの") %}
 		<p>運用者側の回答が必要で、 本 surface で事前確約できない pilot-shape の質問:</p>
 		<ul>
 			<li>追加 <code>metalgo</code> プロセス用の容量サイジング(CPU・RAM・disk・bandwidth)</li>
@@ -50,16 +47,14 @@ sections:
 			<li>コミュニケーション cadence: incident escalation 経路・status reporting・変更管理通知</li>
 		</ul>
 		<p>これらを本 surface で事前確約しないのは、 context なしの事前確約こそが inflated-claim ポスチャであり <a href="/ja/commitments/">commitment #4</a> で禁じている形だからです。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="how-to-engage">
-		<h2 class="policy__section-title" id="how-to-engage">engage 方法</h2>
+	{% call pageSection("how-to-engage", "engage 方法") %}
 		<p>email 1 通を <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> へ。 詳細な問い合わせ surface は <a href="/ja/inquiry/">/ja/inquiry/</a> — 日本営業日 24 時間以内の初回応答、 識別子の明示不要、 PGP は request あれば提供。 throwaway address でも OK。</p>
 		<p class="page-note">初回往復後に別チャネルに移行したい場合は、 初回 message でその旨を記載してください。 運用者は応じます。</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="reference">
-		<h2 class="policy__section-title" id="reference">参考 artifact</h2>
+	{% call pageSection("reference", "参考 artifact") %}
 		<p>協議開始判断に subnet operator が典型的に必要とする技術 artifact:</p>
 		<ul>
 			<li><a href="/ja/subnet-readiness/">/ja/subnet-readiness/</a> — 8 軸 honest 適性スコアカード</li>
@@ -68,4 +63,4 @@ sections:
 			<li><a href="/api/evidence.json"><code>/api/evidence.json</code></a> — 機械可読 manifest</li>
 			<li><a href="/ja/risk-disclosure/">/ja/risk-disclosure/</a> — honest に「まだ動かない」と言う事項</li>
 		</ul>
-	</section>
+	{% endcall %}

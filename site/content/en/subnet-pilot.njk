@@ -13,23 +13,21 @@ sections:
   - { id: how-to-engage, heading: "How to engage" }
   - { id: reference, heading: "Reference" }
 ---
-<section class="page-section" aria-labelledby="the-statement">
-		<h2 class="policy__section-title" id="the-statement">The statement</h2>
+{% from "page-section.njk" import pageSection with context %}
+{% call pageSection("the-statement", "The statement") %}
 		<p>Freedom Yield is <strong>open to bilateral conversation</strong> with subnet operators evaluating candidate validators. Engagement is expected to be quiet and reciprocal: the subnet operator initiates, the operator here responds, both sides exchange enough material to decide whether the fit is worth pursuing further. No public announcement of any kind is implied.</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="what-this-page-is-not">
-		<h2 class="policy__section-title" id="what-this-page-is-not">What this page is not</h2>
+	{% call pageSection("what-this-page-is-not", "What this page is not") %}
 		<ul>
 			<li><strong>Not a bid</strong> for any specific subnet. The operator's current stance is to have no target subnet in mind and not to optimise the validator's posture toward one.</li>
 			<li><strong>Not a solicitation.</strong> The operator's policy is not to pursue retail outreach (<a href="/commitments/">commitment #7</a>) and not to self-introduce to Metallicus or to subnet operators uninvited. The policy is to state the operator's position on this topic on this page.</li>
 			<li><strong>Not a marketing surface.</strong> If a subnet operator never finds this page, the operator here is fine with that. The signal is for someone already evaluating.</li>
 			<li><strong>Not pre-positioning.</strong> Capabilities and limitations are <a href="/subnet-readiness/">disclosed honestly on the scorecard</a> — the same scorecard a subnet operator would see whether or not bilateral conversation ever happens.</li>
 		</ul>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="what-we-would-bring">
-		<h2 class="policy__section-title" id="what-we-would-bring">What we would bring</h2>
+	{% call pageSection("what-we-would-bring", "What we would bring") %}
 		<p>The substantive readiness profile is the eight-axis <a href="/subnet-readiness/">scorecard</a>. The headline picks for a subnet operator scanning quickly:</p>
 		<dl>
 			<dt>Active primary-network validator</dt><dd>Mainnet cycles since 2026-05-19, with gaps between cycles; the audit trail is at <a href="/journal/">/journal/</a> + <a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a>.</dd>
@@ -37,10 +35,9 @@ sections:
 			<dt>APAC time zone (operator-stated)</dt><dd>The operator states that its jurisdiction is Japan (<a href="/jurisdiction/">/jurisdiction/</a>) and that it responds during APAC business hours. Bilingual EN/JA surface.</dd>
 			<dt>Transparent operating posture</dt><dd>10 unilateral <a href="/commitments/">commitments</a>, 8 honest <a href="/risk-disclosure/">risk disclosures</a>, public incident log, machine-readable evidence manifest at <a href="/api/evidence.json"><code>/api/evidence.json</code></a>.</dd>
 		</dl>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="what-we-would-need">
-		<h2 class="policy__section-title" id="what-we-would-need">What we would need</h2>
+	{% call pageSection("what-we-would-need", "What we would need") %}
 		<p>Pilot-shape questions that require operator-side answers and cannot be pre-committed at this surface:</p>
 		<ul>
 			<li>Capacity sizing for the additional <code>metalgo</code> process (CPU, RAM, disk, bandwidth).</li>
@@ -50,16 +47,14 @@ sections:
 			<li>Communication cadence: incident escalation path, status reporting, change-management notice.</li>
 		</ul>
 		<p>None of the above is pre-committed publicly because pre-committing without context would be exactly the inflated-claim posture <a href="/commitments/">commitment #4</a> rules out.</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="how-to-engage">
-		<h2 class="policy__section-title" id="how-to-engage">How to engage</h2>
+	{% call pageSection("how-to-engage", "How to engage") %}
 		<p>Send a single email to <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a>. The detailed inquiry surface is <a href="/inquiry/">/inquiry/</a> — first response within 24 hours on Japan business days, no required identifier, PGP available on request. A throwaway address is fine.</p>
 		<p class="page-note">If the conversation should move to another channel after the first round, say so in the first message and the operator will follow.</p>
-	</section>
+	{% endcall %}
 
-	<section class="page-section" aria-labelledby="reference">
-		<h2 class="policy__section-title" id="reference">Reference</h2>
+	{% call pageSection("reference", "Reference") %}
 		<p>The technical artefacts a subnet operator typically needs to decide whether to open the conversation:</p>
 		<ul>
 			<li><a href="/subnet-readiness/">/subnet-readiness/</a> — eight-axis honest readiness scorecard</li>
@@ -68,4 +63,4 @@ sections:
 			<li><a href="/api/evidence.json"><code>/api/evidence.json</code></a> — machine-readable manifest</li>
 			<li><a href="/risk-disclosure/">/risk-disclosure/</a> — what we honestly say does not work yet</li>
 		</ul>
-	</section>
+	{% endcall %}

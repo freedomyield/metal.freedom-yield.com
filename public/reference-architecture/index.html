@@ -110,8 +110,11 @@
     </nav>
 
     <div class="page-body policy__body">
+
+
 <section class="page-section" aria-labelledby="two-host-topology">
-		<h2 class="policy__section-title" id="two-host-topology">Two-host topology</h2>
+	<h2 class="policy__section-title" id="two-host-topology">Two-host topology</h2>
+
 		<p>The design uses two segregated commercial VPS instances. They have different roles, different reachability profiles, and different failure consequences.</p>
 		<details open>
 			<summary>Topology diagram</summary>
@@ -128,20 +131,28 @@
                  └─────────────────────────────────────────┘</code></pre>
 		</details>
 		<p>The two hosts are sized differently. The validator host is sized for a single-network <code>metalgo</code> workload. The web host is sized for static serving plus the small JSON files that the validator host writes to it.</p>
-	</section>
+	
+</section>
 
-	<section class="page-section" aria-labelledby="why-two-hosts">
-		<h2 class="policy__section-title" id="why-two-hosts">Why two hosts</h2>
+
+	
+<section class="page-section" aria-labelledby="why-two-hosts">
+	<h2 class="policy__section-title" id="why-two-hosts">Why two hosts</h2>
+
 		<p>The split is one of the main architectural decisions in this setup. Three reasons:</p>
 		<ol>
 			<li><strong>Validator uptime is the KPI.</strong> A web outage — DDoS, CDN issue, web-server crash — must not affect <code>metalgo</code> consensus signals. Hosting the public site on the same machine couples them; segregating them decouples them.</li>
 			<li><strong>Attack surface separation.</strong> By design, the validator host exposes only peer-to-peer traffic to the public internet; SSH access is restricted and web traffic is not served from it. The web host exposes 80/443 and is the obvious target — but by design, a compromise there does not yield any validator key material.</li>
 			<li><strong>Capacity isolation.</strong> A spike in public-site traffic does not steal CPU from <code>metalgo</code>. A subnet expansion does not steal capacity from the public site.</li>
 		</ol>
-	</section>
+	
+</section>
 
-	<section class="page-section" aria-labelledby="validator-host-role">
-		<h2 class="policy__section-title" id="validator-host-role">Validator host role</h2>
+
+	
+<section class="page-section" aria-labelledby="validator-host-role">
+	<h2 class="policy__section-title" id="validator-host-role">Validator host role</h2>
+
 		<ul>
 			<li><code>metalgo</code> binding to peer-to-peer port; staking keys held on the validator host only.</li>
 			<li>The operator's policy is scheduled health checks on peer count, validator status, disk pressure, and log anomalies.</li>
@@ -157,20 +168,28 @@
 			<li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/VALIDATOR_RENEWAL.md" rel="noopener noreferrer" target="_blank"><code>docs/VALIDATOR_RENEWAL.md</code></a></li>
 			<li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a></li>
 		</ul>
-	</section>
+	
+</section>
 
-	<section class="page-section" aria-labelledby="web-host-role">
-		<h2 class="policy__section-title" id="web-host-role">Web host role</h2>
+
+	
+<section class="page-section" aria-labelledby="web-host-role">
+	<h2 class="policy__section-title" id="web-host-role">Web host role</h2>
+
 		<ul>
 			<li>The web server serves the static site with automatic HTTPS, HSTS, and a strict <code>Content-Security-Policy</code> (<code>default-src 'none'</code> base, narrow allowlists per directive).</li>
 			<li>The web host serves static files; the surface is intentionally tiny.</li>
 			<li>Runtime JSON under <code>/api/*</code> is pushed from the validator host; the fixed schemas and examples are delivered by CI. By design, the web host holds no validator key material and does not generate validator data itself.</li>
 			<li>GitHub Actions ships site-shell changes via SSH + rsync. The deploy rsync uses <code>--delete</code> with an explicit per-file exclude list for runtime-generated API feeds, so cron-pushed data is not wiped on deploys.</li>
 		</ul>
-	</section>
+	
+</section>
 
-	<section class="page-section" aria-labelledby="one-way-data-flow">
-		<h2 class="policy__section-title" id="one-way-data-flow">One-way data flow</h2>
+
+	
+<section class="page-section" aria-labelledby="one-way-data-flow">
+	<h2 class="policy__section-title" id="one-way-data-flow">One-way data flow</h2>
+
 		<p>By design, the project's data flows one way, from the validator host to the web host, and the web host is given no read access to the validator host. The push channel is designed to use:</p>
 		<ul>
 			<li>A dedicated ed25519 SSH key with no privileges beyond invoking the wrapper.</li>
@@ -179,10 +198,14 @@
 			<li>Strict host key checking — no <code>StrictHostKeyChecking=no</code>.</li>
 		</ul>
 		<p>If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. The design limits the push key to those writes.</p>
-	</section>
+	
+</section>
 
-	<section class="page-section" aria-labelledby="key-separation">
-		<h2 class="policy__section-title" id="key-separation">Key separation</h2>
+
+	
+<section class="page-section" aria-labelledby="key-separation">
+	<h2 class="policy__section-title" id="key-separation">Key separation</h2>
+
 		<p>Three distinct key categories, each designed to be held in a different place for a different reason:</p>
 		<dl>
 			<dt>Validator staking + BLS keys</dt><dd>Held only on the validator host. Encrypted backups are handled per the rotation runbook. Used only by <code>metalgo</code> for consensus.</dd>
@@ -190,25 +213,37 @@
 			<dt>Push key</dt><dd>Validator host → web host, ed25519, scoped to the forced-command wrapper; designed so that it cannot escape the wrapper's allowlist.</dd>
 		</dl>
 		<p>The operator's policy is a hard rule: the validator's signing keys are not reused for off-chain signing or external authentication, and every operational signing concern uses a key dedicated to that concern.</p>
-	</section>
+	
+</section>
 
-	<section class="page-section" aria-labelledby="monitoring-alerting-persistence">
-		<h2 class="policy__section-title" id="monitoring-alerting-persistence">Monitoring, alerting, persistence</h2>
+
+	
+<section class="page-section" aria-labelledby="monitoring-alerting-persistence">
+	<h2 class="policy__section-title" id="monitoring-alerting-persistence">Monitoring, alerting, persistence</h2>
+
 		<ul>
 			<li>The operator's policy is scheduled checks, with failures pushed to the operator as a mobile push notification.</li>
 			<li>The design records uptime samples, gini history, peer changes, fee-market history, and node-health samples in append-only persistence streams (JSONL). These are the long-horizon audit trail.</li>
 			<li>The design includes a daily digest notification that summarises wallet balances, peer count, and cycle health.</li>
 			<li>External API calls (RPC, explorer) use TTL caches measured in minutes-to-tens-of-minutes — cron frequency is not API-call frequency.</li>
 		</ul>
-	</section>
+	
+</section>
 
-	<section class="page-section" aria-labelledby="what-this-page-is-not">
-		<h2 class="policy__section-title" id="what-this-page-is-not">What this page is not</h2>
+
+	
+<section class="page-section" aria-labelledby="what-this-page-is-not">
+	<h2 class="policy__section-title" id="what-this-page-is-not">What this page is not</h2>
+
 		<p>This is not a copy-pasteable deployment guide, a complete configuration dump, a recommendation that another operator adopt the same providers or specs, or an exhaustive description of every runbook. It is a structural reference: the principles, the topology, and the cross-host invariants. Specific providers, IPs, hostnames, ports, paths, and credentials are intentionally absent from this surface; an operator deciding to follow a similar pattern should make those choices independently from a fresh threat model.</p>
-	</section>
+	
+</section>
 
-	<section class="page-section" aria-labelledby="third-party-dependencies">
-		<h2 class="policy__section-title" id="third-party-dependencies">Third-party dependencies</h2>
+
+	
+<section class="page-section" aria-labelledby="third-party-dependencies">
+	<h2 class="policy__section-title" id="third-party-dependencies">Third-party dependencies</h2>
+
 		<p>Production operation relies on the main external services listed below. Each entry records purpose, what data the third party can access, the failure impact if that party goes away, and a substitution path. The pattern intentionally avoids any third party having custody of the validator's staking and identity keys.</p>
 		<table>
 			<thead>
@@ -227,7 +262,9 @@
 			</tbody>
 		</table>
 		<p>By design, no third party has custody of validator-signing material, the operator identity key, or delegator funds; the only secrets a third party holds are the operator-side ones listed above (the web-host deploy key held by CI, and the operator's password manager). Each entry above has at least one documented substitution path, and the design intent is that the loss of a dependency other than the validator host degrades the public verification surface rather than the validator itself.</p>
-	</section>
+	
+</section>
+
 
     </div>
   </div>
