@@ -15,6 +15,7 @@ rows:
   - { id: axis-7, state: disclosed }
   - { id: axis-8, state: bilateral }
 ---
+{% from "scorecard-row.njk" import scorecardRow %}
 <p class="scorecard__intro">The format is intentionally blunt: items not yet pre-provisioned are labelled as such, and items requiring bilateral discussion are labelled as such. The intent is to give a subnet operator or an institutional evaluator a single page that reflects current state; the format aims to avoid inflation.</p>
 
 <section class="scorecard__section" aria-labelledby="scorecard-title">
@@ -23,67 +24,44 @@ rows:
 	<table class="scorecard__table">
 		<thead class="scorecard__thead"><tr><th scope="col">{{ "scorecard.colItem" | t }}</th><th scope="col">{{ "scorecard.colState" | t }}</th><th scope="col">{{ "scorecard.colDetail" | t }}</th></tr></thead>
 		<tbody>
-			<tr class="scorecard__row scorecard__row--{{ rows[0].state }}" id="{{ rows[0].id }}">
-				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Network identity &amp; status</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">active</span></td>
-				<td class="scorecard__detail">
+			{% call scorecardRow(rows[0], "Network identity &amp; status", "active") %}
 				<p>Active validator on Metal Blockchain primary network. Cycles since 2026-05-19, with gaps between cycles; each cycle's uptime is at <a href="/journal/">/journal/</a> and <code>/api/uptime-cycles.json</code>.</p>
 				<dl class="scorecard__meta">
 					<dt>NodeID</dt><dd><code>NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v</code></dd>
 					<dt>Live state</dt><dd><a href="/api/validator.json"><code>/api/validator.json</code></a></dd>
 					<dt>Cycle history</dt><dd><a href="{{ 'journal' | pageUrl }}">/journal/</a></dd>
 				</dl>
-				</td>
-			</tr>
-			<tr class="scorecard__row scorecard__row--{{ rows[1].state }}" id="{{ rows[1].id }}">
-				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Compute headroom for additional metalgo</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">not pre-provisioned</span></td>
-				<td class="scorecard__detail">
+			{% endcall %}
+			{% call scorecardRow(rows[1], "Compute headroom for additional metalgo", "not pre-provisioned") %}
 				<p>Subnet validation typically requires an additional <code>metalgo</code> process and dedicated CPU/RAM/disk. The operator states that the current deployment is a single VPS that does not reserve spare capacity for a subnet. If invited, the operator would consider provisioning a separate subnet-validation host with reasonable notice; none is pre-built. This is a deliberate honesty: small validator, no idle inventory.</p>
 				<dl class="scorecard__meta">
 					<dt>Current posture</dt><dd>Operator-stated: single VPS sized for primary network only</dd>
 					<dt>On invitation</dt><dd>The operator would consider provisioning a dedicated subnet-validation host</dd>
 				</dl>
-				</td>
-			</tr>
-			<tr class="scorecard__row scorecard__row--{{ rows[2].state }}" id="{{ rows[2].id }}">
-				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Jurisdiction &amp; time-zone coverage</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">jurisdiction: Japan</span></td>
-				<td class="scorecard__detail">
+			{% endcall %}
+			{% call scorecardRow(rows[2], "Jurisdiction &amp; time-zone coverage", "jurisdiction: Japan") %}
 				<p>The operator states that its jurisdiction is Japan and that it covers APAC business hours. Public surface and operational communication are fully bilingual (EN/JA), structurally parallel, updated in the same commit.</p>
 				<dl class="scorecard__meta">
 					<dt>Disclosure</dt><dd><a href="{{ 'jurisdiction' | pageUrl }}">/jurisdiction/</a></dd>
 					<dt>Coverage</dt><dd>Operator-stated: APAC time-zone primary; bilingual EN/JA surface</dd>
 				</dl>
-				</td>
-			</tr>
-			<tr class="scorecard__row scorecard__row--{{ rows[3].state }}" id="{{ rows[3].id }}">
-				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">KYC / compliance posture</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">bilateral on request</span></td>
-				<td class="scorecard__detail">
+			{% endcall %}
+			{% call scorecardRow(rows[3], "KYC / compliance posture", "bilateral on request") %}
 				<p>This validator does not perform KYC at the validator layer; delegation is permissionless on the primary network. Counterparties (banks, regulated funds, similar regulated entities) requiring KYC or compliance attestation must perform bilateral due diligence with the operator. This page is not a compliance attestation.</p>
 				<dl class="scorecard__meta">
 					<dt>Validator-layer KYC</dt><dd>Not performed (permissionless primary network)</dd>
 					<dt>Counterparty path</dt><dd>Bilateral due diligence, on request</dd>
 				</dl>
-				</td>
-			</tr>
-			<tr class="scorecard__row scorecard__row--{{ rows[4].state }}" id="{{ rows[4].id }}">
-				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Key custody</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">self-custodied</span></td>
-				<td class="scorecard__detail">
+			{% endcall %}
+			{% call scorecardRow(rows[4], "Key custody", "self-custodied") %}
 				<p>The operator states that the staking key is self-custodied on a single dedicated validator host, with encrypted backups kept off-host as described in <code>docs/DISASTER_RECOVERY.md</code> and <code>docs/KEY_ROTATION.md</code>. As policy there is no third-party custody and no shared key material. The operator identity key (used for off-chain signed manifests) is a separate dedicated key, which by design is not placed on the validator host.</p>
 				<dl class="scorecard__meta">
 					<dt>Staking key</dt><dd>Operator-stated: self-custodied; encrypted backups off-host as described in the runbooks</dd>
 					<dt>Identity key</dt><dd>Separate dedicated ed25519 key; signs the published identity manifest</dd>
 					<dt>Rotation runbook</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" rel="noopener noreferrer" target="_blank"><code>docs/KEY_ROTATION.md</code></a></dd>
 				</dl>
-				</td>
-			</tr>
-			<tr class="scorecard__row scorecard__row--{{ rows[5].state }}" id="{{ rows[5].id }}">
-				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Network-grade infrastructure</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">honest disclosure</span></td>
-				<td class="scorecard__detail">
+			{% endcall %}
+			{% call scorecardRow(rows[5], "Network-grade infrastructure", "honest disclosure") %}
 				<p>By the operator's documented design, this is a single-VPS deployment on a commercial host, with the validator workload and the public web segregated to separate hosts; a public-web outage is not expected to affect validator uptime. Single-region; no multi-region failover. The recovery model is documented at <a href="{{ 'continuity' | pageUrl }}">/continuity/</a>; it is recovery, not avoidance. The full topology, push direction, and key-separation principles are laid out at <a href="{{ 'reference-architecture' | pageUrl }}">/reference-architecture/</a>.</p>
 				<dl class="scorecard__meta">
 					<dt>Validator workload</dt><dd>Single dedicated VPS (documented design)</dd>
@@ -91,32 +69,23 @@ rows:
 					<dt>Multi-region failover</dt><dd>Not implemented; the operator documents a recovery model instead at <a href="{{ 'continuity' | pageUrl }}">/continuity/</a></dd>
 					<dt>Topology details</dt><dd><a href="{{ 'reference-architecture' | pageUrl }}">/reference-architecture/</a></dd>
 				</dl>
-				</td>
-			</tr>
-			<tr class="scorecard__row scorecard__row--{{ rows[6].state }}" id="{{ rows[6].id }}">
-				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Operational coverage</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">honest disclosure</span></td>
-				<td class="scorecard__detail">
+			{% endcall %}
+			{% call scorecardRow(rows[6], "Operational coverage", "honest disclosure") %}
 				<p>Single operator. APAC time-zone primary. Incident response procedure is documented and version-controlled. Single-person operational risk is explicitly disclosed on the risk-disclosure page; it is not minimised here.</p>
 				<dl class="scorecard__meta">
 					<dt>Operator count</dt><dd>1 (single operator as stated by the operator; the public repository's commit history has one author)</dd>
 					<dt>Incident response</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a></dd>
 					<dt>Risk disclosure</dt><dd><a href="{{ 'risk-disclosure' | pageUrl }}">/risk-disclosure/</a></dd>
 				</dl>
-				</td>
-			</tr>
-			<tr class="scorecard__row scorecard__row--{{ rows[7].state }}" id="{{ rows[7].id }}">
-				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Subnet pilot readiness</h3></th>
-				<td class="scorecard__state"><span class="scorecard__tag">bilateral on request</span></td>
-				<td class="scorecard__detail">
+			{% endcall %}
+			{% call scorecardRow(rows[7], "Subnet pilot readiness", "bilateral on request") %}
 				<p>If invited to a subnet pilot, the operator would consider standing up a dedicated subnet-validation host with reasonable notice. The specific shape of any pilot — capacity sizing, response-time SLA, subnet-specific compliance, custody framework, communication cadence — is by necessity a bilateral conversation. This page does not pre-commit to any of those; it confirms willingness only.</p>
 				<dl class="scorecard__meta">
 					<dt>Capacity provisioning</dt><dd>Would be considered, on reasonable notice</dd>
 					<dt>Pilot terms</dt><dd>Bilateral discussion</dd>
 					<dt>Inquiry</dt><dd><a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a></dd>
 				</dl>
-				</td>
-			</tr>
+			{% endcall %}
 		</tbody>
 	</table>
 </section>

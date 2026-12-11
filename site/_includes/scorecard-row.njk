@@ -1,0 +1,13 @@
+{# subnet-readiness の表の 1 行の骨組み（tr・題の th・状態の td と札・detail の td）。2026-12-11 A12。
+   題の語・札の語・行（rows[N]。id と state）は呼ぶ側のページが渡し、detail の中身（p・dl）は caller() で渡す。
+   使い方: {% from "scorecard-row.njk" import scorecardRow %}
+     {% call scorecardRow(rows[0], "題の語", "札の語") %}<p>…</p><dl class="scorecard__meta">…</dl>{% endcall %} #}
+{% macro scorecardRow(row, title, tag) %}
+			<tr class="scorecard__row scorecard__row--{{ row.state }}" id="{{ row.id }}">
+				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">{{ title | safe }}</h3></th>
+				<td class="scorecard__state"><span class="scorecard__tag">{{ tag | safe }}</span></td>
+				<td class="scorecard__detail">
+{{ caller() }}
+				</td>
+			</tr>
+{% endmacro %}

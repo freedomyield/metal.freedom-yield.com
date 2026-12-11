@@ -117,6 +117,7 @@
       </ul>
     </div>
     <div class="scorecard__body">
+
 <p class="scorecard__intro">まだ事前構築していない項目は「未事前構築」、bilateral な協議が必要な項目は「要協議」と明示します。subnet operator や institutional 評価者が当 validator の現状を 1 ページで把握できる artifact を、 誇張を避ける方針で整備することが目的です。</p>
 
 <section class="scorecard__section" aria-labelledby="scorecard-title">
@@ -125,67 +126,89 @@
 	<table class="scorecard__table">
 		<thead class="scorecard__thead"><tr><th scope="col">軸</th><th scope="col">状態</th><th scope="col">現状と根拠</th></tr></thead>
 		<tbody>
+			
 			<tr class="scorecard__row scorecard__row--met" id="axis-1">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">ネットワークアイデンティティと状態</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">稼働中</span></td>
 				<td class="scorecard__detail">
+
 				<p>Metal Blockchain primary network の active validator。2026-05-19 以降の cycle を重ねています。 cycle の間に隙間があり、 各 cycle の uptime は <a href="/ja/journal/">/ja/journal/</a> と <code>/api/uptime-cycles.json</code> にあります。</p>
 				<dl class="scorecard__meta">
 					<dt>NodeID</dt><dd><code>NodeID-yyPvtQHTA4FZU5cJtjWZa7RVBpWU3i5v</code></dd>
 					<dt>ライブ状態</dt><dd><a href="/api/validator.json"><code>/api/validator.json</code></a></dd>
 					<dt>Cycle 履歴</dt><dd><a href="/ja/journal/">/ja/journal/</a></dd>
 				</dl>
+			
 				</td>
 			</tr>
+
+			
 			<tr class="scorecard__row scorecard__row--open" id="axis-2">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">追加 metalgo 用の計算リソース余剰</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">未事前構築</span></td>
 				<td class="scorecard__detail">
+
 				<p>Subnet 検証には、別途 <code>metalgo</code> プロセスと専用 CPU/RAM/disk が通常必要です。運用者によれば、現状は単一 VPS 構成で、subnet 用に遊休容量を予約していません。招聘があれば、運用者は合理的な事前通知のもとで subnet 検証用ホストの新規プロビジョニングを検討しますが、事前構築はしていません。小規模 validator として遊休在庫を抱えない、という意図的な honest 開示です。</p>
 				<dl class="scorecard__meta">
 					<dt>現在のポスチャ</dt><dd>運用者の表明: Primary network 専用にサイジングされた単一 VPS</dd>
 					<dt>招聘時の対応</dt><dd>運用者は subnet 検証用専用ホストを別途プロビジョニングすることを検討</dd>
 				</dl>
+			
 				</td>
 			</tr>
+
+			
 			<tr class="scorecard__row scorecard__row--met" id="axis-3">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">管轄とタイムゾーンカバー</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">管轄: 日本</span></td>
 				<td class="scorecard__detail">
+
 				<p>運用者は、管轄は日本で、APAC ビジネスアワーをカバーすると表明しています。公開サイトおよび運用コミュニケーションは EN/JA 完全バイリンガルで、構造的に並行し、同一 commit で更新します。</p>
 				<dl class="scorecard__meta">
 					<dt>開示</dt><dd><a href="/ja/jurisdiction/">/jurisdiction/</a></dd>
 					<dt>カバー</dt><dd>運用者の表明: APAC タイムゾーン中心、EN/JA バイリンガル surface</dd>
 				</dl>
+			
 				</td>
 			</tr>
+
+			
 			<tr class="scorecard__row scorecard__row--bilateral" id="axis-4">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">KYC / コンプライアンスポスチャ</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">要請に応じ bilateral</span></td>
 				<td class="scorecard__detail">
+
 				<p>本 validator は validator 層で KYC を実施しません(primary network のパーミッションレス delegation)。KYC やコンプライアンス attestation を必要とするカウンターパーティ(銀行・規制対象ファンド・類似の規制対象事業者)は、運用者と bilateral にデューデリジェンスを実施してください。本ページは compliance attestation ではありません。</p>
 				<dl class="scorecard__meta">
 					<dt>Validator 層 KYC</dt><dd>未実施(permissionless primary network)</dd>
 					<dt>カウンターパーティの経路</dt><dd>要請に応じた bilateral due diligence</dd>
 				</dl>
+			
 				</td>
 			</tr>
+
+			
 			<tr class="scorecard__row scorecard__row--met" id="axis-5">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">鍵の保管</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">自己保管</span></td>
 				<td class="scorecard__detail">
+
 				<p>運用者によれば、staking key は専用 validator ホスト上で自己保管し、<code>docs/DISASTER_RECOVERY.md</code> と <code>docs/KEY_ROTATION.md</code> に記載のとおり暗号化してホスト外にも保管します。方針として、第三者保管なし、共有鍵材料なし。Off-chain 署名済 manifest 用の operator identity key は別の専用鍵で、設計上、validator ホストには置きません。</p>
 				<dl class="scorecard__meta">
 					<dt>Staking key</dt><dd>運用者の表明: 自己保管。ホスト外に暗号化バックアップ(runbook に記載)</dd>
 					<dt>Identity key</dt><dd>専用の ed25519 鍵。公開している identity manifest に署名</dd>
 					<dt>Rotation runbook</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" rel="noopener noreferrer" target="_blank"><code>docs/KEY_ROTATION.md</code></a></dd>
 				</dl>
+			
 				</td>
 			</tr>
+
+			
 			<tr class="scorecard__row scorecard__row--disclosed" id="axis-6">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">ネットワーク等級インフラ</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">直視的開示</span></td>
 				<td class="scorecard__detail">
+
 				<p>運用者が文書化した設計では、商用ホスト上の単一 VPS 構成で、Validator ワークロードと公開 web は別ホストに分離しており、公開 web の障害は validator の uptime に影響しない想定です。シングルリージョン、マルチリージョン failover なし。復旧モデルは <a href="/ja/continuity/">/ja/continuity/</a> に記載 — 障害の「回避」ではなく「復旧」モデルです。トポロジ全体・データフロー方向・鍵分離原則は <a href="/ja/reference-architecture/">/ja/reference-architecture/</a> に詳述。</p>
 				<dl class="scorecard__meta">
 					<dt>Validator ワークロード</dt><dd>専用単一 VPS(文書化された設計)</dd>
@@ -193,32 +216,42 @@
 					<dt>マルチリージョン failover</dt><dd>未実装(運用者は代わりに復旧モデルを <a href="/ja/continuity/">/ja/continuity/</a> に記載)</dd>
 					<dt>トポロジ詳細</dt><dd><a href="/ja/reference-architecture/">/ja/reference-architecture/</a></dd>
 				</dl>
+			
 				</td>
 			</tr>
+
+			
 			<tr class="scorecard__row scorecard__row--disclosed" id="axis-7">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">運用カバー</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">直視的開示</span></td>
 				<td class="scorecard__detail">
+
 				<p>単独運用者。APAC タイムゾーン中心。インシデント対応手順は文書化されバージョン管理されています。単独運用者リスクはリスク開示ページで明示的に開示しており、本ページで軽視しません。</p>
 				<dl class="scorecard__meta">
 					<dt>運用者人数</dt><dd>1(運用者による単独運用の表明。公開 repo の commit 履歴の著者は 1 人)</dd>
 					<dt>インシデント対応</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a></dd>
 					<dt>リスク開示</dt><dd><a href="/ja/risk-disclosure/">/risk-disclosure/</a></dd>
 				</dl>
+			
 				</td>
 			</tr>
+
+			
 			<tr class="scorecard__row scorecard__row--bilateral" id="axis-8">
 				<th scope="row" class="scorecard__item"><h3 class="scorecard__item-title">Subnet pilot 受入適性</h3></th>
 				<td class="scorecard__state"><span class="scorecard__tag">要請に応じ bilateral</span></td>
 				<td class="scorecard__detail">
+
 				<p>Subnet pilot 招聘があれば、運用者は合理的な事前通知のもとで subnet 検証専用ホストを立ち上げることを検討します。pilot の具体的な形(容量サイジング・応答時間 SLA・subnet 固有のコンプライアンス・カストディフレーム・コミュニケーション頻度)は必然的に bilateral 協議です。本ページではそれらを事前確約しません — 受入意思のみ確認します。</p>
 				<dl class="scorecard__meta">
 					<dt>容量プロビジョニング</dt><dd>合理的な事前通知のもとで検討</dd>
 					<dt>Pilot 条件</dt><dd>bilateral 協議</dd>
 					<dt>問い合わせ</dt><dd><a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a></dd>
 				</dl>
+			
 				</td>
 			</tr>
+
 		</tbody>
 	</table>
 </section>
