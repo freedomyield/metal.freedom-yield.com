@@ -328,5 +328,30 @@
     "page": "ja/sitemap",
     "old": "公開データカタログ全公開 JSON / JSONL endpoint と format / 更新頻度。",
     "new": "公開データカタログ主な公開 JSON / JSONL endpoint と format / 更新頻度。"
+  },
+  {
+    "page": "sitemap",
+    "old": "ContinuityCross-listed from institutional — explains what happens to your stake in every failure mode.",
+    "new": "ContinuityCross-listed from institutional — explains what happens to your stake in four failure cases: validator, operator, network and web."
+  },
+  {
+    "page": "sitemap",
+    "old": "The entire surface above is mirrored 1:1 in Japanese under /ja/. Every commit updates both languages in lockstep.",
+    "new": "The entire surface above is mirrored 1:1 in Japanese under /ja/. The site text is updated in both languages in the same commit."
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "事業継続性機関向けからの cross-list — 各障害シナリオで stake がどう守られるか。",
+    "new": "事業継続性機関向けからの cross-list — validator / 運用者 / network / web の 4 つの障害の場合に stake がどうなるか。"
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "アイデンティティ検証運用者 identity manifest 検証手順(9 ステップ)。",
+    "new": "アイデンティティ検証運用者 identity manifest 検証手順(7 ステップ)。"
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "上記の全 surface は /ja/ 配下の日本語版と / 配下の英語版で 1:1 mirror されています。 すべての commit で両言語を同時更新。",
+    "new": "上記の全 surface は /ja/ 配下の日本語版と / 配下の英語版で 1:1 mirror されています。 サイトの文は両言語を同じ commit で更新します。"
   }
 ]
