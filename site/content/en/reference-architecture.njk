@@ -40,7 +40,7 @@ sections:
 
 	<section class="page-section" aria-labelledby="why-two-hosts">
 		<h2 class="policy__section-title" id="why-two-hosts">Why two hosts</h2>
-		<p>The split is the single most consequential architectural decision in this setup, and it predates any feature work. Three reasons:</p>
+		<p>The split is one of the main architectural decisions in this setup. Three reasons:</p>
 		<ol>
 			<li><strong>Validator uptime is the KPI.</strong> A web outage — DDoS, CDN issue, web-server crash — must not affect <code>metalgo</code> consensus signals. Hosting the public site on the same machine couples them; segregating them decouples them.</li>
 			<li><strong>Attack surface separation.</strong> The validator host exposes only peer-to-peer traffic to the public internet. SSH is closed to most of the world; web traffic is not served at all. The web host exposes 80/443 and is the obvious target — but a compromise there does not yield any validator key material.</li>
@@ -86,7 +86,7 @@ sections:
 			<li>JSON validation on receipt before atomic <code>mv</code> into the public web root.</li>
 			<li>Strict host key checking — no <code>StrictHostKeyChecking=no</code>.</li>
 		</ul>
-		<p>If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. They cannot pivot.</p>
+		<p>If the push key is compromised, the attacker can only write files whose names match the allowlist, into the specific destination directory, after passing the wrapper's content-type check. The design limits the push key to those writes.</p>
 	</section>
 
 	<section class="page-section" aria-labelledby="key-separation">

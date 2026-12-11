@@ -40,7 +40,7 @@ sections:
 
 	<section class="page-section" aria-labelledby="why-two-hosts">
 		<h2 class="policy__section-title" id="why-two-hosts">なぜ 2 ホストに分けたのか</h2>
-		<p>この分離は本構成における最も重大なアーキテクチャ判断であり、機能追加よりも先に存在します。理由は 3 つ:</p>
+		<p>この分離は本構成における主要なアーキテクチャ判断の 1 つです。理由は 3 つ:</p>
 		<ol>
 			<li><strong>Validator uptime が KPI</strong> — web 側障害(DDoS、CDN 問題、web サーバクラッシュ)が <code>metalgo</code> のコンセンサスシグナルに影響してはいけません。公開サイトを同一マシン上でホストすると両者が結合します。分離すれば結合は切れます。</li>
 			<li><strong>攻撃面の分離</strong> — Validator host が公開インターネットに出すのは P2P トラフィックのみ。SSH は世界の大部分に対して閉じており、 web トラフィックは全く配信しません。Web host は 80/443 を出す明らかなターゲットですが、 そこが侵害されても validator の鍵材料には到達しません。</li>
@@ -86,7 +86,7 @@ sections:
 			<li>受信時に JSON を検証、 atomic <code>mv</code> で公開 web root に配置。</li>
 			<li>Strict host key checking — <code>StrictHostKeyChecking=no</code> は使用しない。</li>
 		</ul>
-		<p>Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。横移動は不可能です。</p>
+		<p>Push key が侵害されても、 攻撃者は allowlist にマッチするファイル名で、 特定 destination ディレクトリに、 wrapper の content-type チェック通過後にしか書き込めません。この設計は、 push key で行える操作をそれらの書き込みに限ります。</p>
 	</section>
 
 	<section class="page-section" aria-labelledby="key-separation">
