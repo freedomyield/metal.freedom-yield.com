@@ -48,7 +48,7 @@ sections:
 <dt>Cycle end</dt><dd>毎月の cycle 終了は normal operation。 運用者が同じ NodeID で新 cycle を再登録、 委任者は連続サービスを受ける。 履歴は <a href="{{ 'journal' | pageUrl }}">運用日誌</a>。</dd>
 <dt>インシデント由来のダウンタイム</dt><dd>SEV-1 / SEV-2 incident は <a href="{{ 'incidents' | pageUrl }}">incidents</a> 下で扱う downtime event。 同じ NodeID で復旧、 廃止ではない。</dd>
 <dt>計画的 key rotation</dt><dd>新 NodeID を伴う scheduled rotation は事前文書化された continuity event。 廃止扱いではない。 手順は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md" target="_blank" rel="noopener noreferrer"><code>docs/KEY_ROTATION.md</code></a>。</dd>
-<dt>Host 移行</dt><dd>同じ NodeID を維持しつつ validator host を入れ替えるのは <a href="{{ 'continuity' | pageUrl }}">事業継続性</a> ページに記載の continuity event。 廃止ではない。</dd>
+<dt>Host 移行</dt><dd>同じ NodeID を維持しつつ validator host を入れ替えるのは廃止ではない。</dd>
 <dt>Fee / self-stake 変更</dt><dd>fee policy 変更は commitment 階の event で、 別の notice protocol を持つ(commitment #1, fee stability)。 運用者が同時に廃止も決定しない限り、 本ページの 90 日予告は trigger しない。</dd>
 </dl>
 <p>廃止予告を trigger する唯一の条件は: <em>運用者が本 NodeID 上で本 validator の運営を停止する決定をし、 後継 cycle の計画がない場合</em>。</p>
@@ -60,7 +60,7 @@ sections:
 <li><a href="{{ 'commitments' | pageUrl }}">運用者 commitment</a> — commitment #8(unilateral commitment 本体)。</li>
 <li><a href="{{ 'pledge' | pageUrl }}">Transparent Validator Pledge</a> — Article 4(本 commitment が mapping する open standard)。</li>
 <li><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/TRANSPARENT_VALIDATOR_PLEDGE.md" target="_blank" rel="noopener noreferrer">docs/TRANSPARENT_VALIDATOR_PLEDGE.md</a> — Pledge 全文 + Freedom Yield specimen mapping。</li>
-<li><a href="{{ 'continuity' | pageUrl }}">事業継続性</a> — 廃止と明示的に区別される隣接 event(host 移行、 incident response 等)。</li>
+<li><a href="{{ 'continuity' | pageUrl }}">事業継続性</a> — 廃止に隣接するシナリオ(ハードウェア / ホスティング provider 障害、運用者の不在)と、それぞれが委任者に意味すること。</li>
 </ul>
 </section>
 
