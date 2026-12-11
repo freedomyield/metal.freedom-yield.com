@@ -100,7 +100,7 @@
       "get": {
         "operationId": "get_uptime_cycles_json",
         "summary": "uptime-cycles.json",
-        "description": "One row per closed validation period, with on-chain start/end timestamps, final uptime%, and tx ID. Updated on cycle close.",
+        "description": "One row per closed validation period, with start/end timestamps and final uptime%. Updated on cycle close.",
         "responses": {
           "200": {
             "description": "OK",
@@ -128,7 +128,7 @@
       "get": {
         "operationId": "get_incidents_json",
         "summary": "incidents.json",
-        "description": "Operator-maintained incident log. An empty array means no operational anomalies have occurred.",
+        "description": "Operator-maintained incident log: an object whose incidents array lists every recorded event; an empty incidents array means none recorded.",
         "responses": {
           "200": {
             "description": "OK",
@@ -464,7 +464,7 @@
       "get": {
         "operationId": "get_anchor_history_jsonl",
         "summary": "anchor-history.jsonl",
-        "description": "Append-only ledger of every verified anchor, one line per cycle transition. The server currently sends no Content-Type header for this file.",
+        "description": "Append-only ledger of every verified anchor, one line per cycle start, from cycle 3. The server currently sends no Content-Type header for this file.",
         "responses": {
           "200": {
             "description": "OK",
