@@ -20,7 +20,7 @@ const check = (name, ok, why = "") => {
 };
 
 function renderPolicy({ lang, version, publishedOn }) {
-  const env = new nunjucks.Environment(null, { autoescape: true });
+  const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(path.join(here, "../../site/_includes")), { autoescape: true });
   env.addFilter("t", function (key) { return translateKey(i18n, this.ctx.lang, key); });
   env.addFilter("pageBySlug", () => ({ publishedOn }));
   const source = readFileSync(layoutPath, "utf8").replace(FRONT_MATTER, "");
@@ -30,7 +30,7 @@ function renderPolicy({ lang, version, publishedOn }) {
   });
 }
 
-const headOf = (html) => html.split('<div class="policy__layout">')[0];
+const headOf = (html) => html.split('<div class="page-layout">')[0];
 const count = (haystack, needle) => haystack.split(needle).length - 1;
 const label = (lang, key) => `<dt>${translateKey(i18n, lang, key)}</dt>`;
 
@@ -48,7 +48,7 @@ for (const lang of LANGS) {
   check(`${lang}: publishedOn が null の時 公開日の名が 0 回`, count(noDate, label(lang, "policy.published")) === 0);
 
   const bare = headOf(renderPolicy({ lang, version: undefined, publishedOn: null }));
-  check(`${lang}: 版も公開日も無い時 頭書きは 2 項目だけ（欄を作らない）`, count(bare, 'class="policy__meta-item"') === 2);
+  check(`${lang}: 版も公開日も無い時 頭書きは 2 項目だけ（欄を作らない）`, count(bare, 'class="page-head__meta-item"') === 2);
   check(`${lang}: 「記載なし」を書かない`, !bare.includes("記載なし") && !bare.toLowerCase().includes("not stated"));
 
   const html = renderPolicy({ lang, version: "1.2", publishedOn: "2026-11-01" });

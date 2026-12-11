@@ -1,24 +1,10 @@
 /* 委任のページ（暗い組）と 404。色は tokens.css の変数だけ。 */
-.delegate-hero,
 .delegate-terms,
 .delegate-section,
 .notfound {
   max-inline-size: var(--page-wrap);
   margin-inline: auto;
   padding: var(--gutter);
-}
-
-.delegate-hero { padding-block-end: 0; }
-.delegate-hero,
-.notfound { padding-block-start: var(--page-head-top); }
-.delegate-hero h1,
-.notfound h1 { margin-block-end: var(--page-title-gap); }
-
-.delegate-hero__lead,
-.notfound__lead {
-  font-size: var(--text-lead);
-  line-height: 1.7;
-  color: var(--color-text-secondary);
 }
 
 .delegate-terms__list {

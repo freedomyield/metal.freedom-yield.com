@@ -1,0 +1,47 @@
+/* 紙の型の本文の枠と節の目次（site/_includes/page-toc.njk）。文書・規程・台帳・変更の履歴で 1 つ。
+   広い画面では左に目次、右に本文。狭い画面では縦に積む。 */
+.page-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem 4rem;
+  max-inline-size: var(--page-wrap);
+  margin-inline: auto;
+  padding: 3rem var(--gutter) 5rem;
+}
+
+@media (width >= 60rem) {
+  .page-layout { grid-template-columns: 14rem minmax(0, 1fr); }
+  .page-toc {
+    position: sticky;
+    inset-block-start: 1.5rem;
+    align-self: start;
+  }
+}
+
+.page-toc__list {
+  margin: 0;
+  padding: 0 0 0 1.5rem;
+  border-inline-start: 1px solid var(--color-line);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+.page-toc__list--plain { list-style: none; }
+
+.page-toc__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+.page-toc__link:hover { color: var(--color-text-primary); text-decoration: underline; }
+.page-toc__link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media print {
+  .page-toc { display: none; }
+  .page-layout { display: block; padding: 0; }
+}

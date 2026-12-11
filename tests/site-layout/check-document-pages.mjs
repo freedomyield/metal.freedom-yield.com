@@ -19,9 +19,9 @@ function checkOne(root, page, lang) {
   if (!html.includes('<article class="document">')) fail(where, '型 document の layout で出ていない');
   if (html.includes('class="policy"')) fail(where, '規程の型で出ている');
   if (!html.includes(STYLE_LINK)) fail(where, 'doc-document.css の link が無い');
-  if (!/<h1 class="document__title">[^<]+<\/h1>/.test(html)) fail(where, '題の h1 が無い');
+  if (!/<h1 class="page-head__title">[^<]+<\/h1>/.test(html)) fail(where, '題の h1 が無い');
   if (!/<dt>[^<]+<\/dt><dd><time datetime="\d{4}-\d{2}-\d{2}">/.test(html)) fail(where, '頭書きの更新日が無い');
-  const tocIds = [...html.matchAll(/class="document__toc-link" href="#([^"]+)"/g)].map((x) => x[1]);
+  const tocIds = [...html.matchAll(/class="page-toc__link" href="#([^"]+)"/g)].map((x) => x[1]);
   if (tocIds.length === 0) fail(where, '目次の項が 0');
   for (const id of tocIds) if (!new RegExp(`<h2\\b[^>]*\\sid="${id}"`).test(html)) fail(where, `目次の #${id} を指す本文の見出しが無い`);
   const bodyH2 = (html.match(/<h2\b[^>]*\sid="part-\d+"/g) ?? []).length;

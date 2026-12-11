@@ -4,7 +4,7 @@
 import { fetchFeed } from "./feed-client.1c8d719e.js";
 import { deriveLiveState, deriveCycleNumber, deriveDaysLeft } from "./derived-values.b9a20f54.js";
 import { formatAgo } from "./format.4485b4bb.js";
-import { t } from "./i18n.4119de15.js";
+import { t } from "./i18n.21de950a.js";
 import { LIVE_REFRESH_SECONDS } from "./constants.b5581259.js";
 
 // 描く先の属性の名（DOM の作りは型の lane が決める。ここは名だけ）

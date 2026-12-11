@@ -1,78 +1,4 @@
-/* 文書の型（設計書 6.8）。頭の暗い板の色は theme-paper.css の .paper-head。ここは紙の組の変数だけ。
-   規程の型（doc-policy.css）と同じ頭の形で、節に番号は付けない。印刷では頭も紙の色で出し、目次を外す。 */
-.document__head-inner {
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: var(--page-head-top) var(--gutter) 2rem;
-}
-
-.document__title {
-  margin: 0 0 var(--page-title-gap);
-  font-size: var(--text-section-title);
-  font-weight: var(--weight-heading);
-  line-height: var(--line-heading);
-  letter-spacing: -0.01em;
-}
-
-.document__summary {
-  margin: 0 0 2rem;
-  font-size: var(--text-lead);
-  font-weight: 300;
-  line-height: 1.6;
-  max-inline-size: 34em;
-}
-
-/* 頭書き: doc-policy.css の .policy__meta と同じ作り（罫の下に、小さな名と太字の値を横に並べる） */
-.document__meta {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.5rem 1.5rem;
-  margin: 2rem 0 0;
-  padding-block-start: 1.25rem;
-  border-block-start: 1px solid var(--color-line);
-}
-
-.document__meta dt {
-  color: var(--color-text-secondary);
-  font-size: var(--text-label);
-}
-
-.document__meta dd {
-  margin: 0;
-  font-weight: var(--weight-figure);
-  font-variant-numeric: tabular-nums;
-}
-
-.document__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2rem 4rem;
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: 3rem var(--gutter) 5rem;
-}
-
-@media (width >= 60rem) {
-  .document__layout { grid-template-columns: 14rem minmax(0, 1fr); }
-  .document__toc {
-    position: sticky;
-    inset-block-start: 1.5rem;
-    align-self: start;
-  }
-}
-
-.document__toc-list {
-  margin: 0;
-  padding: 0 0 0 1.5rem;
-  list-style: none;
-  border-inline-start: 1px solid var(--color-line);
-  font-size: var(--text-label);
-  line-height: 1.5;
-}
-.document__toc-list li { padding-block: 0.35rem; }
-.document__toc-link { color: var(--color-text-secondary); text-decoration: none; }
-.document__toc-link:hover { color: var(--color-text-primary); text-decoration: underline; }
-
+/* 文書の型（設計書 6.8）の本文。頭は page-head.css、本文の枠と目次は page-toc.css（全ての型で共通）。節に番号は付けない。 */
 /* 本文 */
 .document__body { max-inline-size: var(--measure-column); line-height: 1.75; }
 .document__body a[target="_blank"]::after { content: " \2197"; }
@@ -187,8 +113,5 @@
 .document__roadmap-kicker { margin: 0; color: var(--color-text-secondary); }
 
 @media print {
-  .document__head.paper-head { display: block; background: var(--color-bg-page); color: var(--color-text-primary); }
-  .document__toc { display: none; }
-  .document__layout { display: block; padding: 0; }
   .document__section { break-inside: avoid-page; }
 }

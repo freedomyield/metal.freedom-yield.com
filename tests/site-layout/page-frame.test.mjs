@@ -10,12 +10,12 @@ import { fileURLToPath } from "node:url";
 const cssDir = fileURLToPath(new URL("../../site/assets/css/", import.meta.url));
 const read = (name) => readFileSync(cssDir + name, "utf8");
 const FRAME_SELECTORS = {
-  "doc-document.css": [".document__head-inner"],
-  "doc-hub.css": [".hub__head-inner"],
-  "doc-policy.css": [".policy__head-inner"],
+  "page-head.css": [".page-head__inner"],
+  "page-toc.css": [".page-layout"],
+  "doc-hub.css": [".hub__body"],
   "page-network.css": [".network"],
-  "page-journal.css": [".journal-page"],
-  "page-delegate.css": [".delegate-hero"],
+  "page-journal.css": [".journal-page__body"],
+  "page-delegate.css": [".delegate-terms"],
 };
 const PAGE_FILES = ["doc-document.css", "doc-hub.css", "doc-policy.css", "doc-scorecard.css", "doc-ledger.css", "page-network.css", "page-journal.css", "page-delegate.css"];
 
@@ -42,39 +42,32 @@ test("every inner page frame takes its width from --page-wrap", () => {
   }
 });
 
-// 4) 中のページの h1 の上の余白は var(--page-head-top) の 1 つだけ（2026-12-11 経営者「ページによって、メインタイトルの位置が違う」）
-const HEAD_TOP = {
-  "doc-document.css": ".document__head-inner",
-  "doc-hub.css": ".hub__head-inner",
-  "doc-policy.css": ".policy__head-inner",
-  "page-network.css": ".network",
-  "page-journal.css": ".journal-page",
-  "page-delegate.css": ".delegate-hero",
-};
-test("every inner page sets the space above its title from --page-head-top", () => {
-  assert.match(read("tokens.css"), /--page-head-top:\s*clamp\(/);
-  for (const [file, selector] of Object.entries(HEAD_TOP)) {
-    const own = blocks(read(file)).filter((b) => b.selector.split(",").map((s) => s.trim()).includes(selector));
-    const top = own.filter((b) => /padding(-block-start)?:\s*var\(--page-head-top\)/.test(b.body));
-    assert.ok(top.length > 0, `${file} ${selector} does not use --page-head-top`);
+// 4) 中のページの頭は共通の部品 1 つだけ（2026-12-11 経営者「基本的なコンポーネントのルールがないのでは？」）。
+//    題の上の余白は --page-head-top、題の下の余白は --page-title-gap。どちらも page-head.css だけが使う。
+//    中のページの h1 は site/_includes/page-head.njk だけが書く（ホームの hero は別の作り）。
+test("the shared page head sets the space above and under every title", () => {
+  const head = blocks(read("page-head.css"));
+  const inner = head.filter((b) => b.selector === ".page-head__inner");
+  assert.ok(inner.some((b) => /padding:\s*var\(--page-head-top\)/.test(b.body)), "page-head__inner の上の余白");
+  const title = head.filter((b) => b.selector === ".page-head__title");
+  assert.ok(title.some((b) => /margin:\s*0 0 var\(--page-title-gap\)/.test(b.body)), "page-head__title の下の余白");
+});
+
+test("no page stylesheet sets the head spacing itself", async () => {
+  const { readdirSync } = await import("node:fs");
+  for (const file of readdirSync(cssDir).filter((f) => f.endsWith(".css") && f !== "page-head.css" && f !== "tokens.css")) {
+    assert.doesNotMatch(read(file), /--page-head-top|--page-title-gap/, file);
   }
 });
 
-// 5) 中のページの h1 の下の余白は var(--page-title-gap) の 1 つだけ（2026-12-11 経営者「タイトルに対しての余白は統一して」）
-const TITLE_GAP = {
-  "doc-document.css": ".document__title",
-  "doc-hub.css": ".hub__title",
-  "doc-policy.css": ".policy__title",
-  "page-network.css": ".network__head h1",
-  "page-journal.css": ".journal-page__title",
-  "page-delegate.css": ".delegate-hero h1",
-};
-test("every inner page sets the space under its title from --page-title-gap", () => {
-  assert.match(read("tokens.css"), /--page-title-gap:/);
-  for (const [file, selector] of Object.entries(TITLE_GAP)) {
-    const own = blocks(read(file)).filter((b) => b.selector.split(",").map((s) => s.trim()).includes(selector));
-    assert.ok(own.some((b) => /margin(-block-end)?:[^;]*var\(--page-title-gap\)/.test(b.body)), `${file} ${selector} does not use --page-title-gap`);
-  }
+test("only the shared page head writes an h1 on an inner page", async () => {
+  const { readdirSync } = await import("node:fs");
+  const siteDir = fileURLToPath(new URL("../../site/", import.meta.url));
+  const files = [
+    ...readdirSync(siteDir + "_layouts").map((f) => siteDir + "_layouts/" + f),
+    ...["en", "ja"].flatMap((l) => readdirSync(siteDir + "content/" + l).filter((f) => f.endsWith(".njk")).map((f) => siteDir + "content/" + l + "/" + f)),
+  ];
+  for (const file of files) assert.doesNotMatch(readFileSync(file, "utf8"), /<h1\b/, file);
 });
 
 test("no heading on an inner page is set lighter than the heading weight", () => {

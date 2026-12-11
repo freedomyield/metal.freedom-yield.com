@@ -9,17 +9,19 @@
 <link rel="alternate" hreflang="en" href="https://metal.freedom-yield.com/journal/">
 <link rel="alternate" hreflang="ja" href="https://metal.freedom-yield.com/ja/journal/">
 <link rel="alternate" hreflang="x-default" href="https://metal.freedom-yield.com/journal/">
-<link rel="stylesheet" href="/assets/css/tokens.c4deacde.css">
+<link rel="stylesheet" href="/assets/css/tokens.33ec0006.css">
 <link rel="stylesheet" href="/assets/css/base.3901b64f.css">
 <link rel="stylesheet" href="/assets/css/theme-instrument.8f7a0674.css">
 <link rel="stylesheet" href="/assets/css/site-nav.af987114.css">
+<link rel="stylesheet" href="/assets/css/page-head.7d54c65d.css">
+<link rel="stylesheet" href="/assets/css/page-toc.99c9559f.css">
 <script src="/assets/js/site-nav.2a08c332.js"></script>
 <link rel="stylesheet" href="/assets/css/live-status.dc63c4e5.css">
 <link rel="stylesheet" href="/assets/css/day-strip.f9d60ece.css">
 <link rel="stylesheet" href="/assets/css/home-art-record.cf43eec0.css">
 <link rel="stylesheet" href="/assets/css/journal.c9132564.css">
 <link rel="stylesheet" href="/assets/css/source-drawer.db945b07.css">
-<link rel="stylesheet" href="/assets/css/page-journal.4a5d73f6.css">
+<link rel="stylesheet" href="/assets/css/page-journal.29faa13f.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -71,10 +73,14 @@
 
 </header>
 <main id="main">
+
 <article class="journal-page">
-  <header class="journal-page__head">
-    <h1 class="journal-page__title">Cycle journal</h1>
-    <p class="journal-page__lead">Each closed validation cycle is one entry here: its dates, its final uptime and a short operator note. Every day since the node started is drawn below as it was observed.</p>
+
+<header class="page-head">
+  <div class="page-head__inner">
+    <h1 class="page-head__title">Cycle journal</h1>
+    <p class="page-head__lead">Each closed validation cycle is one entry here: its dates, its final uptime and a short operator note. Every day since the node started is drawn below as it was observed.</p>
+
 
 <p class="live-status" data-live-status data-live-state="unconfirmed">
   <span class="live-status__announce" role="status" aria-live="polite">
@@ -92,7 +98,11 @@
       <div class="journal-facts__item"><dt>Median uptime across cycles</dt><dd data-journal-field="medianUptime">—</dd></div>
       <div class="journal-facts__item"><dt>Source</dt><dd><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd></div>
     </dl>
-  </header>
+
+  </div>
+</header>
+
+  <div class="journal-page__body">
 
   <section class="journal-strip" aria-labelledby="journal-strip-title">
     <h2 id="journal-strip-title" class="journal-section__title">Every day on record, shown as observed</h2>
@@ -148,6 +158,7 @@
     <p>This page is the long-horizon ledger. Each entry corresponds to one closed AddPermissionlessValidatorTx cycle on the Metal Blockchain P-Chain. Once written, entries are not edited. If a mistake is discovered, a correction is appended as the next cycle&#39;s note, and the original stays as the immutable record.</p>
     <p>Operator notes are intentionally short: what happened, what was learned, what changes for the next cycle. They are the part of the audit trail that a transaction ID alone cannot carry.</p>
   </section>
+  </div>
 </article>
 
 </main>
@@ -214,6 +225,6 @@
 </footer>
 
 
-<script type="module" src="/assets/js/page-journal.e6c1411a.js"></script>
+<script type="module" src="/assets/js/page-journal.94492222.js"></script>
 </body>
 </html>

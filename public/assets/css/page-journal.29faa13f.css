@@ -1,21 +1,8 @@
 /* 運用の記録のページの並べ方。色は tokens.css の変数だけ。部品の見た目は journal.css・day-strip.css・home-art-record.css（cycle の棒）。 */
-.journal-page {
-	padding: var(--page-head-top) var(--gutter) 4rem;
+.journal-page__body {
 	max-inline-size: var(--page-wrap);
 	margin-inline: auto;
-}
-
-.journal-page__title {
-	margin: 0 0 var(--page-title-gap);
-	font-size: var(--text-section-title);
-	letter-spacing: 0.01em;
-}
-
-.journal-page__lead {
-	color: var(--color-text-secondary);
-	font-size: var(--text-lead);
-	line-height: 1.7;
-	max-inline-size: var(--measure);
+	padding: 0 var(--gutter) 4rem;
 }
 
 /* 記録のまとめ: 表の見出しの並びで、値を大きく・名を小さく。 */
@@ -128,4 +115,4 @@
 }
 
 /* 稼働の状態の行は導入の文の後ろ（h1 の上には何も置かない）。まとめの表との間に余白を取る */
-.journal-page__head .live-status { margin-block: 1.25rem 0; }
+.page-head .live-status { margin-block: 1.25rem 0; }

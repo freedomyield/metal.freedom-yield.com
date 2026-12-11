@@ -29,7 +29,7 @@ const machineLinks = [
 const expectedByGroup = Object.fromEntries(groups.map((g) => [g, pages.filter((p) => p.group === g).length]));
 
 function render(lang, withData, withUpdated) {
-  const env = new nunjucks.Environment(null, { autoescape: true });
+  const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(`${root}/site/_includes`), { autoescape: true });
   env.addFilter("t", function (key) { return translateKey(i18n, this.ctx.lang, key); });
   env.addFilter("pageUrl", function (slug, l) { return pageUrlFor(pages, slug, l ?? this.ctx.lang); });
   const all = withData
@@ -84,7 +84,7 @@ const pages = (await import(`${root}/site/_data/pages.js`)).default;
 const i18n = (await import(`${root}/site/_data/i18n.js`)).default;
 const source = fs.readFileSync(process.env.HUB_NJK_PATH, "utf8").replace(/^---\n[\s\S]*?\n---\n/, "");
 const groups = ["evidence", "commitments", "risk", "contact"];
-const env = new nunjucks.Environment(null, { autoescape: true });
+const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(`${root}/site/_includes`), { autoescape: true });
 env.addFilter("t", function (key) { return translateKey(i18n, this.ctx.lang, key); });
 env.addFilter("pageUrl", function (slug, l) { return pageUrlFor(pages, slug, l ?? this.ctx.lang); });
 const all = pages.filter((p) => groups.includes(p.group)).map((p) => ({ data: { slug: p.slug, lang: "en", title: `T-${p.slug}`, summary: `Plain <a href="https://example.test/a/very/long/unbroken/path">linked words</a> end-${p.slug}` } }));

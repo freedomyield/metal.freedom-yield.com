@@ -5,7 +5,7 @@
 import { MAPLIBRE_MODULE_URL, MAPLIBRE_WORKER_URL } from "./constants.b5581259.js";
 import { readPalette } from "./css-palette.7131300f.js";
 import { fetchFeed } from "./feed-client.1c8d719e.js";
-import { detectLang, t } from "./i18n.4119de15.js";
+import { detectLang, t } from "./i18n.21de950a.js";
 import { renderNetworkCharts } from "./network-charts.a6e030dd.js";
 import { mountPeerMap } from "./peer-map.d50a46de.js";
 

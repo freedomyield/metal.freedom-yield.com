@@ -3,9 +3,9 @@ slug: "404"
 pageStyles: ["page-delegate.css"]
 title: Page not found
 ---
+{% from "page-head.njk" import pageHead with context %}
+{{ pageHead("404 — " + ("page.404.title" | t), "notfound.lead" | t) }}
 <section class="notfound">
-  <h1>404 — {{ "page.404.title" | t }}</h1>
-  <p class="notfound__lead">{{ "notfound.lead" | t }}</p>
   <ul class="notfound__list">
     <li><a href="{{ 'selection-evidence' | pageUrl }}">{{ "page.selection-evidence.title" | t }}</a> {{ "notfound.evidence" | t }}</li>
     <li><a href="{{ 'data' | pageUrl }}">{{ "page.data.title" | t }}</a> {{ "notfound.data" | t }}</li>

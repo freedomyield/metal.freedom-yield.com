@@ -70,6 +70,8 @@
   --page-head-top: clamp(2.5rem, 6vw, 4.5rem);
   /* 中のページの h1 の下からリード文までの余白。全てのページで揃える（2026-12-11 経営者「タイトルに対しての余白は統一して」） */
   --page-title-gap: 1rem;
+  /* 中のページの頭の下の余白（リード文・頭書きの下から頭の終わりまで） */
+  --page-head-bottom: 2rem;
 }
 
 /* record light: kept as it is until design 6.5 is rewritten (D4). The palette gate reads this set */

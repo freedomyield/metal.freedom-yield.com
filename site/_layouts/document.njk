@@ -4,24 +4,12 @@ layout: theme-paper.njk
 {# 文書の型（設計書 6.8 の規程の型と同じ頭。pages.js の type が document のページ）。暗い板の頭（題・要約・頭書き: 最終更新・発行）と、節の目次と、本文。
    規程と違い、節に番号は付けない（文書の節に順序は無い）。
    front matter: slug・title・updated（YYYY-MM-DD）・summary・sections（[{ id, heading }]。目次の正本。本文の h2 の id と同じ）・pageStyles。 #}
+{% from "page-head.njk" import pageHead, paperMeta with context %}
+{% from "page-toc.njk" import pageToc with context %}
 <article class="document">
-  <header class="document__head paper-head">
-    <div class="document__head-inner">
-      <h1 class="document__title">{{ title }}</h1>
-      <p class="document__summary">{{ summary }}</p>
-      <dl class="document__meta">
-        <div><dt>{{ "document.updated" | t }}</dt><dd><time datetime="{{ updated }}">{{ updated }}</time></dd></div>
-        <div><dt>{{ "document.issuer" | t }}</dt><dd>{{ "site.brand" | t }}</dd></div>
-      </dl>
-    </div>
-  </header>
-  <div class="document__layout">
-{% if sections %}    <nav class="document__toc" aria-label="{{ 'document.tocLabel' | t }}">
-      <ul class="document__toc-list">
-{% for section in sections %}        <li><a class="document__toc-link" href="#{{ section.id }}">{{ section.heading }}</a></li>
-{% endfor %}      </ul>
-    </nav>
-{% endif %}    <div class="document__body">
+{% call pageHead(title, summary, true) %}{{ paperMeta(null, null, updated) }}{% endcall %}
+  <div class="page-layout">
+{{ pageToc(sections, false) }}    <div class="document__body">
 {{ content | safe }}
     </div>
   </div>

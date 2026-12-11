@@ -4,10 +4,9 @@ title: Cycle journal
 pageScript: true
 pageStyles: ["live-status.css", "day-strip.css", "home-art-record.css", "journal.css", "source-drawer.css", "page-journal.css"]
 ---
+{% from "page-head.njk" import pageHead with context %}
 <article class="journal-page">
-  <header class="journal-page__head">
-    <h1 class="journal-page__title">{{ "page.journal.title" | t }}</h1>
-    <p class="journal-page__lead">{{ "journal.page.lead" | t }}</p>
+{% call pageHead("page.journal.title" | t, "journal.page.lead" | t) %}
 {% include "live-status.njk" %}
     <dl class="journal-facts" aria-label="{{ 'journal.page.summaryLabel' | t }}">
       <div class="journal-facts__item"><dt>{{ "journal.page.sinceLabel" | t }}</dt><dd>{{ "journal.page.sinceValue" | t }}</dd></div>
@@ -15,7 +14,8 @@ pageStyles: ["live-status.css", "day-strip.css", "home-art-record.css", "journal
       <div class="journal-facts__item"><dt>{{ "journal.page.medianLabel" | t }}</dt><dd data-journal-field="medianUptime">—</dd></div>
       <div class="journal-facts__item"><dt>{{ "journal.page.sourceLabel" | t }}</dt><dd><a href="/api/uptime-cycles.json"><code>/api/uptime-cycles.json</code></a></dd></div>
     </dl>
-  </header>
+{% endcall %}
+  <div class="journal-page__body">
 
   <section class="journal-strip" aria-labelledby="journal-strip-title">
     <h2 id="journal-strip-title" class="journal-section__title">{{ "journal.page.stripHeading" | t }}</h2>
@@ -68,4 +68,5 @@ pageStyles: ["live-status.css", "day-strip.css", "home-art-record.css", "journal
     <p>{{ "journal.page.aboutBody1" | t }}</p>
     <p>{{ "journal.page.aboutBody2" | t }}</p>
   </section>
+  </div>
 </article>

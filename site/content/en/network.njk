@@ -7,16 +7,15 @@ pageStyles: ["page-network.css"]
 <link rel="stylesheet" href="/assets/vendor/maplibre/maplibre-gl.css">
 <script src="/assets/vendor/pmtiles/pmtiles.js"></script>
 <script src="/assets/vendor/basemaps/basemaps.js"></script>
-<div class="network">
-  <header class="network__head">
-    <h1>{{ title }}</h1>
-    <p class="network__lead">{{ "page.network.lead" | t }}</p>
+{% from "page-head.njk" import pageHead with context %}
+{% call pageHead(title, "page.network.lead" | t) %}
     <dl class="network__facts">
       <div class="network__fact"><dt>{{ "page.network.activeValidators" | t }}</dt><dd><span class="num" data-field="totalValidators">—</span></dd></div>
       <div class="network__fact"><dt>{{ "page.network.observedAt" | t }}</dt><dd><span class="num" data-field="generatedAt">—</span></dd></div>
     </dl>
     <p class="network__status" data-network-status role="status" hidden></p>
-  </header>
+{% endcall %}
+<div class="network">
 
   <section class="network__section" aria-labelledby="network-map-heading">
     <h2 id="network-map-heading">{{ "page.network.mapHeading" | t }}</h2>

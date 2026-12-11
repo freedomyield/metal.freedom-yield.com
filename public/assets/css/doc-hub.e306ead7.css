@@ -1,28 +1,6 @@
-/* ハブの型（設計書 6.8・見本 c の institutions.html）。頭の薄い灰の地と色は theme-paper.css の .paper-head（W14P）。
-   ここはハブだけの違い: 頭の字の組・2 列のまとまり・1 ページ 1 項目の行・機械で読む方への帯。
+/* ハブの型（設計書 6.8・見本 c の institutions.html）。頭は page-head.css（全ての型で共通）。
+   ここはハブだけの違い: 2 列のまとまり・1 ページ 1 項目の行・機械で読む方への帯。
    まとまりの見出しの下に黒い 2px の線、各ページは 題（リンク）・型の札・要約・更新日。 */
-.hub__head-inner {
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: var(--page-head-top) var(--gutter) clamp(2rem, 4vw, 3rem);
-}
-
-.hub__title {
-  margin: 0 0 var(--page-title-gap);
-  font-size: var(--text-section-title);
-  font-weight: var(--weight-heading);
-  line-height: var(--line-heading);
-  letter-spacing: var(--tracking-heading);
-}
-
-.hub__lead {
-  margin: 0;
-  max-inline-size: var(--measure);
-  color: var(--color-text-secondary);
-  font-size: var(--text-lead);
-  line-height: var(--line-lead);
-}
-
 .hub__body {
   max-inline-size: var(--page-wrap);
   margin-inline: auto;

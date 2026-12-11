@@ -5,25 +5,12 @@ layout: theme-paper.njk
    front matter: slug・title・updated・summary・sections（[{ id, heading }]。目次と本文の見出しの正本）。
    本文（content）は帳簿の本体。 #}
 {% set pageEntry = slug | pageBySlug %}
+{% from "page-head.njk" import pageHead, paperMeta with context %}
+{% from "page-toc.njk" import pageToc with context %}
 <article class="ledger">
-  <header class="policy__head paper-head">
-    <div class="policy__head-inner">
-      <h1 class="policy__title">{{ title }}</h1>
-      <p class="policy__summary">{{ summary }}</p>
-      <dl class="policy__meta">
-{% if pageEntry.publishedOn %}        <div class="policy__meta-item"><dt>{{ "policy.published" | t }}</dt><dd><time datetime="{{ pageEntry.publishedOn }}">{{ pageEntry.publishedOn }}</time></dd></div>
-{% endif %}        <div class="policy__meta-item"><dt>{{ "policy.updated" | t }}</dt><dd><time datetime="{{ updated }}">{{ updated }}</time></dd></div>
-        <div class="policy__meta-item"><dt>{{ "policy.issuer" | t }}</dt><dd>{{ "site.brand" | t }}</dd></div>
-      </dl>
-    </div>
-  </header>
-  <div class="policy__layout">
-{% if sections %}    <nav class="policy__toc" aria-label="{{ 'policy.tocLabel' | t }}">
-      <ol class="policy__toc-list">
-{% for section in sections %}        <li><a class="policy__toc-link" href="#{{ section.id }}">{{ section.heading }}</a></li>
-{% endfor %}      </ol>
-    </nav>
-{% endif %}    <div class="ledger__body">
+{% call pageHead(title, summary, true) %}{{ paperMeta(null, pageEntry.publishedOn, updated) }}{% endcall %}
+  <div class="page-layout">
+{{ pageToc(sections, true) }}    <div class="ledger__body">
 {{ content | safe }}
     </div>
   </div>

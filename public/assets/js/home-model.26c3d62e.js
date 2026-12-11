@@ -7,7 +7,7 @@ import {
 } from "./constants.b5581259.js";
 import { deriveCycleNumber, deriveOperatingDays } from "./derived-values.b9a20f54.js";
 import { formatDate, formatMetal, formatPercent } from "./format.4485b4bb.js";
-import { t } from "./i18n.4119de15.js";
+import { t } from "./i18n.21de950a.js";
 import { countAnchors, firstAnchoredCycle, isAnchorRow } from "./prism-model.d2366494.js";
 
 const HEX_64_PATTERN = /^[0-9a-f]{64}$/;

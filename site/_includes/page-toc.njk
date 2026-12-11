@@ -1,0 +1,10 @@
+{# 紙の型の節の目次（文書・規程・台帳・変更の履歴で 1 つ）。sections は [{ id, heading }]（front matter が正本）。
+   numbered が真なら番号付きの ol（規程の節は 1. 2. … と本文の番号に合う）、偽なら ul。 #}
+{% macro pageToc(sections, numbered) %}
+{% if sections %}{% set listTag = "ol" if numbered else "ul" %}    <nav class="page-toc" aria-label="{{ 'policy.tocLabel' | t }}">
+      <{{ listTag }} class="page-toc__list{% if not numbered %} page-toc__list--plain{% endif %}">
+{% for section in sections %}        <li><a class="page-toc__link" href="#{{ section.id }}">{{ section.heading }}</a></li>
+{% endfor %}      </{{ listTag }}>
+    </nav>
+{% endif %}
+{% endmacro %}

@@ -10,12 +10,14 @@
 <link rel="alternate" hreflang="en" href="https://metal.freedom-yield.com/security-posture/">
 <link rel="alternate" hreflang="ja" href="https://metal.freedom-yield.com/ja/security-posture/">
 <link rel="alternate" hreflang="x-default" href="https://metal.freedom-yield.com/security-posture/">
-<link rel="stylesheet" href="/assets/css/tokens.c4deacde.css">
+<link rel="stylesheet" href="/assets/css/tokens.33ec0006.css">
 <link rel="stylesheet" href="/assets/css/base.3901b64f.css">
 <link rel="stylesheet" href="/assets/css/theme-paper.6d404400.css">
 <link rel="stylesheet" href="/assets/css/site-nav.af987114.css">
+<link rel="stylesheet" href="/assets/css/page-head.7d54c65d.css">
+<link rel="stylesheet" href="/assets/css/page-toc.99c9559f.css">
 <script src="/assets/js/site-nav.2a08c332.js"></script>
-<link rel="stylesheet" href="/assets/css/doc-policy.9da81e72.css">
+<link rel="stylesheet" href="/assets/css/doc-policy.775ed06b.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -72,28 +74,36 @@
 <main id="main" class="paper-body">
 
 
+
+
 <article class="policy">
-  <header class="policy__head paper-head">
-    <div class="policy__head-inner">
-      <h1 class="policy__title">Security posture</h1>
-      <p class="policy__summary">A summary of how this validator handles defense in depth, validator key custody, information classification, and vulnerability reporting. This page is a synthesis for evaluators; the underlying public documents in the repository (&lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;Constitution&lt;/a&gt;, &lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/SECURITY_LAYERS.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;SECURITY_LAYERS&lt;/a&gt;, &lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;KEY_ROTATION&lt;/a&gt;, &lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/SECURITY.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;SECURITY&lt;/a&gt;) remain authoritative.</p>
-      <dl class="policy__meta">
-        <div class="policy__meta-item"><dt>Last updated</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
-        <div class="policy__meta-item"><dt>Issued by</dt><dd>Metal Freedom Yield</dd></div>
-      </dl>
-    </div>
-  </header>
-  <div class="policy__layout">
-    <nav class="policy__toc" aria-label="Sections on this page">
-      <ol class="policy__toc-list">
-        <li><a class="policy__toc-link" href="#defense-in-depth">Defense in depth</a></li>
-        <li><a class="policy__toc-link" href="#validator-key-handling">Validator key handling</a></li>
-        <li><a class="policy__toc-link" href="#information-classification">Information classification</a></li>
-        <li><a class="policy__toc-link" href="#vulnerability-reporting">Vulnerability reporting</a></li>
-        <li><a class="policy__toc-link" href="#what-this-page-is-not">What this page is not</a></li>
-        <li><a class="policy__toc-link" href="#related">Related</a></li>
+
+<header class="page-head paper-head">
+  <div class="page-head__inner">
+    <h1 class="page-head__title">Security posture</h1>
+    <p class="page-head__lead">A summary of how this validator handles defense in depth, validator key custody, information classification, and vulnerability reporting. This page is a synthesis for evaluators; the underlying public documents in the repository (&lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;Constitution&lt;/a&gt;, &lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/SECURITY_LAYERS.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;SECURITY_LAYERS&lt;/a&gt;, &lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/KEY_ROTATION.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;KEY_ROTATION&lt;/a&gt;, &lt;a href=&quot;https://github.com/freedomyield/metal.freedom-yield.com/blob/main/SECURITY.md&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;SECURITY&lt;/a&gt;) remain authoritative.</p>
+
+    <dl class="page-head__meta">
+      <div class="page-head__meta-item"><dt>Last updated</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+      <div class="page-head__meta-item"><dt>Issued by</dt><dd>Metal Freedom Yield</dd></div>
+    </dl>
+
+  </div>
+</header>
+
+  <div class="page-layout">
+
+    <nav class="page-toc" aria-label="Sections on this page">
+      <ol class="page-toc__list">
+        <li><a class="page-toc__link" href="#defense-in-depth">Defense in depth</a></li>
+        <li><a class="page-toc__link" href="#validator-key-handling">Validator key handling</a></li>
+        <li><a class="page-toc__link" href="#information-classification">Information classification</a></li>
+        <li><a class="page-toc__link" href="#vulnerability-reporting">Vulnerability reporting</a></li>
+        <li><a class="page-toc__link" href="#what-this-page-is-not">What this page is not</a></li>
+        <li><a class="page-toc__link" href="#related">Related</a></li>
       </ol>
     </nav>
+
     <div class="policy__body">
 <section class="policy__section" aria-labelledby="defense-in-depth">
 		<h2 class="policy__section-title" id="defense-in-depth">Defense in depth</h2>

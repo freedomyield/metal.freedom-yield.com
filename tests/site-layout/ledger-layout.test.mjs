@@ -103,8 +103,8 @@ test('P1: 行の中の、サイトの中のリンクは、ページか公開デ�
 test('P1: 型の外側（頭の題・目次）が出ていて、本文が .ledger__body に入る', () => {
   for (const lang of LANGS) {
     const html = renderLedgerPage(lang);
-    assert.match(html, /<h1 class="policy__title">[^<]+<\/h1>/, `${lang}: 題`);
-    assert.match(html, /<nav class="policy__toc"/, `${lang}: 目次`);
+    assert.match(html, /<h1 class="page-head__title">[^<]+<\/h1>/, `${lang}: 題`);
+    assert.match(html, /<nav class="page-toc"/, `${lang}: 目次`);
     const bodyAt = html.indexOf('class="ledger__body"');
     assert.ok(bodyAt >= 0 && bodyAt < html.indexOf('class="ledger__entry"'), `${lang}: 行が本文の外`);
   }

@@ -9,18 +9,9 @@ layout: theme-paper.njk
 {% set stateNames = ["met", "disclosed", "bilateral", "open"] %}
 {% set stateRows = { met: [], disclosed: [], bilateral: [], open: [] } %}
 {% for row in rows %}{% set rowState = row.state if row.state in stateNames else "open" %}{% set ignored = stateRows[rowState].push(row.id) %}{% endfor %}
+{% from "page-head.njk" import pageHead, paperMeta with context %}
 <article class="scorecard">
-  <header class="policy__head paper-head">
-    <div class="policy__head-inner">
-      <h1 class="policy__title">{{ title }}</h1>
-      <p class="policy__summary">{{ summary }}</p>
-      <dl class="policy__meta">
-{% if pageEntry.publishedOn %}        <div class="policy__meta-item"><dt>{{ "policy.published" | t }}</dt><dd><time datetime="{{ pageEntry.publishedOn }}">{{ pageEntry.publishedOn }}</time></dd></div>
-{% endif %}        <div class="policy__meta-item"><dt>{{ "policy.updated" | t }}</dt><dd><time datetime="{{ updated }}">{{ updated }}</time></dd></div>
-        <div class="policy__meta-item"><dt>{{ "policy.issuer" | t }}</dt><dd>{{ "site.brand" | t }}</dd></div>
-      </dl>
-    </div>
-  </header>
+{% call pageHead(title, summary, true) %}{{ paperMeta(null, pageEntry.publishedOn, updated) }}{% endcall %}
   <div class="scorecard__layout">
     <div class="scorecard__summary" role="group" aria-label="{{ 'scorecard.summaryLabel' | t }}">
       <p class="scorecard__tally"><strong class="scorecard__tally-met">{{ stateRows.met | length }}</strong> / {{ rows | length }} <span class="scorecard__tally-label">{{ "scorecard.stateMet" | t }}</span></p>

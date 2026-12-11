@@ -1,87 +1,5 @@
-/* 規程の型（設計書 6.8）。頭の明るい地は theme-paper.css の .paper-head。ここは頭の中の並びと本文の組。
-   節の番号は CSS の数え（目次の ol と同じ 1. 2. …）。印刷では頭も紙の色で出し、目次を外す。 */
-.policy__head-inner {
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: var(--page-head-top) var(--gutter) 2rem;
-}
-
-.policy__title {
-  margin: 0 0 var(--page-title-gap);
-  font-size: var(--text-section-title);
-  font-weight: var(--weight-heading);
-  line-height: var(--line-heading);
-  letter-spacing: var(--tracking-heading);
-}
-
-.policy__summary {
-  margin: 0;
-  max-inline-size: var(--measure);
-  color: var(--color-text-secondary);
-  font-size: var(--text-lead);
-  line-height: var(--line-lead);
-}
-
-/* 頭書き: 罫の下に、小さな名と太字の値を横に並べる。狭い幅では折り返す */
-.policy__meta {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.5rem 1.5rem;
-  margin: 2rem 0 0;
-  padding-block-start: 1.25rem;
-  border-block-start: 1px solid var(--color-line);
-}
-
-.policy__meta dt {
-  color: var(--color-text-secondary);
-  font-size: var(--text-label);
-}
-
-.policy__meta dd {
-  margin: 0;
-  font-weight: var(--weight-figure);
-  font-variant-numeric: tabular-nums;
-}
-
-.policy__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2rem 4rem;
-  max-inline-size: var(--page-wrap);
-  margin-inline: auto;
-  padding: 3rem var(--gutter) 5rem;
-}
-
-@media (width >= 60rem) {
-  .policy__layout { grid-template-columns: 14rem minmax(0, 1fr); }
-  .policy__toc {
-    position: sticky;
-    inset-block-start: 1.5rem;
-    align-self: start;
-  }
-}
-
-.policy__toc-list {
-  margin: 0;
-  padding: 0 0 0 1.5rem;
-  border-inline-start: 1px solid var(--color-line);
-  font-size: var(--text-label);
-  line-height: 1.5;
-}
-
-.policy__toc-list li {
-  color: var(--color-text-secondary);
-}
-
-.policy__toc-link {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 2.75rem;
-  color: var(--color-text-secondary);
-  text-decoration: none;
-}
-.policy__toc-link:hover { color: var(--color-text-primary); text-decoration: underline; }
-
+/* 規程の型（設計書 6.8）の本文。頭は page-head.css、本文の枠と目次は page-toc.css（全ての型で共通）。
+   節の番号は CSS の数え（目次の ol と同じ 1. 2. …）。 */
 .policy__body { counter-reset: policy-section; }
 
 .policy__lead {
@@ -237,7 +155,6 @@
   cursor: pointer;
   font-weight: 600;
 }
-.policy__toc-link:focus-visible,
 .policy__body summary:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent-text);
   outline-offset: var(--focus-ring-offset);
@@ -256,12 +173,6 @@
 .policy__body pre code { padding: 0; background: none; }
 
 @media print {
-  .policy__head.paper-head {
-    background: none;
-    border-block-end: 1px solid var(--color-line);
-  }
-  .policy__toc { display: none; }
-  .policy__layout { display: block; padding: 0; }
   .policy__section { break-inside: avoid-page; }
   .policy__clause,
   .policy__body tr,

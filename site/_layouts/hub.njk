@@ -5,13 +5,9 @@ layout: theme-paper.njk
    値は各ページの front matter から collections.all で引く（ここに値を写さない。正本は各ページ）。
    まだ content に無い（移す前の）ページは、題（辞書 hub.pageTitle.<slug>）とリンクだけ。updated・summary の欄は出さない（欠けを埋めない）。
    front matter: slug・title・groups（pages.js の group の名の並び）・machineLinks（[{ href, label: 辞書の鍵 }]）。 #}
+{% from "page-head.njk" import pageHead with context %}
 <article class="hub">
-  <header class="hub__head paper-head">
-    <div class="hub__head-inner">
-      <h1 class="hub__title">{{ title }}</h1>
-      <p class="hub__lead">{{ "hub.lead" | t }}</p>
-    </div>
-  </header>
+{{ pageHead(title, "hub.lead" | t, true) }}
   <div class="hub__body">
 {% if bandPhotoName %}{% set bandPhoto = photos.byName[bandPhotoName] %}{% set bandColumn = true %}{% include "photo-band.njk" %}
 {% endif %}    <div class="hub__groups">

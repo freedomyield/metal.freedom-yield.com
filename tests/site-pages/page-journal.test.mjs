@@ -263,7 +263,7 @@ test("型: 入口が付ける要素が全て在り、障害の記録の道は言
   const { translateKey, pageUrlFor } = await import("../../eleventy.config.mjs");
   const { default: pages } = await import("../../site/_data/pages.js");
   const { default: i18n } = await import("../../site/_data/i18n.js");
-  const env = new nunjucks.Environment(null, { autoescape: true });
+  const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(join(HERE, "..", "..", "site", "_includes")), { autoescape: true });
   env.addFilter("t", function (key) { return translateKey(i18n, this.ctx.lang, key); });
   env.addFilter("pageUrl", function (slug, lang) { return pageUrlFor(pages, slug, lang ?? this.ctx.lang); });
   for (const lang of ["en", "ja"]) {

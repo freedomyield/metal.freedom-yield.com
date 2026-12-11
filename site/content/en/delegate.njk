@@ -4,10 +4,8 @@ title: Delegate
 pageScript: true
 pageStyles: ["reward-calculator.css", "source-drawer.css", "page-delegate.css"]
 ---
-<section class="delegate-hero">
-  <h1>{{ "page.delegate.title" | t }}</h1>
-  <p class="delegate-hero__lead">{{ "delegate.lead" | t }}</p>
-</section>
+{% from "page-head.njk" import pageHead with context %}
+{{ pageHead("page.delegate.title" | t, "delegate.lead" | t) }}
 
 <section class="delegate-terms" aria-labelledby="delegate-terms-heading">
   <h2 id="delegate-terms-heading">{{ "delegate.terms.heading" | t }}</h2>

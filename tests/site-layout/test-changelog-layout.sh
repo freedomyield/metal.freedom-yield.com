@@ -38,7 +38,7 @@ const LEGEND_STATES = ['investigating', 'remediating', 'resolved'];
 
 // --- 型（njk）を Nunjucks だけで描く ---
 const layoutSource = readFileSync(env_.W14C_LAYOUT, 'utf8').replace(/^---[\s\S]*?---\n/, '');
-const env = new nunjucks.Environment(null, { autoescape: true });
+const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(`${env_.W14C_REPO}/site/_includes`), { autoescape: true });
 env.addFilter('t', function (key) { return translateKey(dictionaries, this.ctx.lang, key); });
 env.addFilter('pageBySlug', (slug) => findPageBySlug(pages, slug));
 env.addFilter('pageUrl', function (slug, lang) { return pageUrlFor(pages, slug, lang ?? this.ctx.lang); });
@@ -58,7 +58,7 @@ for (const lang of ['en', 'ja']) {
   check(`${lang}: 本文（content）が在り、凡例は本文より前`,
     html.includes('data-marker="body"') && html.indexOf('doc-changelog__status') >= 0 && html.indexOf('doc-changelog__status') < html.indexOf('data-marker="body"'), 'order');
   check(`${lang}: 左の節の目次と本文の枠が残っている`,
-    html.includes('policy__toc') && html.includes('policy__body') && html.includes('href="#log"'), 'frame');
+    html.includes('page-toc') && html.includes('policy__body') && html.includes('href="#log"'), 'frame');
   check(`${lang}: インラインの style・script が無い`, !/\sstyle=|<style|<script/.test(html), 'inline');
 }
 

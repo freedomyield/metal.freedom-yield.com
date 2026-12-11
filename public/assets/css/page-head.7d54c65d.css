@@ -1,0 +1,51 @@
+/* 中のページの頭の部品（site/_includes/page-head.njk）。全ての中のページの題の高さ・題の下の余白・左の端・リード文・頭書きは、ここだけで決める。
+   ページの CSS で頭を上書きしない（2026-12-11 経営者「基本的なコンポーネントのルールがないのでは？」）。紙の型の灰の地は theme-paper.css の .paper-head。 */
+.page-head__inner {
+  max-inline-size: var(--page-wrap);
+  margin-inline: auto;
+  padding: var(--page-head-top) var(--gutter) var(--page-head-bottom);
+}
+
+.page-head__title {
+  margin: 0 0 var(--page-title-gap);
+  font-size: var(--text-section-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--line-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.page-head__lead {
+  margin: 0;
+  max-inline-size: var(--measure);
+  color: var(--color-text-secondary);
+  font-size: var(--text-lead);
+  line-height: var(--line-lead);
+}
+
+/* 紙の型の頭書き: 罫の下に、小さな名と太字の値を横に並べる。狭い幅では折り返す */
+.page-head__meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 2rem 0 0;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.page-head__meta dt {
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+}
+
+.page-head__meta dd {
+  margin: 0;
+  font-weight: var(--weight-figure);
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .page-head.paper-head {
+    background: none;
+    border-block-end: 1px solid var(--color-line);
+  }
+}

@@ -24,7 +24,7 @@ const { translateKey, findPageBySlug } = await load('eleventy.config.mjs');
 const pages = (await load('site/_data/pages.js')).default;
 const i18n = (await load('site/_data/i18n.js')).default;
 
-const env = new nunjucks.Environment(new nunjucks.FileSystemLoader('/'), { autoescape: true });
+const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(['/', `${repo}/site/_includes`]), { autoescape: true });
 env.addFilter('t', function (key) { return translateKey(i18n, this.ctx.lang, key); });
 env.addFilter('pageBySlug', (slug) => findPageBySlug(pages, slug));
 const source = readFileSync(process.env.W14K_LAYOUT_FILE, 'utf8');
