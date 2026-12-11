@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>インシデント — Metal Freedom Yield</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Metal Blockchain 上の Metal Freedom Yield validator のインシデント履歴。SEV 分類、post-mortem、再発防止。">
+<meta name="description" content="Metal Blockchain 上の Metal Freedom Yield validator のインシデント履歴。SEV 分類、post-mortem(書いてある件のみ)、再発防止。">
 <link rel="canonical" href="https://metal.freedom-yield.com/ja/incidents/">
 <link rel="alternate" hreflang="en" href="https://metal.freedom-yield.com/incidents/">
 <link rel="alternate" hreflang="ja" href="https://metal.freedom-yield.com/ja/incidents/">
@@ -33,7 +33,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Metal Freedom Yield">
 <meta property="og:title" content="インシデント — Metal Freedom Yield">
-<meta property="og:description" content="Metal Blockchain 上の Metal Freedom Yield validator のインシデント履歴。SEV 分類、post-mortem、再発防止。">
+<meta property="og:description" content="Metal Blockchain 上の Metal Freedom Yield validator のインシデント履歴。SEV 分類、post-mortem(書いてある件のみ)、再発防止。">
 <meta property="og:url" content="https://metal.freedom-yield.com/ja/incidents/">
 <meta property="og:image" content="https://metal.freedom-yield.com/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -42,7 +42,7 @@
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="インシデント — Metal Freedom Yield">
-<meta name="twitter:description" content="Metal Blockchain 上の Metal Freedom Yield validator のインシデント履歴。SEV 分類、post-mortem、再発防止。">
+<meta name="twitter:description" content="Metal Blockchain 上の Metal Freedom Yield validator のインシデント履歴。SEV 分類、post-mortem(書いてある件のみ)、再発防止。">
 <meta name="twitter:image" content="https://metal.freedom-yield.com/assets/og.png">
 <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
 <link rel="dns-prefetch" href="https://www.googletagmanager.com">
@@ -84,10 +84,10 @@
 <header class="page-head paper-head">
   <div class="page-head__inner">
     <h1 class="page-head__title">インシデント</h1>
-    <p class="page-head__lead">運用上のインシデントは規模に関わらず全件ここに掲載します。空のリストは隠蔽ではなく事実です。</p>
+    <p class="page-head__lead">運営が把握した運用上の異常を、規模に関わらずここに掲載します。空のリストは、運営が把握した異常が無いという意味です。</p>
 
     <dl class="page-head__meta">
-      <div class="page-head__meta-item"><dt>最終更新</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+      <div class="page-head__meta-item"><dt>最終更新</dt><dd><time datetime="2026-12-11">2026-12-11</time></dd></div>
       <div class="page-head__meta-item"><dt>発行</dt><dd>Metal Freedom Yield</dd></div>
     </dl>
 
@@ -134,12 +134,12 @@
 <section class="page-section" aria-labelledby="sev">
   <h2 class="policy__section-title" id="sev">SEV 分類(対応速度の目安)</h2>
   <dl>
-    <dt>重大 (Critical)</dt><dd>鍵漏洩、validator 24 時間以上ダウン、委任資金影響。15 分以内に開示</dd>
-    <dt>大 (Major)</dt><dd>サイト完全停止、metalgo 4 時間以上ダウン、uptime 80% 割れ。30 分以内に開示</dd>
-    <dt>中 (Minor)</dt><dd>TLS 期限警告、デプロイ連続失敗、一時的性能劣化。2 時間以内に開示</dd>
-    <dt>情報 (Info)</dt><dd>設定変更、計画メンテナンス、単一ページ不具合。翌営業日までに開示</dd>
+    <dt>重大 (Critical)</dt><dd>鍵漏洩、validator 24 時間以上ダウン、委任資金影響。開示の目標は 15 分以内</dd>
+    <dt>大 (Major)</dt><dd>サイト完全停止、metalgo 4 時間以上ダウン、uptime 80% 割れ。開示の目標は 30 分以内</dd>
+    <dt>中 (Minor)</dt><dd>TLS 期限警告、デプロイ連続失敗、一時的性能劣化。開示の目標は 2 時間以内</dd>
+    <dt>情報 (Info)</dt><dd>設定変更、計画メンテナンス、単一ページ不具合。開示の目標は翌営業日まで</dd>
   </dl>
-  <p>詳細手順: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" target="_blank" rel="noopener noreferrer">docs/INCIDENT_RESPONSE.md</a></p>
+  <p>詳細手順: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" target="_blank" rel="noopener noreferrer">docs/INCIDENT_RESPONSE.md</a>。上の時間は運営の目標で、実測の結果ではありません(entry は日付だけを持ちます)。</p>
 </section>
 
 <section class="page-section" aria-labelledby="log">
@@ -226,6 +226,6 @@
 </footer>
 
 
-<script type="module" src="/assets/js/page-incidents.ab5fbed5.js"></script>
+<script type="module" src="/assets/js/page-incidents.0d2b6682.js"></script>
 </body>
 </html>

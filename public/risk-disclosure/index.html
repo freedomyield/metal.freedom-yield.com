@@ -86,7 +86,7 @@
     <p class="page-head__lead">This page documents the known limitations and risks of delegating to or relying on this validator. The intent is honest disclosure, not deterrence. Each item is a fact a reasonable evaluator would surface during due diligence — we surface it ourselves.</p>
 
     <dl class="page-head__meta">
-      <div class="page-head__meta-item"><dt>Last updated</dt><dd><time datetime="2026-10-29">2026-10-29</time></dd></div>
+      <div class="page-head__meta-item"><dt>Last updated</dt><dd><time datetime="2026-12-11">2026-12-11</time></dd></div>
       <div class="page-head__meta-item"><dt>Issued by</dt><dd>Metal Freedom Yield</dd></div>
     </dl>
 
@@ -108,7 +108,7 @@
 
 		<article class="policy__clause">
 			<h3>1. Small self-stake</h3>
-			<p>Self-stake is small. Delegation capacity is limited to 5× self-stake by protocol design. Capacity grows only as
+			<p>Self-stake is small. Delegation capacity is limited to 5× self-stake by the protocol rules (<code>MaxValidatorWeightFactor</code> in metalgo's platformvm, v1.14.2). Capacity grows only as
 			the operator adds self-stake at renewal time. The current self-stake figure is published on the home
 			<a href="/#status">status</a> section and in the <a href="/journal/">cycle journal</a>; it does not change
 			mid-cycle.</p>
@@ -123,7 +123,7 @@
 
 		<article class="policy__clause">
 			<h3>3. Delegation concentration</h3>
-			<p>Few large delegators can concentrate received stake. A single large delegator leaving at cycle end materially
+			<p>Received stake can be concentrated in one or a few delegators (the current count is <code>delegatorCount</code> in <code>/api/validator.json</code>). A single large delegator leaving when its delegation ends materially
 			changes the validator's economics. This is a fact of being a small validator and is not mitigated by any operator
 			action available within the current scale.</p>
 		</article>
@@ -140,14 +140,14 @@
 			<p>The public site at <code>metal.freedom-yield.com</code> can be unreachable while <code>metalgo</code> keeps
 			producing consensus signals. Conversely, the site can be up while the validator has degraded. Always verify
 			validator state on chain via the <a href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">explorer</a>
-			or <a href="/api/validator.json"><code>/api/validator.json</code></a>.</p>
+			or the public RPC (<code>api.metalblockchain.org</code>); <a href="/api/validator.json"><code>/api/validator.json</code></a> is the operator's published copy.</p>
 		</article>
 
 		<article class="policy__clause">
 			<h3>6. Subnet-specific requirements may require separate infrastructure</h3>
 			<p>Validating a subnet typically requires additional <code>metalgo</code> process(es) and dedicated capacity.
 			This validator's current infrastructure does not automatically cover subnet validation; that would be a separate
-			undertaking, announced in advance per commitment §8 if and when undertaken.</p>
+			undertaking, announced in advance, as described under Subnet validation joining on <a href="/continuity/">continuity</a>, if and when undertaken.</p>
 		</article>
 
 		<article class="policy__clause">
@@ -164,7 +164,7 @@
 			decisions. The Constitution and Operating Model define an "AI proposes, operator approves each change,
 			AI executes and verifies" pattern for changes on the validator host (the operator may also execute a
 			change personally; key custody, keystore unlocks and wallet operations stay with the operator). The AI
-			acts only on the operator's approval, so the final-approval authority still rests with one person, and
+			acts, under that pattern, only on the operator's approval, so the final-approval authority still rests with one person, and
 			an AI assistant is not an independent reviewer. Response time outside Japan business hours is best-effort, not guaranteed. Operator
 			unavailability at renewal time means the validator's current cycle ends and delegated stake is
 			returned automatically (per the no-slashing property documented on the continuity page); the validator

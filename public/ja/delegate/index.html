@@ -96,10 +96,10 @@
 <section class="delegate-section" aria-labelledby="delegate-steps-heading">
   <h2 id="delegate-steps-heading">委任の手順</h2>
   <ol class="delegate-steps">
-    <li>対応する取引所か、他の人から METAL を入手します。</li>
+    <li>METAL を扱っている取引所か、他の人から入手します。</li>
     <li>Metal Wallet を開き、ウォレットを作るか取り込みます。</li>
-    <li>X-Chain から P-Chain へクロスチェーンで送り、トークンを P-Chain へ移します。</li>
-    <li>Earn から Add Delegator を選び、「今の条件」に出ている NodeID を貼ります。</li>
+    <li>X-Chain から P-Chain へクロスチェーンで送り、トークンを P-Chain へ移します（画面の名前は wallet の版で変わることがあります）。</li>
+    <li>Earn から Add Delegator を選び、「今の条件」に出ている NodeID を貼ります（画面の名前は wallet の版で変わることがあります）。</li>
     <li>ロック期間を 14 日から 1 年の間で決め、確認して送信します。</li>
     <li>開始の時刻の後、Metal の explorer で委任を確かめます。</li>
   </ol>
@@ -128,19 +128,19 @@
       <p class="reward-calc__expected"><span data-calc-out="expected">—</span> <span class="reward-calc__unit">METAL</span></p>
       <p class="reward-calc__caption">見込み（稼働率 95% の場合）</p>
       <p class="reward-calc__range"><span>低い側（稼働率 80% の場合）: <span data-calc-out="lowEnd">—</span></span> <span>高い側（稼働率 100% の場合）: <span data-calc-out="highEnd">—</span></span></p>
-      <p class="reward-calc__meta"><span>年率: <span data-calc-out="apy">—</span></span> <span>期間: <span data-calc-out="period">—</span></span></p>
+      <p class="reward-calc__meta"><span>年率（運用者の見積もり）: <span data-calc-out="apy">—</span></span> <span>期間: <span data-calc-out="period">—</span></span></p>
     </div>
-    <p class="reward-calc__disclaimer">委任の手数料を引いた後の見積もりです。実際の報酬は、ネットワークが観測した稼働率で変わります。稼働率が 80% を下回ると、その期間の報酬は出ません。</p>
+    <p class="reward-calc__disclaimer">委任の手数料を引いた後の見積もりです。実際の報酬は、ネットワークが観測した稼働率で変わります。Metal の公式ドキュメントでは、稼働率が 80% 以下の期間は報酬が出ないとされています。</p>
   </div>
 </section>
 
 <section class="delegate-section delegate-faq" aria-labelledby="delegate-faq-heading">
   <h2 id="delegate-faq-heading">よくある質問</h2>
-  <details class="delegate-faq__item"><summary>委任した METAL を失うことはありますか。</summary><p>Metal Blockchain に、stake を没収する仕組み（slashing）はありません。validator の稼働率が足りなくても、最悪はその期間の報酬が出ないだけです。委任した METAL は期間の終わりに戻ります。</p></details>
-  <details class="delegate-faq__item"><summary>期間の途中で引き出せますか。</summary><p>できません。委任すると、METAL は 14 日から 1 年の間ロックされます。ロックの間も、METAL の市場の価格は動きます。</p></details>
+  <details class="delegate-faq__item"><summary>委任した METAL を失うことはありますか。</summary><p>Metal の公式ドキュメントには、validator の stake は没収（slashing）されないと書かれています。validator の稼働率が足りなくても、最悪はその期間の報酬が出ないだけです。委任した METAL は期間の終わりに戻ります。</p></details>
+  <details class="delegate-faq__item"><summary>期間の途中で引き出せますか。</summary><p>できません。Metal の公式ドキュメントでは、委任すると METAL は 14 日から 1 年の間ロックされ、途中で引き出せません。ロックの間も、METAL の市場の価格は動きます。</p></details>
   <details class="delegate-faq__item"><summary>ノードが止まったらどうなりますか。</summary><p>私たちのノードは 1 台です。故障して、委任の期間の中で復旧できなければ、その期間の報酬は出ません。複数の validator に分けて委任すると、この影響を小さくできます。</p></details>
-  <details class="delegate-faq__item"><summary>高性能の機材だと報酬は増えますか。</summary><p>増えません。Snowman の合意では、公式の最小の構成（8 vCPU・16 GiB）を超える機材は報酬を増やしません。効くのは、自己 stake・80% を超える稼働率・委任の手数料です。</p></details>
-  <details class="delegate-faq__item"><summary>過去の障害はどこで読めますか。</summary><p>記録された障害は全て、障害のページに並んでいます。 <a href="/ja/incidents/">インシデント</a></p></details>
+  <details class="delegate-faq__item"><summary>高性能の機材だと報酬は増えますか。</summary><p>増えません。Snowman の合意では、Metal のノードのドキュメントにある最小の構成（8 vCPU・16 GiB）を超える機材は報酬を増やしません。効くのは、自己 stake・80% を超える稼働率・委任の手数料です。</p></details>
+  <details class="delegate-faq__item"><summary>過去の障害はどこで読めますか。</summary><p>運用者の記録（/api/incidents.json）にある障害は全て、障害のページに並んでいます。 <a href="/ja/incidents/">インシデント</a></p></details>
   <details class="delegate-faq__item"><summary>他に聞きたいことがあります。</summary><p>問い合わせのページからお送りください。日本の営業日で 48 時間以内に返信します。 <a href="/ja/inquiry/">問い合わせ</a></p></details>
 </section>
 
@@ -208,6 +208,6 @@
 </footer>
 
 
-<script type="module" src="/assets/js/page-delegate.e75c29e1.js"></script>
+<script type="module" src="/assets/js/page-delegate.60090292.js"></script>
 </body>
 </html>

@@ -81,7 +81,7 @@
     <p class="page-head__lead">Metal の validator 全体についての、公開・中立の観測です。このページは、特定の運用者のランキング・推奨・批判ではありません。</p>
 
     <dl class="network__facts">
-      <div class="network__fact"><dt>稼働中の validator 数</dt><dd><span class="num" data-field="totalValidators">—</span></dd></div>
+      <div class="network__fact"><dt>現在の一覧にある validator 数</dt><dd><span class="num" data-field="totalValidators">—</span></dd></div>
       <div class="network__fact"><dt>観測時刻</dt><dd><span class="num" data-field="generatedAt">—</span></dd></div>
     </dl>
     <p class="network__status" data-network-status role="status" hidden></p>
@@ -94,7 +94,7 @@
   <section class="network__section" aria-labelledby="network-map-heading">
     <h2 id="network-map-heading">多くの中の 1 つのノード</h2>
     <p>点は、私たちのノードがつながっている validator です。私たちのノードはその 1 つです。</p>
-    <div id="peer-map" class="network-map" role="group" aria-label="私たちのノードがつながっている validator の地図"></div>
+    <div id="peer-map" class="network-map" role="group" aria-label="私たちのノードの接続先（大半は一覧の validator）の地図"></div>
     <p class="network-map__caption">
       <span class="network-map__legend">
         <span class="network-map__key"><span class="network-map__dot network-map__dot--self" aria-hidden="true"></span>この validator</span>
@@ -112,7 +112,7 @@
   <div class="network__bands">
     <section class="network__section" aria-labelledby="network-fee-heading">
       <h2 id="network-fee-heading">手数料の分布</h2>
-      <p>稼働中の validator が、委任手数料のどの帯にどれだけいるかです。2.0% の帯はプロトコルの最低値（チェーンが許す最小の率）です。ほかの帯は、運用者が決めた率を観測しやすい区切りでまとめたものです。</p>
+      <p>稼働中の validator が、委任手数料のどの帯にどれだけいるかです。2.0% の帯はプロトコルの最低値（チェーンが許す最小の率）です（出典: Metal の公式ドキュメント docs.metalblockchain.org/nodes/validate/staking）。ほかの帯は、運用者が決めた率を観測しやすい区切りでまとめたものです。</p>
       <dl class="network-rows">
         <div class="network-rows__row"><dt>2.0% ちょうど（プロトコル最低値）</dt><dd><span class="num" data-field="fee_2">—</span></dd></div>
         <div class="network-rows__row"><dt>2% 超〜5%</dt><dd><span class="num" data-field="fee_2_5">—</span></dd></div>
@@ -124,7 +124,7 @@
 
     <section class="network__section" aria-labelledby="network-stake-heading">
       <h2 id="network-stake-heading">自己ステークの分布</h2>
-      <p>稼働中の validator が、自己ステークのどの帯にどれだけいるかです。最初の帯の下限 2k METAL は、validator として登録するのに必要な最小の自己ステークです。</p>
+      <p>稼働中の validator が、自己ステークのどの帯にどれだけいるかです。最初の帯の下限 2k METAL は、validator として登録するのに必要な最小の自己ステークです（出典: Metal の公式ドキュメント docs.metalblockchain.org/nodes/validate/staking）。</p>
       <dl class="network-rows">
         <div class="network-rows__row"><dt>2k〜10k METAL</dt><dd><span class="num" data-field="stake_2_10k">—</span></dd></div>
         <div class="network-rows__row"><dt>10k〜100k METAL</dt><dd><span class="num" data-field="stake_10_100k">—</span></dd></div>
@@ -153,12 +153,12 @@
       <div class="network-notes__item"><dt>データの出典</dt><dd>validator の一覧は、私たちのノード自身が primary network に問い合わせた結果を、peers のフィードとして書き出したものです。peer の場所は peer-geo のフィードから来ます。</dd></div>
       <div class="network-notes__item"><dt>更新</dt><dd>1 日 1 回。</dd></div>
       <div class="network-notes__item"><dt>古さ</dt><dd>データは最大でおよそ 24 時間前のものです。観測時刻はこのページの上に出しています。</dd></div>
-      <div class="network-notes__item"><dt>公開していない情報</dt><dd>運用者の IP アドレスと個人情報。数字に使うのは、on-chain の識別子（NodeID）と on-chain の数値（ステーク・手数料）だけです。地図は、おおよその場所だけを示します。</dd></div>
-      <div class="network-notes__item"><dt>追加のフィード</dt><dd>次の分析のフィードは、データの流れの中にありますが、まだ公開していません。
+      <div class="network-notes__item"><dt>公開していない情報</dt><dd>運用者の IP アドレス。数字に使うのは、chain とそのエクスプローラですでに公開されているデータ（NodeID・名前・報酬アドレス・ステーク・手数料・稼働率）だけです。地図は、おおよその場所だけを示します。</dd></div>
+      <div class="network-notes__item"><dt>追加のフィード</dt><dd>次の分析のフィードを /api/ で公開しています。
         <ul class="network-notes__feeds">
-          <li><code>peers-gini.json</code> — <span data-field="feed_gini">まだ公開していません</span></li>
-          <li><code>fee-market.json</code> — <span data-field="feed_fee_market">まだ公開していません</span></li>
-          <li><code>peers-changes.json</code> — <span data-field="feed_changes">まだ公開していません</span></li>
+          <li><code>peers-gini.json</code> — <span data-field="feed_gini">今は読み込めません</span></li>
+          <li><code>fee-market.json</code> — <span data-field="feed_fee_market">今は読み込めません</span></li>
+          <li><code>peers-changes.json</code> — <span data-field="feed_changes">今は読み込めません</span></li>
         </ul></dd></div>
       <div class="network-notes__item"><dt>比較はしません</dt><dd>帯は、単純な数値の軸のどこに validator がいるかを示すだけです。特定の運用者の評価ではなく、そう読まれるものでもありません。</dd></div>
     </dl>
@@ -229,6 +229,6 @@
 </footer>
 
 
-<script type="module" src="/assets/js/page-network.9ce7e50a.js"></script>
+<script type="module" src="/assets/js/page-network.3bafc65f.js"></script>
 </body>
 </html>

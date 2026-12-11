@@ -96,10 +96,10 @@
 <section class="delegate-section" aria-labelledby="delegate-steps-heading">
   <h2 id="delegate-steps-heading">How to delegate</h2>
   <ol class="delegate-steps">
-    <li>Get METAL on a supported exchange or from another person.</li>
+    <li>Get METAL on an exchange that lists it, or from another person.</li>
     <li>Open Metal Wallet and create or import a wallet.</li>
-    <li>Move your tokens to the P-Chain with a cross-chain transfer from the X-Chain.</li>
-    <li>Choose Earn, then Add Delegator, and paste the NodeID shown under current terms.</li>
+    <li>Move your tokens to the P-Chain with a cross-chain transfer from the X-Chain (the screen name can differ by wallet version).</li>
+    <li>Choose Earn, then Add Delegator, and paste the NodeID shown under current terms (the screen names can differ by wallet version).</li>
     <li>Set the lock period, from 14 days to 1 year, then confirm and send.</li>
     <li>After the start time, check the delegation on the Metal explorer.</li>
   </ol>
@@ -128,19 +128,19 @@
       <p class="reward-calc__expected"><span data-calc-out="expected">—</span> <span class="reward-calc__unit">METAL</span></p>
       <p class="reward-calc__caption">Expected, at 95% uptime</p>
       <p class="reward-calc__range"><span>Low end, at 80% uptime: <span data-calc-out="lowEnd">—</span></span> <span>High end, at 100% uptime: <span data-calc-out="highEnd">—</span></span></p>
-      <p class="reward-calc__meta"><span>Annual rate: <span data-calc-out="apy">—</span></span> <span>Period: <span data-calc-out="period">—</span></span></p>
+      <p class="reward-calc__meta"><span>Annual rate (operator&#39;s estimate): <span data-calc-out="apy">—</span></span> <span>Period: <span data-calc-out="period">—</span></span></p>
     </div>
-    <p class="reward-calc__disclaimer">This is an estimate after the delegation fee. Actual rewards depend on the uptime the network observes. Uptime below 80% earns no reward for that period.</p>
+    <p class="reward-calc__disclaimer">This is an estimate after the delegation fee. Actual rewards depend on the uptime the network observes. Per Metal&#39;s staking documentation, uptime of 80% or less earns no reward for that period.</p>
   </div>
 </section>
 
 <section class="delegate-section delegate-faq" aria-labelledby="delegate-faq-heading">
   <h2 id="delegate-faq-heading">Questions and answers</h2>
-  <details class="delegate-faq__item"><summary>Can I lose the METAL I delegate?</summary><p>Metal Blockchain does not slash stakes. If the validator falls short on uptime, the worst case is no reward for that period. Your delegated METAL returns when the period ends.</p></details>
-  <details class="delegate-faq__item"><summary>Can I withdraw before the period ends?</summary><p>No. Delegation locks your METAL for 14 days to 1 year. The market price of METAL can still move during the lock.</p></details>
+  <details class="delegate-faq__item"><summary>Can I lose the METAL I delegate?</summary><p>Metal&#39;s staking documentation says a validator&#39;s stake is never slashed. If the validator falls short on uptime, the worst case is no reward for that period. Your delegated METAL returns when the period ends.</p></details>
+  <details class="delegate-faq__item"><summary>Can I withdraw before the period ends?</summary><p>No. Per Metal&#39;s staking documentation, delegation locks your METAL for 14 days to 1 year, and the stake cannot be removed early. The market price of METAL can still move during the lock.</p></details>
   <details class="delegate-faq__item"><summary>What happens if your node goes down?</summary><p>We run a single node. If it fails and we cannot recover within your staking period, you would miss the reward for that period. Spreading a stake across several validators limits this.</p></details>
-  <details class="delegate-faq__item"><summary>Does stronger hardware raise my reward?</summary><p>No. On Snowman consensus, hardware above the official minimum of 8 vCPU and 16 GiB does not raise rewards. What matters is self-stake, uptime above 80%, and the delegation fee.</p></details>
-  <details class="delegate-faq__item"><summary>Where can I read about past incidents?</summary><p>Every recorded incident is listed on the incidents page. <a href="/incidents/">Incidents</a></p></details>
+  <details class="delegate-faq__item"><summary>Does stronger hardware raise my reward?</summary><p>No. On Snowman consensus, hardware above the minimum in Metal&#39;s node documentation (8 vCPU and 16 GiB) does not raise rewards. What matters is self-stake, uptime above 80%, and the delegation fee.</p></details>
+  <details class="delegate-faq__item"><summary>Where can I read about past incidents?</summary><p>Every incident in the operator&#39;s record (/api/incidents.json) is listed on the incidents page. <a href="/incidents/">Incidents</a></p></details>
   <details class="delegate-faq__item"><summary>How do I ask something else?</summary><p>Send a message from the inquiry page. We answer within 48 hours on Japanese business days. <a href="/inquiry/">Inquiry</a></p></details>
 </section>
 
@@ -208,6 +208,6 @@
 </footer>
 
 
-<script type="module" src="/assets/js/page-delegate.e75c29e1.js"></script>
+<script type="module" src="/assets/js/page-delegate.60090292.js"></script>
 </body>
 </html>
