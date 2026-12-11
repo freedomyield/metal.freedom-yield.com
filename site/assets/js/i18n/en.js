@@ -160,7 +160,7 @@ export default {
   "journal.page.notesHeading": "Operations journal",
   "journal.page.aboutHeading": "About this record",
   "journal.page.aboutBody1": "This page is the long-horizon ledger. Each entry corresponds to one closed AddPermissionlessValidatorTx cycle on the Metal Blockchain P-Chain. Once written, entries are not edited. If a mistake is discovered, a correction is appended as the next cycle's note, and the original stays as the immutable record.",
-  "journal.page.aboutBody2": "Operator notes are intentionally short: what happened, what was learned, what changes for the next cycle. They are the part of the audit trail that a transaction ID alone cannot carry.",
+  "journal.page.aboutBody2": "Operator notes are intentionally short and are attached only to the cycles where one was written: what happened, what was learned, what changes for the next cycle. They are the part of the audit trail that a transaction ID alone cannot carry.",
   "delegate.lead": "Metal Freedom Yield is a small validator on Metal Blockchain. You choose the amount and the lock period, and we publish our records as JSON that anyone can check.",
   "delegate.terms.heading": "Current terms",
   "delegate.terms.nodeId": "NodeID",
