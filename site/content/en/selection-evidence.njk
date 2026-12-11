@@ -23,7 +23,7 @@ sections:
 		</div>
 		<div class="ledger__stat">
 			<span class="ledger__stat-num">11</span>
-			<span class="ledger__stat-label">Active / Live</span>
+			<span class="ledger__stat-label">Control areas</span>
 		</div>
 		<div class="ledger__stat ledger__stat--in-prep">
 			<span class="ledger__stat-num">2</span>
@@ -81,11 +81,11 @@ sections:
 				<h3>Operator continuity</h3>
 				<span class="ledger__tag">schedule</span>
 			</header>
-			<p>Renewal cadence and the cycle history that documents it. A token-protected iCalendar feed of upcoming renewal events exists and can be shared on request; the public site links to the cycle history below.</p>
+			<p>Renewal cadence and the cycle history that documents it. A public iCalendar feed of upcoming renewal events is published at <a href="/calendar/schedule.ics"><code>/calendar/schedule.ics</code></a>; the public site also links to the cycle history below.</p>
 			<dl class="ledger__meta">
 				<dt>Cycle history</dt><dd><a href="{{ 'journal' | pageUrl }}">/journal/</a></dd>
 				<dt>Continuity model</dt><dd><a href="{{ 'continuity' | pageUrl }}">/continuity/</a></dd>
-				<dt>Renewal calendar</dt><dd>Private iCalendar feed (token URL not published)</dd>
+				<dt>Renewal calendar</dt><dd><a href="/calendar/schedule.ics"><code>/calendar/schedule.ics</code></a> (public iCalendar feed)</dd>
 			</dl>
 		</article>
 
@@ -213,7 +213,7 @@ sections:
 			<p>The verifier procedure is a seven-step recipe (fetch artifacts → signature → fingerprint cross-check → three branch roots → DAG-root recompute → source/receipt equality → on-chain four-memo cross-check). Independent reference implementations: a portable shell function inside <code>gen-identity.sh</code> and a Python reference under <code>tests/identity-verification-vectors/</code>, with bit-for-bit equivalence pinned by an automated test script. Five synthetic test vectors are published so an auditor can implement and validate a third-language verifier.</p>
 			<p><strong>Snapshot + rotation cadence.</strong> <code>identity.json</code> is a signed snapshot of operator state at the moment of issue, not a heartbeat. Anchor receipts at cycle transitions <em>reaffirm</em> the same identity commitment until the operator publishes an updated manifest. The intended update triggers are: (1) annual rotation of the ed25519 operator identity key (next: 2027-06-22), (2) addition of a new artifact to the bound set, (3) material policy change. The <code>dag_root_computed</code> changes at each cycle, because the observations branch grows with each cycle. Industry analogues: Certificate Transparency log (= append-only, root extends with new entries), DNSSEC zone signing (= periodic re-sign with documented cadence), long-lived OpenSSH keys with rotation policy. There is no Metal-ecosystem-standard pattern for validator identity binding; this surface is novel.</p>
 			<dl class="ledger__meta">
-				<dt>Status</dt><dd><span class="ledger__badge ledger__badge--active">Active</span> — <code>identity.json</code> + <code>identity.json.sig</code> live since 2026-06-22 (Phase 5 publication). The first on-chain anchor was broadcast at the cycle 2 → cycle 3 transition on 2026-07-04 (tx <a href="https://explorer.xprnetwork.org/transaction/0b70d2aa1d20bc5c4eca8ce7888a7ab6edb02316e927209f524114f1b647938f" rel="noopener noreferrer" target="_blank"><code>0b70d2aa…</code></a>, block 390918553, block time 2026-07-04T06:42:24Z); the four-memo pack and its receipt are now live.</dd>
+				<dt>Status</dt><dd><span class="ledger__badge ledger__badge--active">Active</span> — <code>identity.json</code> + <code>identity.json.sig</code> live (<code>key_iat</code> in <code>identity.json</code> is 2026-06-22). The first on-chain anchor was broadcast at the cycle 2 → cycle 3 transition on 2026-07-04 (tx <a href="https://explorer.xprnetwork.org/transaction/0b70d2aa1d20bc5c4eca8ce7888a7ab6edb02316e927209f524114f1b647938f" rel="noopener noreferrer" target="_blank"><code>0b70d2aa…</code></a>, block 390918553, block time 2026-07-04T06:42:24Z); the four-memo pack and its receipt are now live.</dd>
 				<dt>Construction spec</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/MERKLE_DAG_SPEC.md" rel="noopener noreferrer" target="_blank"><code>docs/MERKLE_DAG_SPEC.md</code></a></dd>
 				<dt>Verifier procedure</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/IDENTITY_VERIFICATION.md" rel="noopener noreferrer" target="_blank"><code>docs/IDENTITY_VERIFICATION.md</code></a> (= seven-step recipe)</dd>
 				<dt>Audit entry point</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/PHASE_ALPHA_AUDIT_HANDOFF.md" rel="noopener noreferrer" target="_blank"><code>docs/PHASE_ALPHA_AUDIT_HANDOFF.md</code></a></dd>
