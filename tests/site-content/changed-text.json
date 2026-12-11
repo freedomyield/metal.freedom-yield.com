@@ -248,5 +248,25 @@
     "page": "ja/about-metal",
     "old": "Avalanche family にはスラッシング(stake 没収)がない。ダウンタイム時の最悪は「報酬ゼロ」。自己 stake も委任 stake も end time に必ず返却(uptime 関係なく)。delegator のリスクは「機会費用」のみ。",
     "new": "Avalanche family にはスラッシング(stake 没収)がない。ダウンタイム時の最悪は「報酬ゼロ」。自己 stake も委任 stake も end time に必ず返却(uptime 関係なく)。METAL の枚数は end time に戻りますが、METAL の市場価格の変動は別のリスクです(委任のページの FAQ のとおり)。"
+  },
+  {
+    "page": "about-metal",
+    "old": "Twelve monthly cycles. Each cycle: file the tx, run for ~30 days, renew. Self-stake grows incrementally as external capital is deployed (~3,000 METAL per cycle). Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are not actively pursued; the focus is operational discipline and record-keeping. Whether or not delegations arrive, the year produces what matters most: twelve cycle completions and a public track record.",
+    "new": "Twelve roughly monthly cycles. Each cycle: file the tx, run for the cycle length published in the cycle journal, renew. Self-stake grows incrementally as external capital is deployed. Audit traces — uptime ledger, incidents, cadence — are published every cycle. Delegations are accepted (see the Delegate page); the focus is operational discipline and record-keeping. Whether or not more delegations arrive, the year produces what matters most: twelve cycle completions and a public track record."
+  },
+  {
+    "page": "about-metal",
+    "old": "Twelve cycle completions, twelve months of audit trace. At this point we reassess: extend cycle duration? Begin to actively accept delegations? The judgment is made from a year of evidence, not from a line drawn today.",
+    "new": "Twelve cycle completions, twelve months of audit trace. At this point we reassess: extend cycle duration? Review how delegations are accepted? The judgment is made from a year of evidence, not from a line drawn today."
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "12 か月 × 月次 cycle で運用。各 cycle で tx 投入 → ~30 日間稼働 → 再登録。外部資金の段階的 deploy で self-stake を ~3,000 METAL ずつ積み増し、cycle ごとに監査トレース(uptime ledger / incidents / cadence)を公開。委任獲得は積極追求せず、来れば lucky。1 年後に確実に残るもの: 12 cycle 完走実績と公開された監査トレース。",
+    "new": "12 か月 × 月次を目安にした cycle で運用。各 cycle で tx 投入 → 運用日誌に載る cycle の長さだけ稼働 → 再登録。外部資金の deploy に合わせて self-stake を段階的に積み増し、cycle ごとに監査トレース(uptime ledger / incidents / cadence)を公開。委任は受け付けています(委任のページ参照)。重点は運用規律と記録。1 年後に確実に残るもの: 12 cycle 完走実績と公開された監査トレース。"
+  },
+  {
+    "page": "ja/about-metal",
+    "old": "12 cycle 完走 + 12 か月の監査トレース蓄積。この時点で再判断: cycle 期間を延ばすか? 委任獲得を本格化するか? 判断は今 roadmap に書いた線ではなく、1 年間蓄積した事実ベースで行います。",
+    "new": "12 cycle 完走 + 12 か月の監査トレース蓄積。この時点で再判断: cycle 期間を延ばすか? 委任の受け入れ方を見直すか? 判断は今 roadmap に書いた線ではなく、1 年間蓄積した事実ベースで行います。"
   }
 ]
