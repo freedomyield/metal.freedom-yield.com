@@ -15,7 +15,7 @@
 		{
 			"date": "2026-06-21",
 			"tag": "phase-alpha-anchor-additive",
-			"summary": "Additive within v1: Merkle DAG anchor fields dag_root_hash / cycles_history_url / anchor_receipt_url for Phase α anchoring on the XPR Network per docs/MERKLE_DAG_SPEC.md. All new fields are optional; pre-Phase-α identity.json publications remain valid against this schema unchanged."
+			"summary": "Additive within v1: Merkle DAG anchor fields dag_root_hash / cycles_history_url / anchor_receipt_url for Phase α A-chain anchoring per docs/MERKLE_DAG_SPEC.md. All new fields are optional; pre-Phase-α identity.json publications remain valid against this schema unchanged."
 		},
 		{
 			"date": "2026-06-23",
