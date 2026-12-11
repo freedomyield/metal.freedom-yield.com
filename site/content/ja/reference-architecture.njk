@@ -33,7 +33,7 @@ sections:
                  │  one-way push (forced-command wrapper)  │
                  └─────────────────────────────────────────┘</code></pre>
 		</details>
-		<p>2 つのホストはサイジングが異なります。Validator host は単一ネットワークの <code>metalgo</code> ワークロード + 十分なマージン用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。</p>
+		<p>2 つのホストはサイジングが異なります。Validator host は単一ネットワークの <code>metalgo</code> ワークロード用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。</p>
 	</section>
 
 	<section class="page-section" aria-labelledby="why-two-hosts">
@@ -53,7 +53,7 @@ sections:
 			<li>運用者の方針として、スケジュールされたヘルスチェックを実施: peer 数・validator 状態・disk pressure・log 異常。</li>
 			<li><code>/api/</code> の公開フィード用のスケジュールされたデータ生成: validator state・peer 地理情報・uptime 履歴・fee-market サマリ・cycle ledger。出力は小さい JSON / JSONL。</li>
 			<li>設計は、専用 SSH key と forced-command wrapper による web host への outbound-only push で、wrapper はファイル名を allowlist で検証します。</li>
-			<li>Web host の SSH ポートは恒常的な brute-force ノイズに晒されており、 正当な push が偶発的に random-drop に巻き込まれることがあります。Retry-with-backoff(短い再試行 2 回 + 指数バックオフ)で観測された失敗率をカバー。</li>
+			<li>Push は retry-with-backoff を使い、偶発的に失敗した push を再試行します。</li>
 			<li>設計として、ローカルの append-only 永続化ストリーム(JSONL)を保持: uptime・gini・peer 変化・fee market・node health。これらが設計上の長期 audit trail のソース。</li>
 		</ul>
 		<p>Validator host 側の runbook は公開リポジトリにあります:</p>
@@ -121,7 +121,7 @@ sections:
 				<tr><th>サービス</th><th>目的</th><th>データ access</th><th>障害影響</th><th>代替</th></tr>
 			</thead>
 			<tbody>
-				<tr><td data-label="サービス">Validator host プロバイダ</td><td data-label="目的">単一テナント VPS 上で <code>metalgo</code> を hosting</td><td data-label="データアクセス">標準的なインフラ access のみ。 動作プロセスとその state ディレクトリ以外の operator データはなし</td><td data-label="障害影響">backup から代替ホストに復旧するまで validator はオフライン</td><td data-label="代替経路">provider firewall + 固定 IPv4 を提供する Linux VPS であれば任意の IaaS。 <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/VALIDATOR_HOST_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/VALIDATOR_HOST_SETUP.md</code></a> 参照。</td></tr>
+				<tr><td data-label="サービス">Validator host プロバイダ</td><td data-label="目的">VPS 上で <code>metalgo</code> を hosting</td><td data-label="データアクセス">標準的なインフラ access のみ。 動作プロセスとその state ディレクトリ以外の operator データはなし</td><td data-label="障害影響">backup から代替ホストに復旧するまで validator はオフライン</td><td data-label="代替経路">provider firewall + 固定 IPv4 を提供する Linux VPS であれば任意の IaaS。 <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/VALIDATOR_HOST_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/VALIDATOR_HOST_SETUP.md</code></a> 参照。</td></tr>
 				<tr><td data-label="サービス">Web host プロバイダ</td><td data-label="目的">静的サイトと push wrapper が書き込む runtime JSON endpoint を hosting</td><td data-label="データアクセス">静的ファイル + push wrapper のみ。 設計上、operator の secret 材料・validator 鍵材料は置かない</td><td data-label="障害影響">公開検証 surface が unavailable。 validator には影響なし</td><td data-label="代替経路">静的配信と SSH ベースの <code>rsync</code> 受け取りに対応する任意の商用ホスト。 <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/DEPLOY_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/DEPLOY_SETUP.md</code></a> 参照。</td></tr>
 				<tr><td data-label="サービス">CDN / edge プロキシ</td><td data-label="目的">Edge cache、 DNS hosting、 baseline DDoS 緩和、 edge での HTTPS 終端</td><td data-label="データアクセス">公開 HTTP トラフィックに対する標準的な reverse-proxy ロール</td><td data-label="障害影響">Edge cache が degraded、 origin から直接配信は継続</td><td data-label="代替経路">reverse-proxy と DNS hosting に対応する任意の CDN。 現状の設定判断とその根拠は <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CF_POLICY.md" rel="noopener noreferrer" target="_blank"><code>docs/CF_POLICY.md</code></a> に記載。</td></tr>
 				<tr><td data-label="サービス">Git hosting + CI</td><td data-label="目的">公開ソースリポジトリ + サイトシェル変更の CI 駆動 deploy</td><td data-label="データアクセス">公開ソースコードのみ。 web host への deploy SSH key は CI 側で repository secret として保持</td><td data-label="障害影響">Deploy 停止。 operator workstation からの手動 <code>rsync</code> は引き続き利用可能</td><td data-label="代替経路">SSH ベースの deploy key と Actions 相当の runner をサポートする任意の git ホスト。</td></tr>

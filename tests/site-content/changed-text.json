@@ -441,6 +441,11 @@
   },
   {
     "page": "reference-architecture",
+    "old": "The two hosts are sized differently. The validator host is sized for a single-network metalgo workload with comfortable margin. The web host is sized for static serving plus the small JSON files that the validator host writes to it.",
+    "new": "The two hosts are sized differently. The validator host is sized for a single-network metalgo workload. The web host is sized for static serving plus the small JSON files that the validator host writes to it."
+  },
+  {
+    "page": "reference-architecture",
     "old": "The split is the single most consequential architectural decision in this setup, and it predates any feature work. Three reasons:",
     "new": "The split is one of the main architectural decisions in this setup. Three reasons:"
   },
@@ -468,6 +473,11 @@
     "page": "reference-architecture",
     "old": "Outbound-only push to the web host using a dedicated SSH key bound to a single command (forced-command wrapper). The wrapper validates filename against an allowlist before atomic mv.",
     "new": "The design pushes outbound-only to the web host, using a dedicated SSH key bound to a single command (forced-command wrapper) that checks the filename against an allowlist."
+  },
+  {
+    "page": "reference-architecture",
+    "old": "Push uses retry-with-backoff because the web host's SSH port sees constant brute-force noise; legitimate pushes occasionally lose to the random-drop logic. Two retries with backoff cover the observed failure rate.",
+    "new": "Push uses retry-with-backoff so that an occasional failed push is retried."
   },
   {
     "page": "reference-architecture",
@@ -541,6 +551,11 @@
   },
   {
     "page": "reference-architecture",
+    "old": "Hosts metalgo on a single-tenant VPS",
+    "new": "Hosts metalgo on a VPS"
+  },
+  {
+    "page": "reference-architecture",
     "old": "Static files + the push wrapper; no operator secret material; no validator key material",
     "new": "Static files + the push wrapper; by design, no operator secret material and no validator key material is placed there"
   },
@@ -581,6 +596,11 @@
   },
   {
     "page": "ja/reference-architecture",
+    "old": "2 つのホストはサイジングが異なります。Validator host は単一ネットワークの metalgo ワークロード + 十分なマージン用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。",
+    "new": "2 つのホストはサイジングが異なります。Validator host は単一ネットワークの metalgo ワークロード用にサイジング、 Web host は静的配信 + validator host から書き込まれる小サイズの JSON ファイル用にサイジング。"
+  },
+  {
+    "page": "ja/reference-architecture",
     "old": "この分離は本構成における最も重大なアーキテクチャ判断であり、機能追加よりも先に存在します。理由は 3 つ:",
     "new": "この分離は本構成における主要なアーキテクチャ判断の 1 つです。理由は 3 つ:"
   },
@@ -608,6 +628,11 @@
     "page": "ja/reference-architecture",
     "old": "専用 SSH key と forced-command wrapper で web host への outbound-only push。Wrapper はファイル名を allowlist で検証してから atomic mv。",
     "new": "設計は、専用 SSH key と forced-command wrapper による web host への outbound-only push で、wrapper はファイル名を allowlist で検証します。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "Web host の SSH ポートは恒常的な brute-force ノイズに晒されており、 正当な push が偶発的に random-drop に巻き込まれることがあります。Retry-with-backoff(短い再試行 2 回 + 指数バックオフ)で観測された失敗率をカバー。",
+    "new": "Push は retry-with-backoff を使い、偶発的に失敗した push を再試行します。"
   },
   {
     "page": "ja/reference-architecture",
@@ -678,6 +703,11 @@
     "page": "ja/reference-architecture",
     "old": "本番運用は以下の外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。",
     "new": "本番運用は以下の主な外部サービスに依存しています。 各行は目的、 third-party が access できるデータ、 その third-party が停止した場合の影響、 代替経路を記録します。 構造上、 いずれの third-party も operator の鍵材料 custody を持たない設計です。"
+  },
+  {
+    "page": "ja/reference-architecture",
+    "old": "単一テナント VPS 上で metalgo を hosting",
+    "new": "VPS 上で metalgo を hosting"
   },
   {
     "page": "ja/reference-architecture",

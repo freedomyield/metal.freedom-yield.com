@@ -33,7 +33,7 @@ sections:
                  │  one-way push (forced-command wrapper)  │
                  └─────────────────────────────────────────┘</code></pre>
 		</details>
-		<p>The two hosts are sized differently. The validator host is sized for a single-network <code>metalgo</code> workload with comfortable margin. The web host is sized for static serving plus the small JSON files that the validator host writes to it.</p>
+		<p>The two hosts are sized differently. The validator host is sized for a single-network <code>metalgo</code> workload. The web host is sized for static serving plus the small JSON files that the validator host writes to it.</p>
 	</section>
 
 	<section class="page-section" aria-labelledby="why-two-hosts">
@@ -53,7 +53,7 @@ sections:
 			<li>The operator's policy is scheduled health checks on peer count, validator status, disk pressure, and log anomalies.</li>
 			<li>Scheduled data generation for the public feeds under <code>/api/</code>: validator state, peer geography, uptime history, fee-market summary, cycle ledger. Output is small JSON / JSONL.</li>
 			<li>The design pushes outbound-only to the web host, using a dedicated SSH key bound to a single command (forced-command wrapper) that checks the filename against an allowlist.</li>
-			<li>Push uses retry-with-backoff because the web host's SSH port sees constant brute-force noise; legitimate pushes occasionally lose to the random-drop logic. Two retries with backoff cover the observed failure rate.</li>
+			<li>Push uses retry-with-backoff so that an occasional failed push is retried.</li>
 			<li>The design keeps local persistence streams (append-only JSONL) for uptime, gini, peer changes, fee market, node health. These are the design's source of truth, which the web host mirrors.</li>
 		</ul>
 		<p>Validator-host runbooks live in the public repository:</p>
@@ -121,7 +121,7 @@ sections:
 				<tr><th>Service</th><th>Purpose</th><th>Data access</th><th>Failure impact</th><th>Substitution</th></tr>
 			</thead>
 			<tbody>
-				<tr><td data-label="Service">Validator host provider</td><td data-label="Purpose">Hosts <code>metalgo</code> on a single-tenant VPS</td><td data-label="Data access">Standard infrastructure access; no operator-supplied data beyond the running process and its state directory</td><td data-label="Failure impact">Validator offline until restored from backup on a replacement host</td><td data-label="Substitution">Any IaaS offering a Linux VPS with provider firewall and stable IPv4. See <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/VALIDATOR_HOST_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/VALIDATOR_HOST_SETUP.md</code></a>.</td></tr>
+				<tr><td data-label="Service">Validator host provider</td><td data-label="Purpose">Hosts <code>metalgo</code> on a VPS</td><td data-label="Data access">Standard infrastructure access; no operator-supplied data beyond the running process and its state directory</td><td data-label="Failure impact">Validator offline until restored from backup on a replacement host</td><td data-label="Substitution">Any IaaS offering a Linux VPS with provider firewall and stable IPv4. See <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/VALIDATOR_HOST_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/VALIDATOR_HOST_SETUP.md</code></a>.</td></tr>
 				<tr><td data-label="Service">Web host provider</td><td data-label="Purpose">Hosts the static site and the runtime JSON endpoints written by the push wrapper</td><td data-label="Data access">Static files + the push wrapper; by design, no operator secret material and no validator key material is placed there</td><td data-label="Failure impact">Public verification surface unavailable; validator unaffected</td><td data-label="Substitution">Any commercial host that supports static files and SSH-based <code>rsync</code> receive. See <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/DEPLOY_SETUP.md" rel="noopener noreferrer" target="_blank"><code>docs/DEPLOY_SETUP.md</code></a>.</td></tr>
 				<tr><td data-label="Service">CDN / edge proxy</td><td data-label="Purpose">Edge cache, DNS hosting, baseline DDoS mitigation, HTTPS termination at edge</td><td data-label="Data access">Standard reverse-proxy role on public HTTP traffic</td><td data-label="Failure impact">Edge cache degraded; origin still serves directly</td><td data-label="Substitution">Any CDN with reverse-proxy and DNS hosting. Current configuration decisions and the rationale for each are documented at <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CF_POLICY.md" rel="noopener noreferrer" target="_blank"><code>docs/CF_POLICY.md</code></a>.</td></tr>
 				<tr><td data-label="Service">Git hosting + CI</td><td data-label="Purpose">Public source repository + CI-driven deploy of site-shell changes</td><td data-label="Data access">Public source code only; the deploy SSH key for the web host is held by CI as a repository secret</td><td data-label="Failure impact">Deploys halt; manual <code>rsync</code> from the operator's workstation remains available</td><td data-label="Substitution">Any git host that supports SSH-based deploy keys and an Actions-equivalent runner.</td></tr>
