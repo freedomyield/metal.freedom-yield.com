@@ -159,7 +159,7 @@ export default {
   "journal.page.chainHeading": "cycle の鎖",
   "journal.page.notesHeading": "運用の日誌",
   "journal.page.aboutHeading": "この記録について",
-  "journal.page.aboutBody1": "このページは長い期間の台帳です。各 entry は Metal Blockchain の P-Chain で閉じた AddPermissionlessValidatorTx の 1 cycle に対応します。一度書いた entry は後から編集しません。誤りが見つかったら次の cycle のノートに訂正を追記し、元の entry は変えない記録として残します。",
+  "journal.page.aboutBody1": "このページは長い期間の台帳です。各 entry は Metal Blockchain の P-Chain で閉じた AddPermissionlessValidatorTx の 1 cycle に対応します。運用者の方針として、一度書いた entry は後から編集しません。誤りが見つかったら次の cycle のノートに訂正を追記し、元の entry は書いたままの形で残します。",
   "journal.page.aboutBody2": "運用者のノートは意図して短く書き、書いた cycle にだけ付けます。何が起きたか、何を学んだか、次の cycle で何を変えるか。tx の ID だけでは伝わらない、監査の記録の一部です。",
   "delegate.lead": "Metal Freedom Yield は、Metal Blockchain で動かしている小さな validator です。金額とロック期間はあなたが決め、私たちは記録を誰でも照らせる JSON で公開しています。",
   "delegate.terms.heading": "今の条件",
