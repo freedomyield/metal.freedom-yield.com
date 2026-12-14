@@ -3,7 +3,7 @@ import { fetchFeed } from "./feed-client.1c8d719e.js";
 import { buildIncidentTimeline } from "./incidents-model.7e8309e8.js";
 import { renderIncidentTimeline } from "./incidents-view.effb5880.js";
 import { formatDate } from "./format.4485b4bb.js";
-import { detectLang, t } from "./i18n.423fec8c.js";
+import { detectLang, t } from "./i18n.853e2a04.js";
 
 const FEED_NAME = "incidents";
 const DASH = "—";

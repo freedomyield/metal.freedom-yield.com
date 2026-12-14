@@ -202,7 +202,7 @@ export default {
   "delegate.faq.q5": "Where can I read about past incidents?",
   "delegate.faq.a5": "Every incident in the operator's record (/api/incidents.json) is listed on the incidents page.",
   "delegate.faq.q6": "How do I ask something else?",
-  "delegate.faq.a6": "Send a message from the inquiry page. We answer within 48 hours on Japanese business days.",
+  "delegate.faq.a6": "Send a message from the inquiry page.",
   "notfound.lead": "The page you asked for does not exist. These pages are the usual starting points.",
   "notfound.data": "The open data catalog lists the main public endpoints.",
   "notfound.evidence": "The evidence index for due diligence.",
@@ -350,4 +350,11 @@ export default {
   "hub.pageTitle.security-posture": "Security posture",
   "hub.pageTitle.incidents": "Incidents",
   "hub.pageTitle.inquiry": "Inquiry",
+
+  "claim.uptimeGuarantee": "Uptime is not guaranteed. The uptime figure is an observed value.",
+  "claim.inquiryReply": "We send a first reply within {inquiryReplyBusinessHours} hours on Japanese business days.",
+  "claim.inquiryReplyShort": "Reply within {inquiryReplyBusinessHours} hours on Japanese business days",
+  "claim.incidentRecord": "For SEV-1 and SEV-2 incidents, we publish the record within {incidentRecordHours} hours of resolution.",
+  "claim.securityAck": "We acknowledge receipt within {securityAckBusinessHours} hours on Japanese business days.",
+  "claim.anchorChain": "The anchor is inscribed on the XPR Network (an Antelope-family chain). Metallicus plans to move the XPR Network onto PulseVM on Metal as its A-Chain; that move has not happened yet.",
 };

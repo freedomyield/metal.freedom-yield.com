@@ -126,11 +126,11 @@ sections:
 			</dl>
 		{% endcall %}
 
-		{% call ledgerEntry("問い合わせ surface(24 時間応答 target)", "disclosure") %}
-			<p>運用者の問い合わせ surface と日本営業日 24 時間以内の初回応答 target。 氏名・所属の明示不要、 web form なし、 third-party tracking なし。 unilateral <a href="{{ 'commitments' | pageUrl }}">commitments</a> の 1 つ(commitment #10)として位置付け。</p>
+		{% call ledgerEntry("問い合わせ surface(" + commitments.inquiryReplyBusinessHours + " 時間応答 target)", "disclosure") %}
+			<p>運用者の問い合わせ surface と日本営業日 {{ commitments.inquiryReplyBusinessHours }} 時間以内の初回応答 target。 氏名・所属の明示不要、 web form なし、 third-party tracking なし。 unilateral <a href="{{ 'commitments' | pageUrl }}">commitments</a> の 1 つ(commitment #10)として位置付け。</p>
 			<dl class="ledger__meta">
 				<dt>ページ</dt><dd><a href="{{ 'inquiry' | pageUrl }}">/ja/inquiry/</a></dd>
-				<dt>Commitment</dt><dd>#10 — 日本営業日 24 時間以内の応答</dd>
+				<dt>Commitment</dt><dd>#10 — 日本営業日 {{ commitments.inquiryReplyBusinessHours }} 時間以内の応答</dd>
 			</dl>
 		{% endcall %}
 
@@ -216,7 +216,7 @@ sections:
 		<p>運用者側の明示目標。 これらは運用者が一方的に公開している commitment であり、 参照先で再現される一次資料 — 本ページで新規導入する数値や保証ではありません。</p>
 		<dl class="ledger__meta">
 			<dt>運用者 commitments</dt><dd><a href="{{ 'commitments' | pageUrl }}">/ja/commitments/</a> — 10 項目、 各項目に短い説明が付きます。</dd>
-			<dt>問い合わせ応答目標</dt><dd><a href="{{ 'inquiry' | pageUrl }}">/ja/inquiry/</a> — 日本営業日 24 時間以内の初回応答目標 (commitment #10)。</dd>
+			<dt>問い合わせ応答目標</dt><dd><a href="{{ 'inquiry' | pageUrl }}">/ja/inquiry/</a> — 日本営業日 {{ commitments.inquiryReplyBusinessHours }} 時間以内の初回応答目標 (commitment #10)。</dd>
 			<dt>インシデント対応</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a> — 重要度 (SEV) 階梯、 障害種別分類、 種別ごとの対応手順。</dd>
 			<dt>renewal リズム</dt><dd><a href="{{ 'journal' | pageUrl }}">/ja/journal/</a> — cycle ごとの履歴。 各 cycle の explorer 上の validator のページへのリンクは <code>/api/uptime-cycles.json</code> にあります。</dd>
 		</dl>
@@ -282,7 +282,7 @@ sections:
 				<tr><td data-label="Control area">third-party 依存</td><td data-label="Current control">識別済み、 代替可能、 鍵材料 custody なし</td><td data-label="Evidence"><a href="{{ 'reference-architecture' | pageUrl }}#third-party-dependencies">/ja/reference-architecture/#third-party-dependencies</a> + <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CF_POLICY.md" rel="noopener noreferrer" target="_blank"><code>docs/CF_POLICY.md</code></a></td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">CDN は <code>CF_POLICY.md</code> に記載の方針に沿って設定(edge 側の実際の設定は外から確かめられません)、 一部の edge 側 opt-in は意図的に off に保つ方針</td></tr>
 				<tr><td data-label="Control area">schema 安定性</td><td data-label="Current control">方針: JSON Schema v1 は version 内で安定に保つ、 breaking change は新 URL <code>*.schema.v2.json</code>、 v1 URL は v2 公開後最低 18 ヶ月 reachable に保つ</td><td data-label="Evidence"><a href="/api/evidence.schema.v1.json"><code>/api/evidence.schema.v1.json</code></a> + 兄弟 schema</td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">単一 author の schema、 外部 schema registry なし</td></tr>
 				<tr><td data-label="Control area">decommission</td><td data-label="Current control">合理的な decommission notice commitment</td><td data-label="Evidence"><a href="{{ 'commitments' | pageUrl }}">/ja/commitments/</a> #8</td><td data-label="Status"><span class="ledger__badge ledger__badge--stated">Stated</span></td><td data-label="Known limitation">詳細な正式 exit runbook は未公開</td></tr>
-				<tr><td data-label="Control area">公開コミュニケーション</td><td data-label="Current control">公的主張基準 + 日本営業日 24 時間以内の応答目標</td><td data-label="Evidence"><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" rel="noopener noreferrer" target="_blank"><code>docs/CONSTITUTION.md</code></a> §7 + <a href="{{ 'inquiry' | pageUrl }}">/ja/inquiry/</a> + <a href="{{ 'commitments' | pageUrl }}">/ja/commitments/</a> #10</td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">日本営業時間外は best-effort</td></tr>
+				<tr><td data-label="Control area">公開コミュニケーション</td><td data-label="Current control">公的主張基準 + 日本営業日 {{ commitments.inquiryReplyBusinessHours }} 時間以内の応答目標</td><td data-label="Evidence"><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" rel="noopener noreferrer" target="_blank"><code>docs/CONSTITUTION.md</code></a> §7 + <a href="{{ 'inquiry' | pageUrl }}">/ja/inquiry/</a> + <a href="{{ 'commitments' | pageUrl }}">/ja/commitments/</a> #10</td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">日本営業時間外は best-effort</td></tr>
 			</tbody>
 		</table>
 	</section>

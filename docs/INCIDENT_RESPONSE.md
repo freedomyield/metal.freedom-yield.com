@@ -262,6 +262,8 @@ curl -sS -X POST -H 'content-type:application/json' \
 - X / Twitter (SEV-1, SEV-2)
 - Discord(招集後、または delegator コミュニティ)
 
+公開サイトの約束の値の正本は `site/_data/commitments.js`(incident の記録は SEV-1・SEV-2 とも解決から 24 時間以内)。
+
 ## 5. Post-mortem テンプレート
 
 復旧後 1 週間以内に `public/incidents/<YYYY-MM-DD>-<slug>.html` として publish。

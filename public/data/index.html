@@ -221,7 +221,7 @@
     <p>Operator-maintained incident log. Each entry: id, type, detectionDate and resolutionDate (ISO 8601 dates), severity (Critical / Minor), status, title, summary, and postmortemUrl (null when there is no post-mortem). An empty array means the operator knows of no operational anomalies to record.</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/incidents.json"><code>/api/incidents.json</code></a></dd>
-      <dt>Updated</dt><dd>Manually; the operator's target is to add an entry within 24 hours of an incident (entries carry dates only, so the actual delay is not recorded)</dd>
+      <dt>Updated</dt><dd>Manually; the operator's target is to add an entry within 24 hours after an incident is resolved (entries carry dates only, so the actual delay is not recorded)</dd>
       <dt>Schema</dt><dd>Defined in <code>/api/incidents.schema.v1.json</code> (the file's <code>_comment</code> field names it)</dd>
     </dl>
     <details class="document__example">
@@ -665,7 +665,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     we love seeing what people do with it.
   </p>
   <p class="page-note">
-    No SLA. No uptime guarantee for the endpoints themselves — only for the validator they describe.
+    No SLA. Uptime is not guaranteed. The uptime figure is an observed value.
     If an endpoint serves stale data after an extended outage, the canonical sources above are the
     ground truth.
   </p>

@@ -3,7 +3,7 @@ slug: inquiry
 title: "Inquiry"
 updated: "2026-12-11"
 summary: "How to reach the operator of this validator, what kind of question is appropriate at this surface, and what to expect in terms of response time. There is no required identifier — an anonymous question is fine — and there is no form gating the inquiry behind javascript or third-party services."
-description: "How to reach the operator of this Metal Blockchain validator: 24-hour response target on business days, no name or organisation required, structured guidance for the kinds of questions an evaluator typically asks."
+description: "How to reach the operator of this Metal Blockchain validator: response target on business days, no name or organisation required, structured guidance for the kinds of questions an evaluator typically asks."
 pageStyles: ["doc-document.css"]
 sections:
   - { id: part-1, heading: "How to send an inquiry" }
@@ -24,9 +24,9 @@ sections:
 
 <section class="page-section">
   <h2 id="part-2">Response target</h2>
-  <p>The operator targets a <strong>24-hour first response on Japan business days</strong> (excluding weekends and Japanese national holidays). This is one of the operator's <a href="/commitments/">unilateral commitments</a> (commitment #10).</p>
+  <p>The operator targets a <strong>{% endraw %}{{ commitments.inquiryReplyBusinessHours }}{% raw %}-hour first response on Japan business days</strong> (excluding weekends and Japanese national holidays). This is one of the operator's <a href="/commitments/">unilateral commitments</a> (commitment #10).</p>
   <p>The target for the first response is to either substantively answer the question or set a clear bilateral next step. A single line saying "received, will get back to you" is not the target. If the question is straightforward, the response is the answer; if the question needs context the operator does not have today, the response is the next two steps.</p>
-  <p class="page-note">There is no SLA. The 24-hour target is a goodwill commitment, not a contractual obligation. The operator's incident-response duties to the validator itself take precedence over any inquiry.</p>
+  <p class="page-note">There is no SLA. The {% endraw %}{{ commitments.inquiryReplyBusinessHours }}{% raw %}-hour target is a goodwill commitment, not a contractual obligation. The operator's incident-response duties to the validator itself take precedence over any inquiry.</p>
 </section>
 
 <section class="page-section">

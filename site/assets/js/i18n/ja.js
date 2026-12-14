@@ -202,7 +202,7 @@ export default {
   "delegate.faq.q5": "過去の障害はどこで読めますか。",
   "delegate.faq.a5": "運用者の記録（/api/incidents.json）にある障害は全て、障害のページに並んでいます。",
   "delegate.faq.q6": "他に聞きたいことがあります。",
-  "delegate.faq.a6": "問い合わせのページからお送りください。日本の営業日で 48 時間以内に返信します。",
+  "delegate.faq.a6": "問い合わせのページからお送りください。",
   "notfound.lead": "お探しのページはありません。次のページから探せます。",
   "notfound.data": "主な公開エンドポイントの一覧です。",
   "notfound.evidence": "デューデリジェンス向けの証拠の索引です。",

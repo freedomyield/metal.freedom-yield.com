@@ -221,7 +221,7 @@
     <p>運用上のインシデントログ。各 entry: id / type / detectionDate・resolutionDate (ISO 8601 の日付) / severity (Critical・Minor) / status / title / summary / postmortemUrl (post-mortem が無い時は null)。空配列は、運営が記録すべき運用上の異常を把握していないという意味です。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/incidents.json"><code>/api/incidents.json</code></a></dd>
-      <dt>更新</dt><dd>手動。運営の目標はインシデント発生から 24 時間以内の追記です(entry は日付だけを持つので、実際の遅れは記録されません)</dd>
+      <dt>更新</dt><dd>手動。運営の目標はインシデント解決から 24 時間以内の追記です(entry は日付だけを持つので、実際の遅れは記録されません)</dd>
       <dt>スキーマ</dt><dd><code>/api/incidents.schema.v1.json</code> に定義(ファイル内 <code>_comment</code> がこれを指しています)</dd>
     </dl>
     <details class="document__example">
@@ -663,7 +663,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
     このデータを使って何か作ったら、ぜひ <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> まで一声お願いします。
   </p>
   <p class="page-note">
-    SLA はありません。エンドポイント側の uptime 保証はしていません(描いている validator 本体の uptime のみ保証)。
+    SLA はありません。稼働は保証しません。稼働率は観測した値です。
     万一エンドポイントが長時間 stale なデータを返した場合は、上記の canonical sources が真実です。
   </p>
 </section>

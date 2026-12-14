@@ -1,5 +1,5 @@
-import en from "./i18n/en.c104c46e.js";
-import ja from "./i18n/ja.863846ec.js";
+import en from "./i18n/en.6ae9acf2.js";
+import ja from "./i18n/ja.dbbb2cdc.js";
 
 const DICTIONARIES = Object.freeze({ en, ja });
 const PLACEHOLDER = /\{(\w+)\}/g;

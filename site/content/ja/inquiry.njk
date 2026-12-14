@@ -3,7 +3,7 @@ slug: inquiry
 title: "問い合わせ"
 updated: "2026-12-11"
 summary: "本 validator の運用者への到達手段、 本 surface に適した質問の種類、 応答時間の目安。 識別子の提示は不要(匿名 OK)、 JavaScript や third-party サービスを介した form gate も無し。"
-description: "本 Metal Blockchain validator 運用者への問い合わせ手段、 営業日 24 時間以内の初回応答 target、 氏名や所属の明示は不要、 評価者がよく投げる質問の構造化ガイダンス。"
+description: "本 Metal Blockchain validator 運用者への問い合わせ手段、 営業日の初回応答 target、 氏名や所属の明示は不要、 評価者がよく投げる質問の構造化ガイダンス。"
 pageStyles: ["doc-document.css"]
 sections:
   - { id: part-1, heading: "送信手段" }
@@ -24,9 +24,9 @@ sections:
 
 <section class="page-section">
   <h2 id="part-2">応答 target</h2>
-  <p>運用者は <strong>日本の営業日(週末・日本の祝日を除く)ベースで 24 時間以内の初回応答</strong> を target とします。 これは運用者の <a href="/ja/commitments/">unilateral commitments</a> の 1 つ(commitment #10)です。</p>
+  <p>運用者は <strong>日本の営業日(週末・日本の祝日を除く)ベースで {% endraw %}{{ commitments.inquiryReplyBusinessHours }}{% raw %} 時間以内の初回応答</strong> を target とします。 これは運用者の <a href="/ja/commitments/">unilateral commitments</a> の 1 つ(commitment #10)です。</p>
   <p>初回応答の target は、質問への実質的な回答か、 明確な bilateral 次ステップの提示のいずれかです。 「受領しました、 後で返します」 1 行で済ませることを target としません。 簡単な質問には答えそのものが返り、 運用者が今日時点で context を持たない質問には次の 2 ステップが返ります。</p>
-  <p class="page-note">SLA ではありません。 24 時間 target は goodwill commitment であり contractual 義務ではありません。 validator 自身に対する incident-response 義務が問い合わせ応答より優先します。</p>
+  <p class="page-note">SLA ではありません。 {% endraw %}{{ commitments.inquiryReplyBusinessHours }}{% raw %} 時間 target は goodwill commitment であり contractual 義務ではありません。 validator 自身に対する incident-response 義務が問い合わせ応答より優先します。</p>
 </section>
 
 <section class="page-section">

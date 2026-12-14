@@ -202,7 +202,7 @@ export default {
   "delegate.faq.q5": "Where can I read about past incidents?",
   "delegate.faq.a5": "Every incident in the operator's record (/api/incidents.json) is listed on the incidents page.",
   "delegate.faq.q6": "How do I ask something else?",
-  "delegate.faq.a6": "Send a message from the inquiry page. We answer within 48 hours on Japanese business days.",
+  "delegate.faq.a6": "Send a message from the inquiry page.",
   "notfound.lead": "The page you asked for does not exist. These pages are the usual starting points.",
   "notfound.data": "The open data catalog lists the main public endpoints.",
   "notfound.evidence": "The evidence index for due diligence.",

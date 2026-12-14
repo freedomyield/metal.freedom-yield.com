@@ -22,7 +22,7 @@ any number rendered here.</p>
 <article>
 <h3>Public incident disclosure</h3>
 <p>The operator commits to document every SEV-1 / SEV-2 incident on the <a href="{{ 'incidents' | pageUrl }}">incidents page</a> with timeline, root
-cause, and impact within 24 hours of resolution. The underlying JSON at <a href="/api/incidents.json"><code>/api/incidents.json</code></a>
+cause, and impact within {{ commitments.incidentRecordHours }} hours of resolution. The underlying JSON at <a href="/api/incidents.json"><code>/api/incidents.json</code></a>
 is the source of truth — an empty list means an empty list, not a curated one.</p>
 <p>The numeric response targets for an open incident are:</p>
 <ul>
@@ -85,9 +85,9 @@ validator state, not the infrastructure that produces it.</p>
 </article>
 
 <article>
-<h3>24-hour inquiry response target on business days</h3>
+<h3>{{ commitments.inquiryReplyBusinessHours }}-hour inquiry response target on business days</h3>
 <p>The target for incoming inquiries to <a href="mailto:info@metal.freedom-yield.com">info@metal.freedom-yield.com</a> is a first
-response within 24 hours on Japan business days (excluding weekends and Japanese national holidays). The
+response within {{ commitments.inquiryReplyBusinessHours }} hours on Japan business days (excluding weekends and Japanese national holidays). The
 first response either substantively answers the question or sets a clear bilateral next step; a single line
 acknowledging receipt is not the target. The inquiry surface and the structured information requested are
 documented on the <a href="{{ 'inquiry' | pageUrl }}">inquiry page</a> — no name or organisation is required to send one.</p>

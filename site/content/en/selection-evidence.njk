@@ -126,11 +126,11 @@ sections:
 			</dl>
 		{% endcall %}
 
-		{% call ledgerEntry("Inquiry surface (24-hour response target)", "disclosure") %}
-			<p>The operator's inquiry surface and the 24-hour first-response target on Japan business days. No required name or organisation, no web form, no third-party tracking. Now part of the unilateral <a href="{{ 'commitments' | pageUrl }}">commitments</a> (commitment #10).</p>
+		{% call ledgerEntry("Inquiry surface (" + commitments.inquiryReplyBusinessHours + "-hour response target)", "disclosure") %}
+			<p>The operator's inquiry surface and the {{ commitments.inquiryReplyBusinessHours }}-hour first-response target on Japan business days. No required name or organisation, no web form, no third-party tracking. Now part of the unilateral <a href="{{ 'commitments' | pageUrl }}">commitments</a> (commitment #10).</p>
 			<dl class="ledger__meta">
 				<dt>Page</dt><dd><a href="{{ 'inquiry' | pageUrl }}">/inquiry/</a></dd>
-				<dt>Commitment</dt><dd>#10 — 24-hour response on Japan business days</dd>
+				<dt>Commitment</dt><dd>#10 — {{ commitments.inquiryReplyBusinessHours }}-hour response on Japan business days</dd>
 			</dl>
 		{% endcall %}
 
@@ -216,7 +216,7 @@ sections:
 		<p>Stated operator-side targets. These are the unilateral commitments the operator has published; they are reproduced in the linked sources, not invented here.</p>
 		<dl class="ledger__meta">
 			<dt>Operator commitments</dt><dd><a href="{{ 'commitments' | pageUrl }}">/commitments/</a> — ten items, each with a short explanation.</dd>
-			<dt>Inquiry response target</dt><dd><a href="{{ 'inquiry' | pageUrl }}">/inquiry/</a> — 24-hour first-response target on Japan business days (commitment #10).</dd>
+			<dt>Inquiry response target</dt><dd><a href="{{ 'inquiry' | pageUrl }}">/inquiry/</a> — {{ commitments.inquiryReplyBusinessHours }}-hour first-response target on Japan business days (commitment #10).</dd>
 			<dt>Incident response</dt><dd><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" rel="noopener noreferrer" target="_blank"><code>docs/INCIDENT_RESPONSE.md</code></a> — severity (SEV) ladder, classification by failure type, and per-class response procedure.</dd>
 			<dt>Renewal cadence</dt><dd><a href="{{ 'journal' | pageUrl }}">/journal/</a> — cycle-by-cycle history; each cycle's validator page on the explorer is linked from <code>/api/uptime-cycles.json</code>.</dd>
 		</dl>
@@ -282,7 +282,7 @@ sections:
 				<tr><td data-label="Control area">Third-party dependencies</td><td data-label="Current control">Identified, substitutable, no key-material custody</td><td data-label="Evidence"><a href="{{ 'reference-architecture' | pageUrl }}#third-party-dependencies">/reference-architecture/#third-party-dependencies</a> + <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CF_POLICY.md" rel="noopener noreferrer" target="_blank"><code>docs/CF_POLICY.md</code></a></td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">CDN settings follow the policy documented in <code>CF_POLICY.md</code> (the live edge configuration is not externally verifiable); certain edge-side opt-ins are intended to stay off</td></tr>
 				<tr><td data-label="Control area">Schema stability</td><td data-label="Current control">Policy: JSON Schema v1 kept stable within the version; breaking changes publish to a new <code>*.schema.v2.json</code> URL, with v1 to stay reachable for at least 18 months</td><td data-label="Evidence"><a href="/api/evidence.schema.v1.json"><code>/api/evidence.schema.v1.json</code></a> + sibling schemas</td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">Single-author schemas; no external schema registry</td></tr>
 				<tr><td data-label="Control area">Decommission</td><td data-label="Current control">Reasonable decommission notice commitment</td><td data-label="Evidence"><a href="{{ 'commitments' | pageUrl }}">/commitments/</a> #8</td><td data-label="Status"><span class="ledger__badge ledger__badge--stated">Stated</span></td><td data-label="Known limitation">A detailed formal exit runbook is not published yet</td></tr>
-				<tr><td data-label="Control area">Public communication</td><td data-label="Current control">Public claims standard + 24-hour inquiry response target on Japan business days</td><td data-label="Evidence"><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" rel="noopener noreferrer" target="_blank"><code>docs/CONSTITUTION.md</code></a> §7 + <a href="{{ 'inquiry' | pageUrl }}">/inquiry/</a> + <a href="{{ 'commitments' | pageUrl }}">/commitments/</a> #10</td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">Outside Japan business hours the response is best-effort</td></tr>
+				<tr><td data-label="Control area">Public communication</td><td data-label="Current control">Public claims standard + {{ commitments.inquiryReplyBusinessHours }}-hour inquiry response target on Japan business days</td><td data-label="Evidence"><a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/CONSTITUTION.md" rel="noopener noreferrer" target="_blank"><code>docs/CONSTITUTION.md</code></a> §7 + <a href="{{ 'inquiry' | pageUrl }}">/inquiry/</a> + <a href="{{ 'commitments' | pageUrl }}">/commitments/</a> #10</td><td data-label="Status"><span class="ledger__badge ledger__badge--active">Active</span></td><td data-label="Known limitation">Outside Japan business hours the response is best-effort</td></tr>
 			</tbody>
 		</table>
 	</section>
