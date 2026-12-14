@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>見える化: [Metal Freedom Yield] 道具の版の見張り（metalgo・proton CLI・PulseVM・XPR）</title>
+<title>見える化: [Metal Freedom Yield] 道具の版の知らせ（metalgo・proton CLI・PulseVM・XPR）</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; background: #16171d; color: #e6e6eb; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
@@ -24,88 +24,31 @@
 <body>
 <main>
   <div class="project">プロジェクト: <strong>Metal Freedom Yield</strong></div>
-  <h1>道具の版の見張り（metalgo・proton CLI・PulseVM・XPR）</h1>
+  <h1>道具の版の知らせ（metalgo・proton CLI・PulseVM・XPR）</h1>
   <div class="meta">設計書: <code>docs/superpowers/specs/2026-12-14-tool-versions-watch-design.md</code> ／ 2026-12-14</div>
   <div class="why">
     <h2>何に使うか</h2>
-    <p>validator の本体（metalgo）、刻印を送る道具（proton CLI）、PulseVM、刻印の送り先のチェーン（XPR）の新しい版を、全ての PJ の知らせをまとめる research が毎日見つけて、経営者に知らせます。知らせを受けたら、Metal の AI が上げる用意や影響の確かめをし、1 行の承認で上げます。</p>
+    <p>validator の本体（metalgo）、刻印を送る道具（proton CLI）、PulseVM、刻印の送り先のチェーン（XPR）の新しい版が出たら、research が経営者に知らせます。知らせを見たら、Metal の AI が上げる用意をし、1 行の承認で上げます。</p>
     <h2>なんのための工程か</h2>
-    <p>今は metalgo と PulseVM しか見張っておらず、proton CLI と XPR の変化には誰も気づけません。古い版のまま放っておくと、必須の更新の期限に遅れたり、チェーンの側の変化で刻印が送れなくなったりします。版の知らせを research の 1 か所にまとめ、上げる作業は各 PJ が持つことで、道具を常に最新に保つことが決まった仕事になります。</p>
+    <p>新しい版に気づかないと、必須の更新の期限に遅れたり、チェーンの側の変化で刻印が送れなくなったりします。知らせる仕組みを research の 1 か所にまとめ、Metal の状態に一切左右されずに動くようにします。</p>
     <h2>今、何をしようとしているか</h2>
-    <p>「版の知らせは research、それ以降のインストールなどは各 PJ」と決まりました。Metal は申告のファイルを main に入れ済みです。PulseVM の正式版と XPR のノードの版を申告する形は、research の追補の設計書を待っています。</p>
+    <p>「版の知らせは research が単独で出し、Metal はそれを見て上げるだけ」と決まりました。Metal から research への申告は取り消して消しました。research の見張りが本番で動いたら、Metal の古い版の見張り（T6・T7）を消します。</p>
   </div>
-  <div class="scope"><strong>この図が見せている範囲:</strong> research と Metal の受け持ちの分け方と、知らせの後の版上げの流れだけ。research の見張りの中と、PulseVM の見張りの中は描いていません。</div>
+  <div class="scope"><strong>この図が見せている範囲:</strong> 版の知らせが届いてから Metal が上げるまでの流れだけ。research の見張りの中は描いていません。</div>
 
-  <h2>受け持ちの分け方</h2>
-  <p>版の知らせは全て research が出します。Metal は「どの道具を・今どの版で使っているか」を <code>maintenance.yaml</code>（申告の書類）に書くだけです。research は GitHub に push 済みの Metal の main を読むので、手元の作業の状態に左右されません。版を上げる作業と承認は Metal に残ります。</p>
+  <h2>知らせから版上げまで</h2>
+  <p>research は外の配布元だけを見て、新しい版が出たら 1 回知らせます。Metal には何も頼みません。Metal は知らせを見て、承認をもらって上げます。research と Metal の間につなぎ目はありません。</p>
   <div class="figure">
 <pre class="mermaid">
 flowchart LR
-  subgraph M[Metal]
-    F[config/tool-versions.json<br/>今の版の記録]
-    Y[maintenance.yaml の tools:<br/>申告]
-    U[版上げの作業<br/>1 回ずつの承認]
-    PV[check-pulsevm-upstream.sh<br/>PulseVM の版でない様子]
-  end
   subgraph R[research]
-    W[版の見張り<br/>metalgo・proton CLI・PulseVM・XPR]
-    D[毎日の知らせ・保守の画面]
+    W[版の見張り<br/>GitHub・npm・XPR のノードを見る]
   end
-  Y --> F
-  W -->|push 済みの main を読む| Y
-  W --> D
-  PV --> N[notify]
-  D --> O[経営者]
-  N --> O
-  O -->|1 行の承認| U
-  U -->|上げたら直して push| F
+  W -->|新しい版が出た時だけ 1 回| O[経営者]
+  O -->|Metal に任せる| A[Metal の AI が用意<br/>手順書で確かめる]
+  A --> Q[経営者の 1 行の承認]
+  Q --> I[Metal の AI が上げる]
 </pre>
-  </div>
-
-  <h2>知らせから版上げまでの流れ</h2>
-  <p>知らせが来た後の流れです。自動では上げず、必ず経営者の 1 行の承認を挟みます。PulseVM と XPR は上げる物ではないので、Metal の手順や道具への影響を確かめる入口になります。上げた後は、push するまで research の知らせが止まりません。</p>
-  <div class="figure">
-<pre class="mermaid">
-flowchart TD
-  A[research から知らせが届く] --> B{どの道具か}
-  B -->|metalgo| C[Metal の AI が release の本文を読み<br/>手順書 METALGO_UPGRADE.md で用意]
-  B -->|proton CLI| D[Metal の AI が変更点を読み<br/>手順書 PROTON_CLI_UPGRADE.md で用意]
-  B -->|PulseVM・XPR| E[Metal の AI が中身を読み<br/>移行の手順書・proton CLI・署名の前の門への影響を確かめる]
-  C --> F[経営者に 1 行の承認を聞く]
-  D --> F
-  E --> G{影響があるか}
-  G -->|無い| H[記録だけして終わり]
-  G -->|有る| F
-  F -->|承認| I[Metal の AI が上げる]
-  I --> J[上がったことを確かめ<br/>tool-versions.json を直して commit]
-  J --> P[経営者の承認で push<br/>research の知らせが止まる]
-  F -->|見送り| K[research が 7 日後にもう一度知らせる]
-</pre>
-  </div>
-
-  <h2>見張りの置き場の今と変えた後</h2>
-  <p>今は PulseVM の見張りの中に、metalgo の release（T6）と PulseVM の release（T7）の見張りがあります。版の知らせは research に寄せるので、research の見張りが本番で取れたと確かめてから T6 と T7 を消します（先に消すと見張りの空白ができるため）。</p>
-  <div class="pair">
-    <div class="figure"><h3>今</h3>
-<pre class="mermaid">
-flowchart TD
-  P[check-pulsevm-upstream.sh] --> P1[PulseVM の様子 T1〜T5・T8・T9]
-  P --> P2[metalgo の release T6]
-  P --> P3[PulseVM の release T7]
-  Q[proton CLI] -.-> Q1[見張り無し]
-  R[XPR のノードの版] -.-> R1[見張り無し]
-</pre>
-    </div>
-    <div class="figure"><h3>変えた後</h3>
-<pre class="mermaid">
-flowchart TD
-  P[check-pulsevm-upstream.sh] --> P1[PulseVM の様子 T1〜T5・T8・T9]
-  RS[research の版の見張り] --> S1[metalgo]
-  RS --> S2[proton CLI]
-  RS --> S3[PulseVM の release]
-  RS --> S4[XPR のノードの版]
-</pre>
-    </div>
   </div>
 </main>
 <script type="module">
