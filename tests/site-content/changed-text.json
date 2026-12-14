@@ -1820,6 +1820,11 @@
     "new": "SEV-4 Low"
   },
   {
+    "page": "incidents",
+    "old": "",
+    "new": "In /api/incidents.json, the severity values are Critical, Major, Minor and Info, and correspond in that order to SEV-1 to SEV-4 above."
+  },
+  {
     "page": "ja/incidents",
     "old": "重大 (Critical)",
     "new": "SEV-1 Critical(重大)"
@@ -1838,6 +1843,11 @@
     "page": "ja/incidents",
     "old": "情報 (Info)",
     "new": "SEV-4 Low(軽微)"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "",
+    "new": "/api/incidents.json の severity の値は Critical・Major・Minor・Info で、この順に上の SEV-1〜SEV-4 に対応します。"
   },
   {
     "page": "about-metal",
