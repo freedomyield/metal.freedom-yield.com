@@ -353,6 +353,7 @@ export default {
 
   "claim.uptimeGuarantee": "Uptime is not guaranteed. The uptime figure is an observed value.",
   "claim.inquiryReply": "We send a first reply within {inquiryReplyBusinessHours} hours on Japanese business days.",
+  "claim.inquiryChannelTracking": "No third-party tracking in this email channel (the pages of this site load Google Analytics with IP anonymisation)",
   "claim.inquiryReplyShort": "Reply within {inquiryReplyBusinessHours} hours on Japanese business days",
   "claim.incidentRecord": "For SEV-1 and SEV-2 incidents, we publish the record within {incidentRecordHours} hours of resolution.",
   "claim.securityAck": "We acknowledge receipt within {securityAckBusinessHours} hours on Japanese business days.",

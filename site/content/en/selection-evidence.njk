@@ -127,7 +127,7 @@ sections:
 		{% endcall %}
 
 		{% call ledgerEntry("Inquiry surface (" + commitments.inquiryReplyBusinessHours + "-hour response target)", "disclosure") %}
-			<p>The operator's inquiry surface and the {{ commitments.inquiryReplyBusinessHours }}-hour first-response target on Japan business days. No required name or organisation, no web form, no third-party tracking. Now part of the unilateral <a href="{{ 'commitments' | pageUrl }}">commitments</a> (commitment #10).</p>
+			<p>The operator's inquiry surface and the {{ commitments.inquiryReplyBusinessHours }}-hour first-response target on Japan business days. No required name or organisation, no web form. {{ "claim.inquiryChannelTracking" | t }}. Now part of the unilateral <a href="{{ 'commitments' | pageUrl }}">commitments</a> (commitment #10).</p>
 			<dl class="ledger__meta">
 				<dt>Page</dt><dd><a href="{{ 'inquiry' | pageUrl }}">/inquiry/</a></dd>
 				<dt>Commitment</dt><dd>#10 — {{ commitments.inquiryReplyBusinessHours }}-hour response on Japan business days</dd>

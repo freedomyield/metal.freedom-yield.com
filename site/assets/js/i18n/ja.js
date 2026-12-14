@@ -353,6 +353,7 @@ export default {
 
   "claim.uptimeGuarantee": "稼働は保証しません。稼働率は観測した値です。",
   "claim.inquiryReply": "日本の営業日で {inquiryReplyBusinessHours} 時間以内に、初回の返信をします。",
+  "claim.inquiryChannelTracking": "この email 経路に third-party tracking なし(本サイトの各 page は IP を匿名化した Google Analytics を読み込みます)",
   "claim.inquiryReplyShort": "日本の営業日で {inquiryReplyBusinessHours} 時間以内に返信",
   "claim.incidentRecord": "SEV-1・SEV-2 の incident は、解決から {incidentRecordHours} 時間以内に記録を出します。",
   "claim.securityAck": "日本の営業日で {securityAckBusinessHours} 時間以内に、受け取りを返します。",

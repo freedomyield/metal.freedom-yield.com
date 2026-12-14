@@ -7,7 +7,7 @@ import {
 } from "./constants.b5581259.js";
 import { deriveCycleNumber, deriveOperatingDays } from "./derived-values.b9a20f54.js";
 import { formatDate, formatMetal, formatPercent } from "./format.4485b4bb.js";
-import { t } from "./i18n.2e72687b.js";
+import { t } from "./i18n.dabce452.js";
 import { countAnchors, firstAnchoredCycle, isAnchorRow } from "./prism-model.d2366494.js";
 
 const UPTIME_SOURCE_EXTERNAL = "external-median";

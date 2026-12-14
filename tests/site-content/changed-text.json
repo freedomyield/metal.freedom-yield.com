@@ -2518,5 +2518,15 @@
     "page": "ja/sitemap",
     "old": "問い合わせ日本の営業日 24 時間以内の初回応答 target。",
     "new": "問い合わせ日本の営業日で 24 時間以内に返信。"
+  },
+  {
+    "page": "selection-evidence",
+    "old": "The operator's inquiry surface and the 24-hour first-response target on Japan business days. No required name or organisation, no web form, no third-party tracking. Now part of the unilateral commitments (commitment #10).",
+    "new": "The operator's inquiry surface and the 24-hour first-response target on Japan business days. No required name or organisation, no web form. No third-party tracking in this email channel (the pages of this site load Google Analytics with IP anonymisation). Now part of the unilateral commitments (commitment #10)."
+  },
+  {
+    "page": "ja/selection-evidence",
+    "old": "運用者の問い合わせ surface と日本営業日 24 時間以内の初回応答 target。 氏名・所属の明示不要、 web form なし、 third-party tracking なし。 unilateral commitments の 1 つ(commitment #10)として位置付け。",
+    "new": "運用者の問い合わせ surface と日本営業日 24 時間以内の初回応答 target。 氏名・所属の明示不要、 web form なし、 この email 経路に third-party tracking なし(本サイトの各 page は IP を匿名化した Google Analytics を読み込みます)。 unilateral commitments の 1 つ(commitment #10)として位置付け。"
   }
 ]

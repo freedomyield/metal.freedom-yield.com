@@ -127,7 +127,7 @@ sections:
 		{% endcall %}
 
 		{% call ledgerEntry("問い合わせ surface(" + commitments.inquiryReplyBusinessHours + " 時間応答 target)", "disclosure") %}
-			<p>運用者の問い合わせ surface と日本営業日 {{ commitments.inquiryReplyBusinessHours }} 時間以内の初回応答 target。 氏名・所属の明示不要、 web form なし、 third-party tracking なし。 unilateral <a href="{{ 'commitments' | pageUrl }}">commitments</a> の 1 つ(commitment #10)として位置付け。</p>
+			<p>運用者の問い合わせ surface と日本営業日 {{ commitments.inquiryReplyBusinessHours }} 時間以内の初回応答 target。 氏名・所属の明示不要、 web form なし、 {{ "claim.inquiryChannelTracking" | t }}。 unilateral <a href="{{ 'commitments' | pageUrl }}">commitments</a> の 1 つ(commitment #10)として位置付け。</p>
 			<dl class="ledger__meta">
 				<dt>ページ</dt><dd><a href="{{ 'inquiry' | pageUrl }}">/ja/inquiry/</a></dd>
 				<dt>Commitment</dt><dd>#10 — 日本営業日 {{ commitments.inquiryReplyBusinessHours }} 時間以内の応答</dd>
