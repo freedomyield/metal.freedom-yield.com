@@ -25,11 +25,11 @@ PASS=0; FAIL=0
 # 例外の一覧: 「ファイル|行の中の文字列|理由」。その文字列を行から取り除いた残りを見る（同じ行の別の写しは落ちる）。
 # 約束の値（正本の 5 つ）でないものだけ。値なら Task 2 に戻してページを正本から読む形に直す。
 EXCEPTIONS=(
-  "site/content/ja/incidents.njk|<dt>重大 (Critical)</dt><dd>鍵漏洩、validator 24 時間以上ダウン|incident の重さの定義（validator が何時間落ちたら重大か）で、約束の値ではない"
-  "site/content/en/incidents.njk|<dt>Critical</dt><dd>Key compromise, validator down ≥ 24 h|同上の英語（重さの定義）"
-  "site/content/ja/incidents.njk|<dt>大 (Major)</dt><dd>サイト完全停止、metalgo 4 時間以上ダウン|同上（大の定義）"
-  "site/content/ja/incidents.njk|<dt>中 (Minor)</dt><dd>TLS 期限警告、デプロイ連続失敗、一時的性能劣化。開示の目標は 2 時間以内|incident の開示の目標（記録を出す時間 incidentRecordHours とは別の、開示の目標の段）で、正本の 5 つの値ではない"
-  "site/content/en/incidents.njk|<dt>Minor</dt><dd>TLS expiry warning, deploy failures, transient performance degradation. Disclosure target: within 2 hours|同上の英語（開示の目標）"
+  "site/content/ja/incidents.njk|<dt>SEV-1 Critical(重大)</dt><dd>鍵漏洩、validator 24 時間以上ダウン|incident の重さの定義（validator が何時間落ちたら重大か）で、約束の値ではない"
+  "site/content/en/incidents.njk|<dt>SEV-1 Critical</dt><dd>Key compromise, validator down ≥ 24 h|同上の英語（重さの定義）"
+  "site/content/ja/incidents.njk|<dt>SEV-2 High(大)</dt><dd>サイト完全停止、metalgo 4 時間以上ダウン|同上（大の定義）"
+  "site/content/ja/incidents.njk|<dt>SEV-3 Medium(中)</dt><dd>TLS 期限警告、デプロイ連続失敗、一時的性能劣化。一次対応の目標は 2 時間以内|incident の一次対応の目標（記録を出す時間 incidentRecordHours とは別の、一次対応の目標の段）で、正本の 5 つの値ではない"
+  "site/content/en/incidents.njk|<dt>SEV-3 Medium</dt><dd>TLS expiry warning, deploy failures, transient performance degradation. Initial response target: within 2 hours|同上の英語（一次対応の目標）"
   "site/content/ja/commitments.njk|<strong>初動 acknowledge</strong>: 検知から JP 営業時間内 2 時間以内、 営業時間外 8 時間以内|incident の初動 acknowledge の目標で、正本の 5 つの値ではない"
   "site/content/ja/commitments.njk|<strong>status update cadence</strong>: incident open 中は 4 時間毎に状況更新|incident open 中の更新の間隔で、正本の 5 つの値ではない"
   "site/content/ja/commitments.njk|<strong>resolve または開示への escalate</strong>: 24 時間以内 (= 上記|incident の解決または開示への escalate の目標で、正本の 5 つの値ではない（記録を出す incidentRecordHours とは別）"
@@ -39,7 +39,7 @@ EXCEPTIONS=(
   "site/assets/js/i18n/ja.js|\"page.network.age\": \"データは最大でおよそ 24 時間前|network ページのデータの古さの説明で、約束の値ではない"
   "site/assets/js/i18n/en.js|\"page.network.age\": \"The data can be up to about 24 hours old|同上の英語（データの古さ）"
   "site/content/ja/data.njk|<dt>更新</dt><dd>1 時間ごと|上流 API へのキャッシュ TTL の説明で、約束の値ではない"
-  "site/content/en/incidents.njk|<dt>Major</dt><dd>Site down, metalgo down ≥ 4 h, uptime score &lt; 80%. Disclosure target: within 30 minutes.|同上の英語（大の定義。metalgo が何時間落ちたら大か）で、約束の値ではない"
+  "site/content/en/incidents.njk|<dt>SEV-2 High</dt><dd>Site down, metalgo down ≥ 4 h, uptime score &lt; 80%. Initial response target: within 30 minutes.|同上の英語（大の定義。metalgo が何時間落ちたら大か）で、約束の値ではない"
   "site/content/ja/selection-evidence.njk|<p>運用者は契約的な uptime SLA、 委任報酬の保証、 subnet 受入 commitment は公開しません。|稼働の保証をしない、という否定の開示の文（保証の約束ではない）"
   "site/content/en/selection-evidence.njk|<p>The operator does not publish a contractual uptime SLA, a delegation-reward guarantee, or a subnet-acceptance commitment.|同上の英語（保証をしない、という否定の開示の文）"
 )
