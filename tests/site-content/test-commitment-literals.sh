@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# 約束の値の「写し」を落とす門。ページの元（site/content/**/*.njk）と辞書（site/assets/js/i18n/{en,ja}.js の claim. 以外の鍵）に、
+# 数＋時間（「N 時間」「N hours」「N-hour」。全角・半角の空白の有無を問わない）・A-Chain・稼働の保証の言い方（否定の語を伴わない）を直に書くと落ちる。
+# 約束の値の正本は site/_data/commitments.js。ページは {{ "claim.xxx" | t }} か {{ commitments.xxx }} で読む。
+# 例外の一覧に無い物は全て落とす。見るファイルが 0 件でも落とす（空振りを緑にしない）。SECURITY.md の受け取りの時間は正本と同じであること。
+# 自己試験: ページの元に「48 時間」を足す／例外を 1 行消す／SECURITY.md の数を変える、の 3 つの写しがそれぞれ落ちる。
+# 使い方: bash tests/site-content/test-commitment-literals.sh
+# CHAIN: none — non-broadcast. PRIME_DIRECTIVE: TESTNET-FIRST — safe.
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+COMMITMENTS_MODULE="site/_data/commitments.js"
+SOURCE_DIRS="site/content site/assets/js/i18n"
+SECURITY_DOC="SECURITY.md"
+CLAIM_KEY_LINE='^[[:space:]]*"claim\.'
+NEGATION='(しません|ありません|ない|not |no |never|n.t )'
+DIGIT='([0-9]|０|１|２|３|４|５|６|７|８|９)'
+HOURS_PATTERN="${DIGIT}+( |　)*(時間|hours?|-hour)"
+CHAIN_PATTERN='A-Chain'
+GUARANTEE_PATTERN='(uptime 保証|稼働は保証|uptime guarantee)'
+PASS=0; FAIL=0
+
+# 例外の一覧: 「ファイル|行の中の文字列|理由」。その文字列を行から取り除いた残りを見る（同じ行の別の写しは落ちる）。
+# 約束の値（正本の 5 つ）でないものだけ。値なら Task 2 に戻してページを正本から読む形に直す。
+EXCEPTIONS=(
+  "site/content/ja/incidents.njk|<dt>重大 (Critical)</dt><dd>鍵漏洩、validator 24 時間以上ダウン|incident の重さの定義（validator が何時間落ちたら重大か）で、約束の値ではない"
+  "site/content/en/incidents.njk|<dt>Critical</dt><dd>Key compromise, validator down ≥ 24 h|同上の英語（重さの定義）"
+  "site/content/ja/incidents.njk|<dt>大 (Major)</dt><dd>サイト完全停止、metalgo 4 時間以上ダウン|同上（大の定義）"
+  "site/content/ja/incidents.njk|<dt>中 (Minor)</dt><dd>TLS 期限警告、デプロイ連続失敗、一時的性能劣化。開示の目標は 2 時間以内|incident の開示の目標（記録を出す時間 incidentRecordHours とは別の、開示の目標の段）で、正本の 5 つの値ではない"
+  "site/content/en/incidents.njk|<dt>Minor</dt><dd>TLS expiry warning, deploy failures, transient performance degradation. Disclosure target: within 2 hours|同上の英語（開示の目標）"
+  "site/content/ja/commitments.njk|<strong>初動 acknowledge</strong>: 検知から JP 営業時間内 2 時間以内、 営業時間外 8 時間以内|incident の初動 acknowledge の目標で、正本の 5 つの値ではない"
+  "site/content/ja/commitments.njk|<strong>status update cadence</strong>: incident open 中は 4 時間毎に状況更新|incident open 中の更新の間隔で、正本の 5 つの値ではない"
+  "site/content/ja/commitments.njk|<strong>resolve または開示への escalate</strong>: 24 時間以内 (= 上記|incident の解決または開示への escalate の目標で、正本の 5 つの値ではない（記録を出す incidentRecordHours とは別）"
+  "site/content/en/commitments.njk|<strong>Acknowledge</strong>: ≤ 2 hours from detection on Japan business hours, ≤ 8 hours otherwise|同上の英語（初動 acknowledge の目標）"
+  "site/content/en/commitments.njk|<strong>Status update cadence</strong>: every 4 hours|同上の英語（更新の間隔）"
+  "site/content/en/commitments.njk|<strong>Resolve or escalate to disclosure</strong>: ≤ 24 hours|同上の英語（解決または escalate の目標）"
+  "site/assets/js/i18n/ja.js|\"page.network.age\": \"データは最大でおよそ 24 時間前|network ページのデータの古さの説明で、約束の値ではない"
+  "site/assets/js/i18n/en.js|\"page.network.age\": \"The data can be up to about 24 hours old|同上の英語（データの古さ）"
+  "site/content/ja/data.njk|<dt>更新</dt><dd>1 時間ごと|上流 API へのキャッシュ TTL の説明で、約束の値ではない"
+)
+
+# scan_literals <root> <例外の一覧の文字列（改行区切り）>: 落ちる写しを「ファイル:行番号: 行」で出す。見たファイルが 0 件なら "none"
+scan_literals() {
+  local root="$1" exc="$2" dir f rel
+  local files=()
+  for dir in $SOURCE_DIRS; do
+    [ -d "$root/$dir" ] || continue
+    while IFS= read -r f; do files+=("$f"); done < <(find "$root/$dir" -type f \( -name '*.njk' -o -name 'en.js' -o -name 'ja.js' \))
+  done
+  [ "${#files[@]}" -gt 0 ] || { echo none; return; }
+  for f in "${files[@]}"; do
+    rel="${f#"$root"/}"
+    EXC_TEXT="$exc" awk -v rel="$rel" -v claim="$CLAIM_KEY_LINE" -v hours="$HOURS_PATTERN" -v chain="$CHAIN_PATTERN" \
+        -v guar="$GUARANTEE_PATTERN" -v neg="$NEGATION" '
+      BEGIN { n = split(ENVIRON["EXC_TEXT"], rows, "\n"); for (i = 1; i <= n; i++) { split(rows[i], p, "|"); if (p[1] == rel && p[2] != "") frags[++m] = p[2] } }
+      rel ~ /^site\/assets\/js\/i18n\// && $0 ~ claim { next }
+      { rest = $0
+        for (i = 1; i <= m; i++) { while ((k = index(rest, frags[i])) > 0) rest = substr(rest, 1, k - 1) substr(rest, k + length(frags[i])) }
+        hit = (rest ~ hours) || (index(rest, chain) > 0) || ((rest ~ guar) && !(tolower(rest) ~ neg))
+        if (hit) print rel ":" NR ": " $0 }' "$f"
+  done
+  return 0
+}
+
+# check_security_ack <root> <正本の時間>: SECURITY.md の「within **N hours**」の N が正本と同じなら 0。無い・違うなら 1
+check_security_ack() {
+  local root="$1" want="$2" got
+  got="$(grep -oE 'within \*\*[0-9]+ hours?\*\*' "$root/$SECURITY_DOC" 2>/dev/null | grep -oE '[0-9]+' | head -n 1)"
+  [ -n "$got" ] && [ "$got" = "$want" ]
+}
+
+exceptions_text() { printf '%s\n' "${EXCEPTIONS[@]}"; }
+
+# expect <name> <pass|fail> <root> <exceptions の文字列> <正本の時間>: 門の判定が want のとおりか
+expect() {
+  local name="$1" want="$2" root="$3" exc="$4" ack="$5" out verdict=pass
+  out="$(scan_literals "$root" "$exc")"
+  [ -z "$out" ] || verdict=fail
+  check_security_ack "$root" "$ack" || verdict=fail
+  if [ "$verdict" = "$want" ]; then PASS=$((PASS+1)); echo "PASS: $name"
+  else FAIL=$((FAIL+1)); echo "FAIL: $name (判定: $verdict)"; [ -n "$out" ] && printf '%s\n' "$out" | head -n 10; fi
+}
+
+ACK_HOURS="$(cd "$ROOT" && node --input-type=module -e "import c from './$COMMITMENTS_MODULE'; console.log(c.securityAckBusinessHours)" 2>/dev/null)"
+case "$ACK_HOURS" in ''|*[!0-9]*) echo "FAIL: 正本から securityAckBusinessHours を読めない"; exit 1 ;; esac
+
+expect "本物の木: 約束の値の写しが無く、SECURITY.md の数が正本と同じ" pass "$ROOT" "$(exceptions_text)" "$ACK_HOURS"
+
+SELF="$HERE/.tmp-commitment-literals"
+cleanup() { rm -rf "$SELF"; }
+trap cleanup EXIT
+cleanup
+mkdir -p "$SELF/site" "$SELF/empty" || exit 1
+cp -R "$ROOT/site/content" "$SELF/site/content"
+mkdir -p "$SELF/site/assets/js" && cp -R "$ROOT/site/assets/js/i18n" "$SELF/site/assets/js/i18n"
+cp "$ROOT/$SECURITY_DOC" "$SELF/$SECURITY_DOC"
+
+expect "自己: 写した木はそのまま通る" pass "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+printf '<p>返信は 48 時間以内</p>\n' >>"$SELF/site/content/ja/pledge.njk"
+expect "自己 (a): ページの元に「48 時間」を足すと落ちる" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+cp "$ROOT/site/content/ja/pledge.njk" "$SELF/site/content/ja/pledge.njk"
+printf '<p>Reply within 24-hour</p>\n' >>"$SELF/site/content/en/pledge.njk"
+expect "自己 (a2): 英語の「-hour」の写しも落ちる" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+cp "$ROOT/site/content/en/pledge.njk" "$SELF/site/content/en/pledge.njk"
+sed -i.bak 's/validator 24 時間以上ダウン、/validator 24 時間以上ダウン、返信は 48 時間以内、/' "$SELF/site/content/ja/incidents.njk"; rm -f "$SELF/site/content/ja/incidents.njk.bak"
+expect "自己 (g): 例外の行に別の写しを足すと落ちる" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+cp "$ROOT/site/content/ja/incidents.njk" "$SELF/site/content/ja/incidents.njk"
+printf '<p>Reply ≤ 24 hours</p>\n' >>"$SELF/site/content/en/commitments.njk"
+expect "自己 (h): 例外と同じ数を同じ file の別の所に足すと落ちる" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+cp "$ROOT/site/content/en/commitments.njk" "$SELF/site/content/en/commitments.njk"
+expect "自己 (b): 例外の 1 行を消すと落ちる" fail "$SELF" "$(exceptions_text | sed '1d')" "$ACK_HOURS"
+sed -i.bak 's/within \*\*48 hours\*\*/within **72 hours**/' "$SELF/$SECURITY_DOC"; rm -f "$SELF/$SECURITY_DOC.bak"
+expect "自己 (c): SECURITY.md の 48 を 72 にすると落ちる" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+cp "$ROOT/$SECURITY_DOC" "$SELF/$SECURITY_DOC"
+printf '  "page.x": "A-Chain に刻む",\n' >>"$SELF/site/assets/js/i18n/ja.js"
+expect "自己 (d): 辞書の claim 以外の鍵の A-Chain で落ちる" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+cp "$ROOT/site/assets/js/i18n/ja.js" "$SELF/site/assets/js/i18n/ja.js"
+printf '  "page.y": "uptime guarantee 100%%",\n' >>"$SELF/site/assets/js/i18n/en.js"
+expect "自己 (e): 否定の無い稼働の保証の言い方で落ちる" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+cp "$ROOT/site/assets/js/i18n/en.js" "$SELF/site/assets/js/i18n/en.js"
+printf '  "claim.zzz": "within 48 hours",\n' >>"$SELF/site/assets/js/i18n/en.js"
+expect "自己 (f): claim. の鍵の行は見ない（通る）" pass "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+[ "$(scan_literals "$SELF/empty" "")" = none ] && { PASS=$((PASS+1)); echo "PASS: 自己: 見るファイルが 0 件なら none（空振りを緑にしない）"; } || { FAIL=$((FAIL+1)); echo "FAIL: 自己: 0 件の扱い"; }
+
+cleanup
+echo "commitment-literals: $PASS passed, $FAIL failed"
+if [ "$FAIL" -eq 0 ]; then echo "RESULT: PASS"; else echo "RESULT: FAIL"; exit 1; fi
