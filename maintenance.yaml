@@ -1,0 +1,8 @@
+version: 1
+tools:
+  - source: github_release
+    upstream: MetalBlockchain/metalgo
+    current: { json: config/tool-versions.json, key: metalgo }
+  - source: npm
+    upstream: "@proton/cli"
+    current: { json: config/tool-versions.json, key: proton_cli }
