@@ -1,6 +1,7 @@
 // Eleventy settings for the public site. Output goes to public/, which also
 // holds data that Eleventy must never own (public/api/, public/.well-known/,
-// public/status/, robots.txt, llms.txt), so no clean-up is configured here.
+// public/status/, robots.txt), so no clean-up is configured here. llms.txt is built
+// from site/content/en/llms.txt.njk (its front matter turns the page layout off).
 // site/assets/css and site/assets/js are copied as they are to public/assets/.
 import pages from "./site/_data/pages.js";
 import i18n from "./site/_data/i18n.js";
