@@ -76,6 +76,11 @@ cat > "$MAIN_FIXTURE" <<'EOF'
 	<a data-tid="allow-exact" href="https://github.com/freedomyield/metal-validator">github exact allowlist</a>
 	<a data-tid="allow-subdomain" href="https://explorer.metalblockchain.org/" rel="noopener">allowlisted subdomain, existing rel</a>
 	<a data-tid="allow-lookalike" href="https://evilmetalblockchain.org/">substring lookalike must NOT be exempt</a>
+	<a data-tid="allow-openssh" href="https://www.openssh.com/txt/release-8.1">openssh exact</a>
+	<a data-tid="allow-pulsevm" href="https://pulsevm.dev/network/endpoints">pulsevm bare suffix</a>
+	<a data-tid="allow-pulsevm-sub" href="https://docs.pulsevm.dev/">pulsevm subdomain</a>
+	<a data-tid="lookalike-pulsevm" href="https://evilpulsevm.dev/">pulsevm lookalike</a>
+	<a data-tid="lookalike-openssh" href="https://openssh.com/">openssh other host</a>
 	<a data-tid="ext-existing-rel" href="https://example.org/" rel="noopener noreferrer">existing rel union</a>
 	<a data-tid="protocol-relative-allow" href="//explorer.metalblockchain.org/x">protocol-relative allowlisted</a>
 	<a data-tid="custom-tokens" href="https://example.net/" rel="me sponsored">custom tokens preserved</a>
@@ -127,6 +132,23 @@ ALLOW_LOOKALIKE="$(tid_line "$TMP/main.html" "allow-lookalike")"
 check_eq "substring lookalike host is NOT exempt (gets nofollow)" \
 	'	<a data-tid="allow-lookalike" href="https://evilmetalblockchain.org/" target="_blank" rel="nofollow noopener noreferrer">substring lookalike must NOT be exempt</a>' \
 	"$ALLOW_LOOKALIKE"
+
+# ---- 2026-12-14 operator-approved hosts: exempt; lookalikes are not ------
+check_eq "openssh exact: no nofollow" \
+	'	<a data-tid="allow-openssh" href="https://www.openssh.com/txt/release-8.1" target="_blank" rel="noopener noreferrer">openssh exact</a>' \
+	"$(tid_line "$TMP/main.html" "allow-openssh")"
+check_eq "pulsevm.dev bare: no nofollow" \
+	'	<a data-tid="allow-pulsevm" href="https://pulsevm.dev/network/endpoints" target="_blank" rel="noopener noreferrer">pulsevm bare suffix</a>' \
+	"$(tid_line "$TMP/main.html" "allow-pulsevm")"
+check_eq "pulsevm.dev subdomain: no nofollow" \
+	'	<a data-tid="allow-pulsevm-sub" href="https://docs.pulsevm.dev/" target="_blank" rel="noopener noreferrer">pulsevm subdomain</a>' \
+	"$(tid_line "$TMP/main.html" "allow-pulsevm-sub")"
+check_eq "evilpulsevm.dev lookalike: gets nofollow" \
+	'	<a data-tid="lookalike-pulsevm" href="https://evilpulsevm.dev/" target="_blank" rel="nofollow noopener noreferrer">pulsevm lookalike</a>' \
+	"$(tid_line "$TMP/main.html" "lookalike-pulsevm")"
+check_eq "openssh.com (not www): gets nofollow (exact entry only)" \
+	'	<a data-tid="lookalike-openssh" href="https://openssh.com/" target="_blank" rel="nofollow noopener noreferrer">openssh other host</a>' \
+	"$(tid_line "$TMP/main.html" "lookalike-openssh")"
 
 # ---- existing rel="noopener noreferrer" non-allowlisted -> union adds
 # nofollow, canonical order, no duplicates -----------------------------------

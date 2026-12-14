@@ -146,9 +146,11 @@ NOFOLLOW_EXEMPT_ALLOWLIST = {
 		"tahoe.metalscan.io",
 		"explorer.xprnetwork.org",
 		"build.avax.network",
+		"www.openssh.com",  # operator-approved 2026-12-14
 	},
 	"suffix": {
 		"metalblockchain.org",  # + any *.metalblockchain.org subdomain
+		"pulsevm.dev",  # operator-approved 2026-12-14
 	},
 }
 
