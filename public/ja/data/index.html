@@ -638,7 +638,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
       <span class="document__tag">GET · JSONL · append-only (policy)</span>
     </header>
 
-    <p><code>verification_status: live</code> に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の <code>dag_root_hash</code> を独立に再計算できます。</p>
+    <p><code>verification_status: live</code> に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の <code>dag_root_hash</code> を独立に再計算できます。 台帳のすべての行に &lt;code&gt;chain: &quot;metal-a-chain&quot;&lt;/code&gt; と &lt;code&gt;network: &quot;mainnet-a&quot;&lt;/code&gt; が入っています。これは内部のラベルで、過去の receipt と第三者の検証者が読むため、変えずに残しています。anchor の取引は XPR Network（Antelope 系）にあり、このラベルは anchor が Metal のチェーンや A-Chain にあることを意味しません。cycle 3 と cycle 4 の行には &lt;code&gt;chain_backend: &quot;pulsevm&quot;&lt;/code&gt; も入っていますが、この値は誤りです。この 2 つの anchor も、他と同じく XPR Network（&lt;code&gt;antelope&lt;/code&gt;）にあります。台帳は append-only で各行に署名があるため、値は公開したままにしています。</p>
     <dl class="document__facts">
       <dt>URL</dt><dd><a href="/api/anchor-history.jsonl"><code>/api/anchor-history.jsonl</code></a></dd>
       <dt>更新</dt><dd>各 cycle transition 時に追記 — <code>scripts/append-anchor-history.sh</code> が生成; 運営の方針として、既存行は書き換えません</dd>

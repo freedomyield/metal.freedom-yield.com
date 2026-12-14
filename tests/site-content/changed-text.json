@@ -1337,7 +1337,7 @@
   {
     "page": "data",
     "old": "Append-only ledger of every anchor that has reached verification_status: live, one line per cycle transition since the first record on 2026-07-04. A verifier walks the ledger to retrace every prior anchoring back to genesis and recompute each line's dag_root_computed independently.",
-    "new": "Append-only ledger of every anchor that has reached verification_status: live, one line per cycle transition since the first record on 2026-07-04. A verifier walks the ledger to retrace every prior anchoring back to genesis and recompute each line's dag_root_hash independently."
+    "new": "Append-only ledger of every anchor that has reached verification_status: live, one line per cycle transition since the first record on 2026-07-04. A verifier walks the ledger to retrace every prior anchoring back to genesis and recompute each line's dag_root_hash independently. The ledger lines all carry <code>chain: \"metal-a-chain\"</code> and <code>network: \"mainnet-a\"</code>. These are internal labels, kept unchanged because past receipts and third-party verifiers read them. The anchoring transactions are on the XPR Network (an Antelope-family chain); the labels do not mean the anchor is on a Metal chain or on an A-Chain. The lines for cycle 3 and cycle 4 also carry <code>chain_backend: \"pulsevm\"</code>. That value is wrong: those anchors are on the XPR Network like the others (<code>antelope</code>). The ledger is append-only and its lines are signed, so the values stay as published."
   },
   {
     "page": "ja/data",
@@ -1407,7 +1407,7 @@
   {
     "page": "ja/data",
     "old": "verification_status: live に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の dag_root_computed を独立に再計算できます。",
-    "new": "verification_status: live に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の dag_root_hash を独立に再計算できます。"
+    "new": "verification_status: live に達した全 anchor の append-only ledger。 2026-07-04 の初回 record 以降、 cycle transition 毎に 1 行ずつ extend します。 verifier はこの ledger を辿って genesis まで全 anchor を再確認し、 各行の dag_root_hash を独立に再計算できます。 台帳のすべての行に <code>chain: \"metal-a-chain\"</code> と <code>network: \"mainnet-a\"</code> が入っています。これは内部のラベルで、過去の receipt と第三者の検証者が読むため、変えずに残しています。anchor の取引は XPR Network（Antelope 系）にあり、このラベルは anchor が Metal のチェーンや A-Chain にあることを意味しません。cycle 3 と cycle 4 の行には <code>chain_backend: \"pulsevm\"</code> も入っていますが、この値は誤りです。この 2 つの anchor も、他と同じく XPR Network（<code>antelope</code>）にあります。台帳は append-only で各行に署名があるため、値は公開したままにしています。"
   },
   {
     "page": "verify",
@@ -1422,7 +1422,7 @@
   {
     "page": "verify",
     "old": "Append-only JSONL ledger covering every anchor that has reached verification_status: live. Independent of the always-latest receipt above: anchor-receipt.json rotates per cycle, anchor-history.jsonl accumulates. A verifier walks the ledger to retrace every prior anchoring back to the genesis cycle, then recomputes each line's dag_root_computed from its three branch roots (identity / observations / artifacts).",
-    "new": "Append-only JSONL ledger covering every anchor that has reached verification_status: live. Independent of the always-latest receipt above: anchor-receipt.json rotates per cycle, anchor-history.jsonl accumulates. A verifier walks the ledger to retrace every prior anchoring back to the genesis cycle, then recomputes each line's dag_root_hash from its three branch roots (identity / observations / artifacts)."
+    "new": "Append-only JSONL ledger covering every anchor that has reached verification_status: live. Independent of the always-latest receipt above: anchor-receipt.json rotates per cycle, anchor-history.jsonl accumulates. A verifier walks the ledger to retrace every prior anchoring back to the genesis cycle, then recomputes each line's dag_root_hash from its three branch roots (identity / observations / artifacts). The ledger lines all carry <code>chain: \"metal-a-chain\"</code> and <code>network: \"mainnet-a\"</code>. These are internal labels, kept unchanged because past receipts and third-party verifiers read them. The anchoring transactions are on the XPR Network (an Antelope-family chain); the labels do not mean the anchor is on a Metal chain or on an A-Chain. The lines for cycle 3 and cycle 4 also carry <code>chain_backend: \"pulsevm\"</code>. That value is wrong: those anchors are on the XPR Network like the others (<code>antelope</code>). The ledger is append-only and its lines are signed, so the values stay as published."
   },
   {
     "page": "verify",
@@ -1462,7 +1462,7 @@
   {
     "page": "ja/verify",
     "old": "過去の anchor を verification_status: live まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の dag_root_computed を 3 つの branch root(identity / observations / artifacts)から再計算できます。",
-    "new": "過去の anchor を verification_status: live まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の dag_root_hash を 3 つの branch root(identity / observations / artifacts)から再計算できます。"
+    "new": "過去の anchor を verification_status: live まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の dag_root_hash を 3 つの branch root(identity / observations / artifacts)から再計算できます。 台帳のすべての行に <code>chain: \"metal-a-chain\"</code> と <code>network: \"mainnet-a\"</code> が入っています。これは内部のラベルで、過去の receipt と第三者の検証者が読むため、変えずに残しています。anchor の取引は XPR Network（Antelope 系）にあり、このラベルは anchor が Metal のチェーンや A-Chain にあることを意味しません。cycle 3 と cycle 4 の行には <code>chain_backend: \"pulsevm\"</code> も入っていますが、この値は誤りです。この 2 つの anchor も、他と同じく XPR Network（<code>antelope</code>）にあります。台帳は append-only で各行に署名があるため、値は公開したままにしています。"
   },
   {
     "page": "ja/verify",

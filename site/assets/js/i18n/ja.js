@@ -357,4 +357,5 @@ export default {
   "claim.incidentRecord": "SEV-1・SEV-2 の incident は、解決から {incidentRecordHours} 時間以内に記録を出します。",
   "claim.securityAck": "日本の営業日で {securityAckBusinessHours} 時間以内に、受け取りを返します。",
   "claim.anchorChain": "XPR Network（Antelope 系）に刻みます。Metallicus は XPR Network を Metal の PulseVM 上の A-Chain へ移す予定で、まだ移っていません。",
+  "claim.anchorLedgerLabels": "台帳のすべての行に <code>chain: \"metal-a-chain\"</code> と <code>network: \"mainnet-a\"</code> が入っています。これは内部のラベルで、過去の receipt と第三者の検証者が読むため、変えずに残しています。anchor の取引は XPR Network（Antelope 系）にあり、このラベルは anchor が Metal のチェーンや A-Chain にあることを意味しません。cycle 3 と cycle 4 の行には <code>chain_backend: \"pulsevm\"</code> も入っていますが、この値は誤りです。この 2 つの anchor も、他と同じく XPR Network（<code>antelope</code>）にあります。台帳は append-only で各行に署名があるため、値は公開したままにしています。",
 };

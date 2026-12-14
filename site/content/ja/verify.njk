@@ -77,7 +77,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
   {% endcall %}
 
   {% call documentEntry("on-chain anchor history (append-only 台帳)", "live") %}
-    <p>過去の anchor を <code>verification_status: live</code> まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の <code>dag_root_hash</code> を 3 つの branch root(identity / observations / artifacts)から再計算できます。</p>
+    <p>過去の anchor を <code>verification_status: live</code> まで到達したものだけ蓄積する JSONL ledger。 上の receipt は cycle 毎に上書きされるのに対し、本 ledger は 1 行も消えません。 検証者は genesis cycle までさかのぼって全 anchoring を再現でき、 各行の <code>dag_root_hash</code> を 3 つの branch root(identity / observations / artifacts)から再計算できます。 {{ "claim.anchorLedgerLabels" | t }}</p>
     <dl class="document__facts">
       <dt>ledger</dt><dd><code>/api/anchor-history.jsonl</code> (= 初回 anchor(2026-07-04 刻印、 運営の on-chain 検証後)以降、運営の方針として append-only で蓄積)</dd>
       <dt>スキーマ</dt><dd><a href="/api/anchor-history.schema.v2.json"><code>/api/anchor-history.schema.v2.json</code></a></dd>

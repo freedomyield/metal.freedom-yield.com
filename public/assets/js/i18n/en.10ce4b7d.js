@@ -357,4 +357,5 @@ export default {
   "claim.incidentRecord": "For SEV-1 and SEV-2 incidents, we publish the record within {incidentRecordHours} hours of resolution.",
   "claim.securityAck": "We acknowledge receipt within {securityAckBusinessHours} hours on Japanese business days.",
   "claim.anchorChain": "The anchor is inscribed on the XPR Network (an Antelope-family chain). Metallicus plans to move the XPR Network onto PulseVM on Metal as its A-Chain; that move has not happened yet.",
+  "claim.anchorLedgerLabels": "The ledger lines all carry <code>chain: \"metal-a-chain\"</code> and <code>network: \"mainnet-a\"</code>. These are internal labels, kept unchanged because past receipts and third-party verifiers read them. The anchoring transactions are on the XPR Network (an Antelope-family chain); the labels do not mean the anchor is on a Metal chain or on an A-Chain. The lines for cycle 3 and cycle 4 also carry <code>chain_backend: \"pulsevm\"</code>. That value is wrong: those anchors are on the XPR Network like the others (<code>antelope</code>). The ledger is append-only and its lines are signed, so the values stay as published.",
 };
