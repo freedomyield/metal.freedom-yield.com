@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ネットワーク観測 — Metal Freedom Yield</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="canonical" href="https://metal.freedom-yield.com/ja/network/">
+<link rel="alternate" hreflang="en" href="https://metal.freedom-yield.com/network/">
+<link rel="alternate" hreflang="ja" href="https://metal.freedom-yield.com/ja/network/">
+<link rel="alternate" hreflang="x-default" href="https://metal.freedom-yield.com/network/">
+<link rel="stylesheet" href="/assets/css/tokens.a51c61ed.css">
+<link rel="stylesheet" href="/assets/css/base.c5acf158.css">
+<link rel="stylesheet" href="/assets/css/theme-instrument.8f7a0674.css">
+<link rel="stylesheet" href="/assets/css/site-nav.bd0927de.css">
+<link rel="stylesheet" href="/assets/css/page-head.a64684f0.css">
+<link rel="stylesheet" href="/assets/css/page-toc.ec07b4d1.css">
+<link rel="stylesheet" href="/assets/css/page-body.5781ca8d.css">
+<script src="/assets/js/site-nav.2a08c332.js"></script>
+<script type="module" src="/assets/js/number-marks.cf1a6d0d.js"></script>
+<link rel="stylesheet" href="/assets/css/page-network.783521ac.css">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#faf7f2">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Metal Freedom Yield">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Metal Freedom Yield">
+<meta property="og:title" content="ネットワーク観測 — Metal Freedom Yield">
+<meta property="og:url" content="https://metal.freedom-yield.com/ja/network/">
+<meta property="og:image" content="https://metal.freedom-yield.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ネットワーク観測 — Metal Freedom Yield">
+<meta name="twitter:image" content="https://metal.freedom-yield.com/assets/og.png">
+<link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.googletagmanager.com">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GJY2EJE7BV"></script>
+<script defer src="/assets/gtag-init.js"></script>
+</head>
+<body data-theme="instrument" data-page="network">
+<a class="skip-link" href="#main">本文へ移動</a>
+<header class="site-head">
+<div class="site-nav" data-site-nav>
+  <div class="site-nav__bar">
+    <a class="site-nav__brand" href="/ja/"><svg class="site-nav__mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M4 4L40 4L40 40L4 40ZM12 32L32 32L32 12L12 12Z"/><path d="M24 24L60 24L60 60L24 60ZM32 52L52 52L52 32L32 32Z"/><path d="M24 24H40V40H24Z"/></svg><span>Metal Freedom Yield</span></a>
+    <button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu"><span class="site-nav__toggle-icon" aria-hidden="true"></span><span>メニュー</span></button>
+    <nav class="site-nav__menu" id="site-nav-menu" aria-label="メインのナビ">
+      <ul class="site-nav__links">
+        <li><a class="site-nav__link" href="/ja/delegate/">委任する</a></li>
+        <li><a class="site-nav__link" href="/ja/journal/">運用の記録</a></li>
+        <li><a class="site-nav__link" href="/ja/network/" aria-current="page">ネットワーク</a></li>
+        <li><a class="site-nav__link" href="/ja/institutions/">機関の方へ</a></li>
+        <li><a class="site-nav__link" href="/ja/data/">データと検証</a></li>
+      </ul>
+      <ul class="site-nav__lang" aria-label="言語">
+        <li><a class="site-nav__lang-link" href="/network/" hreflang="en" lang="en" aria-label="このページを英語で読む">EN</a></li>
+        <li><a class="site-nav__lang-link" href="/ja/network/" hreflang="ja" lang="ja" aria-current="true">JA</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
+
+</header>
+<main id="main">
+<link rel="stylesheet" href="/assets/vendor/maplibre/maplibre-gl.css">
+<script src="/assets/vendor/pmtiles/pmtiles.js"></script>
+<script src="/assets/vendor/basemaps/basemaps.js"></script>
+
+
+<header class="page-head">
+  <div class="page-head__inner page-frame">
+    <h1 class="page-head__title">ネットワーク観測</h1>
+    <p class="page-head__lead">Metal の validator 全体についての、公開・中立の観測です。このページは、特定の運用者のランキング・推奨・批判ではありません。</p>
+
+    <dl class="network__facts">
+      <div class="network__fact"><dt>現在の一覧にある validator 数</dt><dd><span class="num" data-field="totalValidators">—</span></dd></div>
+      <div class="network__fact"><dt>観測時刻</dt><dd><span class="num" data-field="generatedAt">—</span></dd></div>
+    </dl>
+    <p class="network__status" data-network-status role="status" hidden></p>
+
+  </div>
+</header>
+
+<div class="network page-frame">
+
+  <section class="network__section" aria-labelledby="network-map-heading">
+    <h2 id="network-map-heading">多くの中の 1 つのノード</h2>
+    <p>点は、私たちのノードがつながっている validator です。私たちのノードはその 1 つです。</p>
+    <div id="peer-map" class="network-map" role="group" aria-label="私たちのノードの接続先（大半は一覧の validator）の地図"></div>
+    <p class="network-map__caption">
+      <span class="network-map__legend">
+        <span class="network-map__key"><span class="network-map__dot network-map__dot--self" aria-hidden="true"></span>この validator</span>
+        <span class="network-map__key"><span class="network-map__dot network-map__dot--peer" aria-hidden="true"></span>ほかの validator</span>
+      </span>
+      <span data-peer-map-status>validator の場所を読み込んでいます…</span>
+    </p>
+  </section>
+
+  <section class="network__section" aria-labelledby="network-size-heading">
+    <h2 id="network-size-heading">ネットワークの規模</h2>
+    <p>データを最後に作った時点の、Metal Blockchain の primary network で稼働中の validator の数です。</p>
+  </section>
+
+  <div class="network__bands">
+    <section class="network__section" aria-labelledby="network-fee-heading">
+      <h2 id="network-fee-heading">手数料の分布</h2>
+      <p>稼働中の validator が、委任手数料のどの帯にどれだけいるかです。2.0% の帯はプロトコルの最低値（チェーンが許す最小の率）です（出典: Metal の公式ドキュメント docs.metalblockchain.org/nodes/validate/staking）。ほかの帯は、運用者が決めた率を観測しやすい区切りでまとめたものです。</p>
+      <dl class="network-rows">
+        <div class="network-rows__row"><dt>2.0% ちょうど（プロトコル最低値）</dt><dd><span class="num" data-field="fee_2">—</span></dd></div>
+        <div class="network-rows__row"><dt>2% 超〜5%</dt><dd><span class="num" data-field="fee_2_5">—</span></dd></div>
+        <div class="network-rows__row"><dt>5%〜10%</dt><dd><span class="num" data-field="fee_5_10">—</span></dd></div>
+        <div class="network-rows__row"><dt>10% 超</dt><dd><span class="num" data-field="fee_10p">—</span></dd></div>
+      </dl>
+      <p class="network__note">帯は観測のためで、評価のためではありません。手数料は on-chain の登録に入る設定で、品質を示す印ではありません。</p>
+    </section>
+
+    <section class="network__section" aria-labelledby="network-stake-heading">
+      <h2 id="network-stake-heading">自己ステークの分布</h2>
+      <p>稼働中の validator が、自己ステークのどの帯にどれだけいるかです。最初の帯の下限 2k METAL は、validator として登録するのに必要な最小の自己ステークです（出典: Metal の公式ドキュメント docs.metalblockchain.org/nodes/validate/staking）。</p>
+      <dl class="network-rows">
+        <div class="network-rows__row"><dt>2k〜10k METAL</dt><dd><span class="num" data-field="stake_2_10k">—</span></dd></div>
+        <div class="network-rows__row"><dt>10k〜100k METAL</dt><dd><span class="num" data-field="stake_10_100k">—</span></dd></div>
+        <div class="network-rows__row"><dt>100k〜1M METAL</dt><dd><span class="num" data-field="stake_100k_1m">—</span></dd></div>
+        <div class="network-rows__row"><dt>1M 以上 METAL</dt><dd><span class="num" data-field="stake_1m_plus">—</span></dd></div>
+      </dl>
+      <p class="network__note">自己ステークは運用者の資本の配分を表し、validator の稼働の実績とは別です。帯は「どこにいるか」を示すもので、順位ではありません。</p>
+    </section>
+  </div>
+
+  <section class="network__section" aria-labelledby="network-position-heading">
+    <h2 id="network-position-heading">この validator の位置</h2>
+    <p>上の 2 つの分布の中での、私たちの位置です。同じ項目は validator のフィードから読めるので、確かめられます。</p>
+    <dl class="network-rows">
+      <div class="network-rows__row"><dt>NodeID</dt><dd><code class="network-rows__id" data-field="self_nodeId">—</code></dd></div>
+      <div class="network-rows__row"><dt>今の手数料</dt><dd><span class="num" data-field="self_fee">—</span></dd></div>
+      <div class="network-rows__row"><dt>今の自己ステーク</dt><dd><span class="num" data-field="self_stake">—</span></dd></div>
+      <div class="network-rows__row"><dt>手数料の帯</dt><dd><span data-field="self_feeBucket">—</span></dd></div>
+      <div class="network-rows__row"><dt>ステークの帯</dt><dd><span data-field="self_stakeBucket">—</span></dd></div>
+    </dl>
+  </section>
+
+  <section class="network__section" aria-labelledby="network-sources-heading">
+    <h2 id="network-sources-heading">出典と限界</h2>
+    <dl class="network-notes">
+      <div class="network-notes__item"><dt>データの出典</dt><dd>validator の一覧は、私たちのノード自身が primary network に問い合わせた結果を、peers のフィードとして書き出したものです。peer の場所は peer-geo のフィードから来ます。</dd></div>
+      <div class="network-notes__item"><dt>更新</dt><dd>1 日 1 回。</dd></div>
+      <div class="network-notes__item"><dt>古さ</dt><dd>データは最大でおよそ 24 時間前のものです。観測時刻はこのページの上に出しています。</dd></div>
+      <div class="network-notes__item"><dt>公開していない情報</dt><dd>運用者の IP アドレス。数字に使うのは、chain とそのエクスプローラですでに公開されているデータ（NodeID・名前・報酬アドレス・ステーク・手数料・稼働率）だけです。地図は、おおよその場所だけを示します。</dd></div>
+      <div class="network-notes__item"><dt>追加のフィード</dt><dd>次の分析のフィードを /api/ で公開しています。
+        <ul class="network-notes__feeds">
+          <li><code>peers-gini.json</code> — <span data-field="feed_gini">今は読み込めません</span></li>
+          <li><code>fee-market.json</code> — <span data-field="feed_fee_market">今は読み込めません</span></li>
+          <li><code>peers-changes.json</code> — <span data-field="feed_changes">今は読み込めません</span></li>
+        </ul></dd></div>
+      <div class="network-notes__item"><dt>比較はしません</dt><dd>帯は、単純な数値の軸のどこに validator がいるかを示すだけです。特定の運用者の評価ではなく、そう読まれるものでもありません。</dd></div>
+    </dl>
+  </section>
+</div>
+
+</main>
+<footer class="site-footer">
+  <p class="site-footer__note">数あるノードのひとつです。記録は、誰でも照らせる JSON で公開しています。</p>
+  <nav class="site-footer__nav" aria-label="サイトの一覧">
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">Metal を預けたい方</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/delegate/">委任する</a></li>
+        <li><a class="site-footer__link" href="/ja/journal/">運用日誌</a></li>
+        <li><a class="site-footer__link" href="/ja/network/" aria-current="page">ネットワーク観測</a></li>
+        <li><a class="site-footer__link" href="/ja/about-metal/">Metal Blockchain について</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">選定の根拠</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/selection-evidence/">選定エビデンス</a></li>
+        <li><a class="site-footer__link" href="/ja/subnet-readiness/">Subnet 適性スコアカード</a></li>
+        <li><a class="site-footer__link" href="/ja/subnet-pilot/">Subnet pilot 受入意思</a></li>
+        <li><a class="site-footer__link" href="/ja/reference-architecture/">リファレンスアーキテクチャ</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">約束と方針</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/pledge/">Transparent Validator Pledge</a></li>
+        <li><a class="site-footer__link" href="/ja/commitments/">運用者の commitment</a></li>
+        <li><a class="site-footer__link" href="/ja/decommission/">廃止予告ポリシー</a></li>
+        <li><a class="site-footer__link" href="/ja/continuity/">事業継続性</a></li>
+        <li><a class="site-footer__link" href="/ja/jurisdiction/">日本拠点姿勢</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">リスクと安全</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/risk-disclosure/">リスク開示</a></li>
+        <li><a class="site-footer__link" href="/ja/security-posture/">セキュリティ姿勢</a></li>
+        <li><a class="site-footer__link" href="/ja/incidents/">インシデント</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">データと検証</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="/ja/data/">公開データ</a></li>
+        <li><a class="site-footer__link" href="/ja/verify/">アイデンティティ検証</a></li>
+      </ul>
+    </section>
+    <section class="site-footer__group">
+      <h2 class="site-footer__heading">関連</h2>
+      <ul class="site-footer__list">
+        <li><a class="site-footer__link" href="https://explorer.metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal のエクスプローラ</a></li>
+        <li><a class="site-footer__link" href="https://metalblockchain.org/" rel="noopener noreferrer" target="_blank">Metal Blockchain</a></li>
+        <li><a class="site-footer__link" href="https://metal.freedom-yield.com/calendar/schedule.ics" type="text/calendar">cycle の更新の日のカレンダー（.ics）</a></li>
+      </ul>
+    </section>
+    <ul class="site-footer__row">
+      <li><a class="site-footer__link" href="/ja/institutions/">機関の方へ</a></li>
+      <li><a class="site-footer__link" href="/ja/inquiry/">問い合わせ</a></li>
+      <li><a class="site-footer__link" href="/ja/sitemap/">サイトマップ</a></li>
+    </ul>
+  </nav>
+</footer>
+
+
+<script type="module" src="/assets/js/page-network.c06c3def.js"></script>
+</body>
+</html>
