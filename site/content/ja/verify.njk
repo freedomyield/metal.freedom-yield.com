@@ -26,7 +26,7 @@ ssh-keygen -Y verify -f "$TMP/allowed" \
   -n freedom-yield/validator-identity \
   -s "$TMP/sig" &lt; "$TMP/json"
 # 期待値: Good "freedom-yield/validator-identity" signature for freedom-yield with ED25519 key SHA256:rQZNC53Jdp…</code></pre>
-  <p class="page-note">OpenSSH 8.1 以降が必要です (<code>ssh-keygen -Y</code> の署名と検証は 8.1 (2019-10 公開) で試験的に追加されました。<a href="https://www.openssh.com/txt/release-8.1" rel="noopener noreferrer" target="_blank">リリースノート</a>)。 上の命令は 2026-12-11 に macOS の OpenSSH 10.5 で流して確かめました。他の環境では試していません。</p>
+  <p class="page-note">OpenSSH 8.1 以降が必要です (<code>ssh-keygen -Y</code> の署名と検証は 8.1 (2019-10 公開) で試験的に追加されました。<a href="https://www.openssh.com/txt/release-8.1" rel="nofollow noopener noreferrer" target="_blank">リリースノート</a>)。 上の命令は 2026-12-11 に macOS の OpenSSH 10.5 で流して確かめました。他の環境では試していません。</p>
   <p>identity.json は ML-DSA-87 (FIPS 204) 署名も備えています。 OpenSSL 3.5 以降で検証できます。schema は FIPS 204 の 3 つの水準（ML-DSA-44・65・87）を全部受けます。今の鍵は ML-DSA-87 です。</p>
   <pre class="document__code"><code>curl -sSfO https://metal.freedom-yield.com/api/identity.json
 curl -sSfO https://metal.freedom-yield.com/api/identity.json.mldsa87.sig
@@ -69,7 +69,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
   {% endcall %}
 
   {% call documentEntry("on-chain anchor receipt", "live") %}
-    <p>各 cycle transition で、 運用者は現在の <code>dag_root_computed</code> を narrow 権限 <code>metalfreedom@anchor</code> で、4 つの <code>eosio.token::transfer</code> memo — 各 branch root(<code>fya1c&lt;N&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code>)と統合 DAG root(<code>fya1c&lt;N&gt;:&lt;dag_root_computed&gt;</code>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。 {{ "claim.anchorChain" | t }}<a href="https://pulsevm.dev/network/endpoints" rel="noopener noreferrer" target="_blank">PulseVM のサイト</a>は、XPR→PulseVM の切り替えをリハーサルで試している途中だとしています(2026-12-11 に確認)。</p>
+    <p>各 cycle transition で、 運用者は現在の <code>dag_root_computed</code> を narrow 権限 <code>metalfreedom@anchor</code> で、4 つの <code>eosio.token::transfer</code> memo — 各 branch root(<code>fya1c&lt;N&gt;-id:</code> / <code>-ob:</code> / <code>-ar:</code>)と統合 DAG root(<code>fya1c&lt;N&gt;:&lt;dag_root_computed&gt;</code>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。 {{ "claim.anchorChain" | t }}<a href="https://pulsevm.dev/network/endpoints" rel="nofollow noopener noreferrer" target="_blank">PulseVM のサイト</a>は、XPR→PulseVM の切り替えをリハーサルで試している途中だとしています(2026-12-11 に確認)。</p>
     <dl class="document__facts">
       <dt>receipt</dt><dd><code>/api/anchor-receipt.json</code> (= 常に最新を保持; 初回 anchor は 2026-07-04 に刻印済、tx <a href="https://explorer.xprnetwork.org/transaction/0b70d2aa1d20bc5c4eca8ce7888a7ab6edb02316e927209f524114f1b647938f" rel="noopener noreferrer" target="_blank"><code>0b70d2aa…</code></a>)</dd>
       <dt>スキーマ</dt><dd><a href="/api/anchor-receipt.schema.v2.json"><code>/api/anchor-receipt.schema.v2.json</code></a></dd>
@@ -86,7 +86,7 @@ openssl pkeyutl -verify -pubin -inkey operator-identity-mldsa87.pub -rawin -in i
   {% endcall %}
 
   {% call documentEntry("XPR Network の anchor アーカイブ", "live") %}
-    <p>上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 {{ "claim.anchorChain" | t }} <a href="https://pulsevm.dev/network/endpoints" rel="noopener noreferrer" target="_blank">PulseVM のサイト</a>は、XPR→PulseVM の切り替えをリハーサルで試している途中だとしています(2026-12-11 に確認)。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion <code>/v2/history/get_transaction</code> の応答本文と、 その block の <code>/v1/chain/get_block</code> 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。</p>
+    <p>上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 {{ "claim.anchorChain" | t }} <a href="https://pulsevm.dev/network/endpoints" rel="nofollow noopener noreferrer" target="_blank">PulseVM のサイト</a>は、XPR→PulseVM の切り替えをリハーサルで試している途中だとしています(2026-12-11 に確認)。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion <code>/v2/history/get_transaction</code> の応答本文と、 その block の <code>/v1/chain/get_block</code> 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。</p>
     <dl class="document__facts">
       <dt>マニフェスト</dt><dd><a href="/api/legacy-a-chain/manifest.json"><code>/api/legacy-a-chain/manifest.json</code></a> — anchor 1 件につき 1 entry: <code>tx_id</code>、 <code>block_num</code>、 <code>block_id</code>、 <code>chain_id</code>、 記録ファイルの SHA-256、 保存した各応答本文の SHA-256</dd>
       <dt>記録</dt><dd><code>/api/legacy-a-chain/&lt;tx_id&gt;.json</code> — <code>history_body</code> / <code>block_body</code> に応答を文字列のまま byte-for-byte で保持</dd>
