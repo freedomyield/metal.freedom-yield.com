@@ -1752,52 +1752,102 @@
   {
     "page": "incidents",
     "old": "Key compromise, validator down ≥ 24 h, delegator fund impact. Disclosed within 15 minutes.",
-    "new": "Key compromise, validator down ≥ 24 h, delegator fund impact. Disclosure target: within 15 minutes."
+    "new": "Key compromise, validator down ≥ 24 h, delegator fund impact. Initial response target: within 15 minutes."
   },
   {
     "page": "incidents",
     "old": "Site down, metalgo down ≥ 4 h, uptime score < 80%. Disclosed within 30 minutes.",
-    "new": "Site down, metalgo down ≥ 4 h, uptime score < 80%. Disclosure target: within 30 minutes."
+    "new": "Site down, metalgo down ≥ 4 h, uptime score < 80%. Initial response target: within 30 minutes."
   },
   {
     "page": "incidents",
     "old": "TLS expiry warning, deploy failures, transient performance degradation. Disclosed within 2 hours.",
-    "new": "TLS expiry warning, deploy failures, transient performance degradation. Disclosure target: within 2 hours."
+    "new": "TLS expiry warning, deploy failures, transient performance degradation. Initial response target: within 2 hours."
   },
   {
     "page": "incidents",
     "old": "Configuration change, planned maintenance, single-page rendering issue. Disclosed by next business day.",
-    "new": "Configuration change, planned maintenance, single-page rendering issue. Disclosure target: by next business day."
+    "new": "Configuration change, planned maintenance, single-page rendering issue. Initial response target: by the next business day."
   },
   {
     "page": "incidents",
     "old": "Full procedure: docs/INCIDENT_RESPONSE.md.",
-    "new": "Full procedure: docs/INCIDENT_RESPONSE.md. The times above are the operator's targets, not measured results (entries record dates only)."
+    "new": "Full procedure: docs/INCIDENT_RESPONSE.md. The times above are the operator's initial-response targets (not disclosure times, and not measured results; entries record dates only)."
   },
   {
     "page": "ja/incidents",
     "old": "鍵漏洩、validator 24 時間以上ダウン、委任資金影響。15 分以内に開示",
-    "new": "鍵漏洩、validator 24 時間以上ダウン、委任資金影響。開示の目標は 15 分以内"
+    "new": "鍵漏洩、validator 24 時間以上ダウン、委任資金影響。一次対応の目標は 15 分以内"
   },
   {
     "page": "ja/incidents",
     "old": "サイト完全停止、metalgo 4 時間以上ダウン、uptime 80% 割れ。30 分以内に開示",
-    "new": "サイト完全停止、metalgo 4 時間以上ダウン、uptime 80% 割れ。開示の目標は 30 分以内"
+    "new": "サイト完全停止、metalgo 4 時間以上ダウン、uptime 80% 割れ。一次対応の目標は 30 分以内"
   },
   {
     "page": "ja/incidents",
     "old": "TLS 期限警告、デプロイ連続失敗、一時的性能劣化。2 時間以内に開示",
-    "new": "TLS 期限警告、デプロイ連続失敗、一時的性能劣化。開示の目標は 2 時間以内"
+    "new": "TLS 期限警告、デプロイ連続失敗、一時的性能劣化。一次対応の目標は 2 時間以内"
   },
   {
     "page": "ja/incidents",
     "old": "設定変更、計画メンテナンス、単一ページ不具合。翌営業日までに開示",
-    "new": "設定変更、計画メンテナンス、単一ページ不具合。開示の目標は翌営業日まで"
+    "new": "設定変更、計画メンテナンス、単一ページ不具合。一次対応の目標は次の営業日まで"
   },
   {
     "page": "ja/incidents",
     "old": "詳細手順: docs/INCIDENT_RESPONSE.md",
-    "new": "詳細手順: docs/INCIDENT_RESPONSE.md。上の時間は運営の目標で、実測の結果ではありません(entry は日付だけを持ちます)。"
+    "new": "詳細手順: docs/INCIDENT_RESPONSE.md。上の時間は運営の一次対応の目標で、開示の時間でも実測の結果でもありません(entry は日付だけを持ちます)。"
+  },
+  {
+    "page": "incidents",
+    "old": "Critical",
+    "new": "SEV-1 Critical"
+  },
+  {
+    "page": "incidents",
+    "old": "Major",
+    "new": "SEV-2 High"
+  },
+  {
+    "page": "incidents",
+    "old": "Minor",
+    "new": "SEV-3 Medium"
+  },
+  {
+    "page": "incidents",
+    "old": "Info",
+    "new": "SEV-4 Low"
+  },
+  {
+    "page": "incidents",
+    "old": "",
+    "new": "In /api/incidents.json, the severity values are Critical, Major, Minor and Info, and correspond in that order to SEV-1 to SEV-4 above."
+  },
+  {
+    "page": "ja/incidents",
+    "old": "重大 (Critical)",
+    "new": "SEV-1 Critical(重大)"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "大 (Major)",
+    "new": "SEV-2 High(大)"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "中 (Minor)",
+    "new": "SEV-3 Medium(中)"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "情報 (Info)",
+    "new": "SEV-4 Low(軽微)"
+  },
+  {
+    "page": "ja/incidents",
+    "old": "",
+    "new": "/api/incidents.json の severity の値は Critical・Major・Minor・Info で、この順に上の SEV-1〜SEV-4 に対応します。"
   },
   {
     "page": "about-metal",

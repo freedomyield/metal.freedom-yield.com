@@ -29,12 +29,13 @@ sections:
 
 {% call pageSection(sections[1].id, sections[1].heading) %}
   <dl>
-    <dt>Critical</dt><dd>Key compromise, validator down ≥ 24 h, delegator fund impact. Disclosure target: within 15 minutes.</dd>
-    <dt>Major</dt><dd>Site down, metalgo down ≥ 4 h, uptime score &lt; 80%. Disclosure target: within 30 minutes.</dd>
-    <dt>Minor</dt><dd>TLS expiry warning, deploy failures, transient performance degradation. Disclosure target: within 2 hours.</dd>
-    <dt>Info</dt><dd>Configuration change, planned maintenance, single-page rendering issue. Disclosure target: by next business day.</dd>
+    <dt>SEV-1 Critical</dt><dd>Key compromise, validator down ≥ 24 h, delegator fund impact. Initial response target: within 15 minutes.</dd>
+    <dt>SEV-2 High</dt><dd>Site down, metalgo down ≥ 4 h, uptime score &lt; 80%. Initial response target: within 30 minutes.</dd>
+    <dt>SEV-3 Medium</dt><dd>TLS expiry warning, deploy failures, transient performance degradation. Initial response target: within 2 hours.</dd>
+    <dt>SEV-4 Low</dt><dd>Configuration change, planned maintenance, single-page rendering issue. Initial response target: by the next business day.</dd>
   </dl>
-  <p>Full procedure: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" target="_blank" rel="noopener noreferrer">docs/INCIDENT_RESPONSE.md</a>. The times above are the operator's targets, not measured results (entries record dates only).</p>
+  <p>In <a href="/api/incidents.json"><code>/api/incidents.json</code></a>, the severity values are Critical, Major, Minor and Info, and correspond in that order to SEV-1 to SEV-4 above.</p>
+  <p>Full procedure: <a href="https://github.com/freedomyield/metal.freedom-yield.com/blob/main/docs/INCIDENT_RESPONSE.md" target="_blank" rel="noopener noreferrer">docs/INCIDENT_RESPONSE.md</a>. The times above are the operator's initial-response targets (not disclosure times, and not measured results; entries record dates only).</p>
 {% endcall %}
 
 {% call pageSection(sections[2].id, sections[2].heading) %}
