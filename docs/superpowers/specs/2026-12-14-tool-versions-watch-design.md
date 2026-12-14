@@ -67,7 +67,7 @@ tools:
 ```
 
 - 自由に書ける文字の欄は無い（host の識別子・鍵・アカウント名は書けない形）
-- research は Metal の手元の作業ツリーの `maintenance.yaml` と `config/tool-versions.json` を読む（research の追補の設計書 4.3）。push を待たずに効く。作業ツリーを別の枝に切り替えている間は、その枝のファイルが読まれる
+- research は、GitHub に push 済みの Metal の main から `maintenance.yaml` と `config/tool-versions.json` を読む（経営者の決定 2026-12-14。手元の作業ツリーは読まない。開発の環境の状態で挙動が変わらないため）。申告は push の後から効き、版を上げた後の知らせは push されるまで止まらない。だから版上げの commit は早めに push する（push は毎回経営者の承認）
 - 版を上げたら、同じ commit で `config/tool-versions.json` を直す。次の確かめで research の知らせが止まる
 
 ## 6. 作り（7 つの節。Metal が作る分）
