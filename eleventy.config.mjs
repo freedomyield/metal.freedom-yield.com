@@ -5,6 +5,7 @@
 import pages from "./site/_data/pages.js";
 import i18n from "./site/_data/i18n.js";
 import paths from "./site/_data/paths.js";
+import commitments from "./site/_data/commitments.js";
 
 const URL_FIELD_BY_LANG = { en: "urlEn", ja: "urlJa" };
 const CSS_URL_DIR = "/assets/css/";
@@ -16,6 +17,26 @@ export function translateKey(dictionaries, lang, key) {
   if (!dictionary) throw new Error(`i18n: no dictionary for lang "${lang}" (key "${key}")`);
   if (!Object.hasOwn(dictionary, key)) throw new Error(`i18n: missing key "${key}" for lang "${lang}"`);
   return dictionary[key];
+}
+
+// claim.* の文の {名前} を約束の正本で埋める。名前が正本に無い・数でない物は build を止める。
+// （真偽の値を文にするのは辞書の言い方の側。他の鍵の {date} などはブラウザの JS が埋める）
+export function fillClaimText(text, commitmentValues, key) {
+  return text.replace(/\{([A-Za-z0-9_]+)\}/g, (_, name) => {
+    const value = commitmentValues[name];
+    if (typeof value !== "number" && typeof value !== "string") {
+      throw new Error(`i18n: key "${key}" uses {${name}} which is not a number or string in commitments`);
+    }
+    return String(value);
+  });
+}
+
+const CLAIM_KEY_PREFIX = "claim.";
+
+// t の本体。claim. で始まる鍵だけ正本で埋め、他の鍵は辞書の値のまま返す。
+export function translateText(dictionaries, commitmentValues, lang, key) {
+  const text = translateKey(dictionaries, lang, key);
+  return key.startsWith(CLAIM_KEY_PREFIX) ? fillClaimText(text, commitmentValues, key) : text;
 }
 
 export function findPageBySlug(pageList, slug) {
@@ -41,7 +62,7 @@ export function pageStyleHref(name) {
 
 export default function (eleventyConfig) {
   eleventyConfig.addFilter("t", function (key) {
-    return translateKey(i18n, this.ctx.lang, key);
+    return translateText(i18n, commitments, this.ctx.lang, key);
   });
   eleventyConfig.addFilter("pageBySlug", (slug) => findPageBySlug(pages, slug));
   // pageUrl(slug) は今のページの言語の URL。pageUrl(slug, "ja") は言語を指す。

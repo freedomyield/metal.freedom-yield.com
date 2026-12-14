@@ -350,4 +350,11 @@ export default {
   "hub.pageTitle.security-posture": "セキュリティ姿勢",
   "hub.pageTitle.incidents": "Incidents",
   "hub.pageTitle.inquiry": "問い合わせ",
+
+  "claim.uptimeGuarantee": "稼働は保証しません。稼働率は観測した値です。",
+  "claim.inquiryReply": "日本の営業日で {inquiryReplyBusinessHours} 時間以内に、初回の返信をします。",
+  "claim.inquiryReplyShort": "日本の営業日で {inquiryReplyBusinessHours} 時間以内に返信",
+  "claim.incidentRecord": "SEV-1・SEV-2 の incident は、解決から {incidentRecordHours} 時間以内に記録を出します。",
+  "claim.securityAck": "日本の営業日で {securityAckBusinessHours} 時間以内に、受け取りを返します。",
+  "claim.anchorChain": "XPR Network（Antelope 系）に刻みます。Metallicus は XPR Network を Metal の PulseVM 上の A-Chain へ移す予定で、まだ移っていません。",
 };
