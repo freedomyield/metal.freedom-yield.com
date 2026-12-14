@@ -1,7 +1,7 @@
 // 委任のページの入口。どの部品をどの要素に付けるかだけ（設計書 7.3）。取得と計算は部品の側。
-import { detectLang, t } from "./i18n.423fec8c.js";
+import { detectLang, t } from "./i18n.15d829a4.js";
 import { mountRewardCalculator } from "./reward-calculator-view.a0130e49.js";
-import { renderSourceValues } from "./source-drawer.04cd1910.js";
+import { renderSourceValues } from "./source-drawer.c33ce44c.js";
 
 const CALC_SELECTOR = "[data-reward-calc]";
 const MAIN_SELECTOR = "main";
