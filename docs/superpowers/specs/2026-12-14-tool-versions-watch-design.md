@@ -67,7 +67,7 @@ tools:
 ```
 
 - 自由に書ける文字の欄は無い（host の識別子・鍵・アカウント名は書けない形）
-- research は Metal の main の commit から読む。つまり push されて初めて効く（push は経営者の承認）
+- research は Metal の手元の作業ツリーの `maintenance.yaml` と `config/tool-versions.json` を読む（research の追補の設計書 4.3）。push を待たずに効く。作業ツリーを別の枝に切り替えている間は、その枝のファイルが読まれる
 - 版を上げたら、同じ commit で `config/tool-versions.json` を直す。次の確かめで research の知らせが止まる
 
 ## 6. 作り（7 つの節。Metal が作る分）
