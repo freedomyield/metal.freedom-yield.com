@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # 約束の値の「写し」を落とす門。ページの元（site/content/**/*.njk）と辞書（site/assets/js/i18n/{en,ja}.js の claim. 以外の鍵）に、
-# 数＋時間（「N 時間」「N hours」「N-hour」。全角・半角の空白の有無を問わない）・A-Chain・稼働の保証の言い方（否定の語を伴わない）を直に書くと落ちる。
+# 数＋時間（「N 時間」「N hours」「N-hour」。全角・半角の空白の有無を問わない）・A-Chain・稼働の保証の言い方（語の順・否定の語を問わず。例外の一覧に全文で載せた行だけ通す）を直に書くと落ちる。
 # 約束の値の正本は site/_data/commitments.js。ページは {{ "claim.xxx" | t }} か {{ commitments.xxx }} で読む。
 # 例外の一覧に無い物は全て落とす。見るファイルが 0 件でも落とす（空振りを緑にしない）。SECURITY.md の受け取りの時間は正本と同じであること。
-# 自己試験: ページの元に「48 時間」を足す／例外を 1 行消す／SECURITY.md の数を変える、の 3 つの写しがそれぞれ落ちる。
+# 自己試験: ページの元に「48 時間」「24 h」「48 business hours」「稼働の保証」を足す／例外を 1 行消す／SECURITY.md の数を変える、の写しがそれぞれ落ちる。
 # 使い方: bash tests/site-content/test-commitment-literals.sh
 # CHAIN: none — non-broadcast. PRIME_DIRECTIVE: TESTNET-FIRST — safe.
 set -u
@@ -13,11 +13,13 @@ COMMITMENTS_MODULE="site/_data/commitments.js"
 SOURCE_DIRS="site/content site/assets/js/i18n"
 SECURITY_DOC="SECURITY.md"
 CLAIM_KEY_LINE='^[[:space:]]*"claim\.'
-NEGATION='(しません|ありません|ない|not |no |never|n.t )'
 DIGIT='([0-9]|０|１|２|３|４|５|６|７|８|９)'
-HOURS_PATTERN="${DIGIT}+( |　)*(時間|hours?|-hour)"
+# 数の後に語が 2 つまで挟まってよい（"48 business hours"）。単位は hour(s)・h・hr(s)・-hour・時間
+HOURS_PATTERN="${DIGIT}+( |　)*(時間|([A-Za-z]+( |　)+){0,2}(h|hrs?|hours?|-hour)([^A-Za-z]|\$))"
 CHAIN_PATTERN='A-Chain'
-GUARANTEE_PATTERN='(uptime 保証|稼働は保証|uptime guarantee)'
+# 稼働の保証: 「稼働の話の語」と「保証の語」が同じ行に在れば（語の順を問わず・否定の語があっても）落とす
+GUARANTEE_SUBJECT='(uptime|availability|稼働)'
+GUARANTEE_WORD='(guarantee|保証)'
 PASS=0; FAIL=0
 
 # 例外の一覧: 「ファイル|行の中の文字列|理由」。その文字列を行から取り除いた残りを見る（同じ行の別の写しは落ちる）。
@@ -37,6 +39,9 @@ EXCEPTIONS=(
   "site/assets/js/i18n/ja.js|\"page.network.age\": \"データは最大でおよそ 24 時間前|network ページのデータの古さの説明で、約束の値ではない"
   "site/assets/js/i18n/en.js|\"page.network.age\": \"The data can be up to about 24 hours old|同上の英語（データの古さ）"
   "site/content/ja/data.njk|<dt>更新</dt><dd>1 時間ごと|上流 API へのキャッシュ TTL の説明で、約束の値ではない"
+  "site/content/en/incidents.njk|<dt>Major</dt><dd>Site down, metalgo down ≥ 4 h, uptime score &lt; 80%. Disclosure target: within 30 minutes.|同上の英語（大の定義。metalgo が何時間落ちたら大か）で、約束の値ではない"
+  "site/content/ja/selection-evidence.njk|<p>運用者は契約的な uptime SLA、 委任報酬の保証、 subnet 受入 commitment は公開しません。|稼働の保証をしない、という否定の開示の文（保証の約束ではない）"
+  "site/content/en/selection-evidence.njk|<p>The operator does not publish a contractual uptime SLA, a delegation-reward guarantee, or a subnet-acceptance commitment.|同上の英語（保証をしない、という否定の開示の文）"
 )
 
 # scan_literals <root> <例外の一覧の文字列（改行区切り）>: 落ちる写しを「ファイル:行番号: 行」で出す。見たファイルが 0 件なら "none"
@@ -51,12 +56,14 @@ scan_literals() {
   for f in "${files[@]}"; do
     rel="${f#"$root"/}"
     EXC_TEXT="$exc" awk -v rel="$rel" -v claim="$CLAIM_KEY_LINE" -v hours="$HOURS_PATTERN" -v chain="$CHAIN_PATTERN" \
-        -v guar="$GUARANTEE_PATTERN" -v neg="$NEGATION" '
+        -v gsubj="$GUARANTEE_SUBJECT" -v gword="$GUARANTEE_WORD" '
       BEGIN { n = split(ENVIRON["EXC_TEXT"], rows, "\n"); for (i = 1; i <= n; i++) { split(rows[i], p, "|"); if (p[1] == rel && p[2] != "") frags[++m] = p[2] } }
       rel ~ /^site\/assets\/js\/i18n\// && $0 ~ claim { next }
       { rest = $0
         for (i = 1; i <= m; i++) { while ((k = index(rest, frags[i])) > 0) rest = substr(rest, 1, k - 1) substr(rest, k + length(frags[i])) }
-        hit = (rest ~ hours) || (index(rest, chain) > 0) || ((rest ~ guar) && !(tolower(rest) ~ neg))
+        gsub(/\{\{[^}]*\}\}/, "", rest)   # {{ ... }} は正本を読む呼び出し（鍵の名前に uptime・guarantee が入る）。写しではない
+        low = tolower(rest)
+        hit = (low ~ hours) || (index(rest, chain) > 0) || ((low ~ gsubj) && (low ~ gword))
         if (hit) print rel ":" NR ": " $0 }' "$f"
   done
   return 0
@@ -120,6 +127,19 @@ expect "自己 (e): 否定の無い稼働の保証の言い方で落ちる" fail
 cp "$ROOT/site/assets/js/i18n/en.js" "$SELF/site/assets/js/i18n/en.js"
 printf '  "claim.zzz": "within 48 hours",\n' >>"$SELF/site/assets/js/i18n/en.js"
 expect "自己 (f): claim. の鍵の行は見ない（通る）" pass "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+# 言い回しを変えた写し・反対の文が、ページの元に 1 行足されると落ちる（落ちる側に倒す。否定の語があっても通さない）
+expect_appended_fails() {
+  local name="$1" line="$2" target="$SELF/site/content/en/pledge.njk"
+  printf '<p>%s</p>\n' "$line" >>"$target"
+  expect "自己 (i): $name" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+  cp "$ROOT/site/content/en/pledge.njk" "$target"
+}
+expect_appended_fails "「24 h」（h の略）" "Record within 24 h of resolution."
+expect_appended_fails "「24h」（空白なしの h）" "Record within 24h of resolution."
+expect_appended_fails "「48 business hours」（数と単位の間に語）" "We acknowledge within 48 business hours."
+expect_appended_fails "2026-12-11 の誤った文（No SLA の否定があっても保証の語は落とす）" "No SLA. No uptime guarantee for the endpoints themselves — only for the validator they describe."
+expect_appended_fails "「We guarantee 99.9% uptime.」（語の順が逆）" "We guarantee 99.9% uptime."
+expect_appended_fails "「稼働を保証します。」" "稼働を保証します。"
 [ "$(scan_literals "$SELF/empty" "")" = none ] && { PASS=$((PASS+1)); echo "PASS: 自己: 見るファイルが 0 件なら none（空振りを緑にしない）"; } || { FAIL=$((FAIL+1)); echo "FAIL: 自己: 0 件の扱い"; }
 
 cleanup

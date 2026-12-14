@@ -135,3 +135,4 @@ tests/cycle-gate/fixtures/test-identity-key.pub
 docs/tasks/
 .metadata_never_index
 node_modules/
+/tests/site-content/.tmp-commitment-literals/
