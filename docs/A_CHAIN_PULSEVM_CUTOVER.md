@@ -44,6 +44,16 @@ in a chain_id. Chain values change only through a reviewed commit to
    metalgo release exists other than `v1.14.2-tahoe` (a pre-release), and the
    v1.0.0 release notes state that MetalGo v1.13.5 cannot run that release.
    T7 alone starts nothing.
+   *Status 2026-12-14:* the T6 half now holds — metalgo v1.14.2 (plain
+   semver, not a pre-release) was published on 2026-12-08 21:18 UTC; its
+   `version/compatibility.json` maps rpcchainvm protocol 45 to v1.14.2 and
+   `version/constants.go` sets `RPCChainVMProtocol = 45`. The PulseVM README
+   states that the node and VM must agree on rpcchainvm plugin protocol 45
+   (latest PulseVM release v1.1.4, 2026-11-27). The project's validator has run
+   v1.14.2 since 2026-12-09. So precondition 2 holds. Precondition 1 still does
+   not: `pulsevm.dev/network/endpoints` lists only the A-Chain Alpine testnet,
+   whose public RPC is not answering, and no mainnet chain_id, endpoints or
+   window is published. Nothing starts until all four preconditions hold.
 3. **Every OPEN decision in §3 answered by the operator** and the answers
    committed (the profile file for (a)/(b); a Constitution amendment for (c) if
    needed).
@@ -88,6 +98,21 @@ XPR one. The code handles both, but differently:
   4) — that combination needs a code change before the first anchor.
 - Either way, gate 3's chain_id compare alone cannot tell the old chain from the
   new one when the id is kept — the node host allowlist is what separates them.
+
+*Status 2026-12-14:* the upstream direction moved to the kept-chain_id path in
+draft PR #129 ("XPR to A-Chain cutover: signing ID, history gates, rehearsal";
+open, last updated 2026-12-13, not merged, not released): the migration genesis
+`chain_id` override is the Antelope signing ID used by transaction validation,
+`get_info.chain_id` and SHiP `global_property`, so it equals the XPR chain_id;
+block heights continue from the cut (the rehearsal continues from the
+checkpoint, at the next block after the stop height); and a new field,
+`get_info.platform_chain_id`, separately reports MetalGo's subnet ID. This is
+the kept-chain_id case described above: the host allowlist separates old and
+new, and the ledger era continues because heights continue. The sentence above
+that the upstream path gives a new chain_id describes the code merged on
+2026-09-14 and is superseded in the draft. Our code does not use
+`platform_chain_id` today (no match in `scripts/`, `bin/` or `config/` on
+2026-12-14). The operator still decides from the official statement.
 
 The operator decides which policy the official statement actually describes; the
 profile's `chain_id` is written from that statement and cross-checked against the
