@@ -376,7 +376,9 @@ check_hub_diff() {
   local d rc
   [ -s "$BASE_LLMS" ] || { echo "cannot read $BASE_LLMS"; return 0; }
   # 2026-12-08: the identity paragraph gained one sentence (schema accepts all three FIPS 204 levels). Only that exact sentence is taken out before the compare.
-  sed 's/ The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87\.//' "$1" >"$TMP/hub-diff-normalized.txt"
+  # 2026-12-14: the uptime sentence was reworded once, to come from the single commitment source. Only that exact new wording is mapped back to the old one before the compare.
+  sed -e 's/ The schema accepts all three FIPS 204 levels (ML-DSA-44, -65, -87); the current key is ML-DSA-87\.//' \
+    -e 's/Uptime is not guaranteed\. The uptime figure is an observed value\. This applies both to the endpoints themselves and to the validator they describe\./No uptime guarantee is made, neither for the endpoints themselves nor for the validator they describe; the uptime figures are observations./' "$1" >"$TMP/hub-diff-normalized.txt"
   d="$(diff "$BASE_LLMS" "$TMP/hub-diff-normalized.txt")"; rc=$?
   [ "$rc" -le 1 ] || { echo "diff against $BASE_LLMS failed (rc=$rc)"; return 0; }
   printf '%s\n' "$d" | grep -E '^[<>]' | grep -v -F "($HUB_URL)" | sed 's/^/line differs from base: /'
