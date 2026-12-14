@@ -23,20 +23,20 @@ PASS=0; FAIL=0
 # 例外の一覧: 「ファイル|行の中の文字列|理由」。その文字列を行から取り除いた残りを見る（同じ行の別の写しは落ちる）。
 # 約束の値（正本の 5 つ）でないものだけ。値なら Task 2 に戻してページを正本から読む形に直す。
 EXCEPTIONS=(
-  "site/content/ja/incidents.njk|validator 24 時間以上ダウン|incident の重さの定義（validator が何時間落ちたら重大か）で、約束の値ではない"
-  "site/content/en/incidents.njk|validator down ≥ 24 h|同上の英語（重さの定義）"
-  "site/content/ja/incidents.njk|metalgo 4 時間以上ダウン|同上（大の定義）"
-  "site/content/ja/incidents.njk|開示の目標は 2 時間以内|incident の開示の目標（記録を出す時間 incidentRecordHours とは別の、開示の目標の段）で、正本の 5 つの値ではない"
-  "site/content/en/incidents.njk|Disclosure target: within 2 hours|同上の英語（開示の目標）"
-  "site/content/ja/commitments.njk|2 時間以内、 営業時間外 8 時間以内|incident の初動 acknowledge の目標で、正本の 5 つの値ではない"
-  "site/content/ja/commitments.njk|4 時間毎に状況更新|incident open 中の更新の間隔で、正本の 5 つの値ではない"
-  "site/content/ja/commitments.njk|24 時間以内 (= 上記|incident の解決または開示への escalate の目標で、正本の 5 つの値ではない（記録を出す incidentRecordHours とは別）"
-  "site/content/en/commitments.njk|≤ 2 hours from detection on Japan business hours, ≤ 8 hours otherwise|同上の英語（初動 acknowledge の目標）"
-  "site/content/en/commitments.njk|every 4 hours|同上の英語（更新の間隔）"
-  "site/content/en/commitments.njk|≤ 24 hours|同上の英語（解決または escalate の目標）"
-  "site/assets/js/i18n/ja.js|およそ 24 時間前|network ページのデータの古さの説明で、約束の値ではない"
-  "site/assets/js/i18n/en.js|about 24 hours old|同上の英語（データの古さ）"
-  "site/content/ja/data.njk|1 時間ごと|上流 API へのキャッシュ TTL の説明で、約束の値ではない"
+  "site/content/ja/incidents.njk|<dt>重大 (Critical)</dt><dd>鍵漏洩、validator 24 時間以上ダウン|incident の重さの定義（validator が何時間落ちたら重大か）で、約束の値ではない"
+  "site/content/en/incidents.njk|<dt>Critical</dt><dd>Key compromise, validator down ≥ 24 h|同上の英語（重さの定義）"
+  "site/content/ja/incidents.njk|<dt>大 (Major)</dt><dd>サイト完全停止、metalgo 4 時間以上ダウン|同上（大の定義）"
+  "site/content/ja/incidents.njk|<dt>中 (Minor)</dt><dd>TLS 期限警告、デプロイ連続失敗、一時的性能劣化。開示の目標は 2 時間以内|incident の開示の目標（記録を出す時間 incidentRecordHours とは別の、開示の目標の段）で、正本の 5 つの値ではない"
+  "site/content/en/incidents.njk|<dt>Minor</dt><dd>TLS expiry warning, deploy failures, transient performance degradation. Disclosure target: within 2 hours|同上の英語（開示の目標）"
+  "site/content/ja/commitments.njk|<strong>初動 acknowledge</strong>: 検知から JP 営業時間内 2 時間以内、 営業時間外 8 時間以内|incident の初動 acknowledge の目標で、正本の 5 つの値ではない"
+  "site/content/ja/commitments.njk|<strong>status update cadence</strong>: incident open 中は 4 時間毎に状況更新|incident open 中の更新の間隔で、正本の 5 つの値ではない"
+  "site/content/ja/commitments.njk|<strong>resolve または開示への escalate</strong>: 24 時間以内 (= 上記|incident の解決または開示への escalate の目標で、正本の 5 つの値ではない（記録を出す incidentRecordHours とは別）"
+  "site/content/en/commitments.njk|<strong>Acknowledge</strong>: ≤ 2 hours from detection on Japan business hours, ≤ 8 hours otherwise|同上の英語（初動 acknowledge の目標）"
+  "site/content/en/commitments.njk|<strong>Status update cadence</strong>: every 4 hours|同上の英語（更新の間隔）"
+  "site/content/en/commitments.njk|<strong>Resolve or escalate to disclosure</strong>: ≤ 24 hours|同上の英語（解決または escalate の目標）"
+  "site/assets/js/i18n/ja.js|\"page.network.age\": \"データは最大でおよそ 24 時間前|network ページのデータの古さの説明で、約束の値ではない"
+  "site/assets/js/i18n/en.js|\"page.network.age\": \"The data can be up to about 24 hours old|同上の英語（データの古さ）"
+  "site/content/ja/data.njk|<dt>更新</dt><dd>1 時間ごと|上流 API へのキャッシュ TTL の説明で、約束の値ではない"
 )
 
 # scan_literals <root> <例外の一覧の文字列（改行区切り）>: 落ちる写しを「ファイル:行番号: 行」で出す。見たファイルが 0 件なら "none"
@@ -105,6 +105,9 @@ cp "$ROOT/site/content/en/pledge.njk" "$SELF/site/content/en/pledge.njk"
 sed -i.bak 's/validator 24 時間以上ダウン、/validator 24 時間以上ダウン、返信は 48 時間以内、/' "$SELF/site/content/ja/incidents.njk"; rm -f "$SELF/site/content/ja/incidents.njk.bak"
 expect "自己 (g): 例外の行に別の写しを足すと落ちる" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
 cp "$ROOT/site/content/ja/incidents.njk" "$SELF/site/content/ja/incidents.njk"
+printf '<p>Reply ≤ 24 hours</p>\n' >>"$SELF/site/content/en/commitments.njk"
+expect "自己 (h): 例外と同じ数を同じ file の別の所に足すと落ちる" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
+cp "$ROOT/site/content/en/commitments.njk" "$SELF/site/content/en/commitments.njk"
 expect "自己 (b): 例外の 1 行を消すと落ちる" fail "$SELF" "$(exceptions_text | sed '1d')" "$ACK_HOURS"
 sed -i.bak 's/within \*\*48 hours\*\*/within **72 hours**/' "$SELF/$SECURITY_DOC"; rm -f "$SELF/$SECURITY_DOC.bak"
 expect "自己 (c): SECURITY.md の 48 を 72 にすると落ちる" fail "$SELF" "$(exceptions_text)" "$ACK_HOURS"
@@ -121,4 +124,4 @@ expect "自己 (f): claim. の鍵の行は見ない（通る）" pass "$SELF" "$
 
 cleanup
 echo "commitment-literals: $PASS passed, $FAIL failed"
-[ "$FAIL" -eq 0 ]
+if [ "$FAIL" -eq 0 ]; then echo "RESULT: PASS"; else echo "RESULT: FAIL"; exit 1; fi
