@@ -102,6 +102,20 @@ t_assert_eq "repeat: queued_at_utc is kept" "$(jq -r .queued_at_utc "$(first_ite
 t_assert_eq "repeat: last_at_utc moves on" 1 "$([ "$(jq -r .last_at_utc "$(first_item)")" != "$(jq -r .queued_at_utc "$(first_item)")" ] && echo 1 || echo 0)"
 t_assert_eq "repeat: maybe_delivered true after a curl 28" true "$(jq -r .maybe_delivered "$(first_item)")"
 
+# one clock read: the clock ticks a second on every call, yet the name's epoch and queued_at_utc must be the same instant
+fresh
+# the counter lives in a file: $(...) runs in a subshell, a variable would not survive it
+tick_file="$TMP_ROOT/tick"; echo 1800000000 >"$tick_file"
+notify_spool_tick() { local n; n=$(($(cat "$tick_file") + 1)); echo "$n" >"$tick_file"; echo "$n"; }
+notify_spool_now_epoch() { notify_spool_tick; }
+notify_spool_now_iso() { iso_of "$(notify_spool_tick)"; }
+notify_spool_store default T b http_503; ticked_name="$(basename "$(first_item)")"
+t_assert_eq "store: queued_at_utc is the file name's epoch even when the clock ticks between reads" "$(iso_of "${ticked_name%%-*}")" "$(jq -r .queued_at_utc "$(first_item)")"
+t_assert_eq "store: last_at_utc is the same instant on a new item" "$(jq -r .queued_at_utc "$(first_item)")" "$(jq -r .last_at_utc "$(first_item)")"
+unset -f notify_spool_tick
+# shellcheck disable=SC1091
+. "$ROOT/scripts/lib/notify-spool.sh"
+
 # --- the limit of 500 (property 3)
 fresh
 notify_spool_store default T b http_503

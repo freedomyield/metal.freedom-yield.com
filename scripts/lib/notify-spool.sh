@@ -79,6 +79,8 @@ notify_spool_file_mode() {
 # notify_spool_now_epoch / notify_spool_now_iso — the clock, in one place.
 notify_spool_now_epoch() { date +%s; }
 notify_spool_now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+# notify_spool_iso_of_epoch <epoch> — the same instant as notify_spool_now_iso prints (GNU date, then BSD date).
+notify_spool_iso_of_epoch() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$1" +%Y-%m-%dT%H:%M:%SZ; }
 
 # notify_spool_is_item_name <file name> — 0 when it is a name the route counts and sends.
 notify_spool_is_item_name() {
@@ -238,10 +240,11 @@ notify_spool__merge() {
   printf '%s\n' "$json" | notify_spool__write_atomic "$1"
 }
 
-# notify_spool__render <priority> <title> <body> <word> <maybe> — a new item as JSON on stdout (text through env, never argv).
+# notify_spool__render <priority> <title> <body> <word> <maybe> <epoch> — a new item as JSON on stdout (text through env, never argv);
+# queued_at_utc / last_at_utc are the given epoch, so they always agree with the file name's epoch.
 notify_spool__render() {
   local now
-  now="$(notify_spool_now_iso)"
+  now="$(notify_spool_iso_of_epoch "$6")" || return 1
   NOTIFY_SPOOL_ENV_PRIORITY="$1" NOTIFY_SPOOL_ENV_TITLE="$2" NOTIFY_SPOOL_ENV_BODY="$3" NOTIFY_SPOOL_ENV_WORD="$4" NOTIFY_SPOOL_ENV_MAYBE="$5" \
     jq -n --arg schema "$FYD_NOTIFY_SPOOL_SCHEMA" --argjson version "$NOTIFY_SPOOL_SCHEMA_VERSION" --arg now "$now" '{
       schema: $schema, schema_version: $version, queued_at_utc: $now, last_at_utc: $now, repeat_count: 1,
@@ -253,7 +256,7 @@ notify_spool__render() {
 # rc 0 = it is in the spool (new, or the same item's repeat_count went up); rc 1 = it could not be kept (the dir is not usable,
 # 500 items already wait — then dropped_count goes up —, or jq / a hash tool is missing).
 notify_spool_store() {
-  local priority="$1" title="$2" body="$3" word="$4" maybe=false key existing final dir json
+  local priority="$1" title="$2" body="$3" word="$4" maybe=false key existing final dir json queued_epoch
   notify_spool_is_usable || return 1
   command -v jq >/dev/null 2>&1 || return 1
   if notify_put_is_ambiguous "$word"; then maybe=true; fi
@@ -269,8 +272,9 @@ notify_spool_store() {
     return 1
   fi
   dir="$(notify_spool_dir)"
-  final="$dir/$(notify_spool_now_epoch)-$key.json"
-  json="$(notify_spool__render "$priority" "$title" "$body" "$word" "$maybe")" || return 1
+  queued_epoch="$(notify_spool_now_epoch)"
+  final="$dir/$queued_epoch-$key.json"
+  json="$(notify_spool__render "$priority" "$title" "$body" "$word" "$maybe" "$queued_epoch")" || return 1
   printf '%s\n' "$json" | notify_spool__write_atomic "$final"
 }
 
