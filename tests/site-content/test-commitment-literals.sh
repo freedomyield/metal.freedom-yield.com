@@ -15,7 +15,7 @@ SECURITY_DOC="SECURITY.md"
 CLAIM_KEY_LINE='^[[:space:]]*"claim\.'
 DIGIT='([0-9]|０|１|２|３|４|５|６|７|８|９)'
 # 数の後に語が 2 つまで挟まってよい（"48 business hours"）。単位は hour(s)・h・hr(s)・-hour・時間
-HOURS_PATTERN="${DIGIT}+( |　)*(時間|([A-Za-z]+( |　)+){0,2}(h|hrs?|hours?|-hour)([^A-Za-z]|\$))"
+HOURS_PATTERN="${DIGIT}+( |　|\"|'|\\}\\})*(([ぁ-んァ-ヶ一-龠]{1,4}( |　)*)?時間|([A-Za-z]+( |　)+){0,2}(h|hrs?|hours?|-hour)([^A-Za-z]|\$))"
 CHAIN_PATTERN='A-Chain'
 # 稼働の保証: 「稼働の話の語」と「保証の語」が同じ行に在れば（語の順を問わず・否定の語があっても）落とす
 GUARANTEE_SUBJECT='(uptime|availability|稼働)'
@@ -61,7 +61,9 @@ scan_literals() {
       rel ~ /^site\/assets\/js\/i18n\// && $0 ~ claim { next }
       { rest = $0
         for (i = 1; i <= m; i++) { while ((k = index(rest, frags[i])) > 0) rest = substr(rest, 1, k - 1) substr(rest, k + length(frags[i])) }
-        gsub(/\{\{[^}]*\}\}/, "", rest)   # {{ ... }} は正本を読む呼び出し（鍵の名前に uptime・guarantee が入る）。写しではない
+        # 正本を読む 2 つの形だけ除く（鍵の名前に uptime・guarantee が入る）。{{ }} の中の他の物は写しとして見る
+        gsub(/\{\{ *["\047]claim\.[A-Za-z0-9_.]+["\047] *\| *t *\}\}/, "", rest)
+        gsub(/\{\{ *commitments\.[A-Za-z0-9_]+ *\}\}/, "", rest)
         low = tolower(rest)
         hit = (low ~ hours) || (index(rest, chain) > 0) || ((low ~ gsubj) && (low ~ gword))
         if (hit) print rel ":" NR ": " $0 }' "$f"
@@ -139,6 +141,10 @@ expect_appended_fails "「24h」（空白なしの h）" "Record within 24h of r
 expect_appended_fails "「48 business hours」（数と単位の間に語）" "We acknowledge within 48 business hours."
 expect_appended_fails "2026-12-11 の誤った文（No SLA の否定があっても保証の語は落とす）" "No SLA. No uptime guarantee for the endpoints themselves — only for the validator they describe."
 expect_appended_fails "「We guarantee 99.9% uptime.」（語の順が逆）" "We guarantee 99.9% uptime."
+expect_appended_fails "{{ }} の中の「48 hours」（読む形ではない）" '{{ "48 hours" }}'
+expect_appended_fails "{{ }} の中の保証の文" '{{ "We guarantee uptime" }}'
+expect_appended_fails "数が {{ }} の中" 'Reply within {{ "48" }} hours'
+expect_appended_fails "ja「48 営業時間」（数と時間の間に語）" "48 営業時間以内に返信"
 expect_appended_fails "「稼働を保証します。」" "稼働を保証します。"
 [ "$(scan_literals "$SELF/empty" "")" = none ] && { PASS=$((PASS+1)); echo "PASS: 自己: 見るファイルが 0 件なら none（空振りを緑にしない）"; } || { FAIL=$((FAIL+1)); echo "FAIL: 自己: 0 件の扱い"; }
 
