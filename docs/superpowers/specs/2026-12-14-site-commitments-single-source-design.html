@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>見える化: [Metal Freedom Yield] サイトの約束の値と言い方を 1 か所に置く</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16171d; color: #e6e6eb; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.7; }
+  main { max-width: 1400px; margin: 0 auto; padding: 40px 32px 80px; }
+  .project { display: inline-block; background: #e8d36a; color: #16171d; font-size: 14px; padding: 2px 12px; border-radius: 999px; margin-bottom: 12px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .meta { color: #9a9aa6; font-size: 14px; margin-bottom: 24px; }
+  .why { background: #1f2a24; border: 1px solid #2f4a3a; border-radius: 12px; padding: 8px 24px 16px; margin-bottom: 24px; }
+  .why h2 { border: none; margin-top: 16px; font-size: 18px; }
+  .scope { background: #23242d; border-left: 4px solid #e8d36a; padding: 12px 16px; margin-bottom: 40px; }
+  h2 { font-size: 22px; border-bottom: 1px solid #33343f; padding-bottom: 8px; margin-top: 48px; }
+  p { margin: 12px 0; }
+  code { background: #2a2b36; padding: 1px 6px; border-radius: 4px; }
+  .figure { background: #1c1d25; border: 1px solid #33343f; border-radius: 12px; padding: 24px; overflow-x: auto; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pair h3 { font-size: 16px; margin: 0 0 8px; color: #9a9aa6; }
+</style>
+</head>
+<body>
+<main>
+  <div class="project">プロジェクト: <strong>Metal Freedom Yield</strong></div>
+  <h1>サイトの約束の値と言い方を 1 か所に置く</h1>
+  <div class="meta">設計書: <code>docs/superpowers/specs/2026-12-14-site-commitments-single-source-design.md</code> ／ 2026-12-14</div>
+  <div class="why">
+    <h2>何に使うか</h2>
+    <p>公開サイトを読む評価者と AI（llms.txt を読む物）に、稼働を保証するか・返信の時間・incident の記録の期限・刻印の先のチェーンの言い方を、どのページでも同じに見せるための作りです。</p>
+    <h2>なんのための工程か</h2>
+    <p>今は同じ約束がページごとに書き写されていて、1 か所を直すと他の写しが残り、「保証する」と「保証しない」が同時に公開に出ています。値と言い方を 1 か所に置き、ページはそれを読むだけにすれば、直すのは 1 か所で済み、食い違いが起きなくなります。</p>
+    <h2>今、何をしようとしているか</h2>
+    <p>12/11 の公開サイトの直しを push する前に、残った食い違いを根から直す段です。この設計書で、正本の置き場と読み方、再発を止める門、約束の値 3 つ（稼働の保証・返信の時間・記録の期限の起点）を決めます。</p>
+  </div>
+  <div class="scope"><strong>この図が見せている範囲:</strong> 約束の値 5 つが、正本から各ページと llms.txt に出るまでの流れと、再発を止める門だけ。サイトの他の文は描いていません。</div>
+
+  <h2>今と変えた後</h2>
+  <p>今は同じ約束が各ページと手書きの llms.txt に別々に書かれています。変えた後は、値は <code>commitments.js</code>（約束の値の正本）、言い方は辞書（日本語と英語の言葉の置き場）に 1 つずつ置き、ページと llms.txt はそれを読むだけになります。</p>
+  <div class="pair">
+    <div class="figure"><h3>今</h3>
+<pre class="mermaid">
+flowchart LR
+  D[data のページ<br/>稼働は保証する] --> R1[読み手: 保証はあるのか？]
+  L[llms.txt 手書き<br/>保証しない] --> R1
+  S[selection-evidence<br/>SLA は公開しない] --> R1
+  F[委任の FAQ<br/>48 時間で返信] --> R2[読み手: 24 と 48 のどちら？]
+  C[commitments<br/>24 時間で返信<br/>解決から 24 時間] --> R2
+  C --> R3[読み手: 解決からか発生からか？]
+  DA[data のページ<br/>発生から 24 時間] --> R3
+</pre>
+    </div>
+    <div class="figure"><h3>変えた後</h3>
+<pre class="mermaid">
+flowchart TD
+  M[commitments.js<br/>約束の値の正本]
+  W[辞書 claim.*<br/>言い方の正本]
+  M --> W
+  M --> P[各ページ ja・en]
+  W --> P
+  M --> T[llms.txt.njk<br/>組み立てで作る]
+  W --> T
+</pre>
+    </div>
+  </div>
+
+  <h2>組み立ての時の流れ</h2>
+  <p>サイトを組み立てる時、ページは辞書の鍵を引き、辞書の文の中の <code>{名前}</code> が正本の値で埋まります。正本に無い名前や辞書に無い鍵を引くと、組み立てが止まります（黙って古い文が出ない）。</p>
+  <div class="figure">
+<pre class="mermaid">
+sequenceDiagram
+  participant B as 組み立て（Eleventy）
+  participant P as ページ（.njk）
+  participant T as t の絞り（辞書を引く所）
+  participant W as 辞書 claim.*
+  participant M as commitments.js
+  B->>P: ページを作る
+  P->>T: claim.inquiryReply を引く
+  T->>W: 文を取る（例: 営業日 {inquiryReplyBusinessHours} 時間以内に返信）
+  T->>M: inquiryReplyBusinessHours の値を取る
+  T-->>P: 営業日 24 時間以内に返信
+  Note over T: 正本に無い名前・辞書に無い鍵なら組み立てを止める
+</pre>
+  </div>
+
+  <h2>再発を止める門</h2>
+  <p>ページの元に約束の値を直に書くと、門（<code>check-commitment-literals.sh</code>）が落とします。約束でない時間の数（incident の重さの定義など）は、理由つきの例外の一覧に載せた物だけ通します。</p>
+  <div class="figure">
+<pre class="mermaid">
+flowchart TD
+  A[ページの元と SECURITY.md を読む] --> B{数＋時間・A-Chain・稼働の保証の言い方が直に書かれているか}
+  B -->|無い| OK[通す]
+  B -->|有る| C{例外の一覧に理由つきで載っているか}
+  C -->|載っている| OK
+  C -->|載っていない| NG[場所を出して落とす]
+  A --> D{SECURITY.md の受け取りの時間が正本と同じか}
+  D -->|同じ| OK
+  D -->|違う| NG
+</pre>
+  </div>
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+</body>
+</html>
