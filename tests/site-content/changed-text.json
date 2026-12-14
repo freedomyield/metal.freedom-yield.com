@@ -1802,12 +1802,12 @@
   {
     "page": "about-metal",
     "old": "Both chains are operated by Metallicus and are cross-chain connected.",
-    "new": "The two chains were created by Metallicus and are separate networks, each run by its own validators or block producers. This project also publishes an anchor of each cycle's record. The anchor is inscribed on the XPR Network (an Antelope-family chain). Metallicus plans to move the XPR Network onto PulseVM on Metal as its A-Chain; that move has not happened yet."
+    "new": "The two chains were created by Metallicus and are separate networks, each run by its own validators or block producers. This project publishes an anchor of its cycle records from cycle 3 onward. The anchor is inscribed on the XPR Network (an Antelope-family chain). Metallicus plans to move the XPR Network onto PulseVM on Metal as its A-Chain; that move has not happened yet."
   },
   {
     "page": "ja/about-metal",
     "old": "両チェーンは Metallicus が運営し、相互接続もされています。",
-    "new": "2 つのチェーンは Metallicus が作った別々のネットワークで、それぞれ自前の validator・Block Producer が動かしています。この site は、各 cycle の記録の anchor も公開しています。XPR Network（Antelope 系）に刻みます。Metallicus は XPR Network を Metal の PulseVM 上の A-Chain へ移す予定で、まだ移っていません。"
+    "new": "2 つのチェーンは Metallicus が作った別々のネットワークで、それぞれ自前の validator・Block Producer が動かしています。このプロジェクトは、cycle 3 以降の cycle の記録の anchor を公開しています。XPR Network（Antelope 系）に刻みます。Metallicus は XPR Network を Metal の PulseVM 上の A-Chain へ移す予定で、まだ移っていません。"
   },
   {
     "page": "about-metal",
