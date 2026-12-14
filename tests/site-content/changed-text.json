@@ -182,7 +182,7 @@
   {
     "page": "ja/verify",
     "old": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metal A-Chain は XPR Network から PulseVM へ移行する見込みで、 移行前の履歴が配信され続ける保証はありません。 そのため旧 chain 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 旧 chain が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。",
-    "new": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 Metallicus は XPR Network を Metal の PulseVM へ移す予定で、移した先を Metal の A-Chain と呼んでいます。まだ移っていません。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。"
+    "new": "上の anchor は transfer の memo、 つまり chain state ではなく取引履歴 (history) です。 XPR Network（Antelope 系）に刻みます。Metallicus は XPR Network を Metal の PulseVM 上の A-Chain へ移す予定で、まだ移っていません。 PulseVM のサイトは、XPR→PulseVM の切り替えをリハーサルで試している途中だとしています(2026-12-11 に確認)。 移行前の履歴が配信され続ける保証はありません。 そのため XPR Network 上の mainnet anchor はすべて、 chain 自身の応答をそのまま保存した形でもここに残しています: Hyperion /v2/history/get_transaction の応答本文と、 その block の /v1/chain/get_block 応答本文、 それぞれの SHA-256 付き。 XPR Network が配信されている間は cycle ごとの anchor の後に追記され、 オフラインで検証できます。"
   },
   {
     "page": "ja/verify",
@@ -197,7 +197,7 @@
   {
     "page": "ja/verify",
     "old": "各 cycle transition で、 運用者は現在の dag_root_computed を Metal A-chain (Antelope/EOSIO 系のチェーンで、XPR Network の endpoint から到達可能) に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。",
-    "new": "各 cycle transition で、 運用者は現在の dag_root_computed を XPR Network(Antelope 系のチェーン。Metallicus はこれを Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っていません)に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。"
+    "new": "各 cycle transition で、 運用者は現在の dag_root_computed を XPR Network に narrow 権限 fakeanchor12@anchor で、4 つの eosio.token::transfer memo — 各 branch root(fya1c<N>-id: / -ob: / -ar:)と統合 DAG root(fya1c<N>:<dag_root_computed>)— として刻みます。 再検証は標準的な Antelope explorer または Hyperion history API だけで完結します。 receipt JSON は audit-side の「最新 inscription を 1 件保持する」スナップショット。 XPR Network（Antelope 系）に刻みます。Metallicus は XPR Network を Metal の PulseVM 上の A-Chain へ移す予定で、まだ移っていません。PulseVM のサイトは、XPR→PulseVM の切り替えをリハーサルで試している途中だとしています(2026-12-11 に確認)。"
   },
   {
     "page": "verify",
@@ -207,7 +207,7 @@
   {
     "page": "verify",
     "old": "At each cycle transition, the operator inscribes the current dag_root_computed on Metal A-chain (an Antelope/EOSIO-family chain, reached at XPR Network endpoints) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription.",
-    "new": "At each cycle transition, the operator inscribes the current dag_root_computed on the XPR Network (an Antelope-family chain; Metallicus calls it Metal's A-Chain and plans to move it onto PulseVM on Metal, which has not happened yet) using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription."
+    "new": "At each cycle transition, the operator inscribes the current dag_root_computed on the XPR Network using a narrow fakeanchor12@anchor permission, across four eosio.token::transfer memos — one per branch root (fya1c<N>-id: / -ob: / -ar:) plus the combined DAG root (fya1c<N>:<dag_root_computed>). A standard Antelope explorer or Hyperion history API is enough to re-verify the inscription. The receipt JSON is the always-latest audit-side index of the most recent inscription. The anchor is inscribed on the XPR Network (an Antelope-family chain). Metallicus plans to move the XPR Network onto PulseVM on Metal as its A-Chain; that move has not happened yet. The PulseVM site says an XPR→PulseVM cutover is being tested in rehearsals (read 2026-12-11)."
   },
   {
     "page": "verify",
@@ -217,7 +217,7 @@
   {
     "page": "verify",
     "old": "The anchors above are transfer memos, i.e. transaction history rather than chain state. The Metal A-Chain is expected to move from the XPR Network onto PulseVM, and history from before such a move is not guaranteed to stay online. So every mainnet anchor on the legacy chain is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the legacy chain is served, and it is checkable offline.",
-    "new": "The anchors above are transfer memos, i.e. transaction history rather than chain state. Metallicus plans to move the XPR Network onto PulseVM on Metal and calls the result Metal's A-Chain; that move has not happened yet, and history from before it is not guaranteed to stay online. So every mainnet anchor on the XPR Network is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the XPR Network is served, and it is checkable offline."
+    "new": "The anchors above are transfer memos, i.e. transaction history rather than chain state. The anchor is inscribed on the XPR Network (an Antelope-family chain). Metallicus plans to move the XPR Network onto PulseVM on Metal as its A-Chain; that move has not happened yet. The PulseVM site says an XPR→PulseVM cutover is being tested in rehearsals (read 2026-12-11). History from before it is not guaranteed to stay online. So every mainnet anchor on the XPR Network is also preserved here as the chain's own responses, stored verbatim: the Hyperion /v2/history/get_transaction body and the /v1/chain/get_block body for its block, each with its SHA-256. The archive is added to after every cycle's anchor while the XPR Network is served, and it is checkable offline."
   },
   {
     "page": "verify",
@@ -1507,7 +1507,7 @@
   {
     "page": "data",
     "old": "Manually, within 24 hours of any incident",
-    "new": "Manually; the operator's target is to add an entry within 24 hours of an incident (entries carry dates only, so the actual delay is not recorded)"
+    "new": "Manually; the operator's target is to add an entry within 24 hours after an incident is resolved (entries carry dates only, so the actual delay is not recorded)"
   },
   {
     "page": "data",
@@ -1602,7 +1602,7 @@
   {
     "page": "ja/data",
     "old": "手動。インシデント発生から 24 時間以内に追記",
-    "new": "手動。運営の目標はインシデント発生から 24 時間以内の追記です(entry は日付だけを持つので、実際の遅れは記録されません)"
+    "new": "手動。運営の目標はインシデント解決から 24 時間以内の追記です(entry は日付だけを持つので、実際の遅れは記録されません)"
   },
   {
     "page": "ja/data",
@@ -1802,12 +1802,12 @@
   {
     "page": "about-metal",
     "old": "Both chains are operated by Metallicus and are cross-chain connected.",
-    "new": "The two chains were created by Metallicus and are separate networks, each run by its own validators or block producers. Metallicus calls the XPR Network Metal's A-Chain and plans to move it onto PulseVM on Metal; that has not happened yet, and Metal mainnet has no A-Chain today."
+    "new": "The two chains were created by Metallicus and are separate networks, each run by its own validators or block producers. The anchor is inscribed on the XPR Network (an Antelope-family chain). Metallicus plans to move the XPR Network onto PulseVM on Metal as its A-Chain; that move has not happened yet."
   },
   {
     "page": "ja/about-metal",
     "old": "両チェーンは Metallicus が運営し、相互接続もされています。",
-    "new": "2 つのチェーンは Metallicus が作った別々のネットワークで、それぞれ自前の validator・Block Producer が動かしています。Metallicus は XPR Network を Metal の A-Chain と呼び、Metal の PulseVM へ移す予定ですが、まだ移っておらず、Metal 本番に A-Chain は今ありません。"
+    "new": "2 つのチェーンは Metallicus が作った別々のネットワークで、それぞれ自前の validator・Block Producer が動かしています。XPR Network（Antelope 系）に刻みます。Metallicus は XPR Network を Metal の PulseVM 上の A-Chain へ移す予定で、まだ移っていません。"
   },
   {
     "page": "about-metal",
@@ -2498,5 +2498,25 @@
     "page": "ja/data",
     "old": "毎日 13:00 JST (04:00 UTC) に追記のみ",
     "new": "毎日 13:00 JST (04:00 UTC)。末尾に新しい行が 1 行増え、ファイルは毎回まるごと書き直されます"
+  },
+  {
+    "page": "data",
+    "old": "No SLA. No uptime guarantee for the endpoints themselves — only for the validator they describe. If an endpoint serves stale data after an extended outage, the canonical sources above are the ground truth.",
+    "new": "No SLA. Uptime is not guaranteed. The uptime figure is an observed value. If an endpoint serves stale data after an extended outage, the canonical sources above are the ground truth."
+  },
+  {
+    "page": "ja/data",
+    "old": "SLA はありません。エンドポイント側の uptime 保証はしていません(描いている validator 本体の uptime のみ保証)。 万一エンドポイントが長時間 stale なデータを返した場合は、上記の canonical sources が真実です。",
+    "new": "SLA はありません。稼働は保証しません。稼働率は観測した値です。 万一エンドポイントが長時間 stale なデータを返した場合は、上記の canonical sources が真実です。"
+  },
+  {
+    "page": "sitemap",
+    "old": "Inquiry surface24-hour first-response target on Japan business days.",
+    "new": "Inquiry surfaceReply within 24 hours on Japanese business days."
+  },
+  {
+    "page": "ja/sitemap",
+    "old": "問い合わせ日本の営業日 24 時間以内の初回応答 target。",
+    "new": "問い合わせ日本の営業日で 24 時間以内に返信。"
   }
 ]
