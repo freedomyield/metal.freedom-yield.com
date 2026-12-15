@@ -82,7 +82,7 @@ case "$EVENT_TYPE" in
 esac
 
 TITLE="🔗 Anchor: manual action required"
-MSG="${HEADLINE}. Metal A-chain anchor is signed on the operator Mac only — this validator host holds no anchor key and will NOT broadcast. Run the manual anchor: compose on the host, then sign + broadcast from the Mac (see the anchor runbook)."
+MSG="${HEADLINE}. The XPR Network anchor is signed on the operator Mac only — this validator host holds no anchor key and will NOT broadcast. Run the manual anchor: compose on the host, then sign + broadcast from the Mac (see the anchor runbook)."
 
 if [ "$DRY_RUN" -eq 1 ]; then
 	echo "DRY-RUN: would notify [high] \"${TITLE}\": ${MSG}"
