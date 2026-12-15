@@ -274,8 +274,12 @@ step 4 / 5 の `FY_EXPECT_CYCLE=5`、step 6 と 7a の `--expect-cycle=6`、
 **いつ**: cycle `<N>` の `endTime` を過ぎてから、step 0 の AddValidator を
 submit するまでの間だけ。この間 validator は validator set に居ないので、
 **停止しても uptime の評価対象にならない** (uptime は cycle の中でしか測られ
-ない)。host の再起動・metalgo コンテナの作り直しはこの枠でだけ行い、cycle
-中には行わない。終わったら step 0 へ進む (枠の確認項目がすべて揃う前に
+ない)。host の再起動・metalgo コンテナの作り直しはこの枠で行い、cycle
+中には行わない。**例外は、枠まで待つ方が危ない時だけ**: AI が理由・止まる
+見込み・稼働率への影響を示し、operator がその作業を名指しで承認した時に限る
+(例: 2026-12-09 の期限のある metalgo の版上げ。2026-12-15 の OS の更新と
+再起動 = 2026-12-21 の有効化の後は、下の「つながるステーク」の条件で戻れない
+恐れがあったため)。終わったら step 0 へ進む (枠の確認項目がすべて揃う前に
 AddValidator を出さない — 登録した瞬間から uptime が測られる)。
 
 **誰が**: host 上の手順は Constitution §5 (v0.7) / Operating Model W7 の型で
@@ -283,6 +287,8 @@ AddValidator を出さない — 登録した瞬間から uptime が測られる
 を chat に示し、operator が**その手順に対して明示的に承認**してから着手し
 (例:「進めて」)、各手順の出力を期待と照合して報告する。承認はここに挙げた
 手順だけを覆い、別の変更には流用しない。operator のキー操作はこの枠には無い。
+**OS 再起動の 1 回だけは operator が自分の端末で打つ** (AI の端末の hook が
+その命令を拒むため。AI は直前までの確認と、戻った後の確認をする)。
 (v0.7 は 2026-10-07 に operator が clarification として承認し、即日発効。)
 
 **何を** (この順で。どの手順も、期待と違う出力が出たらそこで止まって報告):
@@ -294,6 +300,12 @@ AddValidator を出さない — 登録した瞬間から uptime が測られる
   `RESULT: MATCH`・exit 0 (project / container / data / isolation / adopt /
   image / command / memory / nanocpus / restart) であること、現在の NodeID を
   `info.getNodeID` で控える。
+- **つながるステークの確認 (read-only、止める手の直前)** — 自分の版とつながれる
+  validator のステークが全体の **80% 以上**であること。metalgo v1.14.2 のコードでは、
+  X・C チェーンは 75% 以上とつながるまで起動の処理を始めず
+  (`chains/manager.go`・`tracker/startup.go`)、80% 未満で health が異常になる
+  (`snowball/parameters.go`)。**80% 未満なら、metalgo が止まる手 (docker の更新・
+  OS 再起動・作り直し) を打たずに operator に聞く**。
 - **OS の更新と再起動** — apt の更新 (docker / docker compose plugin を含む)
   → OS 再起動。再起動後、metalgo コンテナは restart policy で上がる。
   外部見張り (`docs/MONITORING_OPS.md`) の p2p alert は再起動中の想定内で、
@@ -1291,14 +1303,15 @@ the values to pass on a given day are in the day-of value sheet above):
    `--testnet-tx-id` / `--dry-run-log`.
 
    **7c の箱の順**: 7b が exit 0 (absence の確かめを含む) → operator の unlock →
-   AI が keystore の確かめ → 認可の復唱 → AI が token を書く行と 7c の行を
+   AI が keystore の確かめ → AI が absence の確かめをもう一度 → 認可の復唱 → AI が token を書く行と 7c の行を
    `&&` の 1 行で 1 回 (60 秒・`--non-interactive`)。operator の手は
    unlock・復唱・lock の 3 つのまま (増やさない)。
 
    **この code block は 2 人で分担する**: **1 行目
    (`HOME=~/.config/metal.freedom-yield.com/key/mainnet proton key:unlock`) は operator@TTY** — 32 文字 password を打つのは operator。**2 行目
    (`check-keystore-unlocked.sh`) は AI@Mac** で、unlock の直後・認可を求める前。
-   **3 行目以降 (token を書く行と `sign-anchor-event.sh` の呼び出し) は AI@Mac** —
+   **3 行目 (`check-cycle-anchor-absent.sh`、読み取りだけ) も AI@Mac** で、認可を求める直前。
+   **4 行目以降 (token を書く行と `sign-anchor-event.sh` の呼び出し) は AI@Mac** —
    ただし実行は下の「per-invocation 認可の手順」が済んでから。
    unlock の **目視するもの**: エラーなくシェルに戻ること。
    **失敗したら**: 以降の署名が keystore locked で止まるだけで、何も壊れない
@@ -1307,6 +1320,7 @@ the values to pass on a given day are in the day-of value sheet above):
    ```sh
    HOME=~/.config/metal.freedom-yield.com/key/mainnet proton key:unlock
    bash scripts/check-keystore-unlocked.sh --chain=mainnet-a
+   FY_CONFIG_DIR=$HOME/.config/metal.freedom-yield.com/key/broadcast/config bash scripts/check-cycle-anchor-absent.sh --chain=mainnet-a --anchor-source=public/api/anchor-source.json
    <7b が印字した token を書く行> && \
    FY_CONFIG_DIR=$HOME/.config/metal.freedom-yield.com/key/broadcast/config HOME=~/.config/metal.freedom-yield.com/key/mainnet \
      bash scripts/sign-anchor-event.sh --chain=mainnet-a \
@@ -1320,6 +1334,11 @@ the values to pass on a given day are in the day-of value sheet above):
    開いていない・分からない → 認可を求めない**。operator に「unlock がまだ効いて
    いない」と伝える (新しい手ではない。stop 4(a) の unlock をやり直す)。wrapper も
    送る直前に同じ確かめをし、開いていなければ何も呼ばずに exit 8。
+   **absence の確かめをもう一度**: 7b の後に履歴の索引が古くなることがある
+   (2026-12-07 は認可の後に 7c が exit 11 で断り、認可を取り直した)。**0 以外 →
+   認可を求めない**。
+   通る値は `ABSENT prefix=fya<S>c<N+1> …` (exit 0)。`FY_CONFIG_DIR` を付けないと、
+   刻印のアカウント名が読めず exit 1。
    **token を書く行と 7c の行は `&&` の 1 行で 1 回だけ打つ**。非対話の token の期限は
    60 秒 (`bin/safe-broadcast` gate 2)。認可の復唱が済んでから打つ。
    `FY_CONFIG_DIR` holds `xpr-account` / `anchor-sink` / `xpr-quantity`.
@@ -1784,7 +1803,10 @@ needed for them.
 - **後片付け: 転換の作業ファイルを消す** — step 11 の exit 0 の後に AI@Mac が
   `bash scripts/transition-work-dir.sh clean` を打つ。名前の決まった作業ファイルだけを
   消して置き場の dir ごと片付ける。**exit 1 なら、知らないファイルが残っているので消さず**、
-  監督・経営者に知らせる (勝手に消さない)。
+  監督・経営者に知らせる (勝手に消さない)。**既知の 1 つ**: 7a が書く
+  `fya-testnet-sign-output.json` は片付けの一覧に無く、これだけが残って exit 1 に
+  なる。testnet の稽古の記録なので、project の backup の dir へ日付つきの名で
+  移してから、もう一度打つ (一覧に足すのは 2027-01-11 の転換の後。凍結のため)。
 
 公開面の 3 ファイル (`anchor-receipt.json` / `anchor-history.jsonl` /
 `cycle-history.jsonl`) が**当 cycle の内容を配っていること**を curl で 1 度
@@ -1848,15 +1870,24 @@ commits since the last hardening pass" is exactly the fact the freeze exists
 to protect; leaving it outside the freeze's named scope would have made that
 protection accidental rather than structural.
 
+From the first rehearsal after the 2027-01-11 transition onward, the freeze
+also covers every file under `scripts/lib/` that a script in this scope
+sources, directly or through another library (for example
+`a-chain-profile.sh`, `require-keystore-home.sh`, `transition-work-dir.sh`,
+`identity-pq.sh` and the `notify-*.sh` files behind `side-effects.sh`). It
+does not apply to the 2027-01-11 transition: `notify-spool.sh` changed after
+that transition's rehearsal (11031ca, 2026-12-14; one clock read instead of
+two when a notice is queued).
+
 The freeze does not block work outside this scope (e.g.
 tooling neither
 `docs/cycle-transition-steps.json` nor the paragraph above names).
 
 This is the canonical statement of the rule — both the base scope
-(`steps[].scripts`) and the extension above. For the specific freeze window
-and rehearsal it currently gates, see `docs/REHEARSAL_2026-09-01.md` §5 —
-that section records the dates only and defers to this one for the rule
-itself.
+(`steps[].scripts`) and the extension above. The window runs from the
+rehearsal until the transition it gates is complete. Current window: from the
+rehearsal of 2026-12-10 (`docs/REHEARSAL_2026-12-10.md`) until the 2027-01-11
+transition is complete.
 
 ## Rollback
 
