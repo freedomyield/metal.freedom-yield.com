@@ -348,7 +348,7 @@ AddValidator を出さない — 登録した瞬間から uptime が測られる
   「unlock / lock」に揃える:
   ① identity 鍵 — unlock = `ssh-add` (step 4 の前操作)、
   ② testnet keystore — unlock / lock (7a)、
-  ③ mainnet keystore — unlock / lock (7c)。
+  ③ mainnet keystore — unlock / lock (7c)。 (保守の枠を設けた時は、別に OS 再起動の 1 回。上の「cycle 間のメンテナンス枠」)
   password / passphrase はすべて operator が自分の TTY で打ち、AI には渡さない。
   7a 本体 (`run-testnet-rehearsal.sh`) は **AI@Mac** が起動する。その testnet
   broadcast の認可は operator の **chat での明示的な実行指示** (1 回の指示で
@@ -388,7 +388,7 @@ testnet keystore の最後の利用が 7a なので。遅くとも 7c 末尾)、
 直後で、① と同じ 1 行 `ssh-add … && bash scripts/operator-local/pq-identity-unlock.sh`
 として打つが、passphrase は別。**lock の打鍵は無い** — `gen-identity.sh` が署名の
 直後に自分で消す。番号を ⑥ にしたのは、①〜⑤ を参照する他の節の番号を動かさない
-ため)。
+ため)。保守の枠を設けた時の OS 再起動 1 回は、step 0 より前の手なのでこの 6 箇所に数えない。
 **残りの code block はすべて AI が実行する** — 7a の
 `run-testnet-rehearsal.sh` 本体も含む (下の引用ブロック)。
 
