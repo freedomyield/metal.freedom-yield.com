@@ -21,12 +21,6 @@ name: Deploy site to VPS
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - 'README.md'
-      - 'README.ja.md'
-      - '.gitignore'
-      - 'CLAUDE.md'
-      - 'docs/**'
   workflow_dispatch:
 
 concurrency:
@@ -35,11 +29,12 @@ concurrency:
 
 jobs:
   secret-scan:
-    # validate.yml's gitleaks job (`secret-scan`) never runs for pushes to
-    # main (`push: branches-ignore: [main]`) — this is the only path a
-    # direct push to main actually takes through CI. Runs unconditionally
-    # (not gated on DEPLOY_ENABLED) so main stays scanned even before a VPS
-    # is contracted / deploy is enabled.
+    # The only GitHub-side secret scan. It runs on every push to main (this
+    # workflow has no paths filter, so a docs-only push is scanned too). The
+    # test suite does NOT run here: it runs on the Mac before the push
+    # (scripts/check-commit.sh). Runs unconditionally (not gated on
+    # DEPLOY_ENABLED) so main stays scanned even before a VPS is contracted /
+    # deploy is enabled.
     name: gitleaks (push-to-main gate)
     runs-on: ubuntu-24.04  # pinned: ubuntu-latest becomes 26.04 from 2026-10-19 (runner-images#14748); move to 26.04 after the tests job passes on the real 26.04 runner (2026-10-16: no suite fails only on 26.04 in a runner-like local run)
     steps:
@@ -66,15 +61,9 @@ jobs:
     #
     # That guard is otherwise enforced only in .githooks/pre-commit and
     # pre-push, which are opt-in per clone (core.hooksPath is never committed).
-    # ci-main.yml re-runs it on every push to main, but ci-main.yml is a
-    # SEPARATE WORKFLOW and `needs:` cannot cross workflows — so before this job
-    # existed, a push from a hook-less clone published the leak to the live site
-    # first and turned ci-main red afterwards. Red-after-publish is not a gate.
-    #
-    # Deliberately duplicated from ci-main.yml's job of the same name rather
-    # than referenced, for the same reason R6/R8 are duplicated there: a
-    # workflow's gate has to live in the workflow it gates. Keep the two in
-    # step. Runs unconditionally (not gated on DEPLOY_ENABLED), matching
+    # This job is the GitHub-side copy of that guard: the deploy job `needs:`
+    # it, so a push from a hook-less clone cannot publish the leak to the live
+    # site. Runs unconditionally (not gated on DEPLOY_ENABLED), matching
     # secret-scan above.
     name: publish-guard (host identifier / PII) on pushed diff, fail-closed
     runs-on: ubuntu-24.04  # pinned: ubuntu-latest becomes 26.04 from 2026-10-19 (runner-images#14748); move to 26.04 after the tests job passes on the real 26.04 runner (2026-10-16: no suite fails only on 26.04 in a runner-like local run)
@@ -164,7 +153,7 @@ jobs:
         # Verifiable-freshness manifest: lets an operator or evaluator ask
         # "what commit is actually live right now?" via a single GET,
         # without needing repo/CI access — closes a long-standing gap
-        # (.gitignore and validate.yml both already assumed this file
+        # (.gitignore already assumed this file
         # would exist, added 2026-08-06). Both rsync legs below are
         # public/-rooted, so writing it into the runner's local public/
         # checkout here ships it to the validator host and the web host
