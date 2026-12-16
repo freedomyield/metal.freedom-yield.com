@@ -70,6 +70,17 @@ class Judge(unittest.TestCase):
             self.assertEqual(self.judged(doc)["status"], "bad", repr(end))
         self.assertEqual(self.judged({"observedAt": iso(NOW - 7200)})["status"], "bad")
 
+    def test_bool_endtime_never_opens_the_window(self):
+        # True is an int in Python; with a tiny `now` it would fall inside "end-1800 .. end+21600".
+        self.assertFalse(mw.in_renewal_window(True, 1))
+        self.assertFalse(mw.in_renewal_window(False, 1))
+        self.assertTrue(mw.in_renewal_window(1000, 1000))
+
+    def test_observed_at_must_be_the_exact_zulu_form(self):
+        for text in ("2026-1-5T1:2:3Z", "2026-12-16 10:00:00Z", "2026-12-16T10:00:00z", " 2026-12-16T10:00:00Z", 1800000000, True):
+            self.assertIsNone(mw.parse_observed_at(text), repr(text))
+        self.assertEqual(mw.parse_observed_at("2026-12-16T10:00:00Z"), 1797415200)
+
     # 3 network failure
     def test_network_failure_with_live_line_is_bad(self):
         v = mw.judge(NET_FAIL, NOW, lambda: True)
@@ -349,6 +360,14 @@ class RunOnce(unittest.TestCase):
         self.assertTrue(os.path.exists(log + ".1"))
         self.assertFalse(os.path.exists(log + ".2"))
         self.assertLessEqual(os.path.getsize(log + ".1"), mw.LOG_MAX_BYTES + 512)
+
+    def test_log_keeps_exactly_one_old_generation(self):
+        with mock.patch.object(mw, "LOG_MAX_BYTES", 4096):
+            for index in range(2000):
+                self.run_at(NOW + index, self.fresh(NOW + index))
+        log = os.path.join(self.state_dir, "watch.log")
+        self.assertTrue(os.path.exists(log + ".1"))
+        self.assertFalse(os.path.exists(log + ".2"))
 
     def test_one_line_per_run(self):
         self.run_at(NOW, self.STALE)
