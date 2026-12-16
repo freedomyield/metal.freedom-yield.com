@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regression test: GitHub Actions is used for the deploy and nothing else
-# (Constitution chapter 6 #27; docs/superpowers/specs/2026-12-16-test-before-push-design.md).
+# (docs/OPERATING_MODEL.md W6; docs/superpowers/specs/2026-12-16-test-before-push-design.md).
 # The full suite runs on the Mac before the push (scripts/check-commit.sh), so
 # the only workflows left are deploy.yml (required) and uptime.yml (optional:
 # another lane is moving it; present or absent are both fine).

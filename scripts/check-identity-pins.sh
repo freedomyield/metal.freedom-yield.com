@@ -175,7 +175,7 @@
 # Repairing a red run (the pre-push check cannot do this for you)
 # ---------------------------------------------------------------------------
 # identity.json is signed with the operator's passphrase-protected ed25519 key
-# on the operator's local Mac. the pre-push check has no access to it and must never have any,
+# on the operator's local Mac. The pre-push check has no access to it and must never have any,
 # so it can only detect and stop; the repair is manual. Two valid outcomes:
 #
 #   A. Do not change the pinned file. Revert the edit to the git-tracked
