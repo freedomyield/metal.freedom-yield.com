@@ -6,7 +6,7 @@
 #   file of the copy per mutant, runs that file's own test in the copy; every mutant must make it FAIL (killed).
 # Gate: run by hand before merging, ALWAYS inside safe-run (constitution 6 #23):
 #   /Users/admin/htdocs/00_INFRA_TOOLS/safe-run/bin/safe-run --write <this worktree> -- bash tests/install-notify-route/mutants-touched-scripts.sh
-# Not in CI: the name is not test-*.sh so tests/run-all-tests.sh skips it.
+# Not in the pre-push suite: the name is not test-*.sh so tests/run-all-tests.sh skips it.
 # CHAIN: none.
 # PRIME_DIRECTIVE: TESTNET-FIRST — safe. Edits only temp copies; the real scripts are never written.
 set -uo pipefail

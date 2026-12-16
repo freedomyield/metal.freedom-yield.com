@@ -492,10 +492,10 @@ fi
 # `missing` keeps the arithmetic honest — it names where a registered suite
 # went, so the roster still balances instead of silently shrinking. It is NOT
 # a licence to report PASS. Every registered extra is git-tracked, so the only
-# way one goes missing in CI is a rename or deletion that did not update the
+# way one goes missing in the pre-push run is a rename or deletion that did not update the
 # array above: the aggregate run just got smaller, which is precisely the
 # class of failure this whole accounting exists to surface. A stderr WARN
-# alone would be buried in the CI log, so a missing suite is red.
+# alone would be buried in the check log, so a missing suite is red.
 if [ "$SUITES_MISSING" -gt 0 ]; then
 	ROSTER_OK=0
 	if [ -n "$ROSTER_FAIL_REASON" ]; then

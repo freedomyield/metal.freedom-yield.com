@@ -51,7 +51,7 @@
 # SCOPE OF THE GUARANTEE (read this before trusting a green case 4):
 #   Directories scanned: scripts/, .githooks/, bin/ — the three places this
 #   repo actually ships executable code from (scripts/+.githooks/ is
-#   .github/workflows/validate.yml's own shellcheck job scope; bin/ is
+#   the pre-push `shellcheck` check's own scope; bin/ is
 #   added here because bin/safe-broadcast is real shipped code with no
 #   file extension at all, the exact "non-.sh" case the review raised).
 #   tests/ and docs/ are OUT of scope for this scan, on purpose: three

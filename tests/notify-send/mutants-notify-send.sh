@@ -6,7 +6,7 @@
 #   The tests run in the order report, spool, send, flush and the first test that fails ends the mutant (it is killed).
 # Gate: run by hand before merging, ALWAYS inside safe-run (constitution 6 #23):
 #   /Users/admin/htdocs/00_INFRA_TOOLS/safe-run/bin/safe-run --write <this worktree> -- bash tests/notify-send/mutants-notify-send.sh
-# Not in CI: the name is not test-*.sh so tests/run-all-tests.sh skips it.
+# Not in the pre-push suite: the name is not test-*.sh so tests/run-all-tests.sh skips it.
 # CHAIN: none.
 # PRIME_DIRECTIVE: TESTNET-FIRST — safe. Edits only temp copies; the real scripts are never written.
 # PASS = the unmutated copy passes all four tests, every replacement really changed its copy, and every mutant is killed.

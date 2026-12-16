@@ -13,7 +13,7 @@
 # author three rel tokens correctly, this script is the single source of
 # truth: default mode rewrites public/**/*.html in place; --check mode
 # refuses (non-zero exit) to let a non-compliant page reach production —
-# a follow-up task wires that into CI.
+# the pre-push check (`external-links`) runs it.
 #
 # CHAIN: none. PRIME_DIRECTIVE: safe — this script never touches a
 # blockchain endpoint, wallet, or any broadcast-capable command. It only
@@ -61,7 +61,7 @@
 #                    tag missing a required rel token or target="_blank"
 #                    (file:line: <tag text>) and exit non-zero if any
 #                    offender exists; exit 0 with no output if the whole
-#                    target already complies. This is what CI runs.
+#                    target already complies. This is what the pre-push check runs.
 #
 # Env overrides:
 #   OWN_HOST   hostname treated as "internal" (default: metal.freedom-yield.com)

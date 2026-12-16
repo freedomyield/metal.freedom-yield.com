@@ -661,11 +661,11 @@ the values to pass on a given day are in the day-of value sheet above):
       ```
       なぜ同じ commit か: pending file が残ったまま push すると、
       `tests/incidents/test-schema.sh` の「staged id が既に publish されている」
-      検査が **exit 1** を返し、`ci-main.yml` (main 直 push を見る唯一の CI 経路、
-      `find` の自動 discovery でこの suite を拾う) が **step 4b まで数時間赤くなる**。
-      それは直下の一時 baseline entry が塞いでいるのと**同じ赤窓**で、片方を
-      塞ぎながらもう片方を開けることになる。挿入と同じ commit で消せば窓は
-      開かない (2026-08-18 に scratch clone で 3 gate 緑を実測)。**この削除は
+      検査が **exit 1** を返し、push の前の検査 `repo-tests` (`find` の自動
+      discovery でこの suite を拾う) が落ちて、合格の記録が作れず **push できない**。
+      それは直下の一時 baseline entry が塞いでいる `identity-pins` の落ちと
+      **同じ詰まり**で、片方を塞ぎながらもう片方を開けることになる。挿入と
+      同じ commit で消せば詰まらない (2026-08-18 に scratch clone で 3 gate 緑を実測)。**この削除は
       「公開後の後片付け」ではなく「公開そのものの一部」**と読むこと。
 
       **適用直前チェック (3 点)** — いずれも記憶で判断しない:
@@ -725,13 +725,14 @@ the values to pass on a given day are in the day-of value sheet above):
       **検証単位は entry 単体ではなく `incidents.json` 文書全体** (entry 単体だと
       `'validatorSince' is a required property` で落ちる)。
    3. **AI@Mac** — **同じ commit に `deploy/identity-pin-baseline.json` の一時
-      entry を同梱する** (次の小節)。これを忘れると main の CI が step 4 まで
-      数時間赤くなる。**この commit が運ぶのは 3 つ**:
+      entry を同梱する** (次の小節)。これを忘れると push の前の検査 `identity-pins` が
+      落ちて合格の記録が作れず、push できない。**この commit が運ぶのは 3 つ**:
       `public/api/incidents.json` (entry 挿入) /
       `docs/pending-disclosures/<id>.json` (削除) /
       `deploy/identity-pin-baseline.json` (一時 entry 追加)。
-   3.5 **AI@Mac** — **push する前にローカルで CI gate を 2 本回す**。
-      片方だけでは赤窓の片側しか見えない:
+   3.5 **AI@Mac** — **push の前の検査のうち 2 本を先に回す**
+      (全体は push する commit で `bash scripts/check-commit.sh run <commit>` を 1 回)。
+      片方だけでは落ちる検査の片側しか見えない:
       ```sh
       bash scripts/check-identity-pins.sh --mode=repo
       bash tests/incidents/test-schema.sh
@@ -743,10 +744,10 @@ the values to pass on a given day are in the day-of value sheet above):
       - 2 本目: **`INFO 0 staged disclosure(s) awaiting publication` が出て
         exit 0** なら正しい。`… is ALREADY published … delete the staged copy`
         で **exit 1** なら手順 1 の `git rm` を忘れている。**ここで捕まえないと
-        push 後に main の CI が赤くなる** (この suite は
+        `repo-tests` が落ちて合格の記録が作れない** (この suite は
         `tests/run-all-tests.sh` の `find` 自動 discovery に乗っている)。
 
-      (これを省くと「push して CI が赤くなって初めて気づく」= step 2.5 が
+      (これを省くと「全体の試験が落ちて合格の記録が作れなくなって初めて気づく」= step 2.5 が
       防ごうとしている事象そのものになる。)
    4. **AI@Mac** — commit → push。**`push-to-web-host.sh` は使わない**:
       `deploy/publication.json` の `api/incidents.json` は
@@ -755,16 +756,16 @@ the values to pass on a given day are in the day-of value sheet above):
       配信経路は git-deploy 一本。
    5. **AI@Mac** — **deploy workflow の完了を `gh run watch` で待つ。これが
       本当の依存。** `.github/workflows/deploy.yml` の "Advance host checkout to
-      origin/main" step (`:242`) が **push ごとに** host の checkout を前進させ、
-      同 `:283` が `merge-base --is-ancestor $GITHUB_SHA HEAD` で到達を
+      origin/main" step が **push ごとに** host の checkout を前進させ、
+      同じ step の 2 つ目の ssh が `merge-base --is-ancestor $GITHUB_SHA HEAD` で到達を
       fail-closed に assert する (`docs/HOST_CHECKOUT_AUTO_ADVANCE.md:27-31`
       — 「not just once a day」)。したがって **`advance-host-checkout.sh` を
       手で叩く必要はなく** (叩いても `behind == 0` で exit 0 する冪等 no-op)、
       日次 cron `45 4 * * *` を待つ話でもない。手動実行は deploy が失敗した
       ときの fallback としてのみ。**deploy を待たずに手動前進で済ませると、
       rsync による公開面配信が起きないので手順 6 の `curl` が通らない。**
-      なお `deploy.yml:24-29` の `paths-ignore` は `README*` / `.gitignore` /
-      `CLAUDE.md` / `docs/**` だけなので、`public/api/incidents.json` の push は
+      なお `deploy.yml` の push には `paths` / `paths-ignore` が無く、
+      どの push でも deploy が流れるので、`public/api/incidents.json` の push も
       確実に deploy を trigger する。
    6. **AI@Mac + AI@host** — 配信確認を**両側**で取る。公開側:
       `curl -s https://metal.freedom-yield.com/api/incidents.json | jq -r '.incidents[0].id'`。
@@ -814,10 +815,10 @@ the values to pass on a given day are in the day-of value sheet above):
    **一時 baseline entry (手順 3 の中身)。** `public/api/incidents.json` は
    `deploy/feed-excludes.txt` に載っていない = **`tracked` 級**で、署名済み
    manifest の `artifact_manifest.incidents_json.sha256` に pin されている。
-   手順 4 の push から step 4 の再署名までの数時間、repo 内の pin と実ファイル
+   手順 4 の commit から step 4 の再署名までの数時間、repo 内の pin と実ファイル
    が乖離し、`scripts/check-identity-pins.sh --mode=repo` が **exit 3** を返す
-   = `ci-main.yml` (main への直 push を見る唯一の CI 経路) が赤くなる。
-   この赤は順序を入れ替えても消えない: `gen-identity.sh` は leaf を**公開 URL
+   = push の前の検査 `identity-pins` が落ちて合格の記録が作れず、push できない。
+   この落ちは順序を入れ替えても消えない: `gen-identity.sh` は leaf を**公開 URL
    から curl** して pin するので、incidents.json は配信済みでなければならず、
    identity.json と同一 commit には入れられない。`deploy/identity-pin-baseline.json`
    はまさにこの acknowledgement のために存在する。同じ commit に、そのファイルの
@@ -826,7 +827,7 @@ the values to pass on a given day are in the day-of value sheet above):
    ```json
    // deploy/identity-pin-baseline.json — "known_broken": { … } の中に足す。
    // top level に置くと check-identity-pins.sh:504 が読まず、exit 3 のまま
-   // (= この step が塞ごうとしている赤窓が開く)。
+   // (= この step が塞ごうとしている、push できない詰まりが開く)。
    "incidents_json.sha256": {
      "path": "public/api/incidents.json",
      "class": "tracked",
@@ -938,7 +939,7 @@ the values to pass on a given day are in the day-of value sheet above):
    as step 4" なので、正しい順序は「step 4 で生成 → 4b の registry 編集 →
    `tests/publication-registry/` を回す → **まとめて 1 commit** → push →
    deploy 待ち」。この行を読んだ時点で commit + push まで走ると、4b が次の
-   commit に落ちて main が赤くなる (4b 自身の警告と同じ状態)。
+   commit に落ちて push の前の検査が落ちる (4b 自身の警告と同じ状態)。
    `FY_EXPECT_CYCLE=<N>` is **mandatory** at a cycle transition (N = the
    cycle that just closed — the day-of value sheet's `N`): it hard-stops (exit 7) if step 3's published ledger
    has not caught up yet, turning "record the closed cycle before
@@ -964,7 +965,7 @@ the values to pass on a given day are in the day-of value sheet above):
    `gen-identity.sh` stopped pinning `kind=stream` publications on
    2026-08-14, but the acknowledgement lists that describe the *old* pins
    are not self-clearing. Land all of this in the commit that carries the
-   new `identity.json`, or `tests/publication-registry/` goes red on main:
+   new `identity.json`, or `tests/publication-registry/` goes red in the pre-push check:
 
    - `deploy/identity-pin-baseline.json` — delete all three
      `known_broken` entries (`evidence_json.sha256`,
@@ -976,7 +977,7 @@ the values to pass on a given day are in the day-of value sheet above):
      suppress しなくなり、`check-identity-pins.sh` は
      `OBSOLETE-BASELINE incidents_json.sha256 … delete this entry` を印字する
      (2026-08-18 に scratch clone で実測)。**ただしこの行は exit code を変えない
-     report-only なので、削除忘れを CI は落としてくれない** — この bullet で
+     report-only なので、削除忘れを push の前の検査は落としてくれない** — この bullet で
      必ず落とす。
    - `deploy/publication.json` — set
      `known_kind_violations.violations` to `{}` (all four entries expire
@@ -1005,7 +1006,7 @@ the values to pass on a given day are in the day-of value sheet above):
    `identity.json` と **両方の署名** (ed25519 の `.sig` と ML-DSA の
    `.mldsa87.sig`) は `gen-identity.sh` が組で書く。**署名を 1 つでも落とすと、新しい
    manifest が前の cycle の署名のまま公開される** (ssh-keygen -Y verify と unit 9 の
-   Phase 1 が落ちる。`.mldsa87.sig` を落とすと CI の `verify-identity` が
+   Phase 1 が落ちる。`.mldsa87.sig` を落とすと push の前の検査 `identity-mldsa` が
    schema_version 2 の manifest で落ちる)。`git diff --cached --name-status` で
    ちょうどこの 5 件になることを確かめてから commit する。
 
@@ -1949,7 +1950,7 @@ literal mention in both this doc's model α runbook and
 2026-08-06 gap that motivated it (steps 7.5 and 8.5 existing in the real
 pipeline but nowhere in either doc) would have failed this test on sight.
 Add a step to the pipeline → add it to the JSON and both docs in the same
-commit, or this test goes red in CI.
+commit, or this test goes red in the pre-push check.
 
 The double-inscription guard (design:
 `docs/superpowers/specs/2026-10-16-anchor-double-inscription-guard-design.md`)

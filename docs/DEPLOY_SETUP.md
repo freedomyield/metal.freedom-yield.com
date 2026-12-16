@@ -115,7 +115,7 @@ chmod 600 <deploy_path>/.env
 |---|---|
 | `DEPLOY_ENABLED` | `true` |
 
-これが `true` でない間、deploy ジョブは skip され CI は赤くならない。VPS 準備中の commit でも作業を止めずに済む。
+これが `true` でない間、deploy ジョブは skip され GitHub の自動処理は赤くならない。VPS 準備中の commit でも作業を止めずに済む。
 
 ### 7. 初回 deploy(手動実行)
 
@@ -148,17 +148,19 @@ validator host では container を build / 起動 / reload しない(Caddy step
 
 ### 8. 以降の deploy
 
-`main` ブランチに push するだけ。`README.md`, `README.ja.md`, `CLAUDE.md`,
-`docs/**`, `.gitignore` への push では deploy job 自体が走らない
-(`.github/workflows/deploy.yml` の `on.push.paths-ignore` キー参照)。
+`main` ブランチに push するだけ。文書だけの push (`README.md`, `CLAUDE.md`,
+`docs/**` など) でも deploy は流れる (`.github/workflows/deploy.yml` の
+push には `paths` / `paths-ignore` が無い。`tests/deploy/test-github-actions-scope.sh`
+が守る)。`public/` が同じなら配る物は `build.json` だけで、validator host の
+git checkout は advance ステップで進む。
 
-ただし validator host の git checkout がそれで止まるわけではない —
-こうした push も `origin/main` には乗るので、次に deploy を起動する push
-(他のファイルを含む push、または `workflow_dispatch`)の advance ステップ
-か、日次 04:45 UTC の `metal-host-advance` cron のどちらかが FF pull で拾う。
-paths-ignore push の直後だけ host `HEAD` が origin より数コミット遅れて
-見えるのは想定内であり drift ではない — 詳細は
-[`docs/HOST_CHECKOUT_AUTO_ADVANCE.md`](HOST_CHECKOUT_AUTO_ADVANCE.md) の
+push の前に、その commit で `bash scripts/check-commit.sh run <commit>` を 1 回流して
+全体の試験に合格しておく (GitHub では全体の試験を流さない。順番は
+`docs/OPERATING_MODEL.md` の W6)。GitHub 側で流れるのは gitleaks・publish-guard・反映だけ。
+
+advance が失敗した時の host の遅れ (host `HEAD` が origin より数コミット遅れて
+見える) は、日次 04:45 UTC の `metal-host-advance` cron が FF pull で拾う —
+詳細は [`docs/HOST_CHECKOUT_AUTO_ADVANCE.md`](HOST_CHECKOUT_AUTO_ADVANCE.md) の
 cron backstop の節を参照。
 
 `workflow_dispatch` で随時手動実行も可。

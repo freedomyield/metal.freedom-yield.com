@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tests/cycle-transition-steps/test-cycle-transition-steps.sh
 #
-# CI gate against runbook/reality drift: docs/cycle-transition-steps.json is
+# Pre-push gate against runbook/reality drift: docs/cycle-transition-steps.json is
 # a hand-maintained, machine-readable ground truth for the 16 execution
 # units a cycle transition actually runs (13 until 2026-09-30, when 7b.5 and
 # 10 joined; 15 until 2026-10-08, when 11 joined; see that file's own $comment for

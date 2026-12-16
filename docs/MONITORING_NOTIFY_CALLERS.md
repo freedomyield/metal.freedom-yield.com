@@ -86,7 +86,7 @@ Which cron lines can end in a `fyd_notify` call, read from the cron files the re
 - `daily` rows (a cron job that reaches `fyd_notify` but is not a transition) are only counted.
 - Rows: how many tool rows have the same cells.
 
-The table is checked by `tests/cron-notifiers/test-cron-notifiers.sh` (case P12): a cron template that changes the result fails CI until the block below is replaced by the one that `CRON_NOTIFIERS_PRINT_DOC=1 bash tests/cron-notifiers/test-cron-notifiers.sh` prints.
+The table is checked by `tests/cron-notifiers/test-cron-notifiers.sh` (case P12): a cron template that changes the result fails the pre-push check until the block below is replaced by the one that `CRON_NOTIFIERS_PRINT_DOC=1 bash tests/cron-notifiers/test-cron-notifiers.sh` prints.
 
 <!-- cron-notifiers:begin -->
 | Cron | Installer | Entry | Reaches `fyd_notify` in | How | Relation | Runs on | Rows |

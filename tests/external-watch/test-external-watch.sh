@@ -22,7 +22,7 @@ LISTENER_PID=""
 cleanup() { [ -n "$LISTENER_PID" ] && { kill "$LISTENER_PID"; wait "$LISTENER_PID"; } 2>/dev/null; tg_remove_tmpdir "$TMP"; }
 trap cleanup EXIT
 
-# A SKIP must never read as green in CI (GitHub sets CI=true): there a
+# A SKIP must never read as green in CI (the pre-push check sets CI=true): there a
 # missing tool is a failure, locally it is a loud SKIP.
 skip_or_fail() {
   if [ -n "${CI:-}" ]; then echo "FAIL: $1 (CI must run this suite)"; exit 1; fi

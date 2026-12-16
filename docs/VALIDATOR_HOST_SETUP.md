@@ -135,7 +135,7 @@ Continue with [docs/DEPLOY_SETUP.md](DEPLOY_SETUP.md) for:
 - `.env` placement
 - GitHub Secrets registration
 - the `DEPLOY_ENABLED` gate
-- first CI-driven deploy
+- first GitHub-driven deploy
 
 ## Running `metalgo`
 

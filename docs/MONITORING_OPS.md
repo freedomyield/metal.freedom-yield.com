@@ -122,7 +122,7 @@ Why a counter rather than a JSONL log: cheaper write, no log rotation needed, su
 - `K4-4` pre-held → released → next run completes normally (= 1st skip, 2nd normal, counter +1 once)
 - `K4-5` 3 consecutive contentions → counter +3
 
-CI runs all five with `$TMP/lock` and `$TMP/counter` (= no touch of production files).
+The pre-push check (`repo-tests`) runs all five with `$TMP/lock` and `$TMP/counter` (= no touch of production files).
 
 ## 5. K-3.5: state-file presence + schema validation + SHA-256 dedup
 
@@ -382,7 +382,7 @@ The init script must **not** appear in any cron file. The cron in `/etc/cron.d/m
 
 ### 8.1 Environment isolation
 
-| Resource | Production | CI test | Operator manual E2E |
+| Resource | Production | Test (pre-push check) | Operator manual E2E |
 |---|---|---|---|
 | State dir | `/var/lib/freedom-yield/` (the validator host) | `$TMP/state` (mktemp) | `$TMP/state` (mktemp) |
 | Lock file | `/var/lib/freedom-yield/locks/check-anomalies.lock` | `$TMP/locks/test.lock` | `$TMP/locks/test.lock` |
@@ -394,9 +394,9 @@ The init script must **not** appear in any cron file. The cron in `/etc/cron.d/m
 | Notify transport | the ops `put` through `fyd_notify` | a **fake `curl`** first on `PATH` (= no HTTP call) | the real put |
 | Thresholds (MAX_AGE_SEC, peer min, disk pct, etc.) | production values | fixture-aligned overrides via env | production values, but **never write to production state / lock / counter** |
 
-### 8.2 CI uses stub notify
+### 8.2 Tests use stub notify
 
-Tests put a fake `curl` first on `PATH` and point the two directories (`FYD_NOTIFY_CONF_DIR`, `FYD_NOTIFY_SPOOL_DIR`) at temp directories; the fake answers with the HTTP code the case needs and records each call. There is no switch that swaps the sender: `fyd_notify` is the only route and the real put is never called by CI.
+Tests put a fake `curl` first on `PATH` and point the two directories (`FYD_NOTIFY_CONF_DIR`, `FYD_NOTIFY_SPOOL_DIR`) at temp directories; the fake answers with the HTTP code the case needs and records each call. There is no switch that swaps the sender: `fyd_notify` is the only route and the real put is never called by the tests.
 
 ### 8.3 Operator-manual E2E
 
@@ -406,7 +406,7 @@ A small subset of tests (= INT-1 single transition end-to-end) runs against the 
 - Test messages carry a `TEST:` prefix in the title and an `evt-<8hex>` unique event id in the body, so a delivered test push is unambiguously identifiable.
 - Production state, lock, counter, marker, and quarantine dir are not touched at any point.
 
-This subset runs only when the operator explicitly invokes the manual E2E entry point. CI does not run it.
+This subset runs only when the operator explicitly invokes the manual E2E entry point. The pre-push check does not run it.
 
 ## 9. Schema-stability discipline
 

@@ -200,6 +200,15 @@ expect_block "case 2: new branch, secret in an old ancestor -> refused" "gitleak
 if [ "$(remote_sha refs/heads/feature)" = "none" ]; then ok "case 2: branch not created on remote"; else bad "case 2: branch not created on remote"; fi
 teardown
 
+# ---- case 2b: new branch, publish-guard hit (no GitHub job scans a branch push) --
+setup toml; publish_seed
+(cd "$R" && git checkout -qb feature)
+H="$(commit_file note.md "host is $GUARD_WORD here" "add")"
+do_push origin feature
+expect_block "case 2b: new branch, publish-guard hit -> refused" "publish-guard found a forbidden value" "$H"
+if [ "$(remote_sha refs/heads/feature)" = "none" ]; then ok "case 2b: branch not created on remote"; else bad "case 2b: branch not created on remote"; fi
+teardown
+
 # ---- case 3: first push into an empty remote scans every ancestor ------------
 setup toml
 H="$(commit_file secret.txt "aws=$AWS_PROBE" "add")"

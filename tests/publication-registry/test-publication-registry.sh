@@ -369,7 +369,7 @@ t6
 # finding M-5 (2026-08-17) measured one asymmetry in that claim and it is
 # left in place deliberately: for an ack entry with NO `path` key at all,
 # this test reads `.path` raw (jq -r yields the string "null", which never
-# equals a real pinned path, so condition 2 fires and CI goes red), while the
+# equals a real pinned path, so condition 2 fires and the pre-push check goes red), while the
 # checker reads `.path // ""` and then guards on `[ -n "$ACK_PATH" ]`, so it
 # skips condition 2 and moves on to condition 3.
 #
@@ -377,7 +377,7 @@ t6
 # .v1.json makes `path` required under known_kind_violations.violations.*,
 # and T11 fails if the real registry stops validating against that schema.
 # And the direction of the difference is the safe one — T7 is the STRICTER
-# of the two, on the side that fails CI inside the offending commit; making
+# of the two, on the side that fails the pre-push check inside the offending commit; making
 # it match the checker would mean weakening a live assertion to match a guard
 # that exists only for robustness. If `path` ever stops being required, this
 # note is what says which of the two moves.
@@ -1059,7 +1059,7 @@ t20
 #   (a) this file's own registry_row_for_path() + kind_of() — bash driving two
 #       separate jq calls (find the governing row, then read that row's kind)
 #   (b) scripts/check-identity-pins.sh's registry_kind_of() — ONE jq program
-#       doing both, run by the CI gate and by the daily cron
+#       doing both, run by the pre-push gate and by the daily cron
 #   (c) scripts/operator-local/gen-identity.sh's registry_kind_of_path() — the
 #       same single-program shape, run by the operator on the Mac. This is the
 #       copy that COMPOSES the manifest: at the 2026-09-04 cycle transition it

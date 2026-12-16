@@ -46,8 +46,8 @@
 #     anchor-source preservation copies stay ungated in LOCK STEP with the
 #     `git checkout -- public/` they protect: gating the copy while leaving
 #     the discard live would turn a dry run into silent data loss.
-#   * check-identity-pins.sh --mode=repo's VERDICT. That is the CI gate; if
-#     FY_LIVE could change its exit code, CI would go silently green on a
+#   * check-identity-pins.sh --mode=repo's VERDICT. That is the pre-push gate; if
+#     FY_LIVE could change its exit code, the pre-push check would go silently green on a
 #     machine that never sets it. Part 5 is entirely about this.
 #
 # ---------------------------------------------------------------------------
@@ -703,11 +703,11 @@ mutate "P3 — fy_is_live is renamed away" py_gate_check \
 	's@^def fy_is_live():@def fy_live_check():@'
 
 echo
-echo "== Part 5/6: --mode=repo returns its verdict WITHOUT FY_LIVE (the CI gate) =="
+echo "== Part 5/6: --mode=repo returns its verdict WITHOUT FY_LIVE (the pre-push gate) =="
 
-# The CI gate (validate.yml + ci-main.yml) runs `check-identity-pins.sh
-# --mode=repo` on a runner that has never heard of FY_LIVE. If the inversion
-# could make that return 0 on a broken pin, CI would go silently green — the
+# The pre-push gate (the `identity-pins` check of scripts/check-commit.sh) runs
+# `check-identity-pins.sh --mode=repo` in a container that has never heard of FY_LIVE. If the inversion
+# could make that return 0 on a broken pin, the pre-push check would go silently green — the
 # exact failure this whole rollout exists to prevent, introduced by the fix.
 setup_pins pins-repo
 reset_tripwire
@@ -729,7 +729,7 @@ grep -q 'DRY:' "${TMP}/5a.out" \
 	|| bad "5 repo mode: never pushes"
 
 # (b) the verdict is IDENTICAL across all three FY_LIVE states, on both a
-#     broken and a green manifest. This is the assertion CI depends on.
+#     broken and a green manifest. This is the assertion the pre-push check depends on.
 repo_rc() {   # <fy-live-spec> -> exit code
 	local rc=0
 	case "$1" in
@@ -755,12 +755,12 @@ GREEN_UNSET="$(repo_rc unset)"; GREEN_ZERO="$(repo_rc 0)"; GREEN_ONE="$(repo_rc 
 	&& ok "5 repo mode: green verdict identical for FY_LIVE unset / 0 / 1 (all 3)" \
 	|| bad "5 repo mode: green verdict identical across FY_LIVE" "unset=$GREEN_UNSET 0=$GREEN_ZERO 1=$GREEN_ONE"
 
-# (c) the gate CI actually runs, against the committed repo, with FY_LIVE unset.
+# (c) the gate the pre-push check actually runs, against the committed repo, with FY_LIVE unset.
 RC=0
 ( cd "$REPO_ROOT" && env -u FY_LIVE bash scripts/check-identity-pins.sh --mode=repo ) >"${TMP}/5c.out" 2>&1 || RC=$?
 [ "$RC" -eq 0 ] \
-	&& ok "5 repo mode: the real CI gate is green on the committed baseline with FY_LIVE unset" \
-	|| bad "5 repo mode: the real CI gate is green with FY_LIVE unset" "rc=$RC $(tail -3 "${TMP}/5c.out")"
+	&& ok "5 repo mode: the real pre-push gate is green on the committed baseline with FY_LIVE unset" \
+	|| bad "5 repo mode: the real pre-push gate is green with FY_LIVE unset" "rc=$RC $(tail -3 "${TMP}/5c.out")"
 
 echo
 echo "== Part 6/6: the bash and Python FY_LIVE judgments are the same judgment =="
