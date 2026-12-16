@@ -17,9 +17,9 @@ ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 CI=true FY_REQUIRE_PQ=1
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      libatomic1 age bash ca-certificates coreutils curl findutils git gawk grep sed \
+      libatomic1 age bash bc ca-certificates coreutils curl findutils git gawk grep sed \
       jq libc-bin locales logrotate openssh-client openssl perl procps python3 \
-      python3-pip rsync sudo util-linux xxd zstd xz-utils tar gzip bzip2 file \
+      python3-pip python3-venv rsync sudo util-linux xxd zstd xz-utils tar gzip bzip2 file \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=node /usr/local /usr/local
@@ -31,7 +31,8 @@ COPY --from=shellcheck /bin/shellcheck /usr/local/bin/shellcheck
 
 # The schema validator is installed by the repo's own sanctioned installer.
 COPY scripts/setup-schema-validator.sh /opt/commit-check/setup-schema-validator.sh
-RUN useradd --uid 1001 --create-home --shell /bin/bash runner \
+# Supplementary groups like a GitHub runner: tests/install-notify-route needs one.
+RUN useradd --uid 1001 --create-home --shell /bin/bash --groups adm,users runner \
  && echo 'runner ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/runner \
  && chmod 0440 /etc/sudoers.d/runner \
  && bash /opt/commit-check/setup-schema-validator.sh

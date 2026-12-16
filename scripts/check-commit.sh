@@ -48,7 +48,7 @@ SCHEMA_VERSION=1
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)" || exit 2
 
-usage() {
+usage_exit() {
 	echo "usage: bash scripts/check-commit.sh run <commit> [--only=<name>] | verify <commit>" >&2
 	exit 2
 }
@@ -113,7 +113,7 @@ verify_record() { # <full sha> -> 0 pass / 1 not pass. Prints one reason line wh
 }
 
 cmd_verify() {
-	[ "$#" -eq 1 ] || usage
+	[ "$#" -eq 1 ] || usage_exit
 	local sha
 	sha="$(resolve_commit "$1")"
 	if [ -z "$sha" ]; then
@@ -130,7 +130,7 @@ TMP_DIR=""
 CREATED_CONTAINER=""
 BUNDLE_REF=""
 
-cleanup() {
+remove_run_leftovers() {
 	if [ -n "$CREATED_CONTAINER" ]; then
 		docker rm -f "$CREATED_CONTAINER" >/dev/null 2>&1
 		CREATED_CONTAINER=""
@@ -144,7 +144,7 @@ cleanup() {
 	fi
 }
 
-refuse() { # <message>
+refuse_run() { # <message>
 	echo "refused: $1" >&2
 	exit 2
 }
@@ -154,15 +154,15 @@ assert_runner_matches_commit() { # <full sha>
 	local sha="$1" others
 	# shellcheck disable=SC2086 # GUARDED_RELPATHS is a fixed list of paths without spaces
 	if ! git -C "$REPO_ROOT" diff --quiet "$sha" -- $GUARDED_RELPATHS; then
-		refuse "scripts/check-commit.sh or scripts/commit-check/ differs from commit $sha (commit your change first)"
+		refuse_run "scripts/check-commit.sh or scripts/commit-check/ differs from commit $sha (commit your change first)"
 	fi
 	# shellcheck disable=SC2086
 	others="$(git -C "$REPO_ROOT" ls-files --others --exclude-standard -- $GUARDED_RELPATHS)"
 	if [ -n "$others" ]; then
-		refuse "untracked files under scripts/check-commit.sh or scripts/commit-check/: $(printf '%s' "$others" | tr '\n' ' ')"
+		refuse_run "untracked files under scripts/check-commit.sh or scripts/commit-check/: $(printf '%s' "$others" | tr '\n' ' ')"
 	fi
 	if ! git -C "$REPO_ROOT" cat-file -e "$sha:$CHECKS_LIST_RELPATH" 2>/dev/null; then
-		refuse "commit $sha has no $CHECKS_LIST_RELPATH"
+		refuse_run "commit $sha has no $CHECKS_LIST_RELPATH"
 	fi
 }
 
@@ -201,21 +201,21 @@ results_complete() { # <results.tsv>
 }
 
 cmd_run() {
-	[ "$#" -ge 1 ] || usage
+	[ "$#" -ge 1 ] || usage_exit
 	local rev="$1" only="" sha dir name started finished bundle results run_status record_tmp
 	shift
 	for arg in "$@"; do
 		case "$arg" in
 		--only=?*) only="${arg#--only=}" ;;
-		*) usage ;;
+		*) usage_exit ;;
 		esac
 	done
-	command -v jq >/dev/null 2>&1 || refuse "jq is not available"
-	command -v docker >/dev/null 2>&1 || refuse "docker is not available"
+	command -v jq >/dev/null 2>&1 || refuse_run "jq is not available"
+	command -v docker >/dev/null 2>&1 || refuse_run "docker is not available"
 
 	sha="$(resolve_commit "$rev")"
-	[ -n "$sha" ] || refuse "unknown commit: $rev"
-	dir="$(record_dir_for "$sha")" || refuse "cannot locate the record dir"
+	[ -n "$sha" ] || refuse_run "unknown commit: $rev"
+	dir="$(record_dir_for "$sha")" || refuse_run "cannot locate the record dir"
 	name="${CONTAINER_PREFIX}$(printf '%s' "$sha" | cut -c1-12)"
 
 	assert_runner_matches_commit "$sha"
@@ -225,18 +225,18 @@ cmd_run() {
 		exit 0
 	fi
 	if docker container inspect "$name" >/dev/null 2>&1; then
-		refuse "a container named $name already exists (not removed; remove it yourself if it is stale)"
+		refuse_run "a container named $name already exists (not removed; remove it yourself if it is stale)"
 	fi
 
-	TMP_DIR="$(mktemp -d "${TMPDIR:-/var/tmp}/check-commit.XXXXXX")" || refuse "cannot make a temp dir"
-	trap cleanup EXIT
+	TMP_DIR="$(mktemp -d "${TMPDIR:-/var/tmp}/check-commit.XXXXXX")" || refuse_run "cannot make a temp dir"
+	trap remove_run_leftovers EXIT
 	trap 'exit 130' INT TERM
 	bundle="$TMP_DIR/repo.bundle"
 	results="$TMP_DIR/results.tsv"
 
 	if [ -z "$only" ]; then
 		rm -f "$dir/$RECORD_FILE" "$dir/$RUN_LOG_FILE"
-		mkdir -p "$dir" || refuse "cannot make $dir"
+		mkdir -p "$dir" || refuse_run "cannot make $dir"
 	fi
 
 	echo "== build image ($IMAGE_NAME)"
@@ -304,11 +304,11 @@ cmd_run() {
 	exit $?
 }
 
-[ "$#" -ge 1 ] || usage
+[ "$#" -ge 1 ] || usage_exit
 sub="$1"
 shift
 case "$sub" in
 run) cmd_run "$@" ;;
 verify) cmd_verify "$@" ;;
-*) usage ;;
+*) usage_exit ;;
 esac

@@ -1102,7 +1102,8 @@ echo "=== T13: the library changes no existing script ==="
 # library exists to end.
 T13_ALLOWED_CONSUMERS="cycle-transition.sh install-rehearsal-preflight.sh"
 
-consumers="$(grep -rlF 'lib/cycle-context.sh' "${SCRIPTS_DIR}" 2>/dev/null | grep -vF 'lib/cycle-context.sh' || true)"
+# A .tsv is data and cannot source anything (the shellcheck baseline names the library's path).
+consumers="$(grep -rlF --exclude='*.tsv' 'lib/cycle-context.sh' "${SCRIPTS_DIR}" 2>/dev/null | grep -vF 'lib/cycle-context.sh' || true)"
 t13_unexpected=""
 while IFS= read -r c; do
 	[ -n "$c" ] || continue
