@@ -391,7 +391,9 @@ make_rc_repo() { # <checks.list content (printf format)> [package-lock tweak]
 		if [ -n "${2:-}" ]; then printf '{"name":"x","version":"1.0.0","dependencies":{"left-pad":"1.3.0"}}\n' >package.json; fi
 		git add -A
 		git commit -qm rc
-		git bundle create "$T/rc.bundle" HEAD >/dev/null 2>&1
+		# the same form check-commit.sh makes: one ref of its own, no branch, no HEAD
+		git update-ref "refs/commit-check/$(git rev-parse HEAD)" HEAD
+		git bundle create "$T/rc.bundle" "refs/commit-check/$(git rev-parse HEAD)" >/dev/null 2>&1
 	)
 	RC_SHA="$(git -C "$T/rc" rev-parse HEAD)"
 }

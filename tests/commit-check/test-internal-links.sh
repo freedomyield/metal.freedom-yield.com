@@ -91,6 +91,7 @@ want "L a list with no usable line -> red" internal-links 1
 
 new_tree; rm "$TREE/deploy/feed-excludes.txt"
 want "L an unreadable (missing) list -> red" internal-links 1
+if grep -q "cannot read" "$OUT"; then t_pass "L ... for that reason"; else t_fail "L ... for that reason" "$(tail -2 "$OUT" | tr '\n' '|')"; fi
 
 new_tree; rm "$TREE/public/index.html"
 want "L zero HTML files -> red" internal-links 1

@@ -7,7 +7,7 @@
 set -u
 cd "$(dirname "$0")/../../.." || exit 1
 
-work="$(mktemp -d)" || exit 1
+work="$(mktemp -d "${TMPDIR:-/tmp}/caddyfile-check.XXXXXX")" || exit 1
 trap 'rm -rf "$work"' EXIT
 export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config"
 export DOMAIN=metal.freedom-yield.com

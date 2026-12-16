@@ -25,6 +25,17 @@ S_CC=tests/commit-check/test-check-commit.sh
 S_IL=tests/commit-check/test-internal-links.sh
 S_SC=tests/commit-check/test-shellcheck-check.sh
 
+# The unbroken suites must be green here first, or "caught" would mean nothing
+# (a sandbox that makes every suite fail would make every mutant look caught).
+for suite in $S_CC $S_IL $S_SC; do
+	if ! bash "$REPO_ROOT/$suite" >"$T/base.out" 2>&1; then
+		echo "BASELINE RED: $suite is not green without a mutation; no mutant was run" >&2
+		tail -5 "$T/base.out" >&2
+		exit 1
+	fi
+done
+echo "baseline: the three suites are green without a mutation"
+
 survived=0
 applied=0
 # mutant <name> <suite> <file> <old text> <new text>
@@ -57,8 +68,7 @@ PY
 	fi
 }
 
-# The broken copy is made fresh each time: remove the previous one with the guard's
-# own rule (only a dir under $T).
+# The broken copy is made fresh each time (only the contents of a dir under $T go).
 tg_remove_tmpdir_contents() {
 	[ -d "$1" ] && find "$1" -mindepth 1 -delete
 	return 0
@@ -121,8 +131,11 @@ mutant "run-checks: a check keeps the list's stdin" $S_CC $RC '	bash -c "$cmd" <
 mutant "run-checks: stops at the first failing check" $S_CC $RC '	printf '"'"'%s\t%s\t%s\n'"'"' "$name" "$rc" "$((SECONDS - started))" >>"$RESULTS_FILE"' '	printf '"'"'%s\t%s\t%s\n'"'"' "$name" "$rc" "$((SECONDS - started))" >>"$RESULTS_FILE"
 	[ "$rc" -eq 0 ] || break'
 mutant "run-checks: checks run after npm ci failed" $S_CC $RC 'if ! npm ci --no-audit --no-fund </dev/null; then' 'if false; then'
+mutant "run-checks: clones a bundle that has no branch (empty repo)" $S_CC $RC 'git init --quiet "$WORK_DIR" || exit 1
+# The bundle carries one ref of the runner'"'"'s own making; take every ref it has.
+git -C "$WORK_DIR" fetch --quiet "$BUNDLE_PATH" '"'"'+refs/*:refs/bundle/*'"'"' || exit 1' 'git clone --quiet --no-checkout "$BUNDLE_PATH" "$WORK_DIR" || exit 1'
 mutant "run-checks: the result code is not kept" $S_CC $RC '"$name" "$rc" "$((SECONDS - started))"' '"$name" 0 "$((SECONDS - started))"'
-mutant "run-checks: an unknown --only name still ends COMPLETE" $S_CC $RC '	if [ -n "$only" ] && [ "$ran" -eq 0 ]; then' '	if false; then'
+mutant "run-checks: an unknown --only name still ends COMPLETE" $S_CC $RC 'if [ -n "$only" ] && [ "$ran" -eq 0 ]; then' 'if false; then'
 # ---- internal-links ---------------------------------------------------------------
 mutant "internal-links: a link with .. is not refused" $S_IL $IL '		*..*)' '		NEVERMATCH)'
 mutant "internal-links: prefix matched anywhere in the path" $S_IL $IL 'case "$rel" in "$e"*) return 0 ;; esac' 'case "$rel" in *"$e"*) return 0 ;; esac'

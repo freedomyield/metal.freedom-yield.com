@@ -47,7 +47,9 @@ if [ ! -r "$BUNDLE_PATH" ]; then
 	exit 1
 fi
 rm -rf "$WORK_DIR"
-git clone --quiet --no-checkout "$BUNDLE_PATH" "$WORK_DIR" || exit 1
+git init --quiet "$WORK_DIR" || exit 1
+# The bundle carries one ref of the runner's own making; take every ref it has.
+git -C "$WORK_DIR" fetch --quiet "$BUNDLE_PATH" '+refs/*:refs/bundle/*' || exit 1
 git -C "$WORK_DIR" checkout --quiet --detach "$commit" || exit 1
 head_sha="$(git -C "$WORK_DIR" rev-parse HEAD)"
 if [ "$head_sha" != "$commit" ]; then

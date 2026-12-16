@@ -51,7 +51,7 @@ if [ "${#files[@]}" -eq 0 ]; then
 	exit 1
 fi
 
-out="$(mktemp)" || exit 1
+out="$(mktemp "${TMPDIR:-/tmp}/shellcheck-out.XXXXXX")" || exit 1
 trap 'rm -f "$out"' EXIT
 shellcheck -x -S warning -f json "${files[@]}" >"$out"
 rc=$?

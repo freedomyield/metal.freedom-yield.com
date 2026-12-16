@@ -26,7 +26,7 @@ fi
 
 jq empty "$JSON" >/dev/null
 
-allowed="$(mktemp)"
+allowed="$(mktemp "${TMPDIR:-/tmp}/allowed-signers.XXXXXX")"
 trap 'rm -f "$allowed"' EXIT
 printf '%s %s\n' "freedom-yield" "$(cat "$PUB")" >"$allowed"
 

@@ -228,7 +228,7 @@ cmd_run() {
 		refuse "a container named $name already exists (not removed; remove it yourself if it is stale)"
 	fi
 
-	TMP_DIR="$(mktemp -d)" || refuse "cannot make a temp dir"
+	TMP_DIR="$(mktemp -d "${TMPDIR:-/var/tmp}/check-commit.XXXXXX")" || refuse "cannot make a temp dir"
 	trap cleanup EXIT
 	trap 'exit 130' INT TERM
 	bundle="$TMP_DIR/repo.bundle"
