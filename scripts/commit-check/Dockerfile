@@ -19,7 +19,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       libatomic1 age bash bc ca-certificates coreutils curl findutils git gawk grep sed \
       jq libc-bin locales logrotate openssh-client openssl perl procps python3 \
-      python3-pip python3-venv rsync sudo util-linux xxd zstd xz-utils tar gzip bzip2 file \
+      python3-jsonschema python3-pip python3-venv rsync sudo util-linux xxd zstd xz-utils tar gzip bzip2 file \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=node /usr/local /usr/local
@@ -29,7 +29,8 @@ COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
 COPY --from=gitleaks /usr/bin/gitleaks /usr/local/bin/gitleaks
 COPY --from=shellcheck /bin/shellcheck /usr/local/bin/shellcheck
 
-# The schema validator is installed by the repo's own sanctioned installer.
+# The repo's own sanctioned installer confirms a schema validator. It finds python3+jsonschema
+# (apt, above), the one the GitHub runner had, and so does not install ajv, which is stricter.
 COPY scripts/setup-schema-validator.sh /opt/commit-check/setup-schema-validator.sh
 # Supplementary groups like a GitHub runner: tests/install-notify-route needs one.
 RUN useradd --uid 1001 --create-home --shell /bin/bash --groups adm,users runner \
