@@ -441,6 +441,8 @@ echo "=== case 9: malformed fields are quarantined like any schema break ==="
 for bad in \
 	'.web_tls = {started_at: 1700000000, runs: 2, pushed: true}' \
 	'.web_tls = {started_at: 1700000000, runs: 2, pushed: ["frozen"]}' \
+	'.web_tls = {started_at: 1700000000, runs: 2, pushed: {"a": "expiring"}}' \
+	'.web_body = {started_at: 1700000000, runs: 2, pushed: {}}' \
 	'.web_tls = {started_at: 1700000000, runs: 2, pushed: ["token_missing"]}' \
 	'.web_tls = {started_at: 1700000000, runs: 0, pushed: []}' \
 	'.web_tls = {started_at: 1700000000, runs: 1.5, pushed: []}' \
