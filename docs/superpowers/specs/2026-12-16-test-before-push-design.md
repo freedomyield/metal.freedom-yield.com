@@ -28,6 +28,7 @@
 
 - 使う: `tests/run-all-tests.sh`（名簿の照合つき）・`scripts/setup-schema-validator.sh`・`scripts/check-identity-pins.sh`・`scripts/check-identity-pq.sh`・`scripts/apply-external-link-attrs.sh`・`deploy/feed-excludes.txt`
 - コンテナの道具は、公式の像から `COPY --from` で取る（node 26・docker の CLI と compose・gitleaks v8.30.1・shellcheck v0.9.0）。Caddy は `caddy/Dockerfile` と同じ作り（rate-limit の部品入り）を像の中で build する。素の `caddy:2-alpine` はこの repo の Caddyfile の `rate_limit` を読めず、元の `caddy` の job は赤だった。repo に新しいパッケージは足さない
+- 箱の中身は GitHub の箱に合わせる。最初の全体の検査で足りなかった物を足した: `bc`・`python3-venv`・補助のグループ（adm・users）・`python3-jsonschema`（GitHub の箱が使っていた検査の道具。`ajv` は判定が厳しく、この repo のスキーマを受け付けない）
 - 土台は `ubuntu:26.04`（今の `tests` の job と同じ版）。Mac の CPU に合わせて arm64 で動く（GitHub は x64。違いは残る）
 
 ## 2. 定義の表
@@ -103,6 +104,7 @@
 2. 監査の項目に「合格の記録があるか（`verify`）」と「GitHub の自動処理が、反映とその直前の検査だけか」を足す。置き場は `docs/OPERATING_MODEL.md` の W6
 3. 承認 → push → 反映が届いたかの短い確かめ
 - 平日 9:30・12:00 の Docker の再起動の 30 分前からは始めない。切れたら不合格になり、流し直す
+- 1 回にかかる時間は約 18 分（2026-12-16 の実測。`repo-tests` が約 16 分、`shellcheck` が約 1 分）
 - `.githooks/` は変えない。記録の無い push を機械では止めない（監査で見る）
 
 ### 残る弱点
