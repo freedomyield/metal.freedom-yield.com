@@ -4,7 +4,11 @@
 # password-less sudo, like a GitHub runner. No git user is configured (as on a runner).
 FROM node:26-bookworm-slim AS node
 FROM docker:cli AS dockercli
-FROM caddy:2-alpine AS caddy
+# The stock caddy:2-alpine has no rate_limit directive, so it cannot read this repo's
+# Caddyfile (validate.yml's old `caddy` job was always red for that reason). Build the
+# same binary caddy/Dockerfile builds: stock caddy plus the rate-limit module.
+FROM caddy:2-builder-alpine AS caddy
+RUN xcaddy build --with github.com/mholt/caddy-ratelimit
 FROM ghcr.io/gitleaks/gitleaks:v8.30.1 AS gitleaks
 FROM koalaman/shellcheck:v0.9.0 AS shellcheck
 
