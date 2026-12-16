@@ -347,7 +347,7 @@ Added 2026-12-16 when the GitHub `uptime.yml` watch was moved off GitHub (design
 | Field | What is measured | Reasons (the words kept in `pushed`) | Priority |
 |---|---|---|---|
 | `web_tls` | end date of the certificate a visitor is served (`openssl s_client -servername <host>` toward the public name, so it is the edge CDN's certificate, not the origin's) | `expiring`: fewer than `WEB_TLS_MIN_SECONDS` (604800, 7 days) left, expiry already passed included. `unreadable`: the end date could not be read | high |
-| `web_body` | `GET ${WEB_URL}/`, body saved to a scratch file | `unreachable`: status other than 200, or curl failed. `token_missing`: 200 but the text `WEB_BODY_TOKEN` (`Freedom Yield`) is absent | high |
+| `web_body` | `GET ${WEB_URL}/`, body saved to a scratch file | `unreachable`: status other than 200 (a redirect is not followed, so it counts), or curl failed. `token_missing`: 200 but the text `WEB_BODY_TOKEN` (`Freedom Yield`) is absent | high |
 
 Exactly 604800 s left is healthy; 604799 s is `expiring`. A certificate or page that cannot be read is never treated as healthy: `unreadable` and `unreachable` count as problems. The body is matched on a file, not through `echo | grep -q` (that pipe can die of SIGPIPE and report a false miss). If the scratch file cannot be created the body cannot be read either, so it is reported as a problem, not as healthy.
 
@@ -361,9 +361,9 @@ Exactly 604800 s left is healthy; 604799 s is `expiring`. A certificate or page 
 
 `started_at` and `runs` are observations and advance every run. A reason is added to `pushed`, and the field is cleared after a recovery, only when `fyd_notify` returned 0. If the push cannot be kept (return 2), `pushed` does not advance, the run exits 6 (§3), and the next run sends it once; a recovery that cannot be sent leaves the field in place and is retried the same way.
 
-Push titles (all in Japanese, as sent): `公開サイトの証明書が残り N 日`, or `公開サイトの証明書が期限切れ` once the date has passed; `公開サイトの証明書の期限を読めない`; `公開サイトの本文に「Freedom Yield」が無い`; `公開サイトのトップページを取れない`. Recovery titles: `公開サイトの証明書 正常化` and `公開サイトの本文 正常化`. Bodies follow the usual fact, duration, what to check, impact order. They never contain the origin address. Because the certificate is the one visitors see, the first thing to check is the edge CDN's certificate screen, then the origin.
+Push titles (all in Japanese, as sent): `公開サイトの証明書が残り N 日` (N is whole days, rounded down, so the last day reads `残り 0 日`), or `公開サイトの証明書が期限切れ` once the date has passed; `公開サイトの証明書の期限を読めない`; `公開サイトの本文に「Freedom Yield」が無い` (the quoted word is `WEB_BODY_TOKEN`); `公開サイトのトップページを取れない`. Recovery titles: `公開サイトの証明書 正常化` and `公開サイトの本文 正常化`. Bodies follow the usual fact, duration, what to check, impact order. They never contain the origin address. Because the certificate is the one visitors see, the first thing to check is the edge CDN's certificate screen, then the origin.
 
-**What it costs.** No new environment variable and no new cron entry; nothing is added to the cron env. A healthy run now makes **two more outbound connections** (one `GET /` of the public site and one TLS handshake), each capped at `WEB_PROBE_MAX_TIME` (10 s). It needs `openssl` and `timeout` on the validator host; a missing `openssl` shows up as `unreadable`, never as healthy.
+**What it costs.** No new environment variable and no new cron entry; nothing is added to the cron env. A healthy run now makes **two more outbound connections** (one `GET /` of the public site and one TLS handshake), each capped at `WEB_PROBE_MAX_TIME` (10 s). It needs `openssl` and `timeout` on the validator host; a missing `openssl`, `timeout` or GNU `date -d` shows up as `unreadable`, never as healthy. The certificate end date and the 7-day threshold appear in the body of the `expiring` push.
 
 **Test:** `tests/anomalies/test-web-tls-body.sh` (multi-run end-to-end in a sandbox with fake `curl` / `openssl` / `date`; unit boundaries for `web_tls_reason`).
 
@@ -861,27 +861,27 @@ The validator-host monitors (§2) and the web-host watch (§14) cover each other
 
 ### 15.2 What it looks at
 
-One fetch of the public `/api/validator.json` per run, reduced to three results:
+One fetch of the public `/api/validator.json` per run, reduced to three results (the words `ok`, `bad` and `unknown` are the ones written to `watch.log`, §15.9):
 
 | Result | Condition | Effect on state |
 |---|---|---|
 | ok | fetched, and `observedAt` is at most 3600 s old | failure count back to 0; if an alert was announced, one recovery push |
-| failing | HTTP status not 200, not JSON (or not an object), `observedAt` missing or unreadable or more than 300 s in the future, older than 3600 s outside the renewal window, or the fetch failed **while the Mac's own connection is alive** | counts as one failed run |
+| bad | HTTP status not 200, not JSON (or not an object), `observedAt` missing or unreadable or more than 300 s in the future, older than 3600 s outside the renewal window, or the fetch failed **while the Mac's own connection is alive** | counts as one failed run |
 | unknown | the fetch failed and the Mac's connection is also down, or `observedAt` is old but inside the renewal window (`endTime` − 1800 s to `endTime` + 21600 s, both ends included) | nothing changes: not counted, not a recovery either |
 
-`endTime` is used for that exception only when it is a real integer (a string, `null`, a boolean or a missing field gives no exception, so the result is failing).
+`endTime` is used for that exception only when it is a real integer (a string, `null`, a boolean or a missing field gives no exception, so the result is bad).
 
 ### 15.3 When it sounds
 
-- Two consecutive failing runs send one push (`【高】公開サイトの更新が止まっています（Mac の見張り）`). While the alert stays announced, later failing runs are silent.
-- The first ok run after an announced alert sends one recovery push (`【通常】公開サイトの更新が戻りました（Mac の見張り）`) saying roughly how many minutes it lasted. An ok run after a single unannounced failure is silent.
-- If the previous failing run was more than 2400 s ago, the failures are not counted as consecutive and the count restarts at 1. This stops a single failure just after the Mac wakes from sleep from sounding.
+- Two consecutive bad runs send one push (`【高】公開サイトの更新が止まっています（Mac の見張り）`). While the alert stays announced, later bad runs are silent.
+- The first ok run after an announced alert sends one recovery push (`【通常】公開サイトの更新が戻りました（Mac の見張り）`) saying roughly how many minutes it lasted. An ok run after a single unannounced bad run is silent.
+- If the previous bad run was more than 2400 s ago, the failures are not counted as consecutive and the count restarts at 1. This stops a single failure just after the Mac wakes from sleep from sounding.
 - A push that could not be delivered does not mark the alert as announced; the next run sends it again (a failed recovery likewise).
 - Detection delay: because the file's limit is 60 minutes and runs are 15 minutes apart, a stop is noticed about 75 to 90 minutes after the last update.
 
 ### 15.4 Checking the Mac's own connection
 
-Only when the fetch itself failed, the script fetches `http://captive.apple.com/hotspot-detect.html` once (the page macOS uses itself). Status 200 with `Success` in the body means the connection is alive, so the failure is the site's and counts. Anything else (failure, redirect, 200 without `Success`) means the Mac is offline or behind a login page, and the result is unknown. A successful fetch never touches that page.
+Only when the fetch itself failed, the script fetches `http://captive.apple.com/hotspot-detect.html` once (the page macOS uses itself). Status 200 with `Success` in the body means the connection is alive, so the failure is the site's and counts as bad (`network_error`). Anything else (failure, redirect, 200 without `Success`) means the Mac is offline or behind a login page, and the result is unknown (`offline`). A successful fetch never touches that page.
 
 ### 15.5 Limits: when it is not watching
 
@@ -901,8 +901,8 @@ The body also says what was seen (in Japanese), the last `observedAt` in JST whe
 |---|---|
 | `.config/metal.freedom-yield.com/scripts/mac-watch.py` | the installed copy (mode 700). The directory name comes from `FYD_PROJECT_CONFIG_REL` in `scripts/lib/operator-paths.sh` |
 | `Library/LaunchAgents/com.freedom-yield.metal.mac-watch.plist` | the launchd job: every 900 s plus once at load, `FY_LIVE=1` as its only environment, no `KeepAlive`, stdout and stderr to `/dev/null` |
-| `.local/state/metal.freedom-yield.com/mac-watch/state.json` | `status` (`ok` or `alerting`), `consecutive_failures`, `first_failed_at`, `last_failed_at`, `reason` (directory mode 700, file mode 600) |
-| `.local/state/metal.freedom-yield.com/mac-watch/watch.log` | one line per run: UTC time, result, reason, count, push outcome. Rotated at 262144 bytes, one previous generation kept |
+| `.local/state/metal.freedom-yield.com/mac-watch/state.json` | `status` (`ok` or `alerting`), `consecutive_failures`, `first_failed_at`, `last_failed_at`, `reason` (directory mode 700, file mode 600). `state.json.tmp` is the temporary copy written before a push and renamed over it afterwards |
+| `.local/state/metal.freedom-yield.com/mac-watch/watch.log` | one line per run (§15.9). Rotated at 262144 bytes, one previous generation kept (`watch.log.1`) |
 
 The notify CLI is found at `$NOTIFY_CLI` when set, otherwise `~/htdocs/00_INFRA_TOOLS/notify/bin/notify`; the path is written into the plist. The two fetched URLs are fixed in the script and cannot be changed by an argument or the environment.
 
@@ -924,18 +924,38 @@ bash scripts/operator-local/install-mac-watch.sh --test-notice
 bash scripts/operator-local/install-mac-watch.sh --uninstall
 ```
 
-`--apply` first checks that python, the notify CLI and curl exist and changes nothing if one is missing; an already registered job is booted out first; if the bootstrap fails the installer exits non-zero and says it is **not** registered. `--uninstall` boots the job out (nothing registered is fine) and refuses to delete files while a registration is still present; it removes the plist, the installed copy and the named state files by name (no recursive delete), then the directories only if empty; anything else found there is left. A second `--uninstall` also exits 0. After editing `mac-watch.py` in the repository, run `--apply` once more.
+`--apply` first checks that python, the notify CLI, curl and the script itself exist and changes nothing if one is missing (exit 4); an already registered job is booted out first (`--apply` and `--uninstall` both wait for the registration to disappear, checking every 2 s up to 5 times, because `launchctl bootout` can return while the job is still running; if it is still there the installer stops with exit 5 and replaces or removes nothing); if the bootstrap fails the installer exits 5 and says it is **not** registered (the copy and the plist are already placed). `--uninstall` boots the job out (nothing registered is fine) and refuses to delete files while a registration is still present; it removes the plist, the installed copy and the named state files (`state.json`, `state.json.tmp`, `watch.log`, `watch.log.1`) by name (no recursive delete), then the state directory only if empty; anything else found there is left, and the shared `scripts/` directory of the project config is never removed. A second `--uninstall` also exits 0. `--test-notice` stops with exit 4 when the installed copy is missing; otherwise its exit code is the script's (0 delivered, 6 not delivered, 7 state directory not writable).
+
+Installer exit codes: 0 done; 2 unknown or extra argument; 3 not macOS; 4 a prerequisite is missing (nothing changed); 5 the launchd registration failed or is still present; 1 or another status: the step that failed (copy, plist, `plutil -lint`). After editing `mac-watch.py` in the repository, run `--apply` once more.
 
 ### 15.9 Reading the log and the exit code
 
-`tail -n 5 ~/.local/state/metal.freedom-yield.com/mac-watch/watch.log` shows the last runs. A run that is not live (`FY_LIVE` not `1`) prints `DRY: would …` to stderr and sends, saves and logs nothing.
+`tail -n 5 ~/.local/state/metal.freedom-yield.com/mac-watch/watch.log` shows the last runs. A run that is not live (`FY_LIVE` not `1`) prints `DRY: verdict=… reason=…` and `DRY: would …` lines to stderr and sends, saves and logs nothing.
 
 | Exit | Meaning |
 |---|---|
 | 0 | The run finished (also when it saw a failure) |
+| 2 | Usage error (unknown command, `--notify-cli` missing) |
 | 1 | Unexpected error (also written to the log) |
 | 6 | A push could not be delivered; the count advanced but the status did not change, so the next run sends it again |
-| 7 | The temporary state file could not be written; nothing was sent (otherwise the same alert would repeat forever) |
+| 7 | The state directory or the temporary state file could not be written; nothing was sent (otherwise the same alert would repeat forever) |
+
+A `run` line has fixed fields:
+
+```
+2026-12-16T01:15:00Z result=bad reason=stale failures=2 notice=alert_sent
+```
+
+| Field | Meaning |
+|---|---|
+| (first) | UTC time of the run |
+| `result` | `ok`, `bad` or `unknown` (§15.2) |
+| `reason` | `-` when ok; for `bad`: `http_status`, `not_json`, `not_object`, `observed_missing`, `observed_unreadable`, `observed_future`, `stale`, `network_error`; for `unknown`: `offline`, `renewal_window` |
+| `failures` | the consecutive-failure count that was saved; `-1` when neither state could be saved |
+| `notice` | `none`, `alert_sent`, `alert_failed`, `recover_sent` or `recover_failed` |
+| `note` | only when present: `state_reset` (the state file was broken and the run started from ok, 0) |
+
+Other lines: `<UTC> test_notice=sent` or `test_notice=failed` (from `--test-notice`), `<UTC> unwritable_temp_state` (exit 7), `<UTC> unexpected_error=<exception name>` (exit 1).
 
 A broken `state.json` is not an error: the run starts from "ok, count 0" and logs one line. The worst case is one repeated alert, never silence.
 
