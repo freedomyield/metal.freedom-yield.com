@@ -953,7 +953,7 @@ A `run` line has fixed fields:
 | `reason` | `-` when ok; for `bad`: `http_status`, `not_json`, `not_object`, `observed_missing`, `observed_unreadable`, `observed_future`, `stale`, `network_error`; for `unknown`: `offline`, `renewal_window` |
 | `failures` | the consecutive-failure count that was saved; `-1` when neither state could be saved |
 | `notice` | `none`, `alert_sent`, `alert_failed`, `recover_sent` or `recover_failed` |
-| `note` | only when present: `state_reset` (the state file was broken and the run started from ok, 0) |
+| `note` | only when present, comma-joined: `state_reset` (the state file was broken or held an unusable value, and the run started from ok, 0) and/or `notice_text_error=<exception name>` (the detailed notice text could not be built, so the push went out with a short text that carries no values) |
 
 Other lines: `<UTC> test_notice=sent` or `test_notice=failed` (from `--test-notice`), `<UTC> unwritable_temp_state` (exit 7), `<UTC> unexpected_error=<exception name>` (exit 1).
 

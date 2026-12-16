@@ -52,6 +52,10 @@ NOTIFY_PROJECT = "Metal"
 LIVE_ENV = "FY_LIVE"
 OBSERVED_AT_FORM = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 JST = datetime.timezone(datetime.timedelta(hours=9))
+JSON_ERRORS = (ValueError, RecursionError)  # json.loads/load on any bytes (UnicodeDecodeError is a ValueError)
+MAX_CONSECUTIVE_FAILURES = 1000000  # 15-minute runs: about 28 years; a bigger count is a broken state
+UNREADABLE_TIME_TEXT = "日時として表せない値"
+LOOK_ORDER_LINE = "見る順: 1) 公開サイトを開く 2) web host 3) validator host（docs/MONITORING_OPS.md 15 章）"
 
 EXIT_OK, EXIT_UNEXPECTED, EXIT_USAGE, EXIT_NOTICE_FAILED, EXIT_STATE_UNWRITABLE = 0, 1, 2, 6, 7
 
@@ -69,6 +73,11 @@ REASON_TEXT = {
     "observed_future": "validator.json の observedAt が先の時刻です",
     "stale": "validator.json の observedAt が 60 分より古いままです",
     "network_error": "公開サイトに繋がりません（この Mac の回線は生きています）",
+}
+FALLBACK_BODY = {  # sent when the detailed text cannot be built; carries no value
+    "alert": "公開サイトの更新が止まった状態が続いています。細部の文は組めませんでした。"
+             "この Mac の watch.log を見てください。\n" + LOOK_ORDER_LINE,
+    "recover": "公開サイトの更新が見えるようになりました。細部の文は組めませんでした。",
 }
 OK_STATE = {"status": "ok", "consecutive_failures": 0, "first_failed_at": None,
             "last_failed_at": None, "reason": None}
@@ -108,7 +117,7 @@ def judge(fetch_result, now, reference_alive):
         return verdict("bad", "http_status")
     try:
         doc = json.loads(fetch_result["body"].decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
+    except JSON_ERRORS:
         return verdict("bad", "not_json")
     if not isinstance(doc, dict):
         return verdict("bad", "not_object")
@@ -150,8 +159,17 @@ def advance(state, verdict, now):
     return base, base, None
 
 
+def jst_datetime(epoch):
+    """The JST datetime of an epoch, or None when the platform cannot represent it."""
+    try:
+        return datetime.datetime.fromtimestamp(epoch, JST)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
 def format_jst(epoch):
-    return datetime.datetime.fromtimestamp(epoch, JST).strftime("%Y-%m-%d %H:%M JST")
+    moment = jst_datetime(epoch)
+    return UNREADABLE_TIME_TEXT if moment is None else moment.strftime("%Y-%m-%d %H:%M JST")
 
 
 def build_notice(kind, state_before, state_after, verdict, now):
@@ -166,19 +184,20 @@ def build_notice(kind, state_before, state_after, verdict, now):
     if verdict["observed_epoch"] is not None:
         lines.append("最後の更新: " + format_jst(verdict["observed_epoch"]))
     lines.append("いつから: " + format_jst(state_after["first_failed_at"]) + "（続けて %d 回）" % state_after["consecutive_failures"])
-    lines.append("見る順: 1) 公開サイトを開く 2) web host 3) validator host（docs/MONITORING_OPS.md 15 章）")
+    lines.append(LOOK_ORDER_LINE)
     return TITLES["alert"], "\n".join(lines)
 
 
 def state_is_valid(obj):
-    def int_or_none(value):
-        return value is None or (isinstance(value, int) and not isinstance(value, bool))
+    def time_or_none(value):
+        return value is None or (isinstance(value, int) and not isinstance(value, bool)
+                                 and jst_datetime(value) is not None)
     return (isinstance(obj, dict)
             and set(obj) == set(OK_STATE)
             and obj["status"] in ("ok", "alerting")
             and isinstance(obj["consecutive_failures"], int) and not isinstance(obj["consecutive_failures"], bool)
-            and obj["consecutive_failures"] >= 0
-            and int_or_none(obj["first_failed_at"]) and int_or_none(obj["last_failed_at"])
+            and 0 <= obj["consecutive_failures"] <= MAX_CONSECUTIVE_FAILURES
+            and time_or_none(obj["first_failed_at"]) and time_or_none(obj["last_failed_at"])
             and (obj["reason"] is None or isinstance(obj["reason"], str)))
 
 
@@ -214,7 +233,7 @@ def send_notice(notify_cli, title, body, runner=subprocess.run):
         done = runner([sys.executable, "-I", notify_cli, "send"], input=payload.encode("utf-8"),
                       capture_output=True, timeout=NOTIFY_TIMEOUT_SECONDS)
         out = json.loads(done.stdout.decode("utf-8"))
-    except (OSError, subprocess.SubprocessError, ValueError):
+    except (OSError, subprocess.SubprocessError) + JSON_ERRORS:
         return False
     return done.returncode == 0 and isinstance(out, dict) and out.get("ok") is True and out.get("sent") is True
 
@@ -234,7 +253,7 @@ def load_state(state_dir):
     try:
         with open(path, encoding="utf-8") as handle:
             obj = json.load(handle)
-    except (OSError, ValueError):
+    except (OSError,) + JSON_ERRORS:
         return dict(OK_STATE), "state_reset"
     if not state_is_valid(obj):
         return dict(OK_STATE), "state_reset"
@@ -272,6 +291,15 @@ def utc_stamp(now):
 
 # ---------------------------------------------------------------- the two commands
 
+def compose_notice(kind, state_before, state_after, verdict, now):
+    """-> (title, body, error_name|None). A failure while building the text sends the value-free text."""
+    try:
+        title, body = build_notice(kind, state_before, state_after, verdict, now)
+        return title, body, None
+    except Exception as exc:  # the one place a broad catch is right: a notice must go out whatever the text did
+        return TITLES[kind], FALLBACK_BODY[kind], type(exc).__name__
+
+
 def run_once(*, now, live, state_dir, notify_cli, fetcher=None, sender=None, reference=None):
     """One look. Returns the exit code. fetcher/sender/reference are injected by tests only."""
     fetcher = fetcher or fetch
@@ -286,13 +314,15 @@ def run_once(*, now, live, state_dir, notify_cli, fetcher=None, sender=None, ref
     state, note = load_state(state_dir) if live else (dict(OK_STATE), None)
     verdict = judge(fetcher(VALIDATOR_URL), now, reference)
     ok_state, failed_state, kind = advance(state, verdict, now)
-    title = body = None
+    title = body = text_error = None
     if kind:
-        title, body = build_notice(kind, state, ok_state, verdict, now)
+        title, body, text_error = compose_notice(kind, state, ok_state, verdict, now)
+    notes = [word for word in (note, "notice_text_error=" + text_error if text_error else None) if word]
     if not live:
         sys.stderr.write("DRY: verdict=%s reason=%s\n" % (verdict["status"], verdict["reason"]))
         if kind:
-            sys.stderr.write("DRY: would send notice: %s\n" % title)
+            sys.stderr.write("DRY: would send notice: %s%s\n" % (
+                title, " notice_text_error=" + text_error if text_error else ""))
         sys.stderr.write("DRY: would save state: %s\n" % json.dumps(ok_state))
         return EXIT_OK
     exit_code, notice_word = EXIT_OK, "none"
@@ -318,7 +348,7 @@ def run_once(*, now, live, state_dir, notify_cli, fetcher=None, sender=None, ref
         commit_temp_state(state_dir)
     write_log_line(state_dir, "%s result=%s reason=%s failures=%d notice=%s%s" % (
         utc_stamp(now), verdict["status"], verdict["reason"] or "-", final_state["consecutive_failures"]
-        if final_state else -1, notice_word, " note=" + note if note else ""))
+        if final_state else -1, notice_word, " note=" + ",".join(notes) if notes else ""))
     return exit_code
 
 

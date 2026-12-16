@@ -392,6 +392,183 @@ class RunOnce(unittest.TestCase):
         self.assertEqual(self.sent, [])
 
 
+class Hardened(unittest.TestCase):
+    """Any fetched body and any state.json content ends in ok / bad / unknown or a state reset:
+    no exception, exit 0, and the second bad run in a row sends exactly one notice (design chapter 5)."""
+
+    OLD = b'"observedAt":"2020-01-01T00:00:00Z"'
+    BAD_BODIES = {
+        "empty": b"",
+        "truncated json": b'{"observedAt":"2020-01-01T00:00:00Z"',
+        "deep array": b"[" * 200000,
+        "deep object": b'{"a":' * 100000,
+        "far future observedAt": b'{"observedAt":"9999-12-31T23:59:59Z"}',
+        "year 1 observedAt": b'{"observedAt":"0001-01-01T00:00:00Z"}',
+        "year 0 observedAt": b'{"observedAt":"0000-01-01T00:00:00Z"}',
+        "array observedAt": b'{"observedAt":["2020-01-01T00:00:00Z"]}',
+        "lone surrogate observedAt": b'{"observedAt":"\\ud800"}',
+        "trailing newline observedAt": b'{"observedAt":"2020-01-01T00:00:00Z\\n"}',
+        "5000 digit integer": b'{' + OLD + b',"x":' + b"9" * 5000 + b"}",
+        "NaN": b'{' + OLD + b',"x":NaN}',
+        "1e400": b'{' + OLD + b',"x":1e400}',
+        "huge endTime": b'{' + OLD + b',"endTime":' + b"9" * 400 + b"}",
+    }
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="mac-watch-test.")
+        self.state_dir = os.path.join(self.root, "state")
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def series(self, body, state_bytes=None, runs=8):
+        """Run `runs` looks 900 s apart. -> (exit codes, notices sent so far after each run, log lines)."""
+        if state_bytes is not None:
+            os.makedirs(self.state_dir)
+            with open(os.path.join(self.state_dir, "state.json"), "wb") as handle:
+                handle.write(state_bytes)
+        sent, codes, sent_after = [], [], []
+        for index in range(runs):
+            codes.append(mw.run_once(
+                now=NOW + 900 * index, live=True, state_dir=self.state_dir, notify_cli="/x/notify",
+                fetcher=lambda url: {"ok": True, "http": 200, "body": body},
+                sender=lambda cli, title, text: sent.append((title, text)) or True))
+            sent_after.append(len(sent))
+        with open(os.path.join(self.state_dir, "watch.log"), encoding="utf-8") as handle:
+            return codes, sent_after, handle.read().splitlines(), sent
+
+    def assert_one_notice_on_second_run(self, codes, sent_after, label):
+        self.assertEqual(codes, [0] * 8, label)
+        self.assertEqual(sent_after, [0, 1, 1, 1, 1, 1, 1, 1], label)
+
+    def test_every_bad_body_ends_in_one_notice_on_the_second_run(self):
+        for label, body in self.BAD_BODIES.items():
+            shutil.rmtree(self.state_dir, ignore_errors=True)
+            codes, sent_after, _, _ = self.series(body)
+            self.assert_one_notice_on_second_run(codes, sent_after, label)
+
+    @staticmethod
+    def state_text(count="1", first="1799999100", last="1799999100"):
+        return ('{"status":"ok","consecutive_failures":%s,"first_failed_at":%s,"last_failed_at":%s,'
+                '"reason":"stale"}' % (count, first, last)).encode()
+
+    def test_every_unusable_state_is_reset_and_the_next_run_sends_one_notice(self):
+        stale = b"{" + self.OLD + b"}"
+        big = "9" * 4300
+        cases = {
+            "deep nesting": b"[" * 200000,
+            "first 10**18": self.state_text(first=str(10**18)),
+            "first -10**18": self.state_text(first=str(-10**18)),
+            "first 10**30": self.state_text(first=str(10**30)),
+            "last 10**18": self.state_text(last=str(10**18)),
+            "last -10**18": self.state_text(last=str(-10**18)),
+            "last 10**30": self.state_text(last=str(10**30)),
+            "count 10**7": self.state_text(count=str(10**7)),
+            "count 4300 digits": self.state_text(count=big),
+            "count NaN": self.state_text(count="NaN"),
+            "first NaN": self.state_text(first="NaN"),
+        }
+        for label, content in cases.items():
+            shutil.rmtree(self.state_dir, ignore_errors=True)
+            codes, sent_after, log, _ = self.series(stale, content)
+            self.assert_one_notice_on_second_run(codes, sent_after, label)
+            self.assertIn("state_reset", log[0], label)
+            self.assertNotIn("state_reset", log[1], label)
+
+    def test_count_limit_boundary(self):
+        for count, valid in ((mw.MAX_CONSECUTIVE_FAILURES, True), (mw.MAX_CONSECUTIVE_FAILURES + 1, False)):
+            shutil.rmtree(self.state_dir, ignore_errors=True)
+            os.makedirs(self.state_dir)
+            with open(os.path.join(self.state_dir, "state.json"), "wb") as handle:
+                handle.write(self.state_text(count=str(count)))
+            loaded, note = mw.load_state(self.state_dir)
+            self.assertEqual(note, None if valid else "state_reset", count)
+            self.assertEqual(loaded["consecutive_failures"], count if valid else 0, count)
+        self.assertEqual(mw.MAX_CONSECUTIVE_FAILURES, 1000000)
+
+    def test_jst_datetime(self):
+        self.assertEqual(mw.jst_datetime(NOW).year, 2027)
+        for epoch in (10**18, -10**18, 10**30, 253402300800, -62135596800 - 86400 * 400, 10**5000):
+            self.assertIsNone(mw.jst_datetime(epoch), epoch)
+        self.assertEqual(mw.format_jst(10**18), mw.UNREADABLE_TIME_TEXT)
+        self.assertIn("JST", mw.format_jst(NOW))
+
+    def test_send_notice_with_deeply_nested_reply_is_false(self):
+        def run(cmd, **kwargs):
+            return subprocess.CompletedProcess(cmd, 0, stdout=b"[" * 200000, stderr=b"")
+        self.assertFalse(mw.send_notice("/x/notify", "T", "B", run))
+
+    def test_text_failure_still_sends_the_fallback_text(self):
+        stale = b"{" + self.OLD + b"}"
+        with mock.patch.object(mw, "build_notice", side_effect=ZeroDivisionError("boom")):
+            codes, sent_after, log, sent = self.series(stale, runs=2)
+        self.assertEqual((codes, sent_after), ([0, 0], [0, 1]))
+        self.assertEqual(sent[0], (mw.TITLES["alert"], mw.FALLBACK_BODY["alert"]))
+        self.assertIn("notice_text_error=ZeroDivisionError", log[1])
+        self.assertNotIn("notice_text_error", log[0])
+
+    def test_text_failure_on_recovery_sends_the_fallback_text(self):
+        results = [{"ok": True, "http": 200, "body": b"{" + self.OLD + b"}"}] * 2
+        results.append({"ok": True, "http": 200, "body": json.dumps({"observedAt": iso(NOW + 1800)}).encode()})
+        sent, codes = [], []
+        os.makedirs(self.state_dir)
+        with mock.patch.object(mw, "build_notice", side_effect=ZeroDivisionError("boom")):
+            for index, result in enumerate(results):
+                codes.append(mw.run_once(
+                    now=NOW + 900 * index, live=True, state_dir=self.state_dir, notify_cli="/x/notify",
+                    fetcher=lambda url, result=result: result,
+                    sender=lambda cli, title, text: sent.append((title, text)) or True))
+        self.assertEqual(codes, [0, 0, 0])
+        self.assertEqual(sent[1], (mw.TITLES["recover"], mw.FALLBACK_BODY["recover"]))
+        with open(os.path.join(self.state_dir, "watch.log"), encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+        self.assertIn("notice_text_error=ZeroDivisionError", lines[2])
+        self.assertIn("notice=recover_sent", lines[2])
+
+    def test_text_failure_keeps_an_existing_note(self):
+        os.makedirs(self.state_dir)
+        with open(os.path.join(self.state_dir, "state.json"), "w") as handle:
+            handle.write("{broken")
+        results = []
+        with mock.patch.object(mw, "build_notice", side_effect=KeyError("x")):
+            for index in range(2):
+                mw.run_once(now=NOW + 900 * index, live=True, state_dir=self.state_dir, notify_cli="/x/notify",
+                            fetcher=lambda url: {"ok": True, "http": 200, "body": b"{" + self.OLD + b"}"},
+                            sender=lambda cli, title, text: results.append(text) or True)
+        with open(os.path.join(self.state_dir, "watch.log"), encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+        self.assertIn("state_reset", lines[0])
+        self.assertNotIn("notice_text_error", lines[0])
+        self.assertIn("notice_text_error=KeyError", lines[1])
+
+    def test_normal_runs_never_write_the_text_error_word(self):
+        _, _, log, _ = self.series(b"{" + self.OLD + b"}")
+        self.assertEqual(len(log), 8)
+        self.assertFalse([line for line in log if "notice_text_error" in line])
+
+    def test_dry_run_shows_the_text_error_word_on_stderr(self):
+        import io
+        captured = io.StringIO()
+        with mock.patch.object(mw, "build_notice", side_effect=ZeroDivisionError("boom")), \
+                mock.patch.object(sys, "stderr", captured):
+            mw.run_once(now=NOW, live=False, state_dir=self.state_dir, notify_cli="/x/notify",
+                        fetcher=lambda url: {"ok": True, "http": 200, "body": b"x"},
+                        sender=lambda *args: self.fail("dry run must not send"))
+            # a dry run keeps no state, so every dry run is the first bad one: force a notice kind
+            with mock.patch.object(mw, "advance", return_value=(mw.OK_STATE, mw.OK_STATE, "alert")):
+                mw.run_once(now=NOW, live=False, state_dir=self.state_dir, notify_cli="/x/notify",
+                            fetcher=lambda url: {"ok": True, "http": 200, "body": b"x"},
+                            sender=lambda *args: self.fail("dry run must not send"))
+        self.assertIn("notice_text_error=ZeroDivisionError", captured.getvalue())
+
+    def test_fallback_texts_carry_no_values(self):
+        self.assertEqual(set(mw.FALLBACK_BODY), {"alert", "recover"})
+        for kind, text in mw.FALLBACK_BODY.items():
+            self.assertNotIn("%", text, kind)
+        self.assertIn("watch.log", mw.FALLBACK_BODY["alert"])
+        self.assertIn(mw.LOOK_ORDER_LINE, mw.FALLBACK_BODY["alert"])
+        self.assertIn(mw.LOOK_ORDER_LINE, mw.build_notice(
+            "alert", state(), state("alerting", 2, NOW, NOW, "stale"), {"reason": "stale", "observed_epoch": None}, NOW)[1])
+
+
 class Main(unittest.TestCase):
     """The env wiring of main(): only FY_LIVE=1 is live. HOME is a temp dir; nothing real is reached."""
 
