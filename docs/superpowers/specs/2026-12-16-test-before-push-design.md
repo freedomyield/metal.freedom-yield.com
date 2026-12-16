@@ -27,7 +27,7 @@
 ## 1. フレームワーク・既存の部品
 
 - 使う: `tests/run-all-tests.sh`（名簿の照合つき）・`scripts/setup-schema-validator.sh`・`scripts/check-identity-pins.sh`・`scripts/check-identity-pq.sh`・`scripts/apply-external-link-attrs.sh`・`deploy/feed-excludes.txt`
-- コンテナの道具は、公式の像から `COPY --from` で取る（node 26・docker の CLI と compose・caddy 2・gitleaks v8.30.1・shellcheck v0.9.0）。repo に新しいパッケージは足さない
+- コンテナの道具は、公式の像から `COPY --from` で取る（node 26・docker の CLI と compose・gitleaks v8.30.1・shellcheck v0.9.0）。Caddy は `caddy/Dockerfile` と同じ作り（rate-limit の部品入り）を像の中で build する。素の `caddy:2-alpine` はこの repo の Caddyfile の `rate_limit` を読めず、元の `caddy` の job は赤だった。repo に新しいパッケージは足さない
 - 土台は `ubuntu:26.04`（今の `tests` の job と同じ版）。Mac の CPU に合わせて arm64 で動く（GitHub は x64。違いは残る）
 
 ## 2. 定義の表
@@ -75,7 +75,7 @@
 | repo-tests | 3 つの job | `run-all-tests.sh`。site-build と ML-DSA の 8 本は中に入っているので 1 回だけ。`CI=true`・`FY_REQUIRE_PQ=1` で、道具の不足を赤にする |
 | identity-pins・identity-mldsa・identity-ed25519 | tests・identity-pq・verify-identity | ML-DSA は `--require-sig-verify` の 1 回（構造だけの検査を含む）。ed25519 の 3 ファイルが無い時は赤（公開済みなので、飛ばす条件は古い） |
 | external-links・json・html・internal-links | tests・json・html・links | internal-links は、`deploy/feed-excludes.txt` に載る「サーバが作るファイル」だけを除く。元の形は今の main で赤（15 件、全てこの一覧の物）。ファイルの行は完全一致、末尾 `/` の行は公開の根からのパスの先頭が一致する物だけ（一覧を使う rsync と同じ意味）。`..` を含むリンクは除かず赤。除いたリンクは件数とパスを出力に出す。一覧が読めない・空なら赤 |
-| compose・caddyfile | compose・caddy | `docker compose config` は CLI だけで動く。Caddyfile は同じ像の実行ファイルで確かめる |
+| compose・caddyfile | compose・caddy | `docker compose config` は CLI だけで動く。Caddyfile は rate-limit 入りの Caddy で確かめる |
 | shellcheck | shellcheck | `-S warning`。warning 以上は、既存の分を「ファイル・規則・件数・理由」の一覧に固定し、無い物・増えた物・理由の無い行は赤。shellcheck が無い・途中で落ちた・出力が読めない時も赤 |
 
 落とす検査: shellcheck の note の段（元の検査は note も赤にしていた）。main では一度も流れておらず、今の main に 243 件ある（0.9.0 での実測。warning は 12 件、error は 0 件）。一覧で抱えると小さな直しのたびに手入れが要るため、門は warning 以上にする（2026-12-16 総監督の決定）。
@@ -104,6 +104,13 @@
 3. 承認 → push → 反映が届いたかの短い確かめ
 - 平日 9:30・12:00 の Docker の再起動の 30 分前からは始めない。切れたら不合格になり、流し直す
 - `.githooks/` は変えない。記録の無い push を機械では止めない（監査で見る）
+
+### 残る弱点
+
+- 合格の記録が無くても push はできる。止めるのは監査と経営者の承認で、機械の門は無い。`.githooks/pre-push` で止める案は別に出す（門のファイルの変更は経営者の承認が要る）
+- main 以外の枝への push と PR では、GitHub で gitleaks と publish-guard が流れなくなる。手元の `.githooks/pre-push` は枝を問わず両方を流す（`tests/pre-push-scan` の case 2 と 2b）。hook を入れていない clone から枝へ push すると、どこでも検査されない。main に入る時は `deploy.yml` の 2 つの門が必ず見るが、公開の repo なので、枝に出た時点で中身は見える
+- 検査の一覧は、判定する commit の中の物を使う。一覧を短くする変更は `tests/commit-check` が落とすが、試験ごと書き換える変更は監査で見る
+- 手元は arm64、以前の GitHub は x64。違いで落ちる物はここでは見つからない
 
 ## 9. GitHub の使用量
 
