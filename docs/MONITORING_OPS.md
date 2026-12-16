@@ -704,7 +704,7 @@ These are tracked separately and require additional operator approval before the
 
 ### 14.1 Why
 
-Starting 2026-09-24 the validator host lost connectivity beyond its provider edge for roughly 100 hours. Every push-capable monitor at the time (§2, the daily digest, the renewal and anchor watches) ran on that same host, so none could deliver an alert about the host being unreachable. A monitor on the silent host cannot report the silence. The only off-host check, the GitHub `uptime.yml` workflow, merely warned after 24 h and stayed green. The external watch moves detection to a host that does not share that failure domain.
+Starting 2026-09-24 the validator host lost connectivity beyond its provider edge for roughly 100 hours. Every push-capable monitor at the time (§2, the daily digest, the renewal and anchor watches) ran on that same host, so none could deliver an alert about the host being unreachable. A monitor on the silent host cannot report the silence. The only off-host check at the time, the GitHub `uptime.yml` workflow, merely warned after 24 h and stayed green. That workflow no longer exists: on 2026-12-16 its checks moved to the validator host's 5-minute run (§6.8) and to the Mac watch (§15). The external watch moves detection to a host that does not share that failure domain.
 
 It holds no credentials toward the validator host and never listens on a port. Per run it reads one local file (the pushed `validator.json`), opens one TCP connection to the public p2p port (a second one after a 10 s re-probe if the first fails; no payload, no credentials), and makes at most one public RPC call. Only on the transition into a `p2p` alert does it also trace the path once with `mtr` (§14.3).
 
@@ -835,8 +835,8 @@ The installer backs up the crontab to `~/metal-fy-watch-crontab.bak-<ts>` in the
 
 ### 14.6 Backstop and known gap
 
-- **GitHub backstop.** `.github/workflows/uptime.yml` fails when `validator.json` is more than 1 hour stale, except inside the renewal window (where it emits a notice). It is slow (scheduled GitHub runs in practice fire only every few hours) but independent of both hosts and of their provider.
-- **Known gap: no self-heartbeat.** The watchdog does not report its own death. If the web host itself dies, the validator host's existing public-site probe (§6.7) alerts. If both hosts are silent, only the GitHub backstop remains.
+- **Mac backstop.** The Mac watch (§15) reads the public `validator.json` every 15 minutes and pushes when it is more than 1 hour stale, except inside the renewal window. It is independent of both hosts and of their provider, but it sees nothing while the Mac is off, asleep or offline (§15.5).
+- **Known gap: no self-heartbeat.** The watchdog does not report its own death. If the web host itself dies, the validator host's existing public-site probe (§6.7) alerts. If both hosts are silent, only the Mac watch (§15) remains, and only while the Mac is awake.
 
 ### 14.7 Status file (`/api/watch-status.json`)
 

@@ -498,7 +498,7 @@ validator host の IP / ホスト名を持っている場所 (全部更新する
 | 場所 | 参照元 | 更新方法 |
 |---|---|---|
 | GitHub repo Secret `SSH_HOST` (必要なら `SSH_PORT` / `SSH_USER` / `DEPLOY_PATH`) | `.github/workflows/deploy.yml` (Verify required secrets) | repo Settings → Secrets。`SSH_KEY` の公開鍵ペアが新 host の <deploy_user> user に入っていること |
-| サイトドメインの DNS A / AAAA レコード (validator host を指している場合のみ。公開 origin は別 host の配信経路もある: `docs/DEPLOY_SETUP.md` 冒頭の配信トポロジ) | `docs/DEPLOY_SETUP.md` (edge CDN)、外形監視 `.github/workflows/uptime.yml` の `SITE_URL` | edge CDN で現在の向き先を確認し、validator host なら新 IP へ (短縮手順 Step 2) |
+| サイトドメインの DNS A / AAAA レコード (validator host を指している場合のみ。公開 origin は別 host の配信経路もある: `docs/DEPLOY_SETUP.md` 冒頭の配信トポロジ) | `docs/DEPLOY_SETUP.md` (edge CDN)、外形監視の `scripts/check-anomalies.sh` の `WEB_URL` と `scripts/operator-local/mac-watch.py` の `VALIDATOR_URL` | edge CDN で現在の向き先を確認し、validator host なら新 IP へ (短縮手順 Step 2) |
 | 新 host の `.env` の `METAL_PUBLIC_IP` | `docker-compose.metalgo.prod.yml` | 上記 |
 | 外部見張りの `watch.env` の `VALIDATOR_HOST` (web host 上) | `scripts/install-web-host-external-watch.sh`、`docs/MONITORING_OPS.md` §14 | 新しい `VALIDATOR_HOST` で installer を再実行 (topic は保持される) |
 | operator Mac の `VALIDATOR_HOST` (環境変数・private note) | `scripts/sync-to-validator-host.sh`、`scripts/cycle-transition.sh`、`scripts/operator-local/commit-anchor-source.sh`、`scripts/resume-after-cycle-start.sh` | private note の値を差し替え |

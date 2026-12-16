@@ -18,7 +18,8 @@
 | ソース | 監視対象 | 通知方法 |
 |---|---|---|
 | GitHub Actions deploy workflow | デプロイ成功率 | 失敗 → email |
-| Uptime check workflow | サイト HTTP 200 + TLS 期限 | ワークフロー失敗 → email |
+| `check-anomalies.sh` (validator host、5 分毎) | 公開サイトの HTTP 200・証明書の残り日数・本文 | スマホへの知らせ (notify) |
+| Mac の見張り (`mac-watch.py`、15 分毎) | 公開の `validator.json` の更新が 1 時間止まっていないか (両 host が黙った時の最後の網。Mac が寝ている間は見ない) | スマホへの知らせ (notify) |
 | edge CDN dashboard | DNS / WAF / 帯域 | 設定で email アラート |
 | VPS provider console | 課金・traffic 超過・サーバ状態 | 設定で email アラート |
 | `metalgo health` API | P/X/C-Chain bootstrap 状態 | 自前 cron で監視 |
@@ -29,7 +30,7 @@
 
 ### 3.1 サイトダウン (HTTP 非 200 / TLS エラー)
 
-**症状**: 外部からアクセス不可、Uptime check が連続 fail。
+**症状**: 外部からアクセス不可、「公開サイトのトップページを取れない」「公開サイトの証明書が残り N 日」「公開サイトの更新が止まっています（Mac の見張り）」などの知らせが届く。
 
 > **どの host か**: 公開サイトは **web host** (edge CDN 背後の公開 origin。host の nginx → loopback の `caddy-static` container) が配信する。**validator host** には Caddy が無い (2026-10-07 に operator の決定で撤去。§3.1.1)。以下の手順 1〜3 は手元 (Mac) から、4〜6 は web host、7 は両 host が対象。
 
