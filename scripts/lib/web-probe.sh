@@ -8,7 +8,6 @@
 #
 # Design: docs/superpowers/specs/2026-09-24-web-probe-path-classification-design.md
 #         docs/superpowers/specs/2026-12-16-uptime-move-design.md (certificate and body checks)
-#         docs/superpowers/specs/2026-12-16-uptime-move-design.md (certificate and body checks)
 #
 # Why a separate file: everything here MEASURES, CLASSIFIES or RENDERS TEXT.
 # Nothing here notifies, reads or writes the anomaly state, or writes any
@@ -187,7 +186,7 @@ web_tls_reason() {
 #   "unreachable" (curl failed or the code is not 200) or "token_missing".
 #   The body is searched as a FILE, never through `echo | grep -q`: grep -q
 #   exits at its first match, the writer then dies of SIGPIPE and pipefail
-#   turns a healthy page into a false alarm (see .github/workflows/uptime.yml).
+#   turns a healthy page into a false alarm.
 #   When the scratch dir is unusable (web_probe_dir's /dev/null sentinel) the
 #   body cannot be read, so the answer is the safe side: "unreachable".
 web_body_reason() {
