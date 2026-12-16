@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-orchestrator-guard.sh — CI grep test proving the future cycle-
+# test-orchestrator-guard.sh — pre-push grep test proving the future cycle-
 # transition orchestrator (scripts/cycle-transition.sh) never contains a
 # literal broadcast-tool invocation string.
 #
@@ -180,7 +180,7 @@ esac
 
 # ============================================================
 # Part 2: the real, enforced assertion against this repo's actual
-# scripts/cycle-transition.sh. This is the check that gates CI — Part 1
+# scripts/cycle-transition.sh. This is the check that gates the pre-push run — Part 1
 # only proves it is capable of firing.
 # ============================================================
 

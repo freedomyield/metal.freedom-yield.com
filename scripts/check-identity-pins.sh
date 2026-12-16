@@ -37,7 +37,7 @@
 # is an ordinary git-tracked file that deploy delivers. A routine schema edit
 # (2026-08-05, "widen self-stake schema") changed its bytes and
 # thereby silently invalidated a pin inside a manifest signed the day before.
-# No CI job and no cron noticed. That is the failure mode the MISMATCH check
+# No pre-push check and no cron noticed. That is the failure mode the MISMATCH check
 # below closes: a normal commit must not be able to quietly break a signed
 # manifest.
 #
@@ -158,9 +158,9 @@
 # BOTH are report-only: they do not change the exit code and they never push.
 # An expired acknowledgement is housekeeping, not breakage — nothing is
 # mis-pinned because a dead entry sits in a list, and failing on it would fail
-# a run that is more correct than the one before it. T7 is the CI gate that
+# a run that is more correct than the one before it. T7 is the pre-push gate that
 # does fail, inside the commit that leaves the entry behind, which is where
-# the fix belongs. What this adds is the CRON path: T7 runs in CI only, so
+# the fix belongs. What this adds is the CRON path: T7 runs in the pre-push check only, so
 # before this the daily live run could print KIND-BASELINED for entries that
 # muted nothing, indefinitely and silently.
 #
@@ -172,11 +172,11 @@
 # without the other.
 #
 # ---------------------------------------------------------------------------
-# Repairing a red run (CI cannot do this for you)
+# Repairing a red run (the pre-push check cannot do this for you)
 # ---------------------------------------------------------------------------
 # identity.json is signed with the operator's passphrase-protected ed25519 key
-# on the operator's local Mac. CI has no access to it and must never have any,
-# so CI can only detect and stop; the repair is manual. Two valid outcomes:
+# on the operator's local Mac. the pre-push check has no access to it and must never have any,
+# so it can only detect and stop; the repair is manual. Two valid outcomes:
 #
 #   A. Do not change the pinned file. Revert the edit to the git-tracked
 #      artifact and the pin is valid again.
@@ -229,7 +229,7 @@
 #
 #   --mode=repo  (default) compare the pins in the local
 #                public/api/identity.json against the repo's own files.
-#                This is the CI gate. `stream` pins are skipped outright:
+#                This is the pre-push gate. `stream` pins are skipped outright:
 #                git does not carry those files, so there is nothing to
 #                compare and nothing a commit could have broken.
 #   --mode=live  fetch the published identity.json and every pinned URL and
@@ -255,7 +255,7 @@
 #   5  structural: scripts/lib/side-effects.sh (or scripts/lib/fetch-retry.sh)
 #      is not readable. 5, not 3:
 #      3 already means "a tracked pin broke" and renumbering it would lie to
-#      every caller that branches on it (CI, the cron's log grep). 2 is also
+#      every caller that branches on it (the pre-push check, the cron's log grep). 2 is also
 #      taken, by "cannot run" conditions that ALERT — and alerting is exactly
 #      what a missing side-effects library makes impossible.
 #   6  NEW kind-gate break (Check 2, above): a pin exists over a kind=stream
@@ -307,9 +307,9 @@
 #   each of those a loud dry no-op printing one "DRY: would …" line. The cron
 #   env header carries FY_LIVE=1; tests deliberately do not.
 #
-#   THE VERDICT IS NEVER GATED. --mode=repo is the CI gate: it must return
-#   the same exit code on a machine that has never heard of FY_LIVE, or CI
-#   would go silently green the day this library landed — the exact "it went
+#   THE VERDICT IS NEVER GATED. --mode=repo is the pre-push gate: it must return
+#   the same exit code on a machine that has never heard of FY_LIVE, or the
+#   pre-push check would go silently green the day this library landed — the exact "it went
 #   quiet and nobody noticed" failure the rollout exists to prevent. Repo
 #   mode has no push and no state write at all, so FY_LIVE changes nothing
 #   about it; live mode still classifies, compares, logs and exits
@@ -404,7 +404,7 @@ log() {
 # an unexplained divergence from it, and inconsistent even within this file
 # (the unfetchable-manifest path below alerts). Routing it through die()
 # covers every cannot-run exit from one place. Repo mode deliberately does
-# not push: there the non-zero exit already fails CI loudly and visibly.
+# not push: there the non-zero exit already fails the pre-push check loudly and visibly.
 die() {
 	log "ERROR $*"
 	if [ "$MODE" = "live" ]; then
@@ -718,7 +718,7 @@ EOF
 # break. The kind side had no counterpart: known_kind_violations could go
 # entirely stale — its pins re-signed away, its paths reclassified — and this
 # checker would keep printing KIND-BASELINED for entries that mute nothing.
-# tests/publication-registry/'s T7 does catch that, so CI has never been blind
+# tests/publication-registry/'s T7 does catch that, so the pre-push check has never been blind
 # to it; the CRON path was, and would have stayed so permanently. Reported
 # here for symmetry with OBSOLETE-BASELINE, and for the same reason: the
 # acknowledgement lists are meant to shrink to nothing, and a list that is
@@ -729,7 +729,7 @@ EOF
 #     mis-pinned because a dead entry sits in a list; the pin it named is
 #     gone. Failing on it would fail a run that is MORE correct than the one
 #     before it.
-#   - T7 is already the gate that fails CI, and it fails inside the commit
+#   - T7 is already the gate that fails the pre-push check, and it fails inside the commit
 #     that leaves the entry behind, which is where the fix belongs.
 #   - pushing it would be exactly the false urgency this project forbids.
 # Same three conditions T7 uses, so the two can never disagree about what
@@ -741,7 +741,7 @@ EOF
 # raw and fails. Unreachable — deploy/publication.schema.v1.json makes
 # `path` required there and T11 fails if the registry stops validating — and
 # T7's side is the stricter one, so aligning them would mean weakening a
-# live CI assertion to match a robustness guard. See T7's header.
+# live pre-push assertion to match a robustness guard. See T7's header.
 while IFS= read -r ACK_ID; do
 	[ -n "$ACK_ID" ] || continue
 	ACK_PATH="$(printf '%s' "$REGISTRY_JSON" | jq -r --arg id "$ACK_ID" '(.known_kind_violations.violations[$id].path) // ""')"

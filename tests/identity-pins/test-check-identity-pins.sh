@@ -192,8 +192,8 @@ STUBEOF
 # deduped, not WHETHER.
 #
 # run_repo above deliberately does NOT set it, and must not: --mode=repo is
-# the CI gate and has no side effect at all, so every repo-mode case below
-# doubles as proof that the inversion cannot make CI go silently green. The
+# the pre-push gate and has no side effect at all, so every repo-mode case below
+# doubles as proof that the inversion cannot make the pre-push check go silently green. The
 # default-dry behaviour of live mode has its own coverage in
 # tests/side-effects-callers/test-feed-side-effects.sh.
 run_live() {
@@ -424,7 +424,7 @@ teardown
 # Under cron the only other channel is journald, so a silent exit 2 is
 # indistinguishable from a healthy run on the operator's phone — "no
 # notification" would read as "pins verified" while nothing was verified.
-# Repo mode stays silent on purpose: there the non-zero exit already fails CI.
+# Repo mode stays silent on purpose: there the non-zero exit already fails the pre-push check.
 
 # 20b: corrupt baseline (live) → exit 2 + one push
 build_fake_repo
@@ -453,7 +453,7 @@ OUT="$(run_live)"; RC=$?
 	&& ok "c20c live: missing feed-excludes PUSHES (not silent)" || bad "c20c live: expected 1 push, got $(alert_count)"
 teardown
 
-# 20d: the same two conditions in REPO mode stay silent (CI already fails loud)
+# 20d: the same two conditions in REPO mode stay silent (the pre-push check already fails loud)
 build_fake_repo
 printf 'not json {{{' > "$FAKE/deploy/identity-pin-baseline.json"
 OUT="$(run_repo)"; RC=$?
@@ -488,7 +488,7 @@ OUT="$(FYD_CRON_TARGET="$BASE/other-cron" FYD_REPO_PATH="$FAKE" FYD_BACKUP_DIR="
 teardown
 
 # =============================================================================
-# real repo — the gate CI actually runs must be green on the committed baseline
+# real repo — the gate the pre-push check actually runs must be green on the committed baseline
 # =============================================================================
 OUT="$(bash "$CHECKER" --mode=repo 2>&1)"; RC=$?
 [ "$RC" -eq 0 ] \
@@ -672,7 +672,7 @@ teardown
 #
 # deploy/publication.json's known_kind_violations is an acknowledgement, not a
 # mute button, and it is not self-clearing. tests/publication-registry/'s T7
-# fails CI when an entry goes stale, but T7 runs only in CI: the daily live
+# fails the pre-push check when an entry goes stale, but T7 runs only there: the daily live
 # cron had no counterpart at all and would have kept printing KIND-BASELINED
 # for entries that mute nothing, indefinitely and silently. These cases pin
 # the three expiry conditions (identical to T7's, so the two can never

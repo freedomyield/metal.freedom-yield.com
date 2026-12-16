@@ -80,9 +80,9 @@ read -r -d '' EXPECTED <<CRON || true
 # git-tracked pin can only break when a commit changes the pinned file, and
 # on 2026-08-05 exactly that happened (7dfc3c4 edited
 # cycle-history.schema.v1.json one day after 90bcdd9 signed a manifest
-# pinning its previous bytes) with nothing in CI or cron noticing for two
-# days. This cron is the ops half of that fix; the CI half is the
-# --mode=repo gate in validate.yml + ci-main.yml.
+# pinning its previous bytes) with no pre-push check or cron noticing for two
+# days. This cron is the ops half of that fix; the pre-push half is the
+# --mode=repo gate (the `identity-pins` check of scripts/check-commit.sh).
 #
 # Alert discipline: only a NEW break of a GIT-TRACKED pin pushes (high).
 # Push-owned feeds (evidence/validator/uptime-cycles) drift by construction

@@ -48,7 +48,7 @@ ROUTE_FILES="external-watch.sh notify-flush.sh lib/side-effects.sh lib/notify-co
 # shellcheck source=../../scripts/lib/notify-config.sh
 . "$REPO/scripts/lib/notify-config.sh"
 
-# A SKIP must never read as green in CI (GitHub sets CI=true).
+# A SKIP must never read as green in CI (the pre-push check sets CI=true).
 skip_or_fail() {
 	if [ -n "${CI:-}" ]; then echo "FAIL: $1 (CI must run this suite)"; exit 1; fi
 	echo "SKIP: $1"; exit 0

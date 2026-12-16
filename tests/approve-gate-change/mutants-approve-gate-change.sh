@@ -12,7 +12,7 @@
 #   its own throw-away TMPDIR; only the worktree is passed (a scratch dir outside ~/htdocs is refused):
 #   /Users/admin/htdocs/00_INFRA_TOOLS/safe-run/bin/safe-run --write <this worktree> -- \
 #     bash tests/approve-gate-change/mutants-approve-gate-change.sh
-# Not in CI: the name is not test-*.sh, so tests/run-all-tests.sh skips it.
+# Not in the pre-push suite: the name is not test-*.sh, so tests/run-all-tests.sh skips it.
 # CHAIN: none.
 # PRIME_DIRECTIVE: safe. Edits only temp copies; the real scripts are never written.
 # Exit: 0 baseline passes, every replacement hit once, every mutant killed by its named case / 1 otherwise.

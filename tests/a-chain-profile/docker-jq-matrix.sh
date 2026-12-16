@@ -7,7 +7,7 @@
 # that runs it, so the 1.6 leg is what proves the code stays within it.
 #
 # NOT part of tests/run-all-tests.sh (no test-*.sh name): it needs docker and
-# network access for image pulls and apt, which neither CI (validate.yml) nor
+# network access for image pulls and apt, which neither the pre-push check nor
 # every operator machine has. Run it by hand when the library or its jq
 # usage changes:
 #   bash tests/a-chain-profile/docker-jq-matrix.sh

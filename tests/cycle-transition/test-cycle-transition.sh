@@ -507,7 +507,7 @@ fi
 if printf '%s' "$SIG_LINE" | grep -qF 'public/api/identity.json.mldsa87.sig'; then
 	ok "unit 4b stages public/api/identity.json.mldsa87.sig (the ML-DSA signature travels with the manifest)"
 else
-	bad "unit 4b's git add omits public/api/identity.json.mldsa87.sig — a v2 manifest would be published without its ML-DSA signature and CI verify-identity would fail"
+	bad "unit 4b's git add omits public/api/identity.json.mldsa87.sig — a v2 manifest would be published without its ML-DSA signature and the pre-push check identity-mldsa would fail"
 fi
 # The orchestrator does not source scripts/lib/identity-pq.sh (its sourced
 # libraries are pinned to two by section J), so the ML-DSA signature path is a
@@ -721,7 +721,7 @@ else
 	bad "the printed plan contains a broadcast-tool literal: $(printf '%s' "$BC_OUT" | head -1)"
 fi
 # The scanner above must be capable of firing (it is the same expression the
-# CI guard uses; proving it here keeps this suite's green independent).
+# pre-push guard uses; proving it here keeps this suite's green independent).
 if printf 'bash bin/safe-broadcast --chain=x\n' | grep -qiE '(^|[^A-Za-z0-9_.-])(proton|cleos|safe-broadcast)([^A-Za-z0-9_.-]|$)'; then
 	ok "mutation: the broadcast scanner fires on a known-bad line"
 else
@@ -2024,8 +2024,8 @@ else
 	bad "unit 4b omits the temporary incidents_json.sha256 baseline bullet"
 fi
 # The published payload IS deleted — but in checkpoint 2.5's own commit, not
-# in 4b's. Deferring it to 4b was measured to leave ci-main.yml red for the
-# hours between the 2.5 push and unit 4, so the deletion travels with the
+# in 4b's. Deferring it to 4b was measured to leave the pre-push check failing for the
+# hours between the 2.5 commit and unit 4, so the deletion travels with the
 # publish. The plan has to place it where the canon does, or the operator
 # stages it in the wrong commit.
 if printf '%s' "$B4_BLOCK" | grep -qF 'docs/pending-disclosures'; then
@@ -2060,9 +2060,9 @@ fi
 # on ubuntu 24.04 and 26.04 alike).
 B4_FLAT="$(printf '%s\n' "$B4_BLOCK" | sed -e 's/^#[[:space:]]*//' | tr '\n' ' ')"
 if printf '%s' "$B4_FLAT" | grep -qF 'DOES NOT CHANGE THE EXIT CODE'; then
-	ok "unit 4b flags the one bullet CI cannot fail on"
+	ok "unit 4b flags the one bullet the pre-push check cannot fail on"
 else
-	bad "unit 4b does not distinguish the bullet CI cannot fail on from the ones it can"
+	bad "unit 4b does not distinguish the bullet the pre-push check cannot fail on from the ones it can"
 fi
 
 # --- Every count the plan states about 4b must match the bullets it printed --

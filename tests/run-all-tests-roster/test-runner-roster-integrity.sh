@@ -372,7 +372,7 @@ fi
 #   - the arithmetic still balances: absence is a named bucket ("missing"),
 #     not a hole, so nothing vanishes unexplained;
 #   - and the run is still RED. Every registered extra is git-tracked, so
-#     `missing` in CI can only mean a rename or deletion that did not update
+#     `missing` in the pre-push run can only mean a rename or deletion that did not update
 #     the array — the aggregate silently got smaller, which is exactly the
 #     class of failure this accounting exists to surface. Balancing the books
 #     is bookkeeping, not consent. A stderr WARN alone would be buried.

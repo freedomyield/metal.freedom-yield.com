@@ -7,7 +7,7 @@
 #   copy (INSTALLER_UNDER_TEST); every mutant must make it FAIL (killed).
 # Gate: run by hand before merging, ALWAYS inside safe-run (constitution 6 #23):
 #   /Users/admin/htdocs/00_INFRA_TOOLS/safe-run/bin/safe-run --write <this worktree> -- bash tests/install-web-host-external-watch/mutants-install-web-host-external-watch.sh
-# Not in CI: the name is not test-*.sh so tests/run-all-tests.sh skips it.
+# Not in the pre-push suite: the name is not test-*.sh so tests/run-all-tests.sh skips it.
 # CHAIN: none.
 # PRIME_DIRECTIVE: safe. Edits only temp copies; the real scripts are never written.
 # PASS = the unmutated copy passes the test, every replacement really changed its copy, and every mutant is killed.

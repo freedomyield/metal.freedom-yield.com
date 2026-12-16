@@ -6,7 +6,7 @@
 #   a gate lets through, is a failure of this net.
 # Gate: run by hand before merging, ALWAYS inside safe-run (constitution 6 #23):
 #   /Users/admin/htdocs/00_INFRA_TOOLS/safe-run/bin/safe-run --write <this worktree> -- bash tests/notify-route-gates/mutants-gates.sh
-# Not in CI: the name is not test-*.sh so tests/run-all-tests.sh skips it.
+# Not in the pre-push suite: the name is not test-*.sh so tests/run-all-tests.sh skips it.
 # CHAIN: none.
 # PRIME_DIRECTIVE: TESTNET-FIRST — safe. Edits only temp copies; the real files are never written (the worktree is clean after the run).
 # PASS = the unmutated copy passes all four gates, every mutation really changed its copy, and every mutant is killed.

@@ -3,7 +3,7 @@
 # tests/publish-guard/mutants-publish-guard.sh — mutation net for the heredoc-body allow-list in scripts/publish-guard.sh (tier 3, a gate part).
 # What: breaks a temp copy of the guard one way at a time (see the mutant list) and runs the heredoc section of test-publish-guard.sh on it (a trimmed copy); every break must make it FAIL.
 # Gate: run `bash tests/publish-guard/mutants-publish-guard.sh` by hand before merging a change to pg_strip_heredocs and see PASS (a pre-merge gate, not a unit test).
-# Not in CI: the name is not test-*.sh so tests/run-all-tests.sh skips it; a run takes about a minute (mutants run in parallel, PG_MUTANT_JOBS=8).
+# Not in the pre-push suite: the name is not test-*.sh so tests/run-all-tests.sh skips it; a run takes about a minute (mutants run in parallel, PG_MUTANT_JOBS=8).
 # CHAIN: none.
 # PRIME_DIRECTIVE: TESTNET-FIRST — safe. Edits only temp copies; runs the guard test against each (FYD_PUBLISH_GUARD_UNDER_TEST).
 # PASS = every mutant makes test-publish-guard.sh FAIL, and every sed really changed the copy.

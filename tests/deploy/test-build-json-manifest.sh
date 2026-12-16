@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regression test: .github/workflows/deploy.yml writes public/api/build.json
 # before either rsync leg ships public/, so the deploy manifest that
-# .gitignore and validate.yml have assumed exists since before this fix
+# .gitignore assumed exists since before this fix
 # actually gets produced and delivered.
 #
 # CHAIN: none — pure static grep/awk of the workflow file, plus a hermetic
@@ -23,7 +23,7 @@
 # no new dependency at all.
 #
 # Background (2026-08-06): .gitignore documented `public/api/build.json` as
-# "CI/CD で deploy 時に生成、コミット不要" and validate.yml's committed-JSON
+# "CI/CD で deploy 時に生成、コミット不要" and the old test workflow's committed-JSON
 # check already excluded it from its `find public -name '*.json'` loop —
 # both assumed a producer that never actually existed. The live URL 404'd
 # permanently. This test pins: the "Write build.json" step exists, runs
