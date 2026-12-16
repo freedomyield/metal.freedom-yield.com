@@ -1,0 +1,11 @@
+external-links	bash scripts/apply-external-link-attrs.sh --check public
+identity-pins	bash scripts/check-identity-pins.sh --mode=repo
+identity-mldsa	bash scripts/check-identity-pq.sh --require-sig-verify
+json	bash scripts/commit-check/checks/json.sh
+html	bash scripts/commit-check/checks/html.sh
+internal-links	bash scripts/commit-check/checks/internal-links.sh
+compose	bash scripts/commit-check/checks/compose.sh
+caddyfile	bash scripts/commit-check/checks/caddyfile.sh
+shellcheck	bash scripts/commit-check/checks/shellcheck.sh
+identity-ed25519	bash scripts/commit-check/checks/identity-ed25519.sh
+repo-tests	bash tests/run-all-tests.sh --verbose

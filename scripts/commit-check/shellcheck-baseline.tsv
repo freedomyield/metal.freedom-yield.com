@@ -1,0 +1,8 @@
+# file<TAB>rule<TAB>count<TAB>reason. Warning-and-above shellcheck findings that existed when the gate was made (shellcheck 0.9.0, measured in the box).
+# Do not add a line for a new script: fix the script. A line may only go down or away.
+scripts/approve-gate-change.sh	SC2034	2	rec_path and rec_after are read only to skip fields before rec_before
+scripts/gen-anchor-source.sh	SC2034	1	PLACEHOLDER_HASH is assigned and not referenced anywhere in the repo
+scripts/gen-renewal-ics.sh	SC2155	1	declare-and-assign on one line; the return value of fmt_human is not used
+scripts/lib/cycle-context.sh	SC2034	1	FYC_REPO_ROOT is assigned and not referenced anywhere in the repo
+scripts/lib/identity-pq.sh	SC2034	6	FYIPQ_* are library constants read by the scripts that source this file
+scripts/operator-local/pq-identity-unlock.sh	SC2034	1	PASSOUT_ARGS is assigned and not used in this file

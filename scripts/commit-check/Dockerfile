@@ -1,0 +1,38 @@
+# scripts/commit-check/Dockerfile — the throwaway Linux box that scripts/check-commit.sh
+# runs a commit's checks in. Tool versions live here and nowhere else.
+# Same base as the `tests` job (ubuntu 26.04); runs as uid 1001 `runner` with
+# password-less sudo, like a GitHub runner. No git user is configured (as on a runner).
+FROM node:26-bookworm-slim AS node
+FROM docker:cli AS dockercli
+FROM caddy:2-alpine AS caddy
+FROM ghcr.io/gitleaks/gitleaks:v8.30.1 AS gitleaks
+FROM koalaman/shellcheck:v0.9.0 AS shellcheck
+
+FROM ubuntu:26.04
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 CI=true FY_REQUIRE_PQ=1
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      libatomic1 age bash ca-certificates coreutils curl findutils git gawk grep sed \
+      jq libc-bin locales logrotate openssh-client openssl perl procps python3 \
+      python3-pip rsync sudo util-linux xxd zstd xz-utils tar gzip bzip2 file \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=node /usr/local /usr/local
+COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=dockercli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
+COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
+COPY --from=gitleaks /usr/bin/gitleaks /usr/local/bin/gitleaks
+COPY --from=shellcheck /bin/shellcheck /usr/local/bin/shellcheck
+
+# The schema validator is installed by the repo's own sanctioned installer.
+COPY scripts/setup-schema-validator.sh /opt/commit-check/setup-schema-validator.sh
+RUN useradd --uid 1001 --create-home --shell /bin/bash runner \
+ && echo 'runner ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/runner \
+ && chmod 0440 /etc/sudoers.d/runner \
+ && bash /opt/commit-check/setup-schema-validator.sh
+
+COPY scripts/commit-check/run-checks.sh /opt/commit-check/run-checks.sh
+USER runner
+WORKDIR /home/runner
+ENTRYPOINT ["bash", "/opt/commit-check/run-checks.sh"]

@@ -39,6 +39,11 @@ Pure chain-level operations. Point them at your local `metalgo` HTTP API and you
 **Dependencies:** `bash`, `grep`. `grep -P` (perl-compatible) for the bare-`%` check; falls back to a manual-review note if absent.
 **Cron:** never — invoked manually by the operator before installing or editing any `/etc/cron.d/metal-*` file.
 
+### `scripts/check-commit.sh`
+**Purpose:** Check one commit in a throwaway Linux container before it is pushed: `run <commit>` bundles the commit's history, runs every check of `scripts/commit-check/checks.list` (the repo test suites, identity checks, link, JSON, HTML, shellcheck, compose and Caddyfile checks) and writes a record; `verify <commit>` judges that record on every call. Only the commit's own content is checked; the runner scripts must equal the commit's copies.
+**Dependencies:** `bash`, `git`, `jq`, `docker` (the image is built from `scripts/commit-check/Dockerfile`).
+**Cron:** never — run by hand (or by the assistant) once per commit that is about to be pushed.
+
 ### `scripts/gen-cycle-history.sh`
 **Purpose:** Emit a per-cycle audit packet (`public/api/cycle-history.jsonl`) — one closed cycle per JSON line, joining `uptime-cycles.json` with `incidents.json` so each cycle is paired with the incident IDs that fell inside its window. Deterministic and idempotent.
 **Dependencies:** `jq`. Reads `public/api/uptime-cycles.json` + `public/api/incidents.json`.
