@@ -44,8 +44,8 @@ PLIST_FILE="$PLIST_DIR/$MAC_WATCH_LABEL.plist"
 STATE_DIR="$HOME/$MAC_WATCH_STATE_DIR_REL"
 NOTIFY_CLI_PATH="${NOTIFY_CLI:-$HOME/$MAC_WATCH_NOTIFY_CLI_REL}"
 
-say() { printf '%s\n' "$*"; }
-die() { local code=$1; shift; printf '%s\n' "$*" >&2; exit "$code"; }
+mac_watch_say() { printf '%s\n' "$*"; }
+mac_watch_die() { local code=$1; shift; printf '%s\n' "$*" >&2; exit "$code"; }
 
 # mac_watch_python — prints the python to use: the preferred absolute path, else whatever python3 is on PATH.
 mac_watch_python() {
@@ -76,19 +76,19 @@ mac_watch_unregister() {
 }
 
 mac_watch_print_plan() {
-  say "Plan only (nothing is changed). With --apply this would:"
-  say "  1. copy $MAC_WATCH_SOURCE_NAME to ~/$FYD_PROJECT_CONFIG_REL/scripts/$MAC_WATCH_SOURCE_NAME (mode 700)"
-  say "  2. write ~/Library/LaunchAgents/$MAC_WATCH_LABEL.plist (every $MAC_WATCH_INTERVAL_SECONDS s, RunAtLoad, FY_LIVE=1)"
-  say "  3. register it with launchd (gui/<uid>); an existing registration is replaced"
-  say "State and log: ~/$MAC_WATCH_STATE_DIR_REL/ (watch.log is the thing to read when in doubt)."
+  mac_watch_say "Plan only (nothing is changed). With --apply this would:"
+  mac_watch_say "  1. copy $MAC_WATCH_SOURCE_NAME to ~/$FYD_PROJECT_CONFIG_REL/scripts/$MAC_WATCH_SOURCE_NAME (mode 700)"
+  mac_watch_say "  2. write ~/Library/LaunchAgents/$MAC_WATCH_LABEL.plist (every $MAC_WATCH_INTERVAL_SECONDS s, RunAtLoad, FY_LIVE=1)"
+  mac_watch_say "  3. register it with launchd (gui/<uid>); an existing registration is replaced"
+  mac_watch_say "State and log: ~/$MAC_WATCH_STATE_DIR_REL/ (watch.log is the thing to read when in doubt)."
 }
 
 # mac_watch_check_prerequisites <python> — exits 4 (nothing changed) when something is missing.
 mac_watch_check_prerequisites() {
-  [ -n "$1" ] && [ -x "$1" ] || die 4 "python3 not found; nothing was changed."
-  [ -f "$NOTIFY_CLI_PATH" ] || die 4 "notify CLI not found ($NOTIFY_CLI_PATH); nothing was changed."
-  [ -x "$MAC_WATCH_CURL" ] || die 4 "$MAC_WATCH_CURL not found; nothing was changed."
-  [ -f "$SOURCE_FILE" ] || die 4 "$MAC_WATCH_SOURCE_NAME not found next to this script; nothing was changed."
+  [ -n "$1" ] && [ -x "$1" ] || mac_watch_die 4 "python3 not found; nothing was changed."
+  [ -f "$NOTIFY_CLI_PATH" ] || mac_watch_die 4 "notify CLI not found ($NOTIFY_CLI_PATH); nothing was changed."
+  [ -x "$MAC_WATCH_CURL" ] || mac_watch_die 4 "$MAC_WATCH_CURL not found; nothing was changed."
+  [ -f "$SOURCE_FILE" ] || mac_watch_die 4 "$MAC_WATCH_SOURCE_NAME not found next to this script; nothing was changed."
 }
 
 # mac_watch_write_plist <python> <target> — builds the plist with plistlib.
@@ -126,50 +126,50 @@ mac_watch_apply() {
   local python
   python="$(mac_watch_python)"
   mac_watch_check_prerequisites "$python"
-  mkdir -p "$COPY_DIR" "$PLIST_DIR" || die 1 "cannot create the install dirs."
-  chmod "$MAC_WATCH_COPY_DIR_MODE" "$COPY_DIR" || die 1 "cannot set the mode of $COPY_DIR."
-  mac_watch_unregister || die 5 "the old registration could not be removed; nothing was replaced."
-  if ! mac_watch_place_copy; then die 1 "cannot place the script copy."; fi
-  if ! mac_watch_place_plist "$python"; then die 1 "cannot write the plist."; fi
+  mkdir -p "$COPY_DIR" "$PLIST_DIR" || mac_watch_die 1 "cannot create the install dirs."
+  chmod "$MAC_WATCH_COPY_DIR_MODE" "$COPY_DIR" || mac_watch_die 1 "cannot set the mode of $COPY_DIR."
+  mac_watch_unregister || mac_watch_die 5 "the old registration could not be removed; nothing was replaced."
+  if ! mac_watch_place_copy; then mac_watch_die 1 "cannot place the script copy."; fi
+  if ! mac_watch_place_plist "$python"; then mac_watch_die 1 "cannot write the plist."; fi
   if command -v plutil >/dev/null 2>&1; then
-    plutil -lint "$PLIST_FILE" >/dev/null || die 1 "the plist did not pass plutil -lint."
+    plutil -lint "$PLIST_FILE" >/dev/null || mac_watch_die 1 "the plist did not pass plutil -lint."
   fi
   if ! launchctl bootstrap "gui/$(id -u)" "$PLIST_FILE" >/dev/null 2>&1; then
-    die 5 "登録されていません (launchctl bootstrap が失敗しました)。写しと plist は置いてあります。"
+    mac_watch_die 5 "登録されていません (launchctl bootstrap が失敗しました)。写しと plist は置いてあります。"
   fi
-  say "Registered $MAC_WATCH_LABEL (every $MAC_WATCH_INTERVAL_SECONDS s). Log: ~/$MAC_WATCH_STATE_DIR_REL/watch.log"
+  mac_watch_say "Registered $MAC_WATCH_LABEL (every $MAC_WATCH_INTERVAL_SECONDS s). Log: ~/$MAC_WATCH_STATE_DIR_REL/watch.log"
 }
 
 mac_watch_uninstall() {
   local name
-  mac_watch_unregister || die 5 "the launchd registration is still present; no file was removed."
+  mac_watch_unregister || mac_watch_die 5 "the launchd registration is still present; no file was removed."
   rm -f -- "$PLIST_FILE" "$COPY_FILE" "$COPY_FILE.new" "$PLIST_FILE.new"
   for name in $MAC_WATCH_STATE_FILES; do
     rm -f -- "$STATE_DIR/$name"
   done
   rmdir "$STATE_DIR" 2>/dev/null || true
-  say "Removed the registration and the files this script placed."
+  mac_watch_say "Removed the registration and the files this script placed."
 }
 
 mac_watch_test_notice() {
   local python
-  [ -f "$COPY_FILE" ] || die 4 "the installed copy is missing; run --apply first."
+  [ -f "$COPY_FILE" ] || mac_watch_die 4 "the installed copy is missing; run --apply first."
   python="$(mac_watch_python)"
-  [ -n "$python" ] || die 4 "python3 not found."
+  [ -n "$python" ] || mac_watch_die 4 "python3 not found."
   FY_LIVE=1 "$python" -I "$COPY_FILE" test-notice --notify-cli "$NOTIFY_CLI_PATH"
 }
 
-main() {
+mac_watch_main() {
   local mode=plan
   case "${1:-}" in
     '') mode=plan ;;
     --apply) mode=apply ;;
     --uninstall) mode=uninstall ;;
     --test-notice) mode=test_notice ;;
-    *) die 2 "unknown argument: $1" ;;
+    *) mac_watch_die 2 "unknown argument: $1" ;;
   esac
-  [ "$#" -le 1 ] || die 2 "too many arguments"
-  [ "$(uname -s)" = Darwin ] || die 3 "this script is for the operator's Mac only (not macOS)."
+  [ "$#" -le 1 ] || mac_watch_die 2 "too many arguments"
+  [ "$(uname -s)" = Darwin ] || mac_watch_die 3 "this script is for the operator's Mac only (not macOS)."
   case "$mode" in
     plan) mac_watch_print_plan ;;
     apply) mac_watch_apply ;;
@@ -178,4 +178,4 @@ main() {
   esac
 }
 
-main "$@"
+mac_watch_main "$@"
