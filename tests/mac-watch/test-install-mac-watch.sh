@@ -26,12 +26,21 @@ cat >"$FAKE_BIN/launchctl" <<'FAKE'
 # Fake launchctl: logs the call; "registered" is the marker file under $FAKE_STATE.
 printf '%s\n' "$*" >>"$FAKE_STATE/launchctl.log"
 case "$1" in
-  print) [ -f "$FAKE_STATE/registered" ] ;;
+  print)
+    [ -f "$FAKE_STATE/registered" ] || exit 1
+    # After a lagging bootout, "registered" is still answered for LAG more prints.
+    if [ -f "$FAKE_STATE/lag" ]; then
+      n=$(cat "$FAKE_STATE/lag")
+      if [ "$n" -le 0 ]; then rm -f "$FAKE_STATE/registered" "$FAKE_STATE/lag"; exit 1; fi
+      echo $((n - 1)) >"$FAKE_STATE/lag"
+    fi
+    exit 0 ;;
   bootstrap)
     [ "${FAKE_BOOTSTRAP_FAIL:-0}" = 1 ] && exit 5
     : >"$FAKE_STATE/registered" ;;
   bootout)
     [ "${FAKE_BOOTOUT_STICKY:-0}" = 1 ] && exit 0
+    if [ -n "${FAKE_BOOTOUT_LAG:-}" ]; then echo "$FAKE_BOOTOUT_LAG" >"$FAKE_STATE/lag"; exit 0; fi
     rm -f "$FAKE_STATE/registered" ;;
   *) exit 64 ;;
 esac
@@ -40,7 +49,12 @@ cat >"$FAKE_BIN/plutil" <<'FAKE'
 #!/bin/sh
 printf '%s\n' "$*" >>"$FAKE_STATE/plutil.log"
 FAKE
-chmod +x "$FAKE_BIN/uname" "$FAKE_BIN/launchctl" "$FAKE_BIN/plutil"
+cat >"$FAKE_BIN/sleep" <<'FAKE'
+#!/bin/sh
+# Fake sleep: records the call, never waits.
+printf '%s\n' "$*" >>"$FAKE_STATE/sleep.log"
+FAKE
+chmod +x "$FAKE_BIN/uname" "$FAKE_BIN/launchctl" "$FAKE_BIN/plutil" "$FAKE_BIN/sleep"
 
 # A fake notify CLI: reads stdin, records it, prints the success JSON. Run as `python -I <this> send`.
 FAKE_NOTIFY="$T/fake-notify.py"
@@ -68,7 +82,7 @@ log_has() { grep -q -- "$1" "$2"; }
 new_home() {
   H="$T/home.$1"
   rm -rf "$H"; mkdir -p "$H/Library/LaunchAgents"
-  : >"$FAKE_STATE/launchctl.log"; : >"$FAKE_STATE/plutil.log"; rm -f "$FAKE_STATE/registered" "$FAKE_STATE/notify-input.json"
+  : >"$FAKE_STATE/launchctl.log"; : >"$FAKE_STATE/plutil.log"; rm -f "$FAKE_STATE/registered" "$FAKE_STATE/notify-input.json" "$FAKE_STATE/lag" "$FAKE_STATE/sleep.log"
   COPY="$H/$CONFIG_REL/scripts/mac-watch.py"
   PLIST="$H/Library/LaunchAgents/$LABEL.plist"
 }
@@ -182,6 +196,34 @@ t_assert_eq "sticky registration: exit 5" 5 "$rc"
 t_check "sticky registration: files are not removed" all_exist "$PLIST" "$COPY"
 FAKE_BOOTOUT_STICKY=1 inst --apply; rc=$?
 t_assert_eq "sticky registration: apply also stops (5)" 5 "$rc"
+
+# --- bootout can return before the job is gone: wait 2 s, up to 5 times, then give up
+new_home lag
+inst --apply
+FAKE_BOOTOUT_LAG=3 inst --apply; rc=$?
+t_assert_eq "lagging bootout: apply waits and succeeds" 0 "$rc"
+t_assert_eq "lagging bootout: waited 3 times, 2 s each" "2 2 2" "$(tr '\n' ' ' <"$FAKE_STATE/sleep.log" | sed 's/ $//')"
+rm -f "$FAKE_STATE/sleep.log"
+FAKE_BOOTOUT_LAG=3 inst --uninstall; rc=$?
+t_assert_eq "lagging bootout: uninstall waits and succeeds" 0 "$rc"
+t_check "lagging bootout: uninstall removed the files" none_exist "$PLIST" "$COPY"
+new_home lagmax
+inst --apply
+rm -f "$FAKE_STATE/sleep.log"
+FAKE_BOOTOUT_LAG=5 inst --uninstall; rc=$?
+t_assert_eq "lag of 5: still within the wait" 0 "$rc"
+t_assert_eq "lag of 5: waited 5 times" 5 "$(wc -l <"$FAKE_STATE/sleep.log" | tr -d ' ')"
+new_home forever
+inst --apply
+rm -f "$FAKE_STATE/sleep.log"
+FAKE_BOOTOUT_STICKY=1 inst --uninstall; rc=$?
+t_assert_eq "never going: uninstall gives up (5)" 5 "$rc"
+t_assert_eq "never going: waited exactly 5 times" 5 "$(wc -l <"$FAKE_STATE/sleep.log" | tr -d ' ')"
+t_check "never going: files are not removed" all_exist "$PLIST" "$COPY"
+FAKE_BOOTOUT_LAG=6 inst --uninstall; rc=$?
+t_assert_eq "lag of 6: gives up (5)" 5 "$rc"
+t_check "lag of 6: files are not removed" all_exist "$PLIST" "$COPY"
+t_assert_eq "no wait when nothing was registered" 0 "$( { rm -f "$FAKE_STATE/registered" "$FAKE_STATE/sleep.log"; inst --uninstall; [ -f "$FAKE_STATE/sleep.log" ] && wc -l <"$FAKE_STATE/sleep.log" | tr -d ' ' || echo 0; } )"
 
 # --- never a recursive delete, never another launchd job
 if grep -nE 'rm +-[a-zA-Z]*[rR]' "$INSTALL" >/dev/null; then t_fail "installer has no recursive rm"; else t_pass "installer has no recursive rm"; fi

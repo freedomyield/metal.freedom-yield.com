@@ -323,6 +323,13 @@ class RunOnce(unittest.TestCase):
         self.assertEqual(self.sent, [])
         self.assertEqual(self.saved()["consecutive_failures"], 1)
 
+    def test_unwritable_temp_state_and_unwritable_log_still_exit_7(self):
+        # Disk full / dir not writable: neither the temp state nor the log line can be written.
+        os.makedirs(os.path.join(self.state_dir, "state.json.tmp"))
+        os.makedirs(os.path.join(self.state_dir, "watch.log"))
+        self.assertEqual(self.run_at(NOW, self.STALE), 7)
+        self.assertEqual(self.sent, [])
+
     def test_unusable_state_dir_exits_7(self):
         with open(self.state_dir, "w") as handle:
             handle.write("a file where the dir should be")

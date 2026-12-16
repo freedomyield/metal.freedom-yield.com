@@ -22,6 +22,8 @@ MAC_WATCH_PYTHON_PREFERRED='/opt/homebrew/bin/python3'
 MAC_WATCH_CURL='/usr/bin/curl'
 MAC_WATCH_SOURCE_NAME='mac-watch.py'
 MAC_WATCH_COPY_DIR_MODE=700
+MAC_WATCH_UNREGISTER_WAIT_SECONDS=2
+MAC_WATCH_UNREGISTER_WAIT_TRIES=5
 MAC_WATCH_STATE_DIR_REL='.local/state/metal.freedom-yield.com/mac-watch'
 MAC_WATCH_STATE_FILES='state.json state.json.tmp watch.log watch.log.1'
 MAC_WATCH_NOTIFY_CLI_REL='htdocs/00_INFRA_TOOLS/notify/bin/notify'
@@ -58,12 +60,18 @@ mac_watch_is_registered() {
   launchctl print "gui/$(id -u)/$MAC_WATCH_LABEL" >/dev/null 2>&1
 }
 
-# mac_watch_unregister — bootout if registered; 0 when no registration remains afterwards.
+# mac_watch_unregister — bootout if registered; 0 when no registration remains (waits up to 5 x 2 s).
 mac_watch_unregister() {
   if mac_watch_is_registered; then
     launchctl bootout "gui/$(id -u)/$MAC_WATCH_LABEL" >/dev/null 2>&1 || true
   fi
-  mac_watch_is_registered && return 1
+  # bootout can return before a running job is gone: wait, then look again.
+  local waited=0
+  while mac_watch_is_registered; do
+    [ "$waited" -lt "$MAC_WATCH_UNREGISTER_WAIT_TRIES" ] || return 1
+    sleep "$MAC_WATCH_UNREGISTER_WAIT_SECONDS"
+    waited=$((waited + 1))
+  done
   return 0
 }
 

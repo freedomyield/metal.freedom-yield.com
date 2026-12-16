@@ -299,7 +299,10 @@ def run_once(*, now, live, state_dir, notify_cli, fetcher=None, sender=None, ref
     try:
         write_temp_state(state_dir, ok_state)
     except OSError:
-        write_log_line(state_dir, "%s unwritable_temp_state" % utc_stamp(now))
+        try:
+            write_log_line(state_dir, "%s unwritable_temp_state" % utc_stamp(now))
+        except OSError:
+            pass  # the same disk problem may stop the log too; the exit code still says 7
         return EXIT_STATE_UNWRITABLE
     final_state = ok_state
     if kind:
