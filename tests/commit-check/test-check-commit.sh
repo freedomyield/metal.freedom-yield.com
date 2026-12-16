@@ -283,7 +283,8 @@ fresh_log
 cc run "$SHA" >/dev/null 2>&1
 if [ -f "$FAKE_KEEP/bundle" ]; then
 	rm -rf "$T/unbundled"
-	git clone -q --no-checkout "$FAKE_KEEP/bundle" "$T/unbundled" 2>/dev/null
+	git init -q "$T/unbundled"
+	git -C "$T/unbundled" fetch -q "$FAKE_KEEP/bundle" '+refs/*:refs/bundle/*' 2>/dev/null
 	git -C "$T/unbundled" checkout -q --detach "$SHA" 2>/dev/null
 	if [ ! -e "$T/unbundled/public/dirty.txt" ] && [ "$(cat "$T/unbundled/public/index.html")" = "hello" ] && [ "$(git -C "$T/unbundled" rev-parse HEAD)" = "$SHA" ]; then
 		t_pass "C uncommitted changes and untracked files are not in the bundle"
