@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # scripts/lib/web-probe.sh — public-site probe helpers for check-anomalies.sh.
 #
-# CHAIN: none — HTTP GETs against the public site's /health and an optional
-#        mtr trace toward the web host. No broadcast pathway exists here.
+# CHAIN: none — HTTP GETs against the public site's /health and front page, one
+#        TLS handshake for the certificate's end date, and an optional mtr
+#        trace toward the web host. No broadcast pathway exists here.
 # PRIME_DIRECTIVE: TESTNET-FIRST — safe (no broadcast).
 #
 # Design: docs/superpowers/specs/2026-09-24-web-probe-path-classification-design.md
+#         docs/superpowers/specs/2026-12-16-uptime-move-design.md (certificate and body checks)
+#         docs/superpowers/specs/2026-12-16-uptime-move-design.md (certificate and body checks)
 #
 # Why a separate file: everything here MEASURES, CLASSIFIES or RENDERS TEXT.
 # Nothing here notifies, reads or writes the anomaly state, or writes any
@@ -18,6 +21,12 @@
 #
 # bash 3.2 compatible (the macOS test host's /bin/bash): no empty-array
 # expansion under `set -u`, no associative arrays, no ${x,,}.
+
+# Certificate and front-page checks (docs/superpowers/specs/2026-12-16-uptime-move-design.md
+# section 4). A certificate with less than this many seconds left is abnormal
+# (expired ones included); the front page must contain this token.
+WEB_TLS_MIN_SECONDS=604800
+WEB_BODY_TOKEN='Freedom Yield'
 
 # curl -w format shared by every probe: one line of key=value pairs, so the
 # diagnostics block and the push body can quote it verbatim.
@@ -95,14 +104,12 @@ web_is_ipv4() {
 	return 0
 }
 
-# web_resolve_spec <url> <ipv4> — "host:port:ip" for curl --resolve, the port
-#   taken from the URL or its scheme's default. In production the URL is
-#   https://<site> (port 443), exactly the spec's command shape; deriving it
-#   lets the Linux integration suite point P_direct at a local server.
-#   Returns 1 when the address is not IPv4 or the URL has no host.
-web_resolve_spec() {
-	local url="$1" ip="$2" scheme rest hostport host port
-	web_is_ipv4 "$ip" || return 1
+# web_url_host_port <url> — "host port", the port taken from the URL or its
+#   scheme's default (http 80, anything else 443). Returns 1 when the URL has
+#   no host. Shared by web_resolve_spec and web_tls_end_epoch so both read a
+#   URL the same way.
+web_url_host_port() {
+	local url="$1" scheme rest hostport host port
 	scheme="${url%%://*}"
 	rest="${url#*://}"
 	hostport="${rest%%/*}"
@@ -116,7 +123,86 @@ web_resolve_spec() {
 			*) port=443 ;;
 		esac
 	fi
+	printf '%s %s\n' "$host" "$port"
+}
+
+# web_resolve_spec <url> <ipv4> — "host:port:ip" for curl --resolve, the port
+#   taken from the URL or its scheme's default. In production the URL is
+#   https://<site> (port 443), exactly the spec's command shape; deriving it
+#   lets the Linux integration suite point P_direct at a local server.
+#   Returns 1 when the address is not IPv4 or the URL has no host.
+web_resolve_spec() {
+	local url="$1" ip="$2" hp host port
+	web_is_ipv4 "$ip" || return 1
+	hp=$(web_url_host_port "$url") || return 1
+	host="${hp% *}"
+	port="${hp#* }"
 	printf '%s:%s:%s\n' "$host" "$port" "$ip"
+}
+
+# web_tls_end_epoch <url> — the certificate's notAfter as epoch seconds (digits
+#   only) for the host:port of <url>, read the way a visitor's TLS handshake
+#   sees it (SNI set). Prints nothing and returns 1 when it cannot be read
+#   (no timeout/openssl, connection failure, unparseable date): the caller
+#   treats that as "unreadable", never as healthy. Uses GNU date -d (the host's
+#   date), like web_render_blip_line.
+web_tls_end_epoch() {
+	local hp host port out epoch
+	hp=$(web_url_host_port "$1") || return 1
+	host="${hp% *}"
+	port="${hp#* }"
+	command -v timeout >/dev/null 2>&1 || return 1
+	out=$(timeout "${WEB_PROBE_MAX_TIME:-10}" openssl s_client -servername "$host" -connect "${host}:${port}" </dev/null 2>/dev/null \
+		| openssl x509 -noout -enddate 2>/dev/null) || true
+	case "$out" in
+		notAfter=*) ;;
+		*) return 1 ;;
+	esac
+	epoch=$(LC_ALL=C date -u -d "${out#notAfter=}" +%s 2>/dev/null) || return 1
+	case "$epoch" in
+		"" | *[!0-9]*) return 1 ;;
+	esac
+	printf '%s\n' "$epoch"
+}
+
+# web_tls_reason <end epoch or empty> <now epoch> — "" (healthy), "expiring"
+#   (less than WEB_TLS_MIN_SECONDS left, an expired certificate included) or
+#   "unreadable" (the end is empty or not digits, or now is not digits).
+web_tls_reason() {
+	local end="${1:-}" now="${2:-}"
+	case "$end" in
+		"" | *[!0-9]*) echo unreadable; return 0 ;;
+	esac
+	case "$now" in
+		"" | *[!0-9]*) echo unreadable; return 0 ;;
+	esac
+	if [ $((end - now)) -lt "$WEB_TLS_MIN_SECONDS" ]; then
+		echo expiring
+	fi
+	return 0
+}
+
+# web_body_reason <url> <scratch dir> — GET <url>/ into a file under the
+#   scratch dir: "" (HTTP 200 and the body holds WEB_BODY_TOKEN),
+#   "unreachable" (curl failed or the code is not 200) or "token_missing".
+#   The body is searched as a FILE, never through `echo | grep -q`: grep -q
+#   exits at its first match, the writer then dies of SIGPIPE and pipefail
+#   turns a healthy page into a false alarm (see .github/workflows/uptime.yml).
+#   When the scratch dir is unusable (web_probe_dir's /dev/null sentinel) the
+#   body cannot be read, so the answer is the safe side: "unreachable".
+web_body_reason() {
+	local url="$1" dir="$2" body code rc=0
+	body="${dir}/body"
+	{ : >"$body"; } 2>/dev/null || { echo unreachable; return 0; }
+	code=$(curl -sS -o "$body" -w '%{http_code}' --max-time "${WEB_PROBE_MAX_TIME:-10}" "${url}/" 2>/dev/null) || rc=$?
+	if [ "$rc" -ne 0 ] || [ "$code" != "200" ]; then
+		echo unreachable
+	elif grep -qF -- "$WEB_BODY_TOKEN" "$body" 2>/dev/null; then
+		:
+	else
+		echo token_missing
+	fi
+	return 0
 }
 
 # web_classify <P_cf code> <P_direct code|skipped> — spec §3.2. Prints nothing
