@@ -190,6 +190,13 @@ cc verify >/dev/null 2>&1
 expect_rc "A verify without a commit -> usage error 2" 2 $?
 cc bogus >/dev/null 2>&1
 expect_rc "A unknown subcommand -> usage error 2" 2 $?
+# the names come from the commit's own list, not from the working tree's
+make_repo
+cc run "$SHA" >/dev/null 2>&1
+printf 'alpha\ttrue\nbeta\ttrue\ngamma\ttrue\ndelta\ttrue\n' >"$R/scripts/commit-check/checks.list"
+cc verify "$SHA" >/dev/null 2>&1
+expect_rc "A a passing record still passes when the working tree's checks.list changed later" 0 $?
+git -C "$R" checkout -q -- scripts/commit-check/checks.list
 # the record that belongs to a different commit, copied in place, does not pass
 make_repo
 cc run "$SHA" >/dev/null 2>&1

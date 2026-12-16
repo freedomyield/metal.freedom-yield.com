@@ -24,17 +24,20 @@ HT=scripts/commit-check/checks/html.sh
 S_CC=tests/commit-check/test-check-commit.sh
 S_IL=tests/commit-check/test-internal-links.sh
 S_SC=tests/commit-check/test-shellcheck-check.sh
+S_ID=tests/commit-check/test-identity-checks.sh
+CL=scripts/commit-check/checks.list
+ED=scripts/commit-check/checks/identity-ed25519.sh
 
 # The unbroken suites must be green here first, or "caught" would mean nothing
 # (a sandbox that makes every suite fail would make every mutant look caught).
-for suite in $S_CC $S_IL $S_SC; do
+for suite in $S_CC $S_IL $S_SC $S_ID; do
 	if ! bash "$REPO_ROOT/$suite" >"$T/base.out" 2>&1; then
 		echo "BASELINE RED: $suite is not green without a mutation; no mutant was run" >&2
 		tail -5 "$T/base.out" >&2
 		exit 1
 	fi
 done
-echo "baseline: the three suites are green without a mutation"
+echo "baseline: the four suites are green without a mutation"
 
 survived=0
 applied=0
@@ -165,6 +168,17 @@ mutant "shellcheck: a missing shellcheck is accepted" $S_SC $SC 'if ! command -v
 mutant "shellcheck: zero files is accepted" $S_SC $SC 'if [ "${#files[@]}" -eq 0 ]; then' 'if false; then'
 mutant "shellcheck: the note tier is gated" $S_SC $SC 'shellcheck -x -S warning -f json' 'shellcheck -x -S style -f json'
 mutant "shellcheck: a missing list is accepted" $S_SC $SC 'if [ ! -r "$BASELINE" ]; then' 'if false; then'
+# ---- identity entries ---------------------------------------------------------------
+mutant "list: identity-pins row removed" $S_ID $CL 'identity-pins	bash scripts/check-identity-pins.sh --mode=repo
+' ''
+mutant "list: repo-tests row removed" $S_ID $CL 'repo-tests	bash tests/run-all-tests.sh --verbose
+' ''
+mutant "list: --require-sig-verify dropped" $S_ID $CL 'check-identity-pq.sh --require-sig-verify' 'check-identity-pq.sh'
+mutant "list: identity-pins mode is live" $S_ID $CL '--mode=repo' '--mode=live'
+mutant "identity-ed25519: missing files skip instead of red" $S_ID $ED '	echo "identity manifest files missing: red"
+	exit 1' '	echo "skipping"
+	exit 0'
+mutant "identity-ed25519: the signature is not verified" $S_ID $ED '	-s "$SIG" <"$JSON"' '	-s "$SIG" <"$JSON" || true'
 
 echo "applied=$applied survived_or_unapplied=$survived"
 [ "$survived" -eq 0 ]

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # scripts/commit-check/checks/caddyfile.sh — the Caddyfile validates. Moved from
-# validate.yml's `caddy` job: same env, same binary (copied from caddy:2-alpine
-# by the Dockerfile) instead of a nested `docker run`.
+# validate.yml's `caddy` job: same env, but the binary is the one the box's Dockerfile
+# builds (stock caddy plus the rate-limit module, as caddy/Dockerfile does; stock
+# caddy:2-alpine cannot read the `rate_limit` directive) instead of a nested `docker run`.
 #
 # CHAIN: none. PRIME_DIRECTIVE: safe — `validate` loads nothing live.
 set -u
