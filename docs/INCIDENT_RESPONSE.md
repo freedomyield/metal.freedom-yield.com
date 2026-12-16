@@ -327,14 +327,14 @@ curl -sS -X POST -H 'content-type:application/json' \
   挿入するだけにする (step 2.5 手順 1 の `jq --slurpfile`)。
 - ファイル名は `<incident-id>.json`。id は `public/api/incidents.json` の
   `id` と同じ `YYYY-MM-DD-NN` 形式。
-- `docs/**` は [`deploy.yml`](../.github/workflows/deploy.yml) の `paths-ignore`
-  に入っているので、**ここに置いても公開面は動かない**し、署名済み manifest の
+- 反映 ([`deploy.yml`](../.github/workflows/deploy.yml)) で運ぶのは `public/` だけなので、
+  **ここに置いても公開面は動かない**し、署名済み manifest の
   pin も破らない。公開は step 2.5 で `public/api/incidents.json` に入った時に
   初めて起きる。
 - **`incidents.json` へ挿入するのと同じ commit でこのファイルを削除する。**
   後片付けとして後の commit に回さない — 「publish 済みなのに staged が残って
   いる」状態は下の test が FAIL にするので、間に挟まる commit の数だけ
-  `ci-main.yml` が赤くなる (2026-08-18 レビュー I2)。挿入と削除で 1 操作。
+  push の前の検査 (`repo-tests`) が赤くなり、合格の記録が作れず push できない (2026-08-18 レビュー I2)。挿入と削除で 1 操作。
 - 本文が 2 箇所にあると必ず片方が古くなる。公開後の唯一の本文は
   `public/api/incidents.json`。
 - `tests/incidents/test-schema.sh` がこのディレクトリを毎回検査する:

@@ -64,8 +64,8 @@ Severity reflects how loudly the mismatch would fail:
 | `LOW` | unknown key as a later `//` alternative | dead debris; harmless today, but it is what hides the class above |
 
 Run it directly, or rely on `tests/field-contracts/test-field-contracts.sh`
-(auto-discovered by `tests/run-all-tests.sh`, so both `validate.yml` and
-`ci-main.yml` gate on it):
+(auto-discovered by `tests/run-all-tests.sh`, so the pre-push check
+`scripts/check-commit.sh` gates on it):
 
 ```
 python3 scripts/check-field-contracts.py --coverage

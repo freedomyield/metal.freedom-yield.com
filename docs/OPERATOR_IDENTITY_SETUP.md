@@ -422,14 +422,14 @@ republish whenever the underlying issue is resolved.
 ## Repairing a broken artifact pin
 
 `scripts/check-identity-pins.sh` runs TWO independent checks and can fail
-CI / push a live alert for either one. They look similar in the log (both
+the pre-push check (`identity-pins`) / push a live alert for either one. They look similar in the log (both
 name a pin id) but need different fixes — read the exit code and the line
 prefix (`MISMATCH`/`MISSING` vs `KIND-VIOLATION`/`KIND-UNKNOWN`/
 `KIND-INVALID`) before picking a repair path.
 
 ### Check 1 — a pinned digest no longer matches (exit 3)
 
-`scripts/check-identity-pins.sh` fails CI (exit 3) when a **git-tracked**
+`scripts/check-identity-pins.sh` fails the pre-push check (exit 3) when a **git-tracked**
 file pinned by `artifact_manifest` no longer hashes to its pinned value, and
 the daily `--mode=live` cron pushes one high-priority alert for the same
 condition on the served site. That state means an ordinary commit changed a
@@ -437,7 +437,7 @@ file whose bytes a signed manifest had already committed to — which is how
 a schema widening (2026-08-05) invalidated the manifest signed
 the day before, unnoticed for two days.
 
-**CI cannot repair this.** `identity.json` is signed with the operator's
+**The pre-push check cannot repair this.** `identity.json` is signed with the operator's
 passphrase-protected ed25519 key on the operator's Mac, and per Constitution
 §3.3 that key never reaches CI. Detection is automatic; the repair is manual.
 Pick one:
@@ -471,7 +471,7 @@ artifact. The pin becomes valid again with no re-signing.
    status as `OBSOLETE-BASELINE` — **report-only**: it never changes the exit
    code and never pushes, because an expired acknowledgement is bookkeeping
    rather than breakage. What *does* fail is `tests/publication-registry/`'s
-   `T7`, in CI, inside the commit that left the entry behind. **At the
+   `T7`, in the pre-push check, inside the commit that left the entry behind. **At the
    2026-09-04 transition this is step 4b of `docs/CYCLE_GATE.md`** and the
    whole list expires at once, so you should see zero `OBSOLETE-KIND-ACK`
    lines both before that commit and after it — seeing them means one half of
@@ -488,7 +488,7 @@ from the signed manifest is tracked separately as C4.
 
 ### Check 2 — the kind gate: a pin exists that should not (exit 6, added 2026-08-17)
 
-`scripts/check-identity-pins.sh` also fails CI / pushes a live alert (exit 6,
+`scripts/check-identity-pins.sh` also fails the pre-push check / pushes a live alert (exit 6,
 line prefix `KIND-VIOLATION` / `KIND-UNKNOWN` / `KIND-INVALID`) when
 `artifact_manifest` pins a publication that `deploy/publication.json`'s
 `kind` says it must not, or cannot yet vouch for. Unlike Check 1, re-signing
@@ -540,7 +540,7 @@ signed before C4 still carries: it clears
 `known_kind_violations.violations` to `{}` in the SAME commit as the new
 `identity.json`, because a re-issued manifest carrying none of those four
 pins makes the acknowledgement entries `OBSOLETE` the instant it lands —
-`T7` says so as `OBSOLETE` in CI, the checker says so as `OBSOLETE-KIND-ACK`
+`T7` says so as `OBSOLETE` in the pre-push check, the checker says so as `OBSOLETE-KIND-ACK`
 on the host. Landing the manifest half without the cleanup half is what
 makes either of them speak; the reverse order fails louder rather than
 quieter — with `violations` already `{}` and the old manifest still signed,

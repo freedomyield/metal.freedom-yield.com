@@ -1,6 +1,6 @@
 # Freedom Yield Validator — Operating Model
 
-> **Status:** v0.4 (draft) — v0.4 (2026-10-08): roles, W6, W7, the cadence table and the responsibility matrix aligned with Constitution v0.9 §5 (manual web-host changes, scoped to this project's `caddy-static` and its own files: operator approves per change in chat, AI executes and verifies). Constitution v0.9 is a loosening amendment, **effective seven days after merge (merged 2026-10-08 10:56 JST → effective 2026-10-15 10:56 JST (merge + 7 days))**; that date has passed (in effect since 2026-10-15 10:56 JST), so the AI may execute a manual web-host change after the operator's per-change approval. v0.3 (2026-10-07): roles and W6 aligned with Constitution v0.8 §5 (CI no longer builds / starts / reloads the site Caddy on the validator host, and touches no container there; effective at merge, a tightening). v0.2 (2026-10-07): roles, W6, W7, the cadence table and the responsibility matrix aligned with Constitution v0.7 §5 (validator-host changes: operator approves per change in chat, AI executes and verifies; CI's fixed validator-host path). Effective immediately: Constitution v0.7 is a clarification approved by the operator on 2026-10-07.
+> **Status:** v0.5 (draft) — v0.5 (2026-12-16): W6 states the order before a push (bundle the change, run the full test suite once on the Mac, one audit, operator approval, push) and the two audit items it adds; the full test suite no longer runs on GitHub, so GitHub's automation is the deploy and the gitleaks and publish-guard jobs directly before it; the cadence table and the responsibility matrix follow. v0.4 (2026-10-08): roles, W6, W7, the cadence table and the responsibility matrix aligned with Constitution v0.9 §5 (manual web-host changes, scoped to this project's `caddy-static` and its own files: operator approves per change in chat, AI executes and verifies). Constitution v0.9 is a loosening amendment, **effective seven days after merge (merged 2026-10-08 10:56 JST → effective 2026-10-15 10:56 JST (merge + 7 days))**; that date has passed (in effect since 2026-10-15 10:56 JST), so the AI may execute a manual web-host change after the operator's per-change approval. v0.3 (2026-10-07): roles and W6 aligned with Constitution v0.8 §5 (CI no longer builds / starts / reloads the site Caddy on the validator host, and touches no container there; effective at merge, a tightening). v0.2 (2026-10-07): roles, W6, W7, the cadence table and the responsibility matrix aligned with Constitution v0.7 §5 (validator-host changes: operator approves per change in chat, AI executes and verifies; CI's fixed validator-host path). Effective immediately: Constitution v0.7 is a clarification approved by the operator on 2026-10-07.
 > **Conforms to:** `docs/CONSTITUTION.md`. If this document conflicts with the Constitution, the Constitution prevails.
 
 This document describes **how** the validator is operated day to day. The Constitution describes **what is or is not permitted**; this Operating Model describes the workflows that operate within those bounds.
@@ -93,9 +93,18 @@ Detailed runbook: `docs/KEY_ROTATION.md`.
 
 ### W6 — Web deploy
 
-**Trigger:** push to `main` of this repository.
+**Trigger:** push to `main` of this repository. Every push to `main` runs the workflow once (no path filter, so a docs-only push also runs it).
 
-**Gating:** a repository-level variable enables the deploy job. When disabled, all deploy jobs skip cleanly.
+**Before the push (v0.5):** the order is *bundle the change → run the full test suite once locally → one audit → operator approval → push*. The test suite is not run on GitHub, and nothing is tested again after the push.
+
+1. Bundle the change into the commit that will be pushed. Run `bash scripts/check-commit.sh run <commit>` once on that exact commit (a merge creates a new commit and the record no longer applies, so merge first or fast-forward with `--ff-only`).
+2. The audit has two items on top of the usual ones:
+   - `bash scripts/check-commit.sh verify <the commit to push>` exits 0.
+   - GitHub's automation is only the deploy and the gitleaks and publish-guard jobs directly before it: no job runs the same commit's tests again, nothing waits on GitHub for a sync or a result, and no scheduled job has been added.
+3. The operator approves the push explicitly in chat; only then is the push made.
+4. After the push, only a short check that the deploy arrived and works is done (the steps under *Discipline requirements*). Do not re-run the tests or the audit for the same change.
+
+**Gating:** a repository-level variable enables the deploy job. When disabled, all deploy jobs skip cleanly. The gitleaks and publish-guard jobs run on every push and the deploy job needs both.
 
 **Flow:** the CI pipeline (`.github/workflows/deploy.yml`) acts on the validator host along one fixed path (Constitution §5) — ensures the deploy path exists ("Ensure deploy path exists", `mkdir -p`), advances the host's repository checkout to the pushed commit with `scripts/advance-host-checkout.sh` ("Advance host checkout to origin/main": fast-forward only, after discarding `public/` deploy dirt and a lossless self-heal that reverts or removes only files byte-identical to the incoming commit), and rsyncs the deploy-built `public/` tree into it ("Rsync public/ to VPS") — and then rsyncs `public/` to the web host (the public origin). By operator decision of 2026-10-07 (Constitution v0.8) no web server is deployed to the validator host (its site Caddy was removed), and the workflow runs no command that builds, starts, stops, recreates, reloads or configures a container there. The fast-forward delivers every tracked file, including the `metalgo` compose files and scripts the host's cron runs (a script change takes effect at the cron's next tick; a compose-file change takes effect only through W7). The workflow runs no command that touches the `metalgo` container, its data volume or keys, or edits crontab, packages, or firewall; any such change is W7.
 
@@ -179,7 +188,7 @@ Audit documents — the files under `docs/audits/`, and any file that records a 
 | W3 Cycle renewal | Monthly | Operator | Pre-alerts automated; tx by operator |
 | W4 Incident response | On trigger | Operator (decisions); AI (drafts) | Alerting automated |
 | W5 Key rotation | Annual and on compromise | Operator | None |
-| W6 Web deploy | On `main` push | Operator (PR) → CI | Yes, gated |
+| W6 Web deploy | On `main` push (after the pre-push check and audit) | Operator (approval) → CI | Yes, gated |
 | W7 Validator-host change (and manual web-host change) | On need | Operator (approval per change) → AI (execution + verification) | None |
 | W8 Strategic review | Per cycle | Operator + AI | Manual |
 | W9 Code discipline | Per change | Operator + AI | Some lints |
@@ -195,6 +204,7 @@ Audit documents — the files under `docs/audits/`, and any file that records a 
 | Execute a validator-host command | ✅ | ✅ (only after per-change operator approval in chat) | ✅ (W6 fixed path only) |
 | Execute the web-host deploy of `public/` (W6) | ✅ (via PR merge) | ❌ | ✅ (when gate enabled) |
 | Execute a manual web-host change (W7 web-host scope, e.g. the Caddyfile apply of `docs/DEPLOY_SETUP.md` §9) | ✅ | ✅ (only after per-change operator approval in chat) | ❌ |
+| Run the full test suite before the push (W6; `scripts/check-commit.sh`) | ✅ | ✅ | ❌ |
 | Draft a command or diff | ✅ | ✅ | ❌ |
 | Verify output against expectation | ✅ | ✅ | ❌ |
 | Read repository state | ✅ | ✅ | ✅ |
