@@ -24,6 +24,9 @@
 #   sleep    no-op, logged (the 30 s re-probe)
 #   timeout  logged, then runs the rest of its argv
 #   mtr      logged, prints one line
+#   openssl  a certificate 30 days from ending; and "/" answers 200 with the
+#            site's name, so the certificate/body checks added in 2026-12 stay
+#            healthy here (they are tested in test-web-tls-body.sh)
 #   flock    no-op where util-linux is absent (macOS)
 #   date     GNU date (gdate on macOS); the suite SKIPs when neither exists
 # The notify route is the real lib over tests/lib/notify-fakes.sh: the fake curl
@@ -111,6 +114,13 @@ cat >"${BIN}/mtr" <<'EOF'
 printf 'mtr %s\n' "$*" >>"$STUB_LOG"
 echo 'HOST: stub   Loss%   Snt   Last   Avg  Best  Wrst StDev'
 EOF
+cat >"${BIN}/openssl" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+	s_client) echo FAKE-PEM ;;
+	x509) cat >/dev/null; LC_ALL=C date -u -d "@$(($(date +%s) + 30 * 86400))" '+notAfter=%b %e %H:%M:%S %Y GMT' ;;
+esac
+EOF
 cat >"${BIN}/curl" <<'EOF'
 #!/usr/bin/env bash
 case " $* " in *" -K "*) exec "$NOTIFY_FAKE_BIN/curl" "$@" ;; esac
@@ -128,6 +138,11 @@ done
 printf 'curl url=%s resolve=%s\n' "$url" "${resolve:-none}" >>"$STUB_LOG"
 case "$url" in
 	*/ext/bc/P) exit 7 ;;
+	https://example.invalid/)
+		echo '<title>Metal Freedom Yield</title>' >"$out"
+		printf '200'
+		exit 0
+		;;
 	*/api/validator.json)
 		printf '{"observedAt":"%s"}' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$out"
 		printf '200'

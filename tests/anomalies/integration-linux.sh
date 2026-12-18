@@ -257,6 +257,9 @@ class H(http.server.BaseHTTPRequestHandler):
             if os.path.exists('$TMP/health-down'):
                 self.send_response(503); self.end_headers(); return
             self.send_response(200); self.end_headers(); self.wfile.write(b'')
+        elif self.path == '/':
+            # The front page carries the site name (web_body check).
+            self.send_response(200); self.end_headers(); self.wfile.write(b'<title>Metal Freedom Yield</title>')
         elif self.path == '/api/validator.json':
             # No observedAt → script skips api_freshness transition.
             self.send_response(200); self.end_headers(); self.wfile.write(b'{}')

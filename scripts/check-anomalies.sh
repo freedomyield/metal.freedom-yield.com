@@ -19,6 +19,11 @@
 #     fail なら分類別の priority で push (≈5 分の持続 gate)、復旧 push は継続時間と
 #     分類を載せる。docs/superpowers/specs/2026-09-24-web-probe-path-classification-design.md
 #   - public /api/validator.json observedAt > 15 min stale (= push pipeline stuck)
+#   - public site certificate (the one a visitor gets, from the edge CDN) with
+#     < 7 days left, or whose end date cannot be read; and a front page (GET /)
+#     that is not HTTP 200 or lacks "Freedom Yield". Checked only on runs where
+#     /health is 200; abnormal on 2 consecutive runs -> one notice per reason,
+#     then one recovery notice. docs/superpowers/specs/2026-12-16-uptime-move-design.md
 #
 # State file: /var/lib/freedom-yield/anomaly-state.json
 #   {
@@ -30,6 +35,11 @@
 #     "web":     "ok",        ← web host(web 配信) の公開到達性 (warn = outage push 済)
 #     "web_incident": null,   ← optional; open public-site incident
 #                               {started_at, last_class, classes, runs, pushed}
+#     "web_tls": null,        ← optional; certificate check (null / absent = fine)
+#     "web_body": null,       ← optional; front-page body check, same shape:
+#                               {started_at, runs, pushed: [reasons already notified]}
+#                               reasons: web_tls expiring|unreadable,
+#                               web_body token_missing|unreachable
 #     "api_freshness": "ok",  ← validator.json の observedAt 鮮度
 #     "validator_present": "yes",
 #     "period_alert_sent": { "7": false, "1": false, "0": false, "10min": false }
@@ -407,6 +417,13 @@ fi
 
 # Schema check: all required top-level fields with expected types.
 if ! jq -e '
+    def web_field_ok($reasons):
+      . == null or (
+        type == "object" and
+        (.started_at|type=="number") and
+        (.runs|type=="number" and . >= 1 and . == floor) and
+        (.pushed|type=="array") and
+        (.pushed|all(.[]; . as $r | $reasons|any(.[]; . == $r))));
     (.metalgo|type=="string") and
     (.disk|type=="string") and
     (.memory|type=="string") and
@@ -430,7 +447,9 @@ if ! jq -e '
         ($wi.classes|type=="array") and
         ($wi.classes|all(.[]; type=="string")) and
         ($wi.runs|type=="number") and
-        ($wi.pushed|type=="boolean")))
+        ($wi.pushed|type=="boolean"))) and
+    ((if has("web_tls") then .web_tls else null end) | web_field_ok(["expiring","unreadable"])) and
+    ((if has("web_body") then .web_body else null end) | web_field_ok(["token_missing","unreachable"]))
   ' "$STATE_FILE" >/dev/null 2>&1; then
   quarantine_corrupt_state "schema-mismatch"
 fi
@@ -754,6 +773,109 @@ else
   candidate_set '.web_incident' "$(jq -cn --argjson s "$WI_STARTED" --arg c "$OBS_WEB_CLASS" \
     --argjson cl "$WI_CLASSES" --argjson r "$((WI_RUNS + 1))" --argjson p "$WEB_PUSHED_NEXT" \
     '{started_at: $s, last_class: $c, classes: (if any($cl[]; . == $c) then $cl else $cl + [$c] end), runs: $r, pushed: $p}')"
+fi
+
+# === transition: web_tls / web_body (certificate + front page, /health-gated) ===
+# Spec 2026-12-16-uptime-move-design.md section 4. Only on runs where /health
+# is 200 (a /health outage is the web incident's job; that run fetches nothing
+# and moves neither field). Both fields share one transition, web_field_move:
+# the first abnormal run opens the field silently, the second consecutive one
+# notifies once per reason, a healthy run closes it (one recovery notice when
+# a notice had been sent). started_at / runs are observations and advance even
+# when the notice cannot be sent; `pushed` only grows when fyd_notify returns 0
+# (K-3). Unreadable / unreachable count as abnormal, never as healthy.
+web_field_title() {  # <field> <reason> <end epoch|"">
+  local left
+  case "$2" in
+    expiring)
+      left=$(($3 - WEB_NOW))
+      if [ "$left" -le 0 ]; then
+        echo '公開サイトの証明書が期限切れ'
+      else
+        echo "公開サイトの証明書が残り $((left / 86400)) 日"
+      fi
+      ;;
+    unreadable) echo '公開サイトの証明書の期限を読めない' ;;
+    token_missing) echo "公開サイトの本文に「${WEB_BODY_TOKEN}」が無い" ;;
+    *) echo '公開サイトのトップページを取れない' ;;
+  esac
+}
+web_field_body() {  # <reason> <started_at> <end epoch|"">
+  local since fact action effect
+  since="$(web_duration_min $((WEB_NOW - $2)))"
+  case "$1" in
+    expiring)
+      fact="証明書の終わり: $(date -u -d "@$3" +%Y-%m-%dT%H:%M:%SZ) (訪問者が受け取る証明書。しきい値は $((WEB_TLS_MIN_SECONDS / 86400)) 日)"
+      action=$'1) edge CDN の証明書の画面で、公開サイトの証明書の状態と自動更新を確認\n2) 更新が止まっていれば、edge CDN 側で再発行\n3) それでも直らなければ web host の証明書も確認'
+      effect='期限が切れると、閲覧者のブラウザに警告が出てサイトが見られなくなる (validator 本体は無事)'
+      ;;
+    unreadable)
+      fact='証明書の終わりの日を読めなかった (TLS の接続が失敗、または日付を読み取れない)'
+      action=$'1) edge CDN の証明書の画面で、公開サイトの証明書の状態を確認\n2) 手元から openssl s_client -servername <サイト> -connect <サイト>:443 を実行して応答を確認\n3) 接続できなければ、公開サイトが落ちていないか (/health の知らせ) も見る'
+      effect='証明書の期限切れを見張れていない。切れていれば閲覧者のブラウザに警告が出る (validator 本体は無事)'
+      ;;
+    token_missing)
+      fact="トップページは 200 だが、本文に「${WEB_BODY_TOKEN}」が無い"
+      action=$'1) 公開サイトのトップページを開き、中身が想定のページか確認\n2) edge CDN が別のページ (停止の案内など) を返していないか確認\n3) 直近の公開 (push-to-web-host) のログを確認'
+      effect='閲覧者に別のページ・壊れたページが見えている可能性 (validator 本体は無事)'
+      ;;
+    *)
+      fact='トップページを取れない (HTTP が 200 でない、または接続の失敗)。/health は 200'
+      action=$'1) 公開サイトのトップページを開いて応答を確認\n2) edge CDN の画面で、公開サイトの設定と障害を確認\n3) web host の配信 (公開サイトの container・ログ) を確認'
+      effect='閲覧者がトップページを見られない可能性 (validator 本体は無事)'
+      ;;
+  esac
+  printf '%s\nGET %s/ (継続: 約 %s 分 / 5 分刻みの観測)\n対処:\n%s\n影響: %s' "$fact" "$WEB_URL" "$since" "$action" "$effect"
+}
+web_field_move() {  # <field> <reason|""> <end epoch|"">
+  local f="$1" reason="$2" end="${3:-}" cur runs started pushed has_reason title body label
+  case "$f" in
+    web_tls) label='証明書' ;;
+    *) label='本文' ;;
+  esac
+  cur=$(orig_get "(.${f} // empty) | tojson")
+  if [ -z "$reason" ]; then
+    [ -n "$cur" ] || return 0
+    if [ "$(printf '%s' "$cur" | jq -r '.pushed | length')" -eq 0 ]; then
+      candidate_set ".${f}" 'null'
+    else
+      body=$(printf '公開サイトの%s は正常に戻りました\nGET %s/ で確認\n継続: 約 %s 分 (5 分刻みの観測)' \
+        "$label" "$WEB_URL" "$(web_duration_min $((WEB_NOW - $(printf '%s' "$cur" | jq -r '.started_at'))))")
+      if fyd_notify default "公開サイトの${label} 正常化" "$body"; then candidate_set ".${f}" 'null'; fi
+    fi
+    return 0
+  fi
+  if [ -z "$cur" ]; then
+    candidate_set ".${f}" "$(jq -cn --argjson s "$WEB_NOW" '{started_at: $s, runs: 1, pushed: []}')"
+    return 0
+  fi
+  started=$(printf '%s' "$cur" | jq -r '.started_at')
+  runs=$(($(printf '%s' "$cur" | jq -r '.runs') + 1))
+  pushed=$(printf '%s' "$cur" | jq -c '.pushed')
+  has_reason=$(printf '%s' "$pushed" | jq -r --arg r "$reason" 'any(.[]; . == $r)')
+  if [ "$runs" -ge 2 ] && [ "$has_reason" != "true" ]; then
+    title=$(web_field_title "$f" "$reason" "$end")
+    body=$(web_field_body "$reason" "$started" "$end")
+    if fyd_notify high "$title" "$body"; then
+      pushed=$(printf '%s' "$pushed" | jq -c --arg r "$reason" '. + [$r]')
+    fi
+  fi
+  candidate_set ".${f}" "$(jq -cn --argjson s "$started" --argjson r "$runs" --argjson p "$pushed" \
+    '{started_at: $s, runs: $r, pushed: $p}')"
+}
+if [ "$OBS_WEB_STATUS" = "200" ]; then
+  case "$WEB_URL" in
+    https://*)
+      OBS_TLS_END=$(web_tls_end_epoch "$WEB_URL") || OBS_TLS_END=""
+      OBS_TLS_REASON=$(web_tls_reason "$OBS_TLS_END" "$WEB_NOW")
+      web_field_move web_tls "$OBS_TLS_REASON" "$OBS_TLS_END"
+      ;;
+    *)
+      echo "[web] WEB_URL is not https; certificate check skipped, web_tls unchanged" >&2
+      ;;
+  esac
+  OBS_BODY_REASON=$(web_body_reason "$WEB_URL" "$WEB_PROBE_DIR")
+  web_field_move web_body "$OBS_BODY_REASON" ""
 fi
 
 # === transition: api_freshness (= push pipeline health, web-gated) ======
