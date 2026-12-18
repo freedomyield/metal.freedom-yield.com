@@ -19,7 +19,6 @@
 |---|---|---|
 | GitHub Actions deploy workflow | デプロイ成功率 | 失敗 → email |
 | `check-anomalies.sh` (validator host、5 分毎) | 公開サイトの HTTP 200・証明書の残り日数・本文 | スマホへの知らせ (notify) |
-| Mac の見張り (`mac-watch.py`、15 分毎) | 公開の `validator.json` の更新が 1 時間止まっていないか (両 host が黙った時の最後の網。Mac が寝ている間は見ない) | スマホへの知らせ (notify) |
 | edge CDN dashboard | DNS / WAF / 帯域 | 設定で email アラート |
 | VPS provider console | 課金・traffic 超過・サーバ状態 | 設定で email アラート |
 | `metalgo health` API | P/X/C-Chain bootstrap 状態 | 自前 cron で監視 |

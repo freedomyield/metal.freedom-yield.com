@@ -24,17 +24,18 @@
 <body>
 <main>
   <div class="project">プロジェクト: <strong>Metal Freedom Yield（metal.freedom-yield.com）</strong></div>
-  <h1>GitHub の定期の見張りを、サーバと Mac へ移す</h1>
+  <h1>GitHub の定期の見張りを、サーバへ移す</h1>
   <div class="meta">設計書: <code>docs/superpowers/specs/2026-12-16-uptime-move-design.md</code> ／ 2026-12-16</div>
+  <p>取り消し（2026-12-18）: 束 1-B（Mac の見張り）は経営者が頼んでいないため取り消し → 見張りは web host と validator host が互いを見る形だけ</p>
   <div class="why">
     <h2>何に使うか</h2>
     <p>公開サイトとバリデータの様子を機械が見て、おかしくなった時だけ経営者のスマホへ知らせます。今 GitHub の中で 30 分ごとに動いている見張りの代わりです。</p>
     <h2>なんのための工程か</h2>
-    <p>GitHub の自動処理は、サイトの反映だけに使うと決まりました。ただ消すと、証明書の期限・トップページの中身・「両方のサーバが同時に黙った時」の 3 つを見る者がいなくなります。そこで、今どこにも無い分だけを、既にあるサーバの見張りと、この Mac に足します。移した後、GitHub の使用時間は月 0 分です。AI を呼ぶ段もありません。</p>
+    <p>GitHub の自動処理は、サイトの反映だけに使うと決まりました。ただ消すと、証明書の期限とトップページの中身を見る者がいなくなります。そこで、今どこにも無い分だけを、既にあるサーバの見張りに足します。移した後、GitHub の使用時間は月 0 分です。AI を呼ぶ段もありません。</p>
     <h2>今、何をしようとしているか</h2>
-    <p>形は承認済みです。この設計書で、何を異常とするか・いつ鳴らすかを決め、手元で作って試します。サーバへの反映・Mac への登録・試しの知らせは、この後に 1 つずつ承認をもらいます。GitHub の見張りを消すのは、新しい見張りの知らせが届いたのを確かめた後です。</p>
+    <p>形は承認済みです。この設計書で、何を異常とするか・いつ鳴らすかを決め、手元で作って試します。サーバへの反映・試しの知らせは、この後に 1 つずつ承認をもらいます。GitHub の見張りを消すのは、新しい見張りの知らせが届いたのを確かめた後です。</p>
   </div>
-  <div class="scope"><strong>この図が見せている範囲:</strong> GitHub の見張りが見ていた物の移し先と、新しく足す 2 か所の判定だけ（他の見張り・刻印・反映の流れは描かない）</div>
+  <div class="scope"><strong>この図が見せている範囲:</strong> GitHub の見張りが見ていた物の移し先と、新しく足す判定だけ（他の見張り・刻印・反映の流れは描かない）</div>
 
   <h2>1. 今と、変えた後</h2>
   <p>誰が何を見ているかが分かります。緑が今回足す所です。「外部見張り」は web host で動く既存の見張りで、変えません。</p>
@@ -55,41 +56,15 @@ flowchart TB
   V["サーバの見張り<br/>check-anomalies.sh 5 分ごと"] --> S["公開サイト"]
   V --> A["足す: 証明書の残り 7 日<br/>トップページの語"]
   X["外部見張り<br/>external-watch.sh 5 分ごと"] --> N["バリデータの host"]
-  K["足す: Mac の見張り<br/>mac-watch.py 15 分ごと"] --> S
   V --> P["スマホ"]
   X --> P
-  K --> P
   classDef added fill:#1f4a33,stroke:#5fc48d,color:#e6e6eb
-  class A,K added
+  class A added
 </pre></div>
   </div>
 
-  <h2>2. Mac の見張りの 1 回の流れ</h2>
-  <p>15 分ごとの 1 回で何が起きるかが分かります。<code>validator.json</code> はサーバが 5 分ごとに更新する公開のファイルで、60 分より古ければ異常です。知らせを送れなかった時は「知らせ済み」にせず、次の回でもう 1 回送ります。</p>
-  <div class="figure">
-<pre class="mermaid">
-sequenceDiagram
-  participant L as launchd（Mac の定時の起動）
-  participant W as mac-watch.py
-  participant S as 公開サイト
-  participant R as 回線の確かめのページ
-  participant N as notify（共通の知らせの部品）
-  L->>W: 15 分ごとに起こす
-  W->>S: validator.json を取る
-  alt 通信に失敗
-    W->>R: Mac の回線は生きているか
-    R-->>W: 生きている → 異常 ／ 切れている → 分からない
-  else 取れた
-    S-->>W: 最後の更新の時刻
-  end
-  Note over W: 異常が続けて 2 回なら知らせる
-  W->>N: プロジェクト名・題名・内容
-  N-->>W: 送れた
-  Note over W: 送れた時だけ「知らせ済み」にする
-</pre></div>
-
-  <h2>3. 鳴る・鳴らないの移り方</h2>
-  <p>サーバに足す 2 つの確かめも、Mac の見張りも、この形で動きます。1 回だけの失敗では鳴らず、同じ異常では鳴らし続けません。知らせを送れなかった時は移らず、次の回でもう 1 回送ります。Mac で「分からない」時（回線が切れている・更新の時間帯）は、どの状態からも動きません。</p>
+  <h2>2. 鳴る・鳴らないの移り方</h2>
+  <p>サーバに足す 2 つの確かめは、この形で動きます。1 回だけの失敗では鳴らず、同じ異常では鳴らし続けません。知らせを送れなかった時は移らず、次の回でもう 1 回送ります。Mac で「分からない」時（回線が切れている・更新の時間帯）は、どの状態からも動きません。</p>
   <div class="figure">
 <pre class="mermaid">
 stateDiagram-v2
@@ -104,8 +79,6 @@ stateDiagram-v2
   SENT --> OK: 正常（復旧を 1 回知らせる）
 </pre></div>
 
-  <h2>4. 見られない時</h2>
-  <p>Mac が寝ている・止まっている間は、Mac の見張りは動きません。両方のサーバが黙り、かつ Mac も寝ている間は、誰も気づけません。Mac が起きてから約 15〜30 分で知らせが届きます。</p>
 </main>
 <script type="module">
   import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";

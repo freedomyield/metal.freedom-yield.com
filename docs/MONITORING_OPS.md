@@ -704,7 +704,7 @@ These are tracked separately and require additional operator approval before the
 
 ### 14.1 Why
 
-Starting 2026-09-24 the validator host lost connectivity beyond its provider edge for roughly 100 hours. Every push-capable monitor at the time (§2, the daily digest, the renewal and anchor watches) ran on that same host, so none could deliver an alert about the host being unreachable. A monitor on the silent host cannot report the silence. The only off-host check at the time, the GitHub `uptime.yml` workflow, merely warned after 24 h and stayed green. That workflow no longer exists: on 2026-12-18 its checks moved to the validator host's 5-minute run (§6.8) and to the Mac watch (§15). The external watch moves detection to a host that does not share that failure domain.
+Starting 2026-09-24 the validator host lost connectivity beyond its provider edge for roughly 100 hours. Every push-capable monitor at the time (§2, the daily digest, the renewal and anchor watches) ran on that same host, so none could deliver an alert about the host being unreachable. A monitor on the silent host cannot report the silence. The only off-host check at the time, the GitHub `uptime.yml` workflow, merely warned after 24 h and stayed green. That workflow no longer exists: on 2026-12-18 its checks moved to the validator host's 5-minute run (§6.8). The external watch moves detection to a host that does not share that failure domain.
 
 It holds no credentials toward the validator host and never listens on a port. Per run it reads one local file (the pushed `validator.json`), opens one TCP connection to the public p2p port (a second one after a 10 s re-probe if the first fails; no payload, no credentials), and makes at most one public RPC call. Only on the transition into a `p2p` alert does it also trace the path once with `mtr` (§14.3).
 
@@ -833,10 +833,9 @@ WEB_HOST=<web host> WEB_HOST_KEY=<path> WATCH_ACCOUNT=<web host account> \
 
 The installer backs up the crontab to `~/metal-fy-watch-crontab.bak-<ts>` in the site account's home (only the newest 3 of those are kept), removes only the marker-delimited block (same byte-identical verification for everything outside it), then removes `metal-fy-watch/`, **including the watch's token, URL and spool**. A later install needs `--relay-secrets` again.
 
-### 14.6 Backstop and known gap
+### 14.6 Known gap
 
-- **Mac backstop.** The Mac watch (§15) reads the public `validator.json` every 15 minutes and pushes when it is more than 1 hour stale, except inside the renewal window. It is independent of both hosts and of their provider, but it sees nothing while the Mac is off, asleep or offline (§15.5).
-- **Known gap: no self-heartbeat.** The watchdog does not report its own death. If the web host itself dies, the validator host's existing public-site probe (§6.7) alerts. If both hosts are silent, only the Mac watch (§15) remains, and only while the Mac is awake.
+- **Known gap: no self-heartbeat.** The watchdog does not report its own death. If the web host itself dies, the validator host's existing public-site probe (§6.7) alerts. If both hosts are silent at the same time, nobody notices.
 
 ### 14.7 Status file (`/api/watch-status.json`)
 
@@ -850,123 +849,3 @@ The phone status page (`/status/`) reads `/api/watch-status.json`. The external 
 - **Deploy cannot clobber it.** `api/watch-status.json` is in `deploy/feed-excludes.txt` (both deploy rsyncs' `--delete` skip it), in `.gitignore` (the host checkout never tracks or reverts it), and **not** on `scripts/push-to-web-host.sh`'s allowlist on purpose (the validator host cannot overwrite the outside view of itself). See `docs/DEPLOY_OWNERSHIP_MATRIX.md`.
 - **Edge cache.** `/api/*` passes through the CDN with a short max-age, so the page may see a file up to a couple of minutes old; it shows the age from `last.t`.
 - **Page fail-safes.** A `last.t`, `generated_at` or validator `observedAt` more than 2 minutes ahead of the phone's clock shows ⚠️ 時刻が不正 (one of the clocks is wrong, so freshness cannot be judged). Every fetch is aborted after 15 s, and if the screen has not been re-rendered successfully for more than 3 minutes a watchdog replaces the verdict with ⚠️ 更新できていません, so a stalled connection never leaves an old ✅ on screen.
-
-## 15. Mac watch (both-hosts-silent backstop)
-
-`scripts/operator-local/mac-watch.py` runs on the operator's Mac under launchd, every 15 minutes, and reads one public file. Its installer is `scripts/operator-local/install-mac-watch.sh`. Design: [`docs/superpowers/specs/2026-12-16-uptime-move-design.md`](superpowers/specs/2026-12-16-uptime-move-design.md) §5 and §8.
-
-### 15.1 Why
-
-The validator-host monitors (§2) and the web-host watch (§14) cover each other's silence, but if both hosts go silent nobody is left to say so. The GitHub `uptime.yml` used to be that last net, and GitHub's own automation is reserved for deploying, so the net moved to the Mac. It reads only the public `validator.json`, so it needs no host value and holds no key. It cannot tell which host is at fault; the push body gives the order to look in (§15.6). It uses Python's standard library, `/usr/bin/curl` and the shared notify CLI, and **no AI is called anywhere in the flow**. It uses no GitHub minutes (0).
-
-### 15.2 What it looks at
-
-One fetch of the public `/api/validator.json` per run, reduced to three results (the words `ok`, `bad` and `unknown` are the ones written to `watch.log`, §15.9):
-
-| Result | Condition | Effect on state |
-|---|---|---|
-| ok | fetched, and `observedAt` is at most 3600 s old | failure count back to 0; if an alert was announced, one recovery push |
-| bad | HTTP status not 200, not JSON (or not an object), `observedAt` missing or unreadable or more than 300 s in the future, older than 3600 s outside the renewal window, or the fetch failed **while the Mac's own connection is alive** | counts as one failed run |
-| unknown | the fetch failed and the Mac's connection is also down, or `observedAt` is old but inside the renewal window (`endTime` − 1800 s to `endTime` + 21600 s, both ends included) | nothing changes: not counted, not a recovery either |
-
-`endTime` is used for that exception only when it is a real integer (a string, `null`, a boolean or a missing field gives no exception, so the result is bad).
-
-### 15.3 When it sounds
-
-- Two consecutive bad runs send one push (`【高】公開サイトの更新が止まっています（Mac の見張り）`). While the alert stays announced, later bad runs are silent.
-- The first ok run after an announced alert sends one recovery push (`【通常】公開サイトの更新が戻りました（Mac の見張り）`) saying roughly how many minutes it lasted. An ok run after a single unannounced bad run is silent.
-- If the previous bad run was more than 2400 s ago, the failures are not counted as consecutive and the count restarts at 1. This stops a single failure just after the Mac wakes from sleep from sounding.
-- A push that could not be delivered does not mark the alert as announced; the next run sends it again (a failed recovery likewise).
-- Detection delay: because the file's limit is 60 minutes and runs are 15 minutes apart, a stop is noticed about 75 to 90 minutes after the last update.
-
-### 15.4 Checking the Mac's own connection
-
-Only when the fetch itself failed, the script fetches `http://captive.apple.com/hotspot-detect.html` once (the page macOS uses itself). Status 200 with `Success` in the body means the connection is alive, so the failure is the site's and counts as bad (`network_error`). Anything else (failure, redirect, 200 without `Success`) means the Mac is offline or behind a login page, and the result is unknown (`offline`). A successful fetch never touches that page.
-
-### 15.5 Limits: when it is not watching
-
-**While the Mac is off, asleep, or has no network, nothing is being watched.** If both hosts are silent and the Mac is also asleep, nobody notices; the watch notices about 15 to 30 minutes after the Mac is back. It is a last net, not a replacement for §2 and §14. The installed copy is outside the repository, so switching branches does not change what is running.
-
-### 15.6 Reading a push: what to check, in order
-
-1. Open the public site (and `/api/validator.json`) in a browser.
-2. Look at the web host (§14: the external watch's log `log/watch.log`, and the pushed `validator.json` file there).
-3. Look at the validator host (§2: `anomalies.log` and whether `node-info.sh` is running).
-
-The body also says what was seen (in Japanese), the last `observedAt` in JST when it could be read, and since when.
-
-### 15.7 Where things live (relative to `~/`)
-
-| Path | Content |
-|---|---|
-| `.config/metal.freedom-yield.com/scripts/mac-watch.py` | the installed copy (mode 700). The directory name comes from `FYD_PROJECT_CONFIG_REL` in `scripts/lib/operator-paths.sh` |
-| `Library/LaunchAgents/com.freedom-yield.metal.mac-watch.plist` | the launchd job: every 900 s plus once at load, `FY_LIVE=1` as its only environment, no `KeepAlive`, stdout and stderr to `/dev/null` |
-| `.local/state/metal.freedom-yield.com/mac-watch/state.json` | `status` (`ok` or `alerting`), `consecutive_failures`, `first_failed_at`, `last_failed_at`, `reason` (directory mode 700, file mode 600). `state.json.tmp` is the temporary copy written before a push and renamed over it afterwards |
-| `.local/state/metal.freedom-yield.com/mac-watch/watch.log` | one line per run (§15.9). Rotated at 262144 bytes, one previous generation kept (`watch.log.1`) |
-
-The notify CLI is found at `$NOTIFY_CLI` when set, otherwise `~/htdocs/00_INFRA_TOOLS/notify/bin/notify`; the path is written into the plist. The two fetched URLs are fixed in the script and cannot be changed by an argument or the environment.
-
-### 15.8 Commands
-
-All commands run on the operator's Mac from the repository root. **Registering with launchd (`--apply`) and the test push (`--test-notice`) are done only after the operator's approval, one at a time.** `--uninstall` is likewise approved separately.
-
-```bash
-# Plan only: prints what would happen, changes nothing.
-bash scripts/operator-local/install-mac-watch.sh
-
-# Install: copy the script, write the plist, bootstrap into launchd.
-bash scripts/operator-local/install-mac-watch.sh --apply
-
-# Send one test push through the installed copy (needs it installed first).
-bash scripts/operator-local/install-mac-watch.sh --test-notice
-
-# Remove: unregister from launchd, then delete only the files this installer placed.
-bash scripts/operator-local/install-mac-watch.sh --uninstall
-```
-
-`--apply` first checks that python, the notify CLI, curl and the script itself exist and changes nothing if one is missing (exit 4); an already registered job is booted out first (`--apply` and `--uninstall` both wait for the registration to disappear, checking every 2 s up to 5 times, because `launchctl bootout` can return while the job is still running; if it is still there the installer stops with exit 5 and replaces or removes nothing); if the bootstrap fails the installer exits 5 and says it is **not** registered (the copy and the plist are already placed). `--uninstall` boots the job out (nothing registered is fine) and refuses to delete files while a registration is still present; it removes the plist, the installed copy and the named state files (`state.json`, `state.json.tmp`, `watch.log`, `watch.log.1`) by name (no recursive delete), then the state directory only if empty; anything else found there is left, and the shared `scripts/` directory of the project config is never removed. A second `--uninstall` also exits 0. `--test-notice` stops with exit 4 when the installed copy is missing; otherwise its exit code is the script's (0 delivered, 6 not delivered, 7 state directory not writable).
-
-Installer exit codes: 0 done; 2 unknown or extra argument; 3 not macOS; 4 a prerequisite is missing (nothing changed); 5 the launchd registration failed or is still present; 1 or another status: the step that failed (copy, plist, `plutil -lint`). After editing `mac-watch.py` in the repository, run `--apply` once more.
-
-### 15.9 Reading the log and the exit code
-
-`tail -n 5 ~/.local/state/metal.freedom-yield.com/mac-watch/watch.log` shows the last runs. A run that is not live (`FY_LIVE` not `1`) prints `DRY: verdict=… reason=…` and `DRY: would …` lines to stderr and sends, saves and logs nothing.
-
-| Exit | Meaning |
-|---|---|
-| 0 | The run finished (also when it saw a failure) |
-| 2 | Usage error (unknown command, `--notify-cli` missing) |
-| 1 | Unexpected error (also written to the log) |
-| 6 | A push could not be delivered; the count advanced but the status did not change, so the next run sends it again |
-| 7 | The state directory or the temporary state file could not be written; nothing was sent (otherwise the same alert would repeat forever) |
-
-A `run` line has fixed fields:
-
-```
-2026-12-16T01:15:00Z result=bad reason=stale failures=2 notice=alert_sent
-```
-
-| Field | Meaning |
-|---|---|
-| (first) | UTC time of the run |
-| `result` | `ok`, `bad` or `unknown` (§15.2) |
-| `reason` | `-` when ok; for `bad`: `http_status`, `not_json`, `not_object`, `observed_missing`, `observed_unreadable`, `observed_future`, `stale`, `network_error`; for `unknown`: `offline`, `renewal_window` |
-| `failures` | the consecutive-failure count that was saved; `-1` when neither state could be saved |
-| `notice` | `none`, `alert_sent`, `alert_failed`, `recover_sent` or `recover_failed` |
-| `note` | only when present, comma-joined: `state_reset` (the state file was broken or held an unusable value, and the run started from ok, 0) and/or `notice_text_error=<exception name>` (the detailed notice text could not be built, so the push went out with a short text that carries no values) |
-
-Other lines: `<UTC> test_notice=sent` or `test_notice=failed` (from `--test-notice`), `<UTC> unwritable_temp_state` (exit 7), `<UTC> unexpected_error=<exception name>` (exit 1).
-
-A broken `state.json` is not an error: the run starts from "ok, count 0" and logs one line. The worst case is one repeated alert, never silence.
-
-### 15.10 When no push arrives
-
-Check in this order:
-
-1. Is it registered and when did it last run: `launchctl print gui/$(id -u)/com.freedom-yield.metal.mac-watch`.
-2. What did it see: `watch.log` (§15.7). No new line in 15 minutes means it is not running (the Mac was asleep, or it is not registered).
-3. Is the push route itself healthy: the notify tool's `check` command (see its `USAGE.md`).
-
-### 15.11 Guarantees
-
-No AI is called (launchd, one script, the notify CLI). It uses no GitHub automation (0 minutes). It holds no key and no token, never contacts a host directly, and writes only under the two directories of §15.7 and the one plist.
