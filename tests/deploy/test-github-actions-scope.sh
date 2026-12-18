@@ -2,9 +2,8 @@
 # Regression test: GitHub Actions is used for the deploy and nothing else
 # (docs/OPERATING_MODEL.md W6; docs/superpowers/specs/2026-12-16-test-before-push-design.md).
 # The full suite runs on the Mac before the push (scripts/check-commit.sh), so
-# the only workflows left are deploy.yml (required) and uptime.yml (optional:
-# another lane is moving it; present or absent are both fine).
-#   S1 .github/workflows/ holds deploy.yml and, at most, uptime.yml
+# the only workflow left is deploy.yml (required).
+#   S1 .github/workflows/ holds deploy.yml and nothing else
 #   S2 deploy.yml's push trigger: no paths / paths-ignore, branches is [main] only
 #   S3 deploy.yml's jobs are exactly secret-scan, publish-guard, deploy
 #   S4 the deploy job has needs: [secret-scan, publish-guard]
@@ -30,7 +29,7 @@ scope_failures() {
 	for name in "$dir"/*; do
 		[ -e "$name" ] || continue
 		case "$(basename "$name")" in
-			deploy.yml | uptime.yml) ;;
+			deploy.yml) ;;
 			*) echo "S1 unexpected workflow file: $(basename "$name")" ;;
 		esac
 	done
@@ -82,7 +81,7 @@ WF="${WORKFLOWS_DIR:-$REPO/.github/workflows}"
 # 1. The real tree.
 real="$(scope_failures "$WF")"
 if [ -z "$real" ]; then
-	t_pass "S1-S6 .github/workflows is deploy.yml (+ optional uptime.yml) with the fixed shape"
+	t_pass "S1-S6 .github/workflows is deploy.yml with the fixed shape"
 else
 	t_fail "S1-S6 .github/workflows" "$(printf '%s' "$real" | tr '\n' ';')"
 fi
@@ -120,9 +119,5 @@ mutate needs S4 m_needs
 mutate if-on-gate S5 m_if_on_gate
 mutate run-all-tests S6 m_run_all
 mutate npm-ci S6 m_npm_ci
-
-# 3. uptime.yml may exist or not: both pass.
-d="$T/with-uptime"; mkdir -p "$d"; cp "$WF"/deploy.yml "$d/"; echo "name: u" > "$d/uptime.yml"
-[ -z "$(scope_failures "$d")" ] && t_pass "uptime.yml present is allowed" || t_fail "uptime.yml present is allowed"
 
 t_summary github-actions-scope
