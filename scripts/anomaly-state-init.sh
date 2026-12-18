@@ -196,6 +196,8 @@ cat > "$TMP" <<EOF
   "web": "ok",
   "api_freshness": "ok",
   "web_incident": null,
+  "web_tls": null,
+  "web_body": null,
   "validator_present": "yes",
   "last_known_end_time": null,
   "delegator_count": null,
